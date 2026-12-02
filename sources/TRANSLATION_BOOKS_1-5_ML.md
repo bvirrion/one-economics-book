@@ -294,3 +294,12 @@ week at the start (2026-11-29) to 70 % at the end, across the pause.
   (*ACM Transactions on Computer Systems*, *Local search strategies for satisfiability*, the RISC-V fault message) go in
   `CITED`, never a bare `for`/`on`/`at` in `ALLOWED_HERE`.
 
+### CI fixes after the push (2026-12-02)
+
+The `v0.0.3` CI run (economics, 6 failures) and the CS run (8 failures) failed on log lines the local close did not count:
+every `es` edition ("Font shape `T1/lmr/bx/sc' undefined", from babel-spanish's small-caps roman page numbers in bold
+contents lines), CS Books 1 and 4 `zh` (no italic for FandolHei and FandolFang), and econ Book 3 `ar` (the 2 overfull
+index vboxes noted above). Fixed in `styles/oneeconomics.sty`, `styles/onecs.sty` and the econ Book 3 `ar` entry; all 20
+es/zh editions and econ Book 3 ar rebuilt and pass CI's own check locally. CS Book 4 `ar` failed only because the
+`ghcr.io` image pull returned EOF (a GitHub/registry glitch, nothing in the book); it needs a re-run.
+
