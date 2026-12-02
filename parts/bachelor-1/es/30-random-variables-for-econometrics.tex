@@ -1,0 +1,365 @@
+\chapter{Variables aleatorias para la econometría}\label{ch:b1:random-variables-for-econometrics}
+
+Se extraen al azar cinco hombres de los 2\,490 de la muestra del PSID y se promedian sus
+rentas de 1978; se extraen otros cinco y se promedian de nuevo. Repetido 10\,000 veces, los
+promedios se dispersan con una desviación típica de 6\,979 dólares alrededor de la
+media poblacional de 21\,554 (dólares de 1982, como en todas las rentas de este capítulo).
+salarios de este capítulo). % ledger: b1:nsw-1982dollars
+Con treinta hombres la dispersión baja a 2\,840; con doscientos
+a 1\,093. % figdata: means_stats
+% figdata: pop
+Cada cifra es aproximadamente la desviación típica poblacional dividida entre
+la raíz cuadrada del tamaño muestral. Este capítulo ofrece la probabilidad
+que subyace a esa regla --- \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{esperanzas condicionales}, las distribuciones que
+usan los contrastes, la ley de los grandes números y el teorema central del límite --- y
+los casos en que la regla falla.
+
+\begin{openingchart}{Medias muestrales de las rentas de 1978, 10\,000 muestras de 5 (claro),
+30 (azul) y 200 (rojo) hombres extraídos con reemplazo de la muestra del PSID,
+densidades por cada 10\,000 dólares; la media poblacional aparece discontinua.}{National
+Supported Work: muestra de comparación (PSID); simulación con semilla fija}
+\begin{tikzpicture}
+  \begin{axis}[omrecord, xlabel={Media muestral de las rentas (dólares de 1982)}, ylabel={Densidad}, xmin=0, xmax=50000, ymin=0,
+  ymax=3.8, xtick={0,10000,...,50000}, width=0.7\linewidth, height=0.38\linewidth, scaled x ticks=false]
+  \addplot[gray, thick, const plot mark mid] table[x=mid, y=n5, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=n30, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=n200, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \draw[black, dashed] (axis cs:21553.9,0) -- (axis cs:21553.9,3.8);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Las rentas en sí mismas están sesgadas a la derecha (véase el \cref{ch:b1:describing-data}); las
+medias de cinco lo están menos, y las medias de doscientos se parecen a una curva
+de campana centrada en la media poblacional.
+
+\begin{recall}
+Las variables aleatorias, la esperanza, la varianza, la independencia, las leyes binomial y
+normal y la ley de los grandes números se estudiaron en la serie de matemáticas
+del instituto; el teorema central del límite se demuestra en su tercer
+volumen universitario. La descripción de datos es el \cref{ch:b1:describing-data}.
+\end{recall}
+
+\section{Esperanza, varianza, covarianza}\label{sec:b1:random-variables-for-econometrics:moments}
+
+Para variables aleatorias $X$, $Y$ y números $a$, $b$: $\E[aX + b] = a\E[X] + b$, $\E[X + Y] = \E[X] + \E[Y]$
+y $\Var(aX + b) = a^2\Var(X)$.
+
+\begin{notation}
+La covarianza de dos variables aleatorias es $\Cov(X, Y) = \E[(X - \E X)(Y - \E Y)]$, definida en
+la serie de matemáticas (segundo volumen universitario). Entonces
+$\Var(X + Y) = \Var(X) + \Var(Y) + 2\Cov(X, Y)$, y para $X_1, \dots, X_n$ independientes con varianza $\sigma^2$,
+$\Var(\bar X) = \sigma^2/n$.
+\end{notation}
+
+\section{Distribuciones conjuntas y condicionales}\label{sec:b1:random-variables-for-econometrics:joint}
+
+\begin{definition}[Distribuciones conjuntas y condicionales]\label{def:b1:random-variables-for-econometrics:joint}
+\index{distribución conjunta}\index{distribución condicional}
+La \emph{distribución conjunta} de dos variables aleatorias discretas proporciona
+$P(X = x, Y = y)$ para cada par; las distribuciones marginales son sus sumas por filas y
+por columnas. La \emph{distribución condicional} de $Y$ dado $X = x$ es
+$P(Y = y \mid X = x) = P(X = x, Y = y)/P(X = x)$.
+\end{definition}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/joint_table.py}{1}{14}{\omterm{def:b1:random-variables-for-econometrics:joint}{Distribución conjunta}
+a partir de una muestra, con sus marginales, y una \omterm{def:b1:random-variables-for-econometrics:joint}{distribución condicional}.}\label{lst:b1:random-variables-for-econometrics:joint}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/joint_table.txt}{De los hombres con más
+de 12 años de escolarización, $39.2\%$ ganaban más de 30\,000 dólares; de los hombres con
+menos de 12, $10.3\%$.}\label{out:b1:random-variables-for-econometrics:joint}
+
+\section{Esperanza condicional}\label{sec:b1:random-variables-for-econometrics:cef}
+
+\begin{definition}[Esperanza condicional]\label{def:b1:random-variables-for-econometrics:conditional-expectation}
+\index{esperanza condicional}
+La \emph{esperanza condicional} de $Y$ dado $X = x$ es $\E[Y \mid X = x] = \sum_y y\,P(Y = y \mid X = x)$.
+En función de $x$ es la función de esperanza condicional; $\E[Y \mid X]$ es esa función
+aplicada a $X$, una variable aleatoria.
+\end{definition}
+
+\begin{theorem}[Ley de las esperanzas iteradas]\label{thm:b1:random-variables-for-econometrics:lie}
+\index{ley de las esperanzas iteradas}
+$\E\big[\E[Y \mid X]\big] = \E[Y]$.
+\end{theorem}
+
+\begin{proof}
+En el caso discreto,
+$\sum_x P(X = x)\sum_y y\,P(Y = y \mid X = x) = \sum_x\sum_y y\,P(X = x, Y = y) = \sum_y y\,P(Y = y) = \E[Y]$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/iterated.py}{1}{9}{La ley
+comprobada con una muestra: la media de las \omterm{def:b1:describing-data:conditional-mean}{medias condicionales}, ponderada por la
+participación de cada grupo.}\label{lst:b1:random-variables-for-econometrics:iterated}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/iterated.txt}{Igual a la última
+cifra impresa.}\label{out:b1:random-variables-for-econometrics:iterated}
+
+\begin{proposition}[El mejor predictor]\label{prop:b1:random-variables-for-econometrics:best}
+Entre todas las funciones $g$, $\E[(Y - g(X))^2]$ es mínima para $g(X) = \E[Y \mid X]$.
+\end{proposition}
+
+\begin{proof}
+Se escribe $m(X) = \E[Y \mid X]$. Entonces $\E[(Y - g)^2] = \E[(Y - m)^2] + \E[(m - g)^2] + 2\E[(Y - m)(m - g)]$. Condicionalmente a
+$X = x$, $m - g$ es un número y $\E[Y - m \mid X = x] = 0$, así que el último término es cero por la \omterm{thm:b1:random-variables-for-econometrics:lie}{ley de las
+esperanzas iteradas}. El término central es al menos cero, y cero para $g = m$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/best_predictor.py}{1}{14}{Tres
+predictores de las rentas a partir de la escolarización.}\label{lst:b1:random-variables-for-econometrics:best}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt}{La \omterm{def:b1:describing-data:conditional-mean}{media condicional}
+predice mejor en la muestra; una recta se aproxima.}\label{out:b1:random-variables-for-econometrics:best}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Años de escolarización}, ylabel={Renta media (dólares de 1982)}, xmin=7.5, xmax=17.5,
+  ymin=10000, ymax=35000, width=0.56\linewidth, height=0.36\linewidth, xtick={8,...,17},
+  scaled y ticks=false]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=education, y=re78, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small Las \omterm{def:b1:describing-data:conditional-mean}{medias condicionales} de la renta según la escolarización (puntos) y la
+recta de mínimos cuadrados (en rojo): la recta aproxima la función de \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{esperanza
+condicional}, con un error cuadrático medio solo un $1.4\%$ mayor.
+% computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt
+}
+\end{omfigure}
+
+\begin{definition}[Independencia en media]\label{def:b1:random-variables-for-econometrics:mean-independence}
+\index{independencia en media}
+$Y$ es \emph{independiente en media} de $X$ cuando $\E[Y \mid X = x]$ no depende de $x$. La independencia
+implica la independencia en media, que implica $\Cov(X, Y) = 0$; ninguna de las implicaciones inversas se cumple
+(el \cref{exo:b1:random-variables-for-econometrics:mean-indep}).
+\end{definition}
+
+\section{Las herramientas}\label{sec:b1:random-variables-for-econometrics:laws}
+
+\begin{definition}[Distribuciones chi cuadrado, $t$ de Student y $F$]\label{def:b1:random-variables-for-econometrics:laws}
+\index{distribución chi cuadrado}\index{distribución t de Student}\index{distribución F}
+Sean $Z, Z_1, \dots, Z_k$ variables normales estándar independientes. $V = Z_1^2 + \dots + Z_k^2$ tiene
+la \emph{distribución chi cuadrado} con $k$ grados de libertad, $\chi^2_k$. Si $V$ es independiente
+de $Z$, $Z/\sqrt{V/k}$ tiene la \emph{distribución $t$ de Student} con $k$ grados de libertad. Si
+$V_1 \sim \chi^2_k$ y $V_2 \sim \chi^2_m$ son independientes, $(V_1/k)/(V_2/m)$ tiene la \emph{distribución $F$} con $k$
+y $m$ grados de libertad.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={Densidad}, xmin=-4, xmax=4, ymin=0, ymax=0.42,
+  width=0.6\linewidth, height=0.36\linewidth, samples=121, domain=-4:4,
+  legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \addplot[omThm, thick, dashed] {1/(2*sqrt(2))*(1 + x^2/2)^(-1.5)};
+  \addplot[omDef, thick] {0.37960669*(1 + x^2/5)^(-3)};
+  \addplot[gray, thick, dotted] {0.39563218*(1 + x^2/30)^(-15.5)};
+  \legend{normal, $t_2$, $t_5$, $t_{30}$}
+\end{axis}
+\end{tikzpicture}
+
+{\small La $t$ de Student frente a la normal: con 2 grados de libertad las colas son
+mucho más pesadas; con 30, las dos curvas apenas se distinguen.}
+\end{omfigure}
+
+Las constantes son los factores de normalización exactos: $1/(2\sqrt2)$ para $t_2$, y
+$\Gamma(\frac{k+1}2)/(\sqrt{k\pi}\,\Gamma(\frac k2))$, que vale $0.3796$ para $k = 5$ y $0.3956$ para $k = 30$.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/distributions.py}{1}{16}{Los
+valores críticos de los dos capítulos siguientes.}\label{lst:b1:random-variables-for-econometrics:critical}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/distributions.txt}{\omterm{def:b1:describing-data:quantile}{Cuantiles} de
+cola superior al $5\%$ y al $2.5\%$.}\label{out:b1:random-variables-for-econometrics:critical}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/build_t.py}{1}{14}{Distribución $t$ de
+Student construida a partir de su definición.}\label{lst:b1:random-variables-for-econometrics:build-t}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/build_t.txt}{Los \omterm{def:b1:describing-data:quantile}{cuantiles}
+simulados coinciden con los exactos con un margen de $0.03$.}\label{out:b1:random-variables-for-econometrics:build-t}
+
+\begin{measure}[Extracción de una muestra en un ordenador]
+Un ordenador extrae números ``aleatorios'' de una secuencia determinista que
+parte de una \emph{semilla}. La misma semilla da las mismas extracciones, así que una
+simulación puede repetirse y dar las mismas cifras, por lo que cada
+simulación de este libro fija su semilla. Una semilla distinta da cifras distintas y,
+si la simulación es lo bastante grande, las mismas conclusiones.
+\end{measure}
+
+\section{La ley de los grandes números y el teorema central del límite}\label{sec:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Distribución muestral]\label{def:b1:random-variables-for-econometrics:sampling-distribution}
+\index{distribución muestral}
+La \emph{distribución muestral} de un estadístico es su distribución sobre
+muestras repetidas del mismo tamaño extraídas de la misma población.
+\end{definition}
+
+Por la ley de los grandes números, la media de $n$ extracciones independientes converge a
+la media poblacional a medida que $n$ crece.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/lln.py}{1}{12}{Una media móvil
+de extracciones aleatorias.}\label{lst:b1:random-variables-for-econometrics:lln}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/lln.txt}{Tras 100\,000 extracciones la
+media se sitúa a unos 30 dólares de la poblacional.}\label{out:b1:random-variables-for-econometrics:lln}
+
+\begin{theorem}[Teorema central del límite]\label{thm:b1:random-variables-for-econometrics:clt}
+Si $X_1, X_2, \dots$ son independientes con la misma distribución, media $\mu$ y varianza finita
+$\sigma^2$, entonces para todo $z$, $P\big(\sqrt n(\bar X_n - \mu)/\sigma \le z\big) \to \Phi(z)$ cuando $n \to \infty$, donde $\Phi$ es la función de distribución
+normal estándar.
+\end{theorem}
+
+\admitted{Se demuestra en la serie de matemáticas, tercer volumen universitario.}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/clt.py}{1}{17}{Los números del
+gráfico de apertura: la dispersión y la \omterm{def:b1:describing-data:skewness}{asimetría} de las medias muestrales.}\label{lst:b1:random-variables-for-econometrics:clt}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/clt.txt}{La dispersión sigue
+$\sigma/\sqrt n$; la \omterm{def:b1:describing-data:skewness}{asimetría} baja de $1.24$ a $0.12$.}\label{out:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Muestra aleatoria]\label{def:b1:random-variables-for-econometrics:random-sample}
+\index{muestreo aleatorio}\index{muestra aleatoria}
+Una \emph{muestra aleatoria} de tamaño $n$ es un conjunto de $n$ observaciones extraídas
+independientemente de una población, cada una con la distribución de la población; extraerla es el
+\emph{muestreo aleatorio}.
+\end{definition}
+
+\begin{model}{Muestreo aleatorio}
+\assumes Observaciones extraídas independientemente de una población con una
+varianza finita.
+\predicts Medias muestrales centradas en la media poblacional, con desviación
+típica $\sigma/\sqrt n$, y aproximadamente normales para $n$ grande.
+\tested Comprobado, no contrastado, mediante simulación a partir de una población real y asimétrica
+(gráfico de apertura): las desviaciones típicas de las medias están
+a menos de $1\%$ de $\sigma/\sqrt n$ para 5, 30 y 200 hombres, % figdata: means_stats
+pero las extracciones son independientes por construcción. Que las observaciones de una encuesta real sean independientes
+es una propiedad de cómo se extrajo; un contraste
+compara sus estimaciones con un total conocido, o la dispersión de sus estimaciones
+con la dispersión que implica su diseño (véase el \cref{ch:b1:sampling-and-inference}).
+\breaks Extracciones dependientes --- meses de una misma \omterm{def:b1:economic-data-python:shapes}{serie temporal}, miembros de una misma
+familia, alumnos de una misma clase --- hacen que la dispersión sea mayor que $\sigma/\sqrt n$ (lo
+trata el segundo año universitario); las poblaciones con colas tan pesadas que la
+varianza no existe hacen que las medias se estabilicen mucho más lentamente.
+\end{model}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/heavy_tails.py}{1}{10}{Veinte
+medias muestrales de una población sin varianza.}\label{lst:b1:random-variables-for-econometrics:heavy}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt}{Diez mil
+veces más datos estrechan el rango de las medias solo en un factor de
+alrededor de 36}\label{out:b1:random-variables-for-econometrics:heavy}
+
+Con varianza finita, diez mil veces más datos estrecharían el
+rango cien veces. Aquí, de muestras de 100 a muestras de un millón, el
+rango se reduce de $10.12$ a $0.28$, un factor de 36. % computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt
+
+\section*{Ejercicios}\label{sec:b1:random-variables-for-econometrics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:linear}
+$\E[X] = 5$ y $\Var(X) = 2$. Calcúlense $\E[2X + 3]$ y $\Var(2X + 3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:cond}
+A partir de la tabla conjunta redondeada de la \cref{out:b1:random-variables-for-econometrics:joint}, calcúlese
+$P(\text{más de } 30\,000 \mid \text{más de 12 años})$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:read}
+A partir de la \cref{out:b1:random-variables-for-econometrics:clt}, indíquese la desviación típica de las
+medias para $n = 30$ y compárese con $\sigma/\sqrt{30}$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:predict}
+Prevéase la desviación típica de las medias para $n = 120$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:two-groups}
+El $40\%$ de una población está en el grupo A, con renta media 10, y el $60\%$ en el grupo B,
+con media 20. Calcúlese la renta media.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:var-sum}
+$\Var(X) = 4$, $\Var(Y) = 9$, $\Cov(X, Y) = 1.5$. Calcúlese $\Var(X + Y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:interval}
+Utilizando el teorema central del límite y los valores poblacionales de
+la \cref{out:b1:random-variables-for-econometrics:clt}, indíquese el intervalo que contiene el $95\%$ de
+las medias de 200 hombres.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:chi2}
+Calcúlense la media y la varianza de $\chi^2_k$, utilizando $\E[Z^2] = 1$ y $\E[Z^4] = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:brothers}
+Una encuesta de $n$ hombres muestrea $n/2$ parejas de hermanos, cuyas rentas tienen una
+correlación $\rho > 0$ dentro de cada pareja. Prevéase la varianza de la media.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:best}
+Demuéstrese la \cref{prop:b1:random-variables-for-econometrics:best} escribiendo $\E[(Y - c)^2 \mid X = x]$ como una
+función del número $c$, para cada $x$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:mean-indep}
+Muéstrese que la \omterm{def:b1:random-variables-for-econometrics:mean-independence}{independencia en media} implica covarianza nula, y dése un ejemplo
+de covarianza nula sin \omterm{def:b1:random-variables-for-econometrics:mean-independence}{independencia en media}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:fail}
+¿Qué resultado de simulación mostraría que la aproximación normal falla para
+las medias de 30 extracciones de una población dada?
+\end{exercise}
+
+\section{Problema: la lotería de encuestas de Brenland}\label{sec:b1:random-variables-for-econometrics:problem}
+
+\begin{problem}[{Problema de fin de semana --- una población, y 10\,000 encuestas de ella}]\label{pb:b1:random-variables-for-econometrics:lottery}
+Considérense los 2\,000 hogares de la encuesta de Brenland (ficticia) como toda la
+población. Las empresas encuestadoras extraen 100 hogares con reposición; un programa
+simula 10\,000 encuestas de este tipo con una semilla fija.
+
+\medskip\noindent\textbf{Parte I --- Una distribución conjunta.} Clasifíquense los hogares por
+tamaño (de 1 a 5) y por \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} (menos de 20\,000, de 20\,000 a 30\,000, 30\,000 o
+más dalens).
+\begin{enumerate}
+  \item Indíquese la distribución marginal del tamaño.
+  \item Calcúlese $P(\text{tamaño } 1, \text{ renta } 30\,000 \text{ o más})$.
+  \item Calcúlese $P(\text{renta } 30\,000 \text{ o más} \mid \text{tamaño } 1)$ y $\mid \text{tamaño } 4$.
+  \item ¿Son el tamaño y la renta independientes?
+  \item ¿Por qué podrían tener los hogares más grandes una renta mayor?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Esperanzas condicionales.}
+\begin{enumerate}[resume]
+  \item Indíquese la renta media por tamaño del hogar.
+  \item Compruébese la \omterm{thm:b1:random-variables-for-econometrics:lie}{ley de las esperanzas iteradas}.
+  \item ¿Es la renta independiente en media del tamaño?
+  \item ¿Qué predictor de la renta a partir del tamaño tiene el menor error cuadrático medio?
+  \item ¿Se comportaría del mismo modo la renta media por persona?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- La distribución muestral.}
+\begin{enumerate}[resume]
+  \item Indíquense la media y la desviación típica poblacionales.
+  \item Prevéase la desviación típica de las medias de las encuestas.
+  \item Indíquese la desviación típica simulada.
+  \item ¿A qué distancia de la media verdadera se sitúan el $95\%$ de las medias de las encuestas, según la simulación?
+  \item ¿Y según el teorema central del límite?
+  \item ¿Cómo cambiaría la distancia con 400 hogares?
+  \item ¿Por qué extraer con reposición?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- Un estadístico $t$.} En cada encuesta, calcúlese
+$t = (\bar y - \mu)/(s/\sqrt{100})$ con $s$ la desviación típica de la encuesta.
+\begin{enumerate}[resume]
+  \item ¿Qué distribución tendría $t$ si las rentas fueran normales?
+  \item Indíquese el \omterm{def:b1:describing-data:quantile}{cuantil} superior del $2.5\%$ de $t_{99}$.
+  \item ¿Qué participación de las encuestas tiene $|t|$ por encima de él?
+  \item Indíquese la desviación típica de los 10\,000 valores de $t$.
+  \item ¿Por qué la participación está cerca del $5\%$ aunque las rentas sean asimétricas?
+  \item ¿Qué haría que se alejara mucho del $5\%$?
+  \item ¿Qué aprende una empresa encuestadora del $t$ de una sola encuesta, cuando $\mu$ es desconocida?
+  \item Enúnciese el resultado: ¿a qué distancia del valor verdadero se encuentra la renta media de 100 hogares en el $95\%$ de las encuestas?
+\end{enumerate}
+\end{problem}

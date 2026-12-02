@@ -1,0 +1,484 @@
+\chapter{Échantillonnage et inférence}\label{ch:b1:sampling-and-inference}
+
+Le taux de chômage des États-Unis est estimé chaque mois à partir d'une enquête auprès
+d'environ 60\,000 ménages. % ledger: b1:bls-cps-design
+Pour un taux voisin de $6~\%$, l'office statistique donne un \omterm{def:b1:sampling-and-inference:confidence-interval}{intervalle de confiance} à $90~\%$
+d'environ $\pm 0.3$ point de pourcentage pour la variation d'un mois sur l'autre. % ledger: b1:bls-se-change
+Une hausse de $0.1$ point de pourcentage, annoncée comme une nouvelle, ne se distingue
+pas du bruit lié au tirage d'un autre échantillon. Ce chapitre porte sur ce qu'un seul
+échantillon peut dire d'une \omterm{def:b1:sampling-and-inference:population}{population}~: \omterm{def:b1:sampling-and-inference:estimator}{estimateurs} et leurs erreurs, \omterm{def:b1:sampling-and-inference:confidence-interval}{intervalles de
+confiance}, tests, et la manière dont les enquêtes sont conçues et pondérées.
+
+\begin{openingchart}{Taux de chômage des 15 à 74 ans, en pourcentage de la population active,
+trimestriel, 2010--2026~: données désaisonnalisées (trait fin) et tendance-cycle (trait épais),
+Allemagne (à gauche) et Estonie (à droite).}{Eurostat, une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={Année}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={Pourcentage}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Les deux séries sont des estimations issues d'enquêtes. Le taux désaisonnalisé de l'Allemagne reste
+à moins d'un écart-type de $0.07$ point de pourcentage de sa tendance~; le taux estonien
+oscille autour de sa tendance, avec un écart-type de $0.51$ point de pourcentage, et varie en moyenne
+de $0.72$ point de pourcentage d'un trimestre à l'autre, contre $0.13$ en Allemagne. % figdata: noise
+Une partie de l'écart tient à ce que le marché du travail estonien fluctue davantage~; une autre
+partie tient à ce que l'enquête d'un petit pays interroge beaucoup moins de personnes, et ses
+estimations sont plus bruitées.
+
+\begin{recall}
+Les \omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{lois d'échantillonnage}, la loi normale, la loi $t$ de Student et le
+théorème central limite sont traités au \cref{ch:b1:random-variables-for-econometrics}~; les \omterm{def:b1:describing-data:conditional-mean}{moyennes conditionnelles} sont
+traitées au \cref{ch:b1:describing-data}. L'enquête sur le chômage et ses définitions ont été
+vues au lycée.
+\end{recall}
+
+\section{Population et échantillon}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[Paramètre de la population]\label{def:b1:sampling-and-inference:population}
+\index{paramètre de la population}
+Une \emph{population}, au sens statistique, est l'ensemble des unités sur lesquelles on pose une
+question~; un \emph{\omterm{def:b1:models-and-data:variables}{paramètre} de la population} est un nombre qui la décrit,
+comme sa moyenne $\mu$ ou son taux de chômage. Il est fixe et inconnu. (Les
+\omterm{def:b1:models-and-data:variables}{paramètres} d'un modèle, traités au \cref{ch:b1:models-and-data}, ont un sens différent.)
+\end{definition}
+
+\begin{definition}[Estimateur, sans biais, convergent]\label{def:b1:sampling-and-inference:estimator}
+\index{estimateur}\index{estimateur sans biais}\index{estimateur convergent}
+Un \emph{estimateur} est une règle qui transforme un échantillon en une estimation du \omterm{def:b1:models-and-data:variables}{paramètre} $\theta$~;
+le nombre qu'elle donne sur un échantillon est une estimation. Un estimateur $\hat\theta_n$ est
+\emph{sans biais} lorsque $\E[\hat\theta_n] = \theta$, et \emph{convergent} lorsque, pour tout $\varepsilon > 0$,
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$ lorsque la taille de l'échantillon $n$ augmente.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {Population\\ paramètre $\theta$};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {Échantillon\\ $x_1, \dots, x_n$};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {Estimation\\ $\hat\theta$};
+  \draw[->, thick] (pop) -- node[above]{tirage} (s);
+  \draw[->, thick] (s) -- node[above]{règle} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{inférence~: à quelle distance de $\theta$~?} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{Estimateurs~: biais, variance, convergence}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[La moyenne empirique]\label{prop:b1:sampling-and-inference:mean}
+Pour des tirages indépendants d'espérance $\mu$ et de variance $\sigma^2$, la moyenne empirique $\bar X_n$ est
+sans biais et convergente pour $\mu$.
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$. Sa variance vaut $\sigma^2/n$ (voir au \cref{ch:b1:random-variables-for-econometrics}),
+donc, par l'inégalité de Tchebychev, $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$.
+\end{proof}
+
+\begin{proposition}[Division par $n - 1$]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ est un \omterm{def:b1:sampling-and-inference:estimator}{estimateur sans biais} de $\sigma^2$.
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$. En prenant les espérances,
+$n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$.
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{Division par $n$
+ou par $n - 1$, avec des échantillons de 5.}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{Division par $n$
+sous-estime d'un facteur $4/5$.}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[Erreur quadratique moyenne]\label{def:b1:sampling-and-inference:mse}
+\index{erreur quadratique moyenne}
+L'\emph{erreur quadratique moyenne} d'un \omterm{def:b1:sampling-and-inference:estimator}{estimateur} est $\E[(\hat\theta - \theta)^2] = \text{biais}^2 + \Var(\hat\theta)$.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{Un \omterm{def:b1:sampling-and-inference:estimator}{estimateur sans biais}
+et un \omterm{def:b1:sampling-and-inference:estimator}{estimateur} rétréci.}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{Le rétrécissement réduit la
+dispersion d'un cinquième mais ajoute un biais de 4\,297~dollars (en dollars de 1982, l'unité
+de tous les revenus de ce chapitre).}\label{out:b1:sampling-and-inference:bias-variance}
+
+Rétrécir la moyenne vers zéro revient à échanger un biais contre une variance. Ici l'échange est
+mauvais --- la racine de l'\omterm{def:b1:sampling-and-inference:mse}{erreur quadratique moyenne} passe de 4\,917 à 5\,825 dollars ---
+parce que la moyenne est loin de zéro~; pour un \omterm{def:b1:models-and-data:variables}{paramètre} proche du point de
+rétrécissement, il peut être bon. Plusieurs \omterm{def:b1:sampling-and-inference:estimator}{estimateurs} des volumes suivants réalisent
+cet \omterm{def:b1:price-theory-at-work:arbitrage}{arbitrage} délibérément.
+
+\section{L'écart-type estimé et les intervalles de confiance}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[Écart-type estimé]\label{def:b1:sampling-and-inference:standard-error}
+\index{écart-type estimé}
+L'\emph{écart-type estimé} d'un \omterm{def:b1:sampling-and-inference:estimator}{estimateur} est l'écart-type de sa
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{loi d'échantillonnage}~; pour la moyenne échantillonnale, elle vaut $\sigma/\sqrt n$, estimé par
+$\widehat{\mathrm{se}} = s/\sqrt n$.
+\end{definition}
+
+\begin{definition}[Intervalle de confiance]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{intervalle de confiance}
+Un \emph{intervalle de confiance} au niveau $1 - \alpha$ est un intervalle calculé à partir
+de l'échantillon qui contient le \omterm{def:b1:models-and-data:variables}{paramètre} dans une part $1 - \alpha$ des échantillons répétés. Pour une
+moyenne, $\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$, avec $t_{n-1,\,1-\alpha/2}$ proche de $1.96$ pour $\alpha = 0.05$ et $n$ grand.
+\end{definition}
+
+Le niveau décrit la procédure et non un intervalle particulier~: une fois calculé, un
+intervalle contient le \omterm{def:b1:models-and-data:variables}{paramètre} ou il ne le contient pas.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{Revenu moyen du
+groupe témoin, avec un intervalle à 95~\%.}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{De 3\,885 à 5\,224
+dollars.}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{Cent intervalles
+issus de cent échantillons de 30 hommes.}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{Dix des cent
+intervalles ratent la moyenne.}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Échantillon}, ylabel={Intervalle (dollars de 1982)}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small Cent intervalles à $95~\%$ pour le revenu moyen, chacun issu de 30 hommes tirés
+de l'échantillon PSID~; la moyenne de la \omterm{def:b1:sampling-and-inference:population}{population} est en pointillés. Les dix en rouge
+la ratent.}
+\end{omfigure}
+
+Dix ratés sur cent, c'est plus que cinq, mais cent intervalles constituent un
+petit échantillon d'intervalles~: sur plus de 20\,000 d'entre eux, $94.3~\%$ contiennent la moyenne.
+% figdata: coverage_stats
+Le déficit par rapport à $95~\%$ est réel et provient de l'\omterm{def:b1:describing-data:skewness}{asymétrie} des revenus~:
+avec 30 tirages, l'intervalle en $t$ n'est qu'approximativement juste.
+
+\section{Tests}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[Hypothèse nulle, hypothèse alternative, statistique de test]\label{def:b1:sampling-and-inference:test}
+\index{hypothèse nulle}\index{hypothèse alternative}\index{statistique de test}
+Un test confronte une \emph{hypothèse nulle} $H_0$ (disons $\mu_1 - \mu_0 = 0$) à une
+\emph{hypothèse alternative} $H_1$ (disons $\mu_1 - \mu_0 \ne 0$). Une \emph{statistique de test} est une fonction
+de l'échantillon dont la loi sous $H_0$ est connue, au moins approximativement,
+comme $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$.
+\end{definition}
+
+\begin{definition}[Seuil de significativité, valeur $p$]\label{def:b1:sampling-and-inference:p-value}
+\index{seuil de significativité}\index{valeur p}
+Un test rejette $H_0$ lorsque la statistique tombe dans une région de rejet. La
+\emph{seuil de significativité}, ou \emph{niveau}, est la probabilité de rejeter $H_0$ lorsqu'elle est
+vraie. La \emph{valeur $p$} est la probabilité, calculée sous $H_0$, d'une statistique au moins
+aussi extrême que celle observée~; un test au niveau $\alpha$ rejette lorsque $p < \alpha$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Statistique de test sous $H_0$}, ylabel={Densité}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5~\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5~\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Test bilatéral au niveau $5~\%$~: les régions de rejet au-delà de $\pm 1.96$
+(en grisé), et la statistique de l'expérience sur la formation professionnelle.}
+\end{omfigure}
+
+\begin{record}[Ce qu'une valeur $p$ n'est pas]
+En 2016, l'American Statistical Association a publié six principes sur
+les valeurs $p$ (Wasserstein et Lazar, 2016). Deux d'entre eux~: une valeur $p$ ne
+mesure ni la probabilité que l'hypothèse étudiée soit vraie, ni la
+probabilité que les données aient été produites par le seul hasard~; et elle ne
+mesure ni la taille d'un effet ni l'importance d'un résultat. % ledger: b1:asa2016
+Une valeur $p$ de $0.008$ signifie que des données aussi éloignées de $H_0$ seraient rares si $H_0$
+était vraie --- et non que $H_0$ a $0.8~\%$ de chances d'être vraie.
+\end{record}
+
+\begin{model}{La comparaison randomisée}
+\index{comparaison randomisée}
+\assumes Les individus sont affectés à un programme ou à un groupe témoin au
+hasard, et l'affectation d'une personne n'influence pas le résultat d'une autre.
+\predicts La différence des moyennes des résultats estime l'effet moyen du
+programme sans biais, avec l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} d'une différence de
+deux moyennes.
+\tested Deux vérifications de l'expérience sur la formation professionnelle. Les revenus avant le
+programme, que l'affectation ne peut avoir changés, sont proches dans les deux
+groupes ($p = 0.98$ en 1974 et $0.39$ en 1975, voir la \cref{out:b1:sampling-and-inference:effect}), ce que
+prévoit une affectation aléatoire. LaLonde (1986) a utilisé l'estimation expérimentale comme une
+référence que de nombreuses procédures non expérimentales n'ont pas réussi à reproduire
+(voir l'encadré ci-dessous). % ledger: b1:lalonde1986
+\breaks Les personnes qui quittent l'étude avant la mesure du résultat, d'une façon
+liée au traitement~; des échantillons si petits que l'intervalle est trop large
+pour rien dire~; et des effets qui ne se transposent pas à d'autres personnes,
+lieux ou échelles, points que le livre~2 reprend sous
+la causalité et les expériences.
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{L'estimation de l'expérience,
+son \omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé}, $t$ et la valeur $p$, ainsi que les revenus des deux
+groupes avant le programme.}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{Une différence de
+1\,794~dollars, $t = 2.67$, $p = 0.008$~; avant le programme, aucune différence.}\label{out:b1:sampling-and-inference:effect}
+
+L'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} d'une différence de deux moyennes indépendantes est
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$, avec $s_1$ et $s_0$ les écarts-types et $n_1$ et $n_0$ les tailles des
+deux groupes. Elle permet à chaque groupe de conserver sa propre variance, et le test construit
+sur elle est le \emph{test de Welch}. La forme poolée, qui suppose une variance commune
+serait fausse ici~: les revenus des hommes traités en 1978 ont un
+écart-type de 7\,867 dollars, celui des témoins 5\,484. Le listing donne
+deux valeurs $p$ pour un même $t$. La première utilise la loi normale, comme le fait
+l'intervalle avec son $1.96$~; celle de Welch utilise une \omterm{def:b1:random-variables-for-econometrics:laws}{loi de Student} $t$ avec une
+correction des degrés de liberté. Avec des groupes de 185 et 260, elles concordent~: $0.0075$ et $0.0079$.
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[L'expérience de formation professionnelle]
+Un programme de formation professionnelle aux États-Unis affectait
+au hasard les candidats à la formation ou à un groupe témoin. L'expérience
+donne une estimation qui ne nécessite aucun modèle de celui qui choisit de se former. LaLonde
+(1986) a remplacé les témoins expérimentaux par des échantillons de comparaison issus de
+deux grandes enquêtes --- les échantillons PSID et CPS du \cref{ch:b1:describing-data} --- et a constaté
+que beaucoup des procédures économétriques en usage ne reproduisaient pas le
+résultat expérimental. % ledger: b1:lalonde1986
+Dehejia et Wahba (1999) ont réexaminé les échantillons avec d'autres méthodes.
+% ledger: b1:dehejia1999
+La leçon~: la question de savoir qui est comparé à qui compte davantage que la formule.
+\end{record}
+
+\begin{definition}[Puissance d'un test]\label{def:b1:sampling-and-inference:power}
+\index{puissance d'un test}
+La \emph{puissance} d'un test contre une \omterm{def:b1:sampling-and-inference:test}{hypothèse alternative} est la probabilité
+qu'il rejette $H_0$ lorsque cette \omterm{def:b1:sampling-and-inference:test}{hypothèse alternative} est vraie.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{\omterm{def:b1:sampling-and-inference:power}{Puissance} pour détecter un effet
+de 1\,000 dollars avec les tailles de groupes de l'expérience.}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{Moins d'une chance sur
+deux.}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Effet réel (dollars de 1982)}, ylabel={Puissance}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:sampling-and-inference:power}{Puissance d'un test} bilatéral à $5~\%$ d'une différence de revenus moyens, avec
+l'écart-type du groupe témoin et deux groupes de même taille, pour 100, 445 (la
+taille de l'expérience) et 2\,000 personnes~: un effet de 1\,000 dollars est détecté
+avec une probabilité de $0.15$, $0.49$ et $0.98$. % figdata: power
+}
+\end{omfigure}
+
+\section{Plusieurs tests à la fois}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[Taux d'erreur familial]\label{def:b1:sampling-and-inference:fwer}
+\index{taux d'erreur familial}\index{correction de Bonferroni}
+Le \emph{taux d'erreur familial} d'un ensemble de tests est la probabilité qu'au
+moins l'un d'eux rejette une \omterm{def:b1:sampling-and-inference:test}{hypothèse nulle} vraie. Tester chacune des $m$
+hypothèses au niveau $\alpha/m$ (la correction de Bonferroni) la maintient à au plus $\alpha$.
+\end{definition}
+
+La borne découle de $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$. Avec 20 tests indépendants à $5~\%$
+et toutes les \omterm{def:b1:sampling-and-inference:test}{hypothèses nulles} vraies, la probabilité d'au moins un rejet vaut $1 - 0.95^{20} = 64~\%$.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{Vingt tests où
+il n'y a rien.}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{Une différence «~significative~»
+entre deux moitiés aléatoires des mêmes hommes.}\label{out:b1:sampling-and-inference:many}
+
+La graine, 7, a été choisie pour illustrer un tirage typique, avec le seul rejet que
+vingt tests à $5~\%$ donnent en moyenne~; sur les graines 0 à 99, 40 ne donnent aucun
+rejet, 38 n'en donnent qu'un et 22 deux ou plus.
+Une étude qui mène vingt comparaisons et rapporte celle dont $p = 0.04$ n'a
+rien montré. La troisième année d'université revient sur la recherche des
+spécifications et sur la façon dont un travail crédible s'en prémunit.
+
+\section{Plan de sondage et pondérations}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[Échantillon stratifié, poids de sondage, effet de plan]\label{def:b1:sampling-and-inference:weights}
+\index{echantillon@échantillon stratifié}\index{poids de sondage}\index{effet de plan}
+Un \emph{échantillon stratifié} divise la \omterm{def:b1:sampling-and-inference:population}{population} en groupes (strates) et
+tire dans chacun un \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillon aléatoire} distinct. Le \emph{poids de sondage} d'une unité est
+l'inverse de sa probabilité d'être tirée~: le nombre d'unités de la \omterm{def:b1:sampling-and-inference:population}{population} qu'elle
+représente. L'\emph{effet de plan} est la variance d'une estimation sous le plan
+divisée par sa variance sous un \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillon aléatoire} simple de même
+taille.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{Propriétaires suréchantillonnés,
+puis repondérés.}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{Sans pondération, l'échantillon
+surestime le revenu de 1\,555 dalens~; pondéré, il s'écarte de 98 dalens.}\label{out:b1:sampling-and-inference:weights}
+
+Les propriétaires représentent un tiers des ménages mais la moitié de l'échantillon, et ont des
+revenus plus élevés, si bien que la moyenne non pondérée est trop élevée. Des poids inégaux
+coûtent en précision~: l'\omterm{def:b1:sampling-and-inference:weights}{effet de plan} de $1.135$ fait que 300 ménages ne valent que 264 ménages tirés
+au hasard. (La formule $1 + \mathrm{CV}^2$ des poids est l'approximation de Kish pour
+la seule pondération~; la stratification elle-même abaisse en général la variance.)
+
+\begin{measure}[L'enquête mensuelle sur le chômage]
+Une enquête emploi interroge un échantillon de ménages sur le travail et la recherche
+d'emploi de chacun de leurs membres au cours d'une semaine de référence, et classe chaque personne
+comme en emploi, au chômage ou hors de la \omterm{def:b1:sampling-and-inference:population}{population} active. Le taux de chômage est le nombre pondéré
+de chômeurs divisé par la \omterm{def:b1:sampling-and-inference:population}{population} active pondérée. Un intervalle à $90~\%$
+s'étend sur environ $1.6$ écarts-types estimés de chaque côté~; pour la variation mensuelle américaine, il
+est d'environ $\pm 0.3$ point de pourcentage pour un taux voisin de $6~\%$. % ledger: b1:bls-se-change
+Les ménages restent dans l'échantillon pendant plusieurs mois, si bien que les échantillons successifs
+se recouvrent, ce qui rend l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la variation plus petit que celui de
+deux échantillons indépendants.
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{Une enquête mensuelle simulée
+et la variation entre deux mois.}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{Une variation de
+$0.10$ point de pourcentage alors que rien n'a changé.}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{Exercices}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+Un échantillon de 400 observations a un écart-type de 9\,000. Calculer l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type
+estimé} de sa moyenne.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+À partir de la \cref{out:b1:sampling-and-inference:effect}, donner l'effet estimé, son \omterm{def:b1:sampling-and-inference:standard-error}{écart-type
+estimé} et la valeur $p$ du test de Welch.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+Un test donne $p = 0.03$. Quelle affirmation est juste~? (a) $H_0$ a une probabilité
+de $3~\%$ d'être vraie. (b) L'effet est important. (c) Si $H_0$ était vraie, une statistique au moins
+aussi extrême apparaîtrait dans $3~\%$ des échantillons. (d) Le résultat a une probabilité de $97~\%$
+d'être reproduit.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+Prévoir la largeur d'un intervalle à $95~\%$ lorsque la taille de l'échantillon est multipliée par 4.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+Calculer le biais de $\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ comme \omterm{def:b1:sampling-and-inference:estimator}{estimateur} de $\mu$. Est-il convergent~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+Dans deux \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillons aléatoires} de 400 personnes, 120 et 90 déclarent chercher
+un autre emploi. Tester au \omterm{def:b1:sampling-and-inference:p-value}{seuil de significativité} de $5~\%$ si les deux parts de la \omterm{def:b1:sampling-and-inference:population}{population} diffèrent.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+Avec les écarts-types des deux groupes de l'expérience (7\,867 et 5\,484
+dollars), combien de personnes par groupe donnent une \omterm{def:b1:sampling-and-inference:power}{puissance} de $80~\%$ pour détecter un effet
+de 1\,000 dollars au \omterm{def:b1:sampling-and-inference:p-value}{seuil de significativité} de $5~\%$, bilatéral~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+Cinquante \omterm{def:b1:sampling-and-inference:test}{hypothèses nulles} vraies sont testées au \omterm{def:b1:sampling-and-inference:p-value}{seuil de significativité} de $5~\%$. Combien de rejets
+attend-on~? Quel est le seuil de Bonferroni~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+Une enquête surreprésente les jeunes ménages, dont le revenu est inférieur à
+la moyenne. Prévoir lequel des revenus moyens, pondéré ou non pondéré, est le plus proche
+de celui de la \omterm{def:b1:sampling-and-inference:population}{population}, et pourquoi.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+Rédiger la démonstration de la \cref{prop:b1:sampling-and-inference:variance}, en justifiant la
+décomposition de $\sum_i (X_i - \bar X)^2$ et de chaque espérance.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+Montrer qu'un \omterm{def:b1:sampling-and-inference:estimator}{estimateur} peut être biaisé et convergent, à l'aide d'un exemple
+tiré de ce chapitre.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+Quel motif parmi les valeurs $p$ publiées montrerait que de nombreux tests ont été menés
+et que seuls les résultats significatifs ont été rapportés~?
+\end{exercise}
+
+\section{Problème~: l'enquête emploi du Brenland}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{Problème du week-end --- quelle taille doit avoir l'enquête~?}]\label{pb:b1:sampling-and-inference:survey}
+Le Brenland (fictif) compte trois régions~: la Capitale (2.0 millions dans la
+\omterm{def:b1:sampling-and-inference:population}{population} active, taux de chômage réel de $5.0~\%$), le Nord (1.5 million, $6.5~\%$) et
+le Sud (1.0 million, $7.25~\%$). Chaque mois, l'office statistique interroge
+4\,000 personnes de la \omterm{def:b1:sampling-and-inference:population}{population} active de chaque région, indépendamment
+d'un mois à l'autre. Au mois 2, chaque taux régional augmente de $0.2$ point de pourcentage. Un script simule
+les deux mois~; sa graine, 2028, a été choisie pour montrer un tirage typique, dont
+la variation mesurée se situe à moins d'un demi-écart-type estimé de la vraie.
+
+\medskip\noindent\textbf{Partie I --- Conception.}
+\begin{enumerate}
+  \item Donner la part de chaque région dans la \omterm{def:b1:sampling-and-inference:population}{population} active et le taux de chômage national réel.
+  \item Donner la probabilité de sélection de chaque région.
+  \item Donner les \omterm{def:b1:sampling-and-inference:weights}{poids de sondage}.
+  \item Pourquoi prélever le même nombre de personnes dans chaque région~?
+  \item Dans quel sens un taux non pondéré serait-il biaisé~?
+  \item Donner l'\omterm{def:b1:sampling-and-inference:weights}{effet de plan} des poids par la formule de Kish.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- L'estimation.}
+\begin{enumerate}[resume]
+  \item Donner le nombre de chômeurs comptés dans l'échantillon de chaque région au mois 1.
+  \item Donner les taux régionaux et leurs écarts-types estimés.
+  \item Donner le taux national non pondéré.
+  \item Donner le taux national pondéré.
+  \item Donner son \omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé}, $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$, où $W_h$ désigne les parts des régions.
+  \item Comparer à l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} d'un \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillon aléatoire} simple de 12\,000 personnes.
+  \item Donner un intervalle à $95~\%$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- La variation.}
+\begin{enumerate}[resume]
+  \item Donner le taux pondéré au mois 2.
+  \item Donner la variation.
+  \item Donner l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la variation.
+  \item Donner la statistique $t$ et la valeur $p$.
+  \item L'enquête détecte-t-elle la hausse au \omterm{def:b1:sampling-and-inference:p-value}{seuil de significativité} de $5~\%$~?
+  \item La variation tirée est-elle éloignée de la vraie variation~?
+  \item Comment le fait de garder les mêmes personnes dans l'échantillon d'un mois
+    à l'autre modifierait l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la variation~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- La taille de l'échantillon.}
+\begin{enumerate}[resume]
+  \item Quel \omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la variation donne une \omterm{def:b1:sampling-and-inference:power}{puissance} de $80~\%$ pour détecter une
+    hausse de $0.2$ point de pourcentage au \omterm{def:b1:sampling-and-inference:p-value}{seuil de significativité} de $5~\%$, bilatéral~?
+  \item Donner l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la variation avec 12\,000 personnes, à partir des
+    taux réels.
+  \item Combien de personnes par mois, avec le même plan, donnent la \omterm{def:b1:sampling-and-inference:power}{puissance} de la question 21~?
+  \item Et avec un \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillon aléatoire} simple~?
+  \item Combien avec des échantillons qui se recouvrent, dont les estimations ont une
+    corrélation de $0.5$ entre deux mois~?
+  \item Énoncer le résultat.
+\end{enumerate}
+\end{problem}

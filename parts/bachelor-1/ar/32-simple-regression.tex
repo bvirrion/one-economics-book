@@ -1,0 +1,477 @@
+\chapter{الانحدار البسيط}\label{ch:b1:simple-regression}
+
+من بين 2\,204 رجلًا من عينة PSID ممن لهم أجر موجب في عام 1978، يقترن كل عام إضافي من التعليم
+بارتفاع لوغاريتم الأجر بمقدار $0.0885$: أي نحو $9\%$
+زيادة في الأجر. % figdata: fit
+هل يرفع عام دراسي واحد الأجر بنسبة $9\%$؟ الخط المار بالبيانات لا
+يجيب عن ذلك. يبني هذا الفصل الخط --- المربعات الصغرى --- ويبيّن كيف نقرأه،
+وكم هو دقيق، ومتى يقدّر ما نريده، وسببين
+هما انحدار نحو المتوسط والمتغيّرات المحذوفة، يفسّران لماذا كثيرًا ما
+لا يحقّق ذلك.
+
+\begin{openingchart}{متوسط لوغاريتم الأجر في 1978 حسب سنوات التعليم، عينة المقارنة من PSID،
+الرجال ممن لهم أجر موجب ومن تعليمهم بين 8 و17 سنة (الأعداد
+فوق النقاط)، وخط المربعات الصغرى المقدَّر على جميع الرجال البالغ عددهم 2\,204.}{عينة المقارنة من
+\babelsublr{National Supported Work (PSID)}، كما جمعها لالوند (1986) وديهيا ووهبا (1999)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={سنوات التعليم}, ylabel={لوغاريتم الأجر}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+تتزايد المتوسطات مع التعليم وتقع قريبًا من الخط، ويفسّر الخط
+$13\%$ من تباين لوغاريتم الأجر بين الرجال، والباقي هو كل ما عدا ذلك. % figdata: fit
+خلاف ذلك. % figdata: fit
+
+\begin{recall}
+التباين المشترك والارتباط والمتوسطات الشرطية موضّحة في \cref{ch:b1:describing-data}؛
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{التوقع الشرطي} وخاصيته بوصفه أفضل منبئ،
+في \cref{ch:b1:random-variables-for-econometrics}؛ \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} والاختبارات، في \cref{ch:b1:sampling-and-inference}.
+أنّ الارتباط ليس سببًا قد سبق أن تعرّفنا إليه في المدرسة.
+\end{recall}
+
+\begin{measure}[الأجر في عينتي PSID وCPS]
+العيّنتان مجموعتان للمقارنة مستخلصتان من مسحين أمريكيين كبيرين، جُمعتا
+لتقييم تجربة للتدريب المهني (لالوند 1986؛ ديهيا
+ووهبا 1999): أجور الرجال في 1974 و1975 و1978، بدولارات 1982، مع
+العمر والتعليم وبعض السمات الأخرى. % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+أجور عينة CPS مُقيَّدة بسقف (انظر \cref{ch:b1:describing-data})؛ وأمّا
+أجور عينة PSID فليست كذلك.
+\end{measure}
+
+\section{دالة التوقع الشرطي وأفضل خط لها}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[خط انحدار المجتمع]\label{def:b1:simple-regression:population-line}
+\index{خط انحدار المجتمع}\index{أفضل منبئ خطي}
+\emph{خط انحدار المجتمع}، أو \emph{أفضل منبئ خطي}، للمتغيّر $Y$ بمعلومية $X$ هو
+الخط $\beta_0 + \beta_1 X$ الذي يُصغّر $\E[(Y - b_0 - b_1X)^2]$ بالنسبة إلى $b_0$ و$b_1$.
+\end{definition}
+
+\begin{proposition}[معاملاته]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ و$\beta_0 = \E[Y] - \beta_1\E[X]$.
+\end{proposition}
+
+\begin{proof}
+بجعل المشتقتين بالنسبة إلى $b_0$ و$b_1$ تساويان الصفر نحصل على $\E[Y - b_0 - b_1X] = 0$
+و$\E[X(Y - b_0 - b_1X)] = 0$. تعطي الأولى $\beta_0$. بالتعويض بها في الثانية،
+$\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$، أي $\Cov(X, Y) = b_1\Var(X)$. الدالة \omterm{def:b1:preferences-and-utility:convex}{محدّبة} في
+$(b_0, b_1)$، ومنه فهذه هي القيمة الصغرى.
+\end{proof}
+
+دالة \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{التوقع الشرطي} هي أفضل منبئ على الإطلاق
+(انظر \cref{prop:b1:random-variables-for-econometrics:best})؛ أمّا خط الانحدار فهو أفضل خط مستقيم. عندما
+تكون دالة \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{التوقع الشرطي} خطًا، يتطابق الاثنان؛ وإلا
+فالخط هو أفضل تقريب خطي لها، كما في الرسم البياني الافتتاحي.
+
+\section{المربعات الصغرى}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[مقدِّر المربعات الصغرى العادية]\label{def:b1:simple-regression:ols}
+\index{المربعات الصغرى العادية}\index{OLS}
+المقدِّر \emph{بالمربعات الصغرى \omterm{def:b1:consumer-choice:normal-inferior}{العادية}} \babelsublr{(OLS)} للخط في العيّنة $(x_i, y_i)$ يُصغّر
+$\sum_i (y_i - b_0 - b_1x_i)^2$؛ وهو
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+وهو النظير العيّني حسب \cref{prop:b1:simple-regression:population}.
+\end{definition}
+
+\begin{definition}[القيمة المقدَّرة والبواقي]\label{def:b1:simple-regression:residual}
+\index{القيمة المقدَّرة}\index{البواقي}
+\emph{القيمة المقدَّرة} للمشاهدة $i$ هي $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$؛ أمّا \emph{البواقي} فهي
+$\hat u_i = y_i - \hat y_i$.
+\end{definition}
+
+\begin{proposition}[البواقي]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ و$\sum_i x_i\hat u_i = 0$: \omterm{def:b1:simple-regression:residual}{البواقي} متوسطها صفر وهي
+غير مترابطة مع $x$ في العيّنة.
+\end{proposition}
+
+\begin{proof}
+هذان هما شرطا الرتبة الأولى للتصغير، $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+و$\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$. وبما أنّ مجموع \omterm{def:b1:simple-regression:residual}{البواقي} يساوي صفرًا، فإنّ التباين المشترك للعيّنة
+مع $x$ هو $\frac1{n-1}\sum_i x_i\hat u_i = 0$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small تختار المربعات الصغرى الخط الذي يجعل مجموع مربعات
+المسافات الرأسية (\omterm{def:b1:simple-regression:residual}{البواقي}، بخط متقطع) أصغر ما يمكن.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{المربعات الصغرى من
+المجاميع.}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{الميل، وخاصيتا
+\omterm{def:b1:simple-regression:residual}{البواقي} حتى خطأ التقريب.}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{الانحدار نفسه
+باستخدام statsmodels.}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{المعاملات،
+والأخطاء المعيارية، وإحصاءات $t$، والقيم الاحتمالية $p$، وفترات الثقة بنسبة $95\%$.}\label{out:b1:simple-regression:statsmodels}
+
+\section{قراءة الميل}\label{sec:b1:simple-regression:reading}
+
+يتوقف معنى الميل على ما إذا كان كل متغير يدخل بالمستويات أو
+باللوغاريتمات. عند أخذ $\log y$ و$x$ بالمستويات، تقترن وحدة إضافية من $x$ مع
+زيادة مقدارها $100\beta_1$ في المئة في $y$ (تقريبًا، من أجل $\beta_1$ صغيرة؛ وبالضبط $100(e^{\beta_1} - 1)$). ومع
+$y$ و$\log x$، تقترن زيادة $1\%$ في $x$ بزيادة مقدارها $\beta_1/100$ وحدة في $y$. ومع الاثنين باللوغاريتمات، يكون $\beta_1$
+مرونةً: زيادة $1\%$ في $x$ تقترن بزيادة مقدارها $\beta_1$ في المئة في $y$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{أربعة أشكال دالية،
+زوج واحد من المتغيّرات.}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 دولارًا في السنة
+من التعليم؛ $8.75\%$؛ 168 دولارًا لكل $1\%$؛ مرونة مقدارها $0.83$ (للرجال الذين لديهم
+سنة واحدة على الأقل من التعليم).}\label{out:b1:simple-regression:reading}
+
+\section{الملاءمة}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[معامل التحديد]\label{def:b1:simple-regression:r2}
+\index{معامل التحديد}
+\emph{معامل التحديد} هو $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$: الحصة
+من تباين العينة للمتغير $y$ التي تعيد القيم المقدَّرة إنتاجها. وفي الانحدار البسيط
+يساوي مربع الارتباط بين $x$ و$y$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ بثلاث
+طرق.}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{الرقم نفسه ثلاث
+مرات.}\label{out:b1:simple-regression:r2}
+
+يدلّ انخفاض $R^2$ على أنّ $x$ يترك جزءًا كبيرًا من التغيّر في $y$ دون تفسير، وهو لا
+يدلّ على أنّ الميل صغير أو مُقدَّر تقديرًا سيئًا أو غير مهمّ. ويفسّر التعليم
+$13\%$ من تباين لوغاريتم الأجور، ومع ذلك يبقى الميل
+مُقاسًا بإحصاءة $t$ مقدارها 18.
+
+\section{متى يكون الميل غير متحيّز؟}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[حد الخطأ]\label{def:b1:simple-regression:error}
+\index{حد الخطأ}
+في النموذج $Y = \beta_0 + \beta_1X + u$، يجمع \emph{حد الخطأ} $u$ كلَّ ما عدا $X$
+ممّا يؤثّر في $Y$. وبالنسبة إلى المشاهدة $i$ هو $u_i$ غير المرصود، \omterm{def:b1:simple-regression:residual}{والبواقي} $\hat u_i$
+هي تقديرُه.
+\end{definition}
+
+\begin{definition}[فرضية الوسط الشرطي المساوي للصفر]\label{def:b1:simple-regression:zcm}
+\index{فرضية الوسط الشرطي المساوي للصفر}
+\emph{فرضية الوسط الشرطي المساوي للصفر} هي $\E[u \mid X] = 0$: مهما كانت قيمة $X$،
+يكون متوسط المؤثّرات الأخرى في $Y$ صفرًا.
+\end{definition}
+
+\begin{model}{نموذج الانحدار الخطي البسيط}
+\index{نموذج الانحدار الخطي البسيط}
+\assumes $Y = \beta_0 + \beta_1X + u$ مع $\E[u \mid X] = 0$؛ وعيّنة عشوائية $(x_i, y_i)$؛ وبعض
+التغيّر في $x$.
+\predicts $\hat\beta_1$ غير متحيّز في تقدير $\beta_1$، مع \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} الوارد
+في \cref{prop:b1:simple-regression:se} عندما لا يعتمد تباين $u$ على $X$.
+\tested يتّفق ذلك مع التقديرات المنشورة: ميل لوغاريتم الأجور
+البالغ $0.0885$ قريب من ميول الدراسات التي لا تستند إلى
+\omterm{def:b1:simple-regression:zcm}{فرضية الوسط الشرطي المساوي للصفر} (السجلّ \emph{العوائد على التعليم}
+أدناه). % ledger: b1:card1999
+\breaks عندما تكون القدرة أو الخلفية الأسرية داخلةً في $u$ وتؤثّران أيضًا في التعليم
+(تتناول السنة الجامعية الثالثة عوائد التعليم بالمتغيّرات الأداتية)، أو
+عندما يُقاس $X$ مع خطأ في القياس (السنة الجامعية الثانية).
+\end{model}
+
+\begin{proposition}[عدم التحيّز]\label{prop:b1:simple-regression:unbiased}
+في ظلّ فرضيات النموذج، $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$.
+\end{proposition}
+
+\begin{proof}
+بالتعويض عن $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ في $\hat\beta_1$ نجد
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$، لأنّ $\sum_i (x_i - \bar x)\bar u = 0$. بمعلومية $x_i$، تكون
+الأوزان أعدادًا، و$\E[u_i \mid x_1, \dots, x_n] = 0$ بحكم \omterm{def:b1:random-variables-for-econometrics:random-sample}{المعاينة العشوائية} \omterm{def:b1:simple-regression:zcm}{وفرضية الوسط الشرطي
+المساوي للصفر}، فيكون توقُّع الحدّ الثاني صفرًا.
+\end{proof}
+
+\begin{proposition}[الخطأ المعياري للميل]\label{prop:b1:simple-regression:se}
+إذا كان، علاوةً على ذلك، $\Var(u \mid X) = \sigma^2$، فإنّ $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$، ويكون \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري}
+يُقدَّر بالجذر التربيعي $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ مع $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$.
+\end{proposition}
+
+\admitted{يُستنتج التباين من عبارة $\hat\beta_1$ في البرهان السابق؛ أمّا
+$n - 2$ وحالة التباين المتغيّر مع $X$ فتُشتقّان في السنة
+الجامعية الثانية.}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{الصيغة مقابل
+statsmodels، واختباران من نوع $t$.}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{الميل بعيد عن الصفر،
+وكذلك أقل من $0.10$ بدلالة إحصائية.}\label{out:b1:simple-regression:se}
+
+\section{الانحدار نحو المتوسط}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[الانحدار نحو المتوسط]\label{def:b1:simple-regression:toward-mean}
+\index{الانحدار نحو المتوسط}
+\emph{الانحدار نحو المتوسط} هو ميل الوحدات ذات القيم المتطرّفة لمتغيّر ما
+عند تاريخ واحد إلى أن تكون لها قيم أقرب إلى المتوسط عند تاريخ آخر، كلّما
+كان الاثنان مرتبطين ارتباطًا غير تامّ: عند تساوي التباينات، يكون ميل انحدار أحدهما
+على الآخر يساوي $r < 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{انحدار الدخل في 1978 على
+1975، وانحدار 1975 على 1978.}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{كلا الميلين أقل من واحد؛
+حاصل ضربهما يساوي $r^2$.}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{متوسط الدخل في 1978 مقابل متوسط الدخل في 1975، حسب فئات دخل 1975
+(بعرض 5\,000 دولار، وفئات تضم 20 رجلًا أو أكثر)، وعيّنة المقارنة PSID، والخط بزاوية 45 درجة
+(بخط متقطّع).}{عيّنة مقارنة من \babelsublr{National Supported Work (PSID)}}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={الدخل في 1975 (بدولارات 1982)}, ylabel={متوسط الدخل في 1978 (بدولارات 1982)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+ارتفع متوسط الدخل بين العامين، غير أنّ المكاسب كانت أكبر
+عند القاع، وفي أعلى الفئات تحوّل معظمها إلى خسائر (ثلاث من
+الفئات الخمس التي تزيد على 30\,000 دولار خسرت)، فقد انتقل رجال أدنى فئة
+من 946 إلى 6\,525 دولارًا في المتوسط، ورجال أعلى فئة من 52\,086 إلى
+47\,719. % figdata: toward
+ولا شيء يقرّبها من بعضها. يجمع دخل الرجل في سنةٍ ما جزءًا دائمًا
+وجزءًا عابرًا؛ ويشمل الرجال المختارون لارتفاع دخلهم في 1975 كثيرين
+ممن كانت لهم سنة محظوظة لا تتكرّر. وعند عكس الانحدار يحدث الأمر نفسه
+بالاتجاه المعاكس: ميل انحدار 1975 على 1978 هو الآخر أقل من واحد.
+
+\begin{record}[مغالطة الانحدار]
+زعم كتاب صدر في 1933 أنّ مؤسسات الأعمال تتقارب نحو
+المتوسط: مجموعات المؤسسات المرتّبة حسب قيمتها في السنة الأولى اتجهت نحو
+المتوسط. وردّ استعراضٌ بأنّ الخطوط المرتّبة حسب قيمتها في السنة الأخيرة
+ستتباعد، وأنّ الاختبار الحقيقي للتقارب هو تناقصٌ مطّرد
+في التباين بين المؤسسات الفردية. يقتبس فريدمان (1992)
+الاستعراض، ويجد المغالطة نفسها في مقارنات نموّ
+البلدان بعد ستين سنة. % ledger: b1:friedman1992
+\end{record}
+
+\section{الانحدار ليس سببًا}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[المتغير المحذوف، والمتغير المربك]\label{def:b1:simple-regression:omitted}
+\index{المتغير المحذوف}\index{المتغير المربك}
+\emph{المتغير المحذوف}، أو \emph{المتغير المربك}، هو متغير يُترك خارج الانحدار
+الذي يؤثر في $Y$ ومترابط مع $X$. ويقع في $u$ فيخرق
+\omterm{def:b1:simple-regression:zcm}{فرضية الوسط الشرطي المساوي للصفر}.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {القدرة};
+  \node (s) at (0,0) {التعليم};
+  \node (y) at (5,0) {الدخل};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {الأثر المنشود} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{القدرة مُستبعدة: محاكاةٌ
+بجواب معلوم.}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{أثر حقيقي قدره $0.060$
+يُقدَّر في المتوسط بالقيمة $0.084$.}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={الميل المقدَّر}, ylabel={الكثافة}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{{القدرة مُدرَجة}, {القدرة مُستبعدة}}
+\end{axis}
+\end{tikzpicture}
+
+{\small الميول من 1\,000 عيّنة محاكاة بحجم 500 شخص: عند إدراج القدرة في
+الانحدار تتمركز حول الميل الحقيقي $0.060$ (بخط متقطّع)؛ وعند استبعادها حول $0.084$.
+% figdata: omitted_means
+}
+\end{omfigure}
+
+التحيّز هو أثر \omterm{def:b1:simple-regression:omitted}{المتغير المحذوف} في $Y$ مضروبًا في ميل \omterm{def:b1:simple-regression:omitted}{المتغير المحذوف}
+على $X$: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$. تشتقّ السنة الجامعية الثانية هذه
+الصيغة بصورة عامة.
+
+\begin{definition}[السببية العكسية]\label{def:b1:simple-regression:reverse}
+\index{السببية العكسية}
+توجد \emph{السببية العكسية} عندما يؤثر $Y$ في $X$، فيمزج ميل $Y$ على $X$
+بين أثر $X$ في $Y$ وأثر $Y$ في $X$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{الأسعار والكميات
+تحرّكهما المنحنيان معًا.}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{ميلٌ قدره $-0.6$: لا ميل منحنى الطلب $-1$
+ولا ميل منحنى العرض $+1$.}\label{out:b1:simple-regression:reverse}
+
+يتحدّد السعر \omterm{def:b1:describing-data:quantile}{والكمية} معًا بالعرض والطلب. وانحدار أحدهما على
+الآخر يعطي مزيجًا من المنحنيين، مرجَّحًا بحسب أيّهما
+حرّكته الصدمات أكثر. وفي هذا السوق يبلغ الانحراف المعياري لصدمات العرض ضعفَ
+الانحراف المعياري لصدمات الطلب، فترسم النقاط أساسًا
+منحنى الطلب، والميل هو $(1 - 4)/(1 + 4) = -0.6$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{الانحدار نفسه على
+العيّنة المقيّدة، وعيّنة PSID المقيّدة عند المستوى نفسه.}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{التقييد يسطّح الخط:
+ينخفض ميل PSID من $0.0885$ إلى $0.0621$ عند تقييد دخله بسقف
+الحدّ الأعلى في CPS.}\label{out:b1:simple-regression:cps}
+
+مشكلات البيانات تُحيّز الميول هي الأخرى. ففي عيّنة CPS يقع $30\%$ من الرجال الذين
+لديهم أجر عند الحدّ الأعلى الذي يسجّله المسح، ويبلغ ميلها $0.0433$،
+أي نصف ميل PSID. لكنّ العيّنتين مجتمعان إحصائيان مختلفان، لذلك تخلط تلك
+المقارنة أثر التقييد بكلّ ما يختلف بينهما.
+أمّا أثر التقييد نفسه فيُقاس داخل عيّنة واحدة: بتقييد أجور رجال PSID عند
+الحدّ الأعلى في CPS، وهو سقف يقيّد $40.7\%$ منهم، يخفض الميل من
+$0.0885$ إلى $0.0621$. يسطّح تقييد أعلى الأجور، وهي أجور الأكثر
+تعليمًا، الخطَّ. % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[العوائد على التعليم]
+يعطي انحدار لوغاريتم الأجور على التعليم عبر الأفراد ميولًا تشبه
+ميول المخطط الافتتاحي. يستعرض كارد (1999) المحاولات الرامية إلى تقدير
+العائد السببي: فالدراسات التي تستعمل التغيّرات في نظام التعليم بوصفها
+تجارب طبيعية تجد عوائد أعلى بنسبة $20$--$40\%$ من تقديرات \omterm{def:b1:simple-regression:ols}{المربعات الصغرى العادية} المقابلة،
+وتشير دراسات التوائم إلى تحيّز تصاعدي في القدرة يبلغ نحو
+$10\%$. % ledger: b1:card1999
+ليس الميل المقطعي أثرًا سببيًا، لكنّه في العيّنات القياسية
+لهذه الدراسات لا يبتعد كثيرًا عنه. وتتناول المجلدات التالية التجارب والمتغيّرات الأدواتية
+واللوحات، وهي الأدوات التي تقوم عليها تلك التقديرات.
+\end{record}
+
+\section*{التمارين}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+أوجد ميل \omterm{def:b1:simple-regression:ols}{المربعات الصغرى العادية} والمقطع للنقاط $(8, 9.4)$، $(10, 9.6)$، $(12, 9.9)$،
+$(14, 10.0)$، $(16, 10.3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+من \cref{out:b1:simple-regression:statsmodels}، أعطِ الميل وخطأه المعياري و$R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+يبلغ ميل انحدار لوغاريتم الأجور على سنوات الخبرة $0.06$.
+فسّر هذا الميل.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+تنبّأ بلوغاريتم الأجور المقدَّر لرجل من PSID لديه 16 سنة من التعليم،
+وبالأجر الذي يقابله.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+بيّن أنّ \omterm{def:b1:simple-regression:residual}{البواقي} في انحدار \omterm{def:b1:simple-regression:ols}{المربعات الصغرى العادية} ذي المقطع تكون
+غير مرتبطة بالقيم المقدَّرة.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+أجرِ انحدار لوغاريتم الأجور على التعليم لرجال PSID دون الثلاثين ولرجال
+فوق الأربعين. قارن الميلين مع خطأيهما المعياريين.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+قدِّر مرونة الدخل لاستهلاك الطاقة في عام 2019 بانحدار مزدوج اللوغاريتم
+على الدول الواردة في \cref{ch:b1:comparative-statics}، مع خطئه المعياري.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+ترفع ثروة الأسرة كلًّا من تعليم الأبناء وأجورهم اللاحقة،
+عبر المعارف. تنبّأ باتجاه التحيّز في ميل انحدار الأجور
+على التعليم.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+اختبر عند مستوى $5\%$ ما إذا كان ميل PSID يساوي $0.10$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+استنتج مقدّر \omterm{def:b1:simple-regression:ols}{المربعات الصغرى العادية} بتصغير مجموع مربعات \omterm{def:b1:simple-regression:residual}{البواقي}، وبيّن
+\cref{prop:b1:simple-regression:unbiased} بخطواتك الخاصة.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+بيّن أنّ حاصل ميل $y$ على $x$ في ميل $x$ على $y$ يساوي $r^2$، واستعمله في
+تفسير سبب كون الميلين في \cref{out:b1:simple-regression:toward} أقل من الواحد.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+ما الأدلة التي ستنفي قراءة الميل $0.0885$ بوصفه أثر سنة
+دراسية واحدة؟
+\end{exercise}
+
+\section{مسألة: التعليم والأجور في Brenland}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- عائد Brenland لسنة دراسية واحدة}]\label{pb:b1:simple-regression:brenland}
+يسجّل مسح الأسر في Brenland (المتخيَّل) سنوات تعليم
+رب الأسرة ودخل الأسرة الإجمالي. استعمل الأسر ذات
+الدخل الإجمالي الموجب. يستعمل الجزء الثالث فوجًا مُحاكى ذا درجة قدرة،
+كُتب بالبرنامج نفسه ببذرة ثابتة: العائد الحقيقي $0.05$،
+وأثر القدرة $0.08$.
+
+\medskip\noindent\textbf{الجزء الأول --- الانحدار.}
+\begin{enumerate}
+  \item كم أسرة لديها دخل إجمالي موجب؟
+  \item أعطِ المتوسط والانحراف المعياري للتعليم.
+  \item أجرِ انحدار لوغاريتم الدخل الإجمالي على التعليم: أعطِ الميل والمقطع.
+  \item تحقّق من أنّ مجموع \omterm{def:b1:simple-regression:residual}{البواقي} يساوي صفرًا.
+  \item أعطِ لوغاريتم الدخل المقدَّر عند 12 سنة وعند 16 سنة.
+  \item بأيّ معامل يرتفع الدخل المقدَّر من 12 إلى 16 سنة؟
+  \item أعطِ ميل الدخل بوحدة dalen على التعليم.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- القراءة والملاءمة والدقّة.}
+\begin{enumerate}[resume]
+  \item فسّر ميل البند 3.
+  \item أعطِ النسبة المئوية الدقيقة التي يدلّ عليها.
+  \item أعطِ $R^2$.
+  \item هل يعني $R^2$ منخفضًا أنّ التعليم قليل الأهمية للدخل؟
+  \item أعطِ \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} وإحصاءة $t$ للميل.
+  \item أعطِ فترة ثقة $95\%$.
+  \item اختبر ما إذا كان الميل يساوي $0.10$.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- القدرة الخفية (فوج مُحاكى).}
+\begin{enumerate}[resume]
+  \item أعطِ ميل القدرة على التعليم.
+  \item أعطِ ميل لوغاريتم الدخل على التعليم وحده.
+  \item أعطِ ميلي التعليم والقدرة عندما يدخل المتغيّران معًا.
+  \item تحقّق من أنّ الميل القصير ناقص الميل الطويل يساوي معامل القدرة
+    مضروبًا في ميل البند 15.
+  \item بكم يبالغ الميل القصير في تقدير $0.05$ الحقيقي؟
+  \item لماذا يكون التحيّز تصاعديًا؟
+  \item هل يمكن أن يكون ميل المسح في البند 3 متحيّزًا بالطريقة نفسها؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- متغير ثانٍ (مُبلَّغ عنه، غير محلول).}
+\begin{enumerate}[resume]
+  \item أضف عمر رب الأسرة إلى الانحدار: أعطِ ميل التعليم الجديد.
+  \item أعطِ معامل العمر.
+  \item أعطِ ارتباط التعليم بالعمر، ووضّح لماذا يكاد
+    الميل لا يتحرك.
+  \item متى يغيّر إضافة متغير الميل تغييرًا كبيرًا؟
+  \item اذكر النتيجة.
+\end{enumerate}
+\end{problem}

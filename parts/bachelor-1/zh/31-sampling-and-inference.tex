@@ -1,0 +1,484 @@
+\chapter{抽样与推断}\label{ch:b1:sampling-and-inference}
+
+美国失业率每月依据一项约
+60\,000 户家庭的调查估算得出。 % ledger: b1:bls-cps-design
+当失业率约为 $6\%$ 时，统计部门给出 $90\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}
+约为 $\pm 0.3$ 个百分点，用于衡量相邻两月的变化。 % ledger: b1:bls-se-change
+失业率上升 $0.1$ 个百分点，作为新闻报道时，
+无法与抽取另一个样本所带来的噪声区分开。本章讨论一个样本能说明
+\omterm{def:b1:sampling-and-inference:population}{总体}的哪些情况：\omterm{def:b1:sampling-and-inference:estimator}{估计量}及其误差、\omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}、
+检验，以及调查的设计与加权方式。
+
+\begin{openingchart}{失业率，15--74 岁人口，占劳动力的百分比，
+按季度，2010--2026 年：季节调整（细线）与趋势-周期（粗线），
+德国（左）与爱沙尼亚（右）。}{欧盟统计局，une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={年份}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={百分比}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+两个序列都是调查估计值。德国\omterm{def:b1:economic-data-python:seasonal}{季节调整}后的失业率
+始终贴近其趋势，标准差为 $0.07$ 个百分点；爱沙尼亚的失业率
+则围绕趋势大幅波动，标准差为 $0.51$ 个百分点，相邻两个季度
+平均变动 $0.72$ 个百分点，德国则为 $0.13$ 个百分点。 % figdata: noise
+两国差距的一部分在于爱沙尼亚的劳动力市场波动更大；另一部分在于
+小国的调查抽取的人数要少得多，其估计值
+噪声更大。
+
+\begin{recall}
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{抽样分布}、正态分布与学生 $t$ 分布，以及中心极限定理，
+见\cref{ch:b1:random-variables-for-econometrics}；\omterm{def:b1:describing-data:conditional-mean}{条件均值}
+见\cref{ch:b1:describing-data}。失业率调查及其定义
+已在中学学过。
+\end{recall}
+
+\section{总体与样本}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[总体参数]\label{def:b1:sampling-and-inference:population}
+\index{总体参数}
+在统计学中，\emph{总体}是指一个问题所涉及的
+全部单位的集合；\emph{总体参数}是描述它的一个数，
+例如其均值 $\mu$ 或失业率。它固定但未知。（模型的
+参数，见\cref{ch:b1:models-and-data}，是这个词的另一种用法。）
+\end{definition}
+
+\begin{definition}[估计量、无偏的、一致的]\label{def:b1:sampling-and-inference:estimator}
+\index{估计量}\index{无偏估计量}\index{一致估计量}
+一个\emph{估计量}是一条规则，它把样本转换为对参数 $\theta$ 的一个猜测；
+由一个样本得到的数值称为估计值。估计量 $\hat\theta_n$
+若 $\E[\hat\theta_n] = \theta$，则称为\emph{无偏的}；若对每个 $\varepsilon > 0$，
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$，当样本量 $n$ 增大时，则称为\emph{一致的}。
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {总体参数 \\ $\theta$};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {样本 \\ $x_1, \dots, x_n$};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {估计值 \\ $\hat\theta$};
+  \draw[->, thick] (pop) -- node[above]{抽取} (s);
+  \draw[->, thick] (s) -- node[above]{规则} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{推断：离 $\theta$ 有多远？} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{估计量：偏差、方差、一致性}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[样本均值]\label{prop:b1:sampling-and-inference:mean}
+设各次抽取相互独立，均值为 $\mu$，方差为 $\sigma^2$，则样本均值 $\bar X_n$
+是 $\mu$ 的无偏且一致的\omterm{def:b1:sampling-and-inference:estimator}{估计量}。
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$。其方差为 $\sigma^2/n$（见\cref{ch:b1:random-variables-for-econometrics}），
+于是由切比雪夫不等式可得 $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$。
+\end{proof}
+
+\begin{proposition}[除以 $n - 1$]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ 是 $\sigma^2$ 的\omterm{def:b1:sampling-and-inference:estimator}{无偏估计量}。
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$。两边取期望，
+$n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$.
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{除以 $n$
+或 $n - 1$，样本量为 5。}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{除以 $n$
+会使估计偏小，因子为 $4/5$。}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[均方误差]\label{def:b1:sampling-and-inference:mse}
+\index{均方误差}
+\omterm{def:b1:sampling-and-inference:estimator}{估计量}的\emph{均方误差}为 $\E[(\hat\theta - \theta)^2] = \text{偏差}^2 + \Var(\hat\theta)$。
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{一个\omterm{def:b1:sampling-and-inference:estimator}{无偏估计量}
+与一个收缩后的\omterm{def:b1:sampling-and-inference:estimator}{估计量}。}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{收缩使离散程度减小了五分之一，
+但带来 4\,297 美元的偏差（以 1982 年美元计，
+即本章所有收入所用的单位）。}\label{out:b1:sampling-and-inference:bias-variance}
+
+把均值向零收缩，是以偏差换取方差。这里的交换
+并不划算——均方根误差从 4\,917 美元升至 5\,825 美元——
+原因在于均值远离零；若参数接近收缩点，
+这一交换就可能有益。后续各册中有若干\omterm{def:b1:sampling-and-inference:estimator}{估计量}
+正是有意进行这样的交换。
+
+\section{标准误与置信区间}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[标准误]\label{def:b1:sampling-and-inference:standard-error}
+\index{标准误}
+\omterm{def:b1:sampling-and-inference:estimator}{估计量}的\emph{标准误}是其
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{抽样分布}的标准差；对样本均值而言，它为 $\sigma/\sqrt n$，其估计为
+$\widehat{\mathrm{se}} = s/\sqrt n$。
+\end{definition}
+
+\begin{definition}[置信区间]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{置信区间}
+由样本算得的区间称为\emph{置信区间}，其置信水平为 $1 - \alpha$，即
+在重复抽样中有 $1 - \alpha$ 的比例包含该参数。
+对均值而言，区间为 $\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$，其中 $t_{n-1,\,1-\alpha/2}$ 接近 $1.96$（$\alpha = 0.05$，$n$ 较大）。
+\end{definition}
+
+置信水平描述的是方法，而非某一个区间：区间一经算出，
+要么包含该参数，要么不包含。
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{对照组的平均收入，
+附 95\% \omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}。}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{从 3\,885 到 5\,224 美元
+。}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{一百个区间，
+分别来自一百个样本，每个样本含 30 名男性。}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{一百个中有十个
+未包含\omterm{def:b1:sampling-and-inference:population}{总体}均值。}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={样本}, ylabel={区间（1982 年美元）}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small 一百个平均收入的 $95\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}，各由从 PSID 样本中抽出的 30 名男性算得；
+\omterm{def:b1:sampling-and-inference:population}{总体}均值以虚线表示。红色的十个区间
+未包含它。}
+\end{omfigure}
+
+一百个中有十个未包含，多于五个，但一百个区间只是
+区间的一个小样本：在超过 20\,000 个区间中，$94.3\%$ 包含均值。
+% figdata: coverage_stats
+与 $95\%$ 的差距是真实的，源于收入的\omterm{def:b1:describing-data:skewness}{偏度}：
+当只有 30 个样本时，$t$ 区间只是近似正确。
+
+\section{检验}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[原假设、备择假设与检验统计量]\label{def:b1:sampling-and-inference:test}
+\index{原假设}\index{备择假设}\index{检验统计量}
+检验是将\emph{原假设} $H_0$（例如 $\mu_1 - \mu_0 = 0$）与
+\emph{备择假设} $H_1$（例如 $\mu_1 - \mu_0 \ne 0$）相对照。\emph{检验统计量}是样本的一个函数，
+其在 $H_0$ 之下的分布已知（至少是近似已知），
+例如 $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$。
+\end{definition}
+
+\begin{definition}[显著性水平、$p$值]\label{def:b1:sampling-and-inference:p-value}
+\index{显著性水平}\index{p值}
+当统计量落入拒绝域时，检验拒绝 $H_0$。
+\emph{显著性水平}（或称\emph{检验水平}）是在 $H_0$ 为真时
+拒绝它的概率。\emph{$p$值}是在 $H_0$ 之下，统计量
+至少与实际观察值一样极端的概率；在显著性水平为 $\alpha$ 的检验中，当 $p < \alpha$ 时即拒绝。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$H_0$ 之下的检验统计量}, ylabel={密度}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small 双侧 $5\%$ 检验：超出 $\pm 1.96$ 的拒绝域
+（阴影部分），以及职业培训实验的统计量。}
+\end{omfigure}
+
+\begin{record}[$p$值不是什么]
+2016 年，美国统计学会发表了关于
+$p$ 值的六条原则（Wasserstein 与 Lazar 2016）。其中两条是：$p$ 值
+不衡量所研究假设为真的概率，或数据仅由随机机遇
+产生的概率；它也不衡量
+效应的大小或结果的重要性。 % ledger: b1:asa2016
+$p$ 值为 $0.008$ 说明，与 $H_0$ 相差如此之远的数据，
+在 $H_0$ 成立时会很罕见——而非说 $H_0$ 有 $0.8\%$ 的可能为真。
+\end{record}
+
+\begin{model}{随机化比较}
+\index{随机化比较}
+\assumes 人们被随机分到项目组或对照组，
+且一人的分配不影响另一人的结果。
+\predicts 两组平均结果之差可无偏地估计项目的
+平均效应，并给出两个均值之差的
+\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+\tested 对职业培训实验的两项检验。项目开始前的收入，
+分配本不能改变它，两组中的收入相近
+（1974 年 $p = 0.98$，1975 年 $0.39$，见\cref{out:b1:sampling-and-inference:effect}），
+与随机分配的预测相符。LaLonde（1986）以实验估计为基准，
+许多非实验方法未能复现它（见
+下方的记录）。 % ledger: b1:lalonde1986
+\breaks 在结果测得前退出研究、且退出与处理相关的人；
+样本过小，区间过宽，无法说明任何问题；
+以及效应不能推广到其他人群、
+其他地点或规模，这将在大学二年级的
+“因果关系与实验”中讨论。
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{实验的
+估计值、其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}、$t$ 与 $p$值，以及
+项目开始前两组的收入。}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{相差
+1\,794 美元，$t = 2.67$，$p = 0.008$；项目开始前\omterm{def:b1:preferences-and-utility:preference}{无差异}。}\label{out:b1:sampling-and-inference:effect}
+
+两个独立均值之差的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}为
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$，其中 $s_1$ 与 $s_0$ 为标准差，$n_1$ 与 $n_0$ 为
+它允许每组保留各自的方差，基于此构造的检验
+称为\emph{韦尔奇检验}。合并形式假定两组方差相同，
+在这里是错误的：1978 年接受处理的男性收入的标准差
+为 7\,867 美元，对照组为 5\,484 美元。
+列表程序给出两个 $p$值，二者对应同一个 $t$。第一个使用正态分布，
+与\omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}所用的 $1.96$ 一致；韦尔奇检验则使用带自由度修正的 Student $t$ 分布。
+两组人数分别为 185 与 260 时，二者结果接近：$0.0075$ 与 $0.0079$。
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[职业培训实验]
+美国的一项职业培训项目把申请人
+随机分配到培训组或对照组。该实验
+给出的估计无需对谁选择参加培训建模。LaLonde
+（1986）以两项大型调查的比较样本替代实验中的对照组，
+即 \cref{ch:b1:describing-data} 中的 PSID 与 CPS 样本，并
+发现当时使用的许多计量方法
+都无法复现实验结果。% ledger: b1:lalonde1986
+Dehejia 与 Wahba（1999）用其他方法重新检验了这些样本。
+% ledger: b1:dehejia1999
+其教训是：与谁比较，比公式更重要。
+\end{record}
+
+\begin{definition}[检验功效]\label{def:b1:sampling-and-inference:power}
+\index{检验功效}
+针对某一\omterm{def:b1:sampling-and-inference:test}{备择假设}的\emph{检验功效}，
+是该\omterm{def:b1:sampling-and-inference:test}{备择假设}为真时检验拒绝 $H_0$ 的概率。
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{在实验的组规模下，
+检测 1\,000 美元效应的\omterm{def:b1:sampling-and-inference:power}{检验功效}。}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{不到二分之一的
+机会。}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={真实效应（1982 年美元）}, ylabel={检验功效}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small 双侧 $5\%$ 检验平均收入之差的\omterm{def:b1:sampling-and-inference:power}{检验功效}，
+控制组的标准差，两组等大，样本量分别为 100、445（实验规模）
+与 2\,000 人，检测 1\,000 美元效应的概率
+分别为 $0.15$、$0.49$ 与 $0.98$。% figdata: power
+}
+\end{omfigure}
+
+\section{多重检验}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[族系误差率]\label{def:b1:sampling-and-inference:fwer}
+\index{族系误差率}\index{邦费罗尼校正}
+一组检验的\emph{族系误差率}，是
+其中至少有一项检验拒绝了真的\omterm{def:b1:sampling-and-inference:test}{原假设}的概率。对 $m$ 个假设中的每一个，
+以水平 $\alpha/m$ 检验（即邦费罗尼校正），可使其不超过 $\alpha$。
+\end{definition}
+
+由 $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$ 可得该上界。若进行 20 次独立检验，每次取 $5\%$，
+且所有\omterm{def:b1:sampling-and-inference:test}{原假设}均为真，则至少拒绝一次的概率为 $1 - 0.95^{20} = 64\%$。
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{二十次检验，
+其中实际上并\omterm{def:b1:preferences-and-utility:preference}{无差异}。}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{同一批男性随机分成两半后，
+两半之间出现一次“显著”差异。}\label{out:b1:sampling-and-inference:many}
+
+种子 7 的选取，是为了展示一次典型的抽样，其中出现的正是
+二十次 $5\%$ 检验平均给出的那一次拒绝；在种子 0 至 99 中，40 个种子
+没有拒绝，38 个恰有一次，22 个有两次或更多。
+一项研究进行了二十次比较，只报告其中 $p = 0.04$ 的那一次，
+则并未证明任何东西。大学三年级将回到对模型设定的搜索问题，
+以及可信的研究如何防范这一问题。
+
+\section{调查设计与权重}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[分层样本、抽样权重、设计效应]\label{def:b1:sampling-and-inference:weights}
+\index{分层样本}\index{抽样权重}\index{设计效应}
+\emph{分层样本}将\omterm{def:b1:sampling-and-inference:population}{总体}划分为若干组（层），
+并在每层中分别抽取一个\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机样本}。单位的\emph{抽样权重}是其被抽中
+概率的倒数，即它所代表的\omterm{def:b1:sampling-and-inference:population}{总体}单位数。
+\emph{设计效应}是某设计下\omterm{def:b1:sampling-and-inference:estimator}{估计量}的方差，
+除以同样大小的简单\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机样本}下其方差所得的
+比值。
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{业主被过度抽样，
+然后加权还原。}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{未加权时，样本高估收入
+1\,555 dalen；加权后，偏差为 98 dalen。}\label{out:b1:sampling-and-inference:weights}
+
+业主占家庭的三分之一，却占样本的一半，
+且其收入更高，因此未加权的均值偏高。不等的权重会损失
+精度：\omterm{def:b1:sampling-and-inference:weights}{设计效应} $1.135$ 使 300 户家庭的价值
+仅相当于随机抽取的 264 户。（权重的公式 $1 + \mathrm{CV}^2$ 是基什对
+仅由加权引起的情形的近似；分层本身通常会降低方差。）
+
+\begin{measure}[每月失业率调查]
+一项劳动力调查询问一个家庭样本中每位成员的
+参考周内的工作和求职情况，并将每人归为
+就业、失业或非劳动力。失业率是加权后的
+失业人数除以加权劳动力。$90\%$ 区间
+在每侧约跨越 $1.6$ 个\omterm{def:b1:sampling-and-inference:standard-error}{标准误}；对美国月度变化而言，其
+约为 $\pm 0.3$ 个百分点，此时失业率约为 $6\%$。 % ledger: b1:bls-se-change
+家庭在样本中停留数月，因此相邻各期样本
+相互重叠，这使得变化量的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}
+小于两个独立样本的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{模拟的
+月度调查与两个月之间的变化。}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{在没有任何实际变化时，
+仍出现了 $0.10$ 个百分点的变化。}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{练习}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+样本量为 400 的样本，其标准差为 9\,000，求
+其均值的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+由\cref{out:b1:sampling-and-inference:effect}，求估计的效应及其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}，
+以及 Welch 检验的 $p$值。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+某检验给出 $p = 0.03$。哪一项表述正确？(a) $H_0$ 为真的概率为
+$3\%$。(b) 效应很大。(c) 若 $H_0$ 为真，则至少与此同样极端的统计量
+会在 $3\%$ 的样本中出现。(d) 该结果
+被重现的机会为 $97\%$。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+预测样本量扩大为原来的 4 倍时，$95\%$ 区间的宽度。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+求\omterm{def:b1:sampling-and-inference:estimator}{估计量} $\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ 对 $\mu$ 的偏差。它是否一致？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+在两个各含 400 人的\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机样本}中，分别有 120 人和 90 人表示
+正在找另一份工作。在 $5\%$ 的\omterm{def:b1:sampling-and-inference:p-value}{显著性水平}下检验两个\omterm{def:b1:sampling-and-inference:population}{总体}份额是否不同。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+已知实验两组的标准差分别为 7\,867 和 5\,484
+美元，每组需要多少人，才能以 $80\%$ 的\omterm{def:b1:sampling-and-inference:power}{检验功效}检测出
+1\,000 美元的效应（在 $5\%$ 的\omterm{def:b1:sampling-and-inference:p-value}{显著性水平}下、双侧检验）？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+对 50 个真实的\omterm{def:b1:sampling-and-inference:test}{原假设}，在 $5\%$ 水平下逐一检验，
+预计会有多少次拒绝？并求 Bonferroni 阈值。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+某调查对年轻家庭进行了过度抽样，这些家庭的收入低于
+平均水平。预测加权与未加权的平均收入中，哪一个更接近\omterm{def:b1:sampling-and-inference:population}{总体}的平均收入，
+并说明理由。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+写出\cref{prop:b1:sampling-and-inference:variance}的证明，并论证
+$\sum_i (X_i - \bar X)^2$ 的分解式以及每个期望。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+证明一个\omterm{def:b1:sampling-and-inference:estimator}{估计量}可以既有偏又一致，
+并结合本章的一个例子加以说明。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+已发表的 $p$值中出现何种规律，才能表明进行了大量检验，
+而只报告了显著的那些结果？
+\end{exercise}
+
+\section{问题：Brenland 劳动力调查}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{周末问题——调查规模要多大？}]\label{pb:b1:sampling-and-inference:survey}
+Brenland（虚构）有三个地区：首都（劳动力 200 万，
+真实失业率 $5.0\%$），北部（150 万，$6.5\%$）与
+南部（百万，$7.25\%$）。每月统计局在各地区劳动力中各抽取
+4\,000 人，各月之间的抽样相互独立。
+第 2 个月时各地区失业率均上升 $0.2$ 个百分点。一段脚本模拟
+两个月的情形；其随机种子 2028 是为展示一次典型抽样而选定的，
+该次抽样测得的变化与真实变化之差在半个\omterm{def:b1:sampling-and-inference:standard-error}{标准误}之内。
+
+\medskip\noindent\textbf{第一部分——设计。}
+\begin{enumerate}
+  \item 求各地区在劳动力中的份额，以及全国的真实失业率。
+  \item 求各地区的入样概率。
+  \item 求\omterm{def:b1:sampling-and-inference:weights}{抽样权重}。
+  \item 为何在各地区抽取相同的人数？
+  \item 未加权的失业率会向哪个方向产生偏差？
+  \item 用 Kish 公式求权重的\omterm{def:b1:sampling-and-inference:weights}{设计效应}。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——估计。}
+\begin{enumerate}[resume]
+  \item 求第 1 个月各地区样本中计入的失业人数。
+  \item 求各地区的失业率及其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+  \item 求未加权的全国失业率。
+  \item 求加权的全国失业率。
+  \item 求其\omterm{def:b1:sampling-and-inference:standard-error}{标准误} $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$，其中 $W_h$ 为各地区的份额。
+  \item 与样本量为 12\,000 的简单\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机样本}的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}作比较。
+  \item 求 $95\%$ 区间。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——变化量。}
+\begin{enumerate}[resume]
+  \item 求第 2 个月的加权失业率。
+  \item 求变化量。
+  \item 求变化量的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+  \item 求 $t$ 统计量和 $p$值。
+  \item 该调查能否在 $5\%$ 的水平下检测出失业率的上升？
+  \item 抽样得到的变化量与真实变化量相差是否很大？
+  \item 若相邻两个月保留同一批受访者，
+    变化量的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}会如何改变？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——样本量。}
+\begin{enumerate}[resume]
+  \item 变化量的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}为多大时，才能以 $80\%$ 的\omterm{def:b1:sampling-and-inference:power}{检验功效}，检测出
+    $0.2$ 个百分点的上升（在 $5\%$ 水平下、双侧检验）？
+  \item 由真实失业率求样本为 12\,000 人时变化量的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}，
+    根据真实失业率计算。
+  \item 采用相同设计时，每月需要多少人，才能达到第 21 问的\omterm{def:b1:sampling-and-inference:power}{检验功效}？
+  \item 若改用简单\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机抽样}，又需要多少人？
+  \item 若样本相互重叠，且各月\omterm{def:b1:sampling-and-inference:estimator}{估计量}之间的\omterm{def:b1:describing-data:correlation}{相关系数}为
+    $0.5$，需要多少人？
+  \item 陈述结论。
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,287 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-12. Laspeyres and Paasche indices, substitution
+% bias, quality adjustment and new goods, CPI against the deflator, indexation, the real interest rate. Real
+% numbers: figdata/grade-10/12-price-indices/ (BLS CPI-U item indexes, annual averages). Ledger: the 1996
+% US commission's bias estimate. Brenland basket invented (code/shared/country basket.csv); the 2025
+% quantities of the weekend problem are invented in the problem itself.
+\chapter{价格指数与生活成本}\label{ch:g10:price-indices}
+
+2000 年至 2025 年间，美国消费者支付的价格平均上涨了 87\,\%。大学学费和杂费上涨了 188\,\%，
+服装的价格上涨了 1.3\,\%。计算机的价格指数从 100 降至 7.6：按此衡量，2025 年计算机的价格比 2000 年低 92\,\%。这并不意味着
+商店里的标价下降了 92\,\%。该指数衡量的是计算能力的价格，而不是一台机器的价格：2025 年的一台计算机
+功能远超 2000 年的一台，指数把这一点计为价格下降。
+% figdata: us_summary (all 187.0, tuition 287.8, apparel 101.3, computers 7.6; 2000 = 100)
+
+价格指数看似简单，只是一个说明价格上涨了多少的单一数字。本章说明它是如何构造的，以及为何每种构造方法都要做出一项选择，
+每项选择会使结果朝哪个方向产生偏差，以及指数如何用于保护工资、养老金和贷款免受通货膨胀影响。
+
+\begin{openingchart}{2000--2025 年美国消费者价格，年平均值，2000 = 100，采用十的幂次刻度：全部商品及指数中的
+其中三类商品}{美国劳工统计局，全体城市消费者价格指数（CPI-U），美国城市平均：全部商品；计算机、
+外围设备与智能家居助手；大学学费和杂费；服装}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.72\linewidth, height=6.4cm, xmin=2000, xmax=2025, ymin=5, ymax=400, log basis y=10,
+  log ticks with fixed point, ytick={10,100}, ylabel={指数，2000 = 100}, xtick={2000,2005,...,2025},
+  legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+\addplot[black, thick] table[x=year, y=all] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{全部商品}
+\addplot[omThm, thick] table[x=year, y=tuition] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{大学学费}
+\addplot[omMeth, thick] table[x=year, y=apparel] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{服装}
+\addplot[omDef, thick] table[x=year, y=computers] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{计算机}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+来自六至九年级分册：\emph{价格指数}将一篮子商品的成本与基期成本相比，基期设为 100；\emph{通货膨胀率}
+是价格指数的逐年变化率；\emph{消费者价格指数}采用家庭所购买的篮子；\emph{实际}价值即名义价值
+除以价格指数。由\cref{ch:g10:national-accounts}可知 GDP 平减指数，数学中的加权平均数。
+\end{recall}
+
+\section{固定篮子与现期篮子}\label{sec:g10:price-indices:baskets}
+
+记 $p_{0,i}$ 和 $q_{0,i}$ 为基期商品 $i$ 的价格与数量，$p_{t,i}$、$q_{t,i}$ 为第 $t$ 年的价格与数量。
+
+\begin{definition}[拉氏指数与帕氏指数]\label{def:g10:price-indices:laspeyres}
+称\emph{拉氏指数}\index{拉氏指数}为按基期篮子计价的指数：$L_t = 100 \times \sum_i p_{t,i}\,q_{0,i} \big/ \sum_i p_{0,i}\,q_{0,i}$。
+\emph{帕氏指数}\index{帕氏指数}为按现期篮子计价的指数：$P_t = 100 \times \sum_i p_{t,i}\,q_{t,i} \big/ \sum_i p_{0,i}\,q_{t,i}$。
+\end{definition}
+\phantomsection\label{def:g10:price-indices:paasche}
+
+\begin{example}[苹果与梨]\label{ex:g10:price-indices:two-goods}
+基期时，苹果和梨每千克均为 1~dalen，家庭每种各买 10 千克。一年后，苹果每千克 2~dalen，梨仍为 1~dalen；
+家庭改为购买 6 千克苹果和 14 千克梨。于是 $L = 100 \times (2 \times 10 + 1 \times 10)/(10 + 10) = 150$，而 $P = 100 \times (2 \times 6 + 1 \times
+14)/(6 + 14) = 130$。两个指数回答的是两个不同的问题：旧篮子贵了多少，以及新篮子
+比它在基期价格下的成本多出多少。
+\end{example}
+
+\omterm{def:g10:price-indices:laspeyres}{拉氏指数}是价格相对数 $r_i = p_{t,i}/p_{0,i}$ 的加权平均，权重为各商品在基期支出中所占的份额：
+$\sum_i p_{t,i} q_{0,i} / \sum_i p_{0,i} q_{0,i} = \sum_i w_i\, r_i$，其中 $w_i = p_{0,i} q_{0,i} / \sum_j p_{0,j} q_{0,j}$。\omterm{def:g10:price-indices:laspeyres}{帕氏指数}也是这样的加权平均，
+权重为 $v_i = p_{0,i} q_{t,i} / \sum_j p_{0,j} q_{t,j}$，取自按基期价格计算的现期篮子。
+
+\begin{proposition}[替代使帕氏指数低于拉氏指数]\label{prop:g10:price-indices:substitution}
+设只有两种商品，商品 1 的价格相对商品 2 上涨（$r_1 > r_2$），且购买者转向商品 2，使得现期篮子
+（按基期价格计）中商品 1 的权重小于基期篮子中的权重（$v_1 < w_1$）。则 $P_t < L_t$。
+\end{proposition}
+\begin{proof}
+$L_t/100 = w_1 r_1 + (1 - w_1) r_2 = r_2 + w_1 (r_1 - r_2)$，同理可得 $P_t/100 = r_2 + v_1 (r_1 - r_2)$。由 $r_1 - r_2 > 0$ 及 $v_1 < w_1$ 可知 $P_t < L_t$。
+\end{proof}
+
+\begin{definition}[替代偏误]\label{def:g10:price-indices:substitution-bias}
+固定篮子指数的\emph{替代偏误}\index{替代偏误}是指该指数因忽略
+购买者会转向价格涨幅较小的商品这一事实而高估的生活成本涨幅。
+\end{definition}
+
+在这个例子中，该家庭原本可以用 30~dalen 买下旧篮子；它改选了一个花费 26~dalen 的篮子，想必在新价格下
+至少同样满意。\omterm{def:g10:price-indices:laspeyres}{拉氏指数} 150 表示，该家庭需要多 50\,\% 的钱才能维持同样的福利水平；但因为它可以转换篮子，实际所需略少。
+
+\begin{definition}[链式指数]\label{def:g10:price-indices:chain-linked}
+称\emph{链式指数}\index{链式指数}为每年更新篮子的指数：它用当年的篮子衡量相邻两年之间的变化，
+并将逐年变动连乘起来。
+\end{definition}
+
+链式处理使篮子贴近人们实际购买的商品，因此每一环节的\omterm{def:g10:price-indices:substitution-bias}{替代偏误}都很小。
+
+\begin{omchart}{Brenland：消费篮子中五种商品的价格，2000--2025 年，各商品均以 2015 = 100 计。}{Brenland 价格调查（虚构数据）}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.84\linewidth, height=5.6cm, xmin=2000, xmax=2025, ymin=50, ymax=200, ylabel={2015 = 100}, xtick={2000,2005,...,2025},
+  legend pos=north west, legend columns=2, legend style={font=\scriptsize}]
+\addplot[omThm, thick] table[x=year, y=energy] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{能源}
+\addplot[omDef, thick] table[x=year, y=rent] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{房租}
+\addplot[omProp, thick] table[x=year, y=bread] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{面包}
+\addplot[omMeth, thick] table[x=year, y=transport] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{交通}
+\addplot[omExo, thick] table[x=year, y=clothing] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{服装}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Brenland 的消费者价格指数是家庭在 2015 年所购篮子的\omterm{def:g10:price-indices:laspeyres}{拉氏指数}：300 条面包、12 个月的房租、100 张交通票，
+20 件服装和 3000 单位能源，按 2015 年价格其成本为 \dal{10850}。2025 年同一篮子的成本为 \dal{15565.68}，因此指数为 143.46。
+房租占 2015 年预算的 77.4\,\%，因此房租上涨 42.9\,\% 起了最主要的作用；能源价格上涨了 84\,\%，但其权重仅为 6.9\,\%。
+% figdata: bren_laspeyres (2015 cost 10850, 2025 cost 15565.7, cpi 143.46); bren_goods (rent 142.9, energy 184.0)
+
+\section{新商品与改进的商品}\label{sec:g10:price-indices:quality}
+
+替代是固定篮子指数可能产生误导的原因之一，另外两个则与商品本身有关。
+
+\begin{definition}[质量调整]\label{def:g10:price-indices:quality-adjustment}
+称\emph{质量调整}\index{质量调整}是指从价格变动中剔除因商品功能变化而产生的部分：当新型号取代旧型号时，
+统计人员估计价格差额中有多少是为更好的功能所付出的，并只将其余部分计为价格变动。
+\end{definition}
+
+一部新手机售价 600~dalen，取代了售价 500~dalen 的旧型号。若更快的处理器和更好的相机值 80~dalen，通过比较
+有无这些功能的机型价格，调整后的价格为 $600 - 80 = 520$，上涨 4\,\%，而非 20\,\%。根据
+许多机型的价格同时估计各项功能的价值（借助统计回归），正是开篇图中计算机那条曲线背后的思路。
+
+新商品带来了更难处理的问题。一种商品只有在足够多的人购买之后才会进入篮子，往往是在其价格大幅下降之后。最先购买者的
+收益（他们前一年根本无法购买该商品）从未被记为生活成本的下降。
+
+\begin{record}[价格指数的实测偏误]
+% ledger: g10:boskin-1996
+1996 年，美国消费者价格指数研究咨询委员会估计，该指数对通货膨胀的高估幅度为每年
+约 1.1 个百分点（1996 年），此前每年约 1.3 个百分点。报告指出四个来源：商品间的替代、商店间的替代、
+质量变化与新产品。其最终报告的日期为 1996 年 12 月 4 日。这一估计之所以重要，是因为许多支付以消费者价格指数进行\omterm{def:g10:price-indices:indexation}{指数化}：每年一个
+百分点的偏误经十年复利累积，会使每一份\omterm{def:g10:price-indices:indexation}{指数化}养老金增加约十分之一。
+\end{record}
+
+\begin{measure}[消费者价格指数的编制方法]
+统计部门首先依据家庭预算调查，测定家庭购买哪些商品，由此得出权重。随后每月收集
+数百种商品与服务的价格，取自全国各地的实体店、网络商店及服务提供方，并逐月跟踪同样的产品。
+某产品下架时，以最接近的产品替代，上文的\omterm{def:g10:price-indices:quality-adjustment}{质量调整}决定价格差额中有多少计入价格变动。租金
+来自对租户的调查。价格先在每类商品内部合并，再按预算权重在各类商品之间合并。
+\end{measure}
+
+\section{消费者价格指数与GDP平减指数}\label{sec:g10:price-indices:cpi-deflator}
+
+2025 年，Brenland 的消费者价格指数为 143.5，\omterm{def:g10:national-accounts:nominal-gdp}{GDP平减指数}为 134.5，两者均以 2015 = 100 为基期。两者衡量的对象不同。消费者价格指数衡量家庭所购买商品的价格，
+包括进口商品，但不包括投资品和\omterm{def:g10:national-accounts:investment}{政府购买}。\omterm{def:g10:national-accounts:nominal-gdp}{GDP平减指数}衡量国内生产的全部产品的价格，包括出口
+和投资品，但不包括进口。消费者价格指数采用固定篮子；平减指数以实际国内生产总值为基础，采用当期产出的构成。当家庭所购商品的价格
+上涨快于本国其他产出的价格时，消费者价格指数的涨幅会更大，Brenland 的情况正是如此。
+% figdata: code/shared/country accounts.csv (cpi 2025 143.5, deflator 134.5)
+
+\section{指数化与实际利率}\label{sec:g10:price-indices:indexation}
+
+\begin{definition}[指数化]\label{def:g10:price-indices:indexation}
+称\emph{指数化}\index{指数化}是指将合同或法律中规定的支付款项（工资、养老金、租金、贷款的偿还额）与价格指数挂钩，
+使其按相同比例随指数上升。
+\end{definition}
+
+2015 年确定、并按 Brenland 的消费者价格指数进行\omterm{def:g10:price-indices:indexation}{指数化}的每月租金为 \dal{700}，2025 年为 $700 \times 143.46/100 \approx \text{\dal{1004}}$，租户支付的实际租金保持不变。
+
+\begin{definition}[实际利率]\label{def:g10:price-indices:real-interest-rate}
+若一笔贷款支付名义利率 $i$，而同一年价格以速率 $\pi$ 上涨，则\emph{实际利率}\index{实际利率}是
+使出借人购买力增长的速率：$1 + r = (1 + i)/(1 + \pi)$，利率较小时，$r \approx i - \pi$。
+\end{definition}
+
+以 5\,\% 的利率出借 100~dalen，若价格上涨 3\,\%，则收回的 105~dalen 所能买到的东西，与一年前 $105/1.03 \approx 101.94$~dalen 所能买到的相同，实际收益率为
+1.94\,\%，接近 $5 - 3 = 2$\,\%。当通货膨胀率高于利率时，\omterm{def:g10:price-indices:real-interest-rate}{实际利率}为负：出借人收回的按购买力计算的
+价值少于其所借出的。
+
+\section{练习}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:1}
+一条面包 2015 年售价 2.00~dalen，2025 年售价 2.71~dalen。以 2015 = 100 为基期，计算 2025 年该商品的价格指数。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:2}
+一张电影票在基期售价 8~dalen，次年为 9~dalen，第三年为 10~dalen。计算每一年的指数及每一年的通货膨胀率。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:3}
+阅读开篇图。2000 年至 2025 年间，哪一项商品的价格涨幅最大，哪一项下降了？所有商品的价格总体上涨了多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:4}
+某篮子中食品、住房和交通的权重分别为 50\,\%、30\,\% 和 20\,\%。三者的价格指数分别为 120、110 和 95。计算该篮子的
+价格指数。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:5}
+工资每月从 \dal{2000} 增至 \dal{2600}，同期消费者价格指数从 100 上升到 120。计算按基期价格表示的实际工资及其百分比增幅。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:6}
+基期时，奶酪售价为 2，葡萄酒售价为 5；某家庭购买 10 块奶酪和 4 瓶葡萄酒。次年，奶酪售价为 3，葡萄酒售价为 5，该家庭购买 7 块奶酪和 5
+瓶葡萄酒。计算\omterm{def:g10:price-indices:laspeyres}{拉氏指数}与\omterm{def:g10:price-indices:laspeyres}{帕氏指数}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:7}
+利用 Brenland 篮子在 2015 年的预算份额（面包 5.53\,\%、租金 77.42\,\%、交通 2.76\,\%、服装 7.37\,\%、能源 6.91\,\%）以及第二幅图中 2025 年的价格相对数
+（135.5、142.9、130.3、122.5、184.0），计算作为加权平均的\omterm{def:g10:price-indices:laspeyres}{拉氏指数}，并与 143.46 比较。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:8}
+一个\omterm{def:g10:price-indices:chain-linked}{链式指数}第一年上升 2\,\%，第二年上升 3\,\%，第三年上升 2.5\,\%。从 100 出发，计算三年后的值。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:9}
+牛肉价格翻了一番，而鸡肉价格不变，家庭由购买牛肉转为购买鸡肉。\omterm{def:g10:price-indices:laspeyres}{拉氏指数}与\omterm{def:g10:price-indices:laspeyres}{帕氏指数}中，哪一个上涨得更多？
+哪一个高估了生活成本的上涨？并说明理由。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:10}
+分别按精确公式与近似公式计算\omterm{def:g10:price-indices:real-interest-rate}{实际利率}：(a) $i = 6\,\%$，$\pi = 4\,\%$；(b) $i = 20\,\%$，$\pi = 15\,\%$。近似效果在何时较差？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:11}
+一份 2020 年签订的租约将租金定为 800~dalen，并按消费者价格指数进行\omterm{def:g10:price-indices:indexation}{指数化}，该指数 2020 年为 110，2025 年为 132。2025 年的租金是多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:12}
+构造一个包含两种商品的例子，使\omterm{def:g10:price-indices:laspeyres}{帕氏指数}大于\omterm{def:g10:price-indices:laspeyres}{拉氏指数}。买家必定做了什么改变？这一结果可以如何解释？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:13}
+一台新笔记本电脑售价 1100~dalen，取代了售价 1000~dalen 的旧型号。统计人员比较多个机型后估计，内存容量翻倍的价值为
+150~dalen。计算经\omterm{def:g10:price-indices:quality-adjustment}{质量调整}的价格变动。若不做调整，指数会记录多少变动？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:14}
+解释为何一种新商品在最初几年价格迅速下降，会使固定篮子指数高估生活成本的上涨，即使
+篮子每五年更新一次。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:15}
+Brenland 的名义 GDP 由 2015 年的 \num{2484.38} 亿 dalen 增至 2025 年的 \num{3932.64} 亿 dalen。分别用 \omterm{def:g10:national-accounts:nominal-gdp}{GDP平减指数}（2025 年为 134.5）
+与消费者价格指数（143.5）各平减一次。哪一种结果给出了产出的实际增长？另一种为何对此目的不适用？
+\end{exercise}
+
+\section{问题：Brenland 的篮子，2015--2025}
+
+\begin{problem}[{周末问题——固定篮子、现行篮子与替代偏误}]
+\label{pb:g10:price-indices:1}
+Brenland 某户家庭在 2015 年和 2025 年的购买情况与价格（价格以 dalen 每单位计）：
+\begin{center}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+商品 & 2015 年数量 & 2015 年价格 & 2025 年价格 & 2025 年数量 \\
+\midrule
+面包（条） & 300 & 2.00 & 2.71 & 310 \\
+房租（月） & 12 & 700 & 1000.14 & 11 \\
+交通（张） & 100 & 3.00 & 3.91 & 105 \\
+服装（件） & 20 & 40 & 49 & 22 \\
+能源（单位） & 3000 & 0.25 & 0.46 & 2000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+2025 年，该家庭改租了一套较小的住房，其租金相当于房租调查所定价的标准住房的 11 个月，并且家中已对住房做了保温隔热处理。
+% figdata: bren_laspeyres; quantities 2025 invented for the problem
+
+\medskip
+\noindent\textbf{第一部分——固定篮子。}
+\begin{enumerate}
+\item 按 2015 年价格，计算 2015 年篮子的成本。
+\item 按 2025 年价格，计算该篮子的成本。
+\item 计算 2025 年的\omterm{def:g10:price-indices:laspeyres}{拉氏指数}，并将其与 Brenland 公布的消费者价格指数 143.5 进行比较。
+\item 计算每种商品在 2015 年预算中的预算份额。
+\item 哪种商品的价格上涨最多？哪种上涨最少？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——现行篮子。}
+\begin{enumerate}[resume]
+\item 对每种商品，说明该家庭在 2025 年购买得更多还是更少，并将其与价格变化联系起来。
+\item 按 2025 年价格，计算 2025 年篮子的成本。
+\item 按 2015 年价格，计算该篮子的成本。
+\item 计算 2025 年的\omterm{def:g10:price-indices:laspeyres}{帕氏指数}。
+\item 计算两种指数之间的差距，以指数点计。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——按年计算，以及工资的调整。}
+\begin{enumerate}[resume]
+\item 分别用两种指数计算这十年间的年均通货膨胀率。
+\item 以每年通货膨胀率的个百分点数表示该差距。
+\item 2015 年的年工资为 \dal{30000}，并按\omterm{def:g10:price-indices:laspeyres}{拉氏指数}进行\omterm{def:g10:price-indices:indexation}{指数化}。2025 年该工资为多少？若改按\omterm{def:g10:price-indices:laspeyres}{帕氏指数}进行\omterm{def:g10:price-indices:indexation}{指数化}，又将是多少？
+\item 若工资按\omterm{def:g10:price-indices:laspeyres}{拉氏指数}进行\omterm{def:g10:price-indices:indexation}{指数化}，该家庭在 2025 年能否仍然购买其 2015 年的篮子？与 2015 年相比，该家庭的境况是变好、不变还是变差？
+\item 将每年的差距与 1996 年对美国指数总偏误的估计相比较。该差距衡量的是四个来源中的哪一个？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——价格与利率。}
+\begin{enumerate}[resume]
+\item Brenland 的消费者价格指数在 2024 年为 140.0，在 2025 年为 143.5。计算 2025 年的通货膨胀率。
+\item 2025 年中央银行的利率为 4.62\,\%。精确地和近似地计算\omterm{def:g10:price-indices:real-interest-rate}{实际利率}。
+\item 2025 年 GDP 平减指数为 134.5。试给出它低于消费者价格指数的一个原因。
+\item 该家庭的保温改造在 2020 年花费了资金，此后每年都节约能源。消费者价格指数是否将其计为生活成本的变化？请说明理由。
+\item 给出本题结论：十年间 Brenland 消费者价格指数的\omterm{def:g10:price-indices:substitution-bias}{替代偏误}，以指数点和每年分别表示。
+\end{enumerate}
+\end{problem}

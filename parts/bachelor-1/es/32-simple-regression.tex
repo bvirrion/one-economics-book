@@ -1,0 +1,477 @@
+\chapter{Regresión simple}\label{ch:b1:simple-regression}
+
+Entre los 2\,204 hombres de la muestra del PSID con ingresos positivos en 1978, cada
+año adicional de escolarización va asociado a un logaritmo del ingreso mayor en $0.0885$: alrededor de un $9\%$
+más de ingresos. % figdata: fit
+¿Aumenta un año de escolarización los ingresos en un $9\%$? La recta que atraviesa los datos
+no lo dice. Este capítulo construye la recta --- mínimos cuadrados --- y muestra
+cómo leerla, qué precisión tiene, cuándo estima lo que queremos y dos
+razones, la \omterm{def:b1:simple-regression:toward-mean}{regresión hacia la media} y las \omterm{def:b1:simple-regression:omitted}{variables omitidas}, por las que a menudo
+no lo hace.
+
+\begin{openingchart}{Media del logaritmo del ingreso en 1978 por años de escolarización, muestra de comparación del PSID,
+de hombres con ingresos positivos y entre 8 y 17 años de escolarización (número de casos
+encima de los puntos), y la recta de mínimos cuadrados ajustada a los 2\,204 hombres.}{National
+Supported Work, muestra de comparación (PSID), según la compilación de LaLonde (1986) y Dehejia y Wahba (1999)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Años de escolarización}, ylabel={Logaritmo del ingreso}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Las medias aumentan con la escolarización y se sitúan cerca de la recta; la recta explica
+un $13\%$ de la varianza del logaritmo del ingreso entre los hombres, y el resto es todo
+lo demás. % figdata: fit
+
+\begin{recall}
+La covarianza, la correlación y las \omterm{def:b1:describing-data:conditional-mean}{medias condicionales} están en el \cref{ch:b1:describing-data};
+la \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{esperanza condicional} y su propiedad de mejor predictor, en el
+\cref{ch:b1:random-variables-for-econometrics}; los \omterm{def:b1:sampling-and-inference:standard-error}{errores estándar} y los contrastes, en el \cref{ch:b1:sampling-and-inference}.
+Que una correlación no es una causa se vio en la escuela.
+\end{recall}
+
+\begin{measure}[Ingresos en las muestras del PSID y de la CPS]
+Las dos muestras son grupos de comparación extraídos de dos grandes encuestas de Estados Unidos y
+compilados para evaluar un experimento de formación laboral (LaLonde 1986; Dehejia y
+Wahba 1999): los ingresos de los hombres en 1974, 1975 y 1978, en dólares de 1982, con
+edad, escolarización y algunos otros rasgos. % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+Los ingresos de la muestra de la CPS están topados (véase el \cref{ch:b1:describing-data}); los de la
+muestra del PSID no lo están.
+\end{measure}
+
+\section{La función de esperanza condicional y su mejor recta}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[Recta de regresión poblacional]\label{def:b1:simple-regression:population-line}
+\index{recta de regresión poblacional}\index{mejor predictor lineal}
+La \emph{recta de regresión poblacional}, o \emph{mejor predictor lineal}, de $Y$ dada $X$ es
+la recta $\beta_0 + \beta_1 X$ que minimiza $\E[(Y - b_0 - b_1X)^2]$ sobre $b_0$ y $b_1$.
+\end{definition}
+
+\begin{proposition}[Sus coeficientes]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ y $\beta_0 = \E[Y] - \beta_1\E[X]$.
+\end{proposition}
+
+\begin{proof}
+Igualando a cero las derivadas respecto de $b_0$ y $b_1$ se obtiene $\E[Y - b_0 - b_1X] = 0$
+y $\E[X(Y - b_0 - b_1X)] = 0$. La primera da $\beta_0$. Sustituyéndola en la segunda,
+$\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$, es decir, $\Cov(X, Y) = b_1\Var(X)$. La función es convexa en
+$(b_0, b_1)$, así que este es el mínimo.
+\end{proof}
+
+La función de \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{esperanza condicional} es el mejor predictor de todos
+(la \cref{prop:b1:random-variables-for-econometrics:best}); la recta de regresión es la mejor recta. Cuando la
+función de \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{esperanza condicional} es una recta, ambas coinciden; en caso contrario
+la recta es la mejor aproximación lineal a ella, como en el gráfico inicial.
+
+\section{Mínimos cuadrados}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[Estimador de mínimos cuadrados ordinarios]\label{def:b1:simple-regression:ols}
+\index{mínimos cuadrados ordinarios}\index{MCO}
+El \omterm{def:b1:sampling-and-inference:estimator}{estimador} de \emph{mínimos cuadrados ordinarios} (MCO) de la recta en una muestra $(x_i, y_i)$ minimiza
+$\sum_i (y_i - b_0 - b_1x_i)^2$; es
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+el análogo muestral de la \cref{prop:b1:simple-regression:population}.
+\end{definition}
+
+\begin{definition}[Valor ajustado, residuo]\label{def:b1:simple-regression:residual}
+\index{valor ajustado}\index{residuo}
+El \emph{valor ajustado} de la observación $i$ es $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$; su \emph{residuo} es
+$\hat u_i = y_i - \hat y_i$.
+\end{definition}
+
+\begin{proposition}[Residuos]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ y $\sum_i x_i\hat u_i = 0$: los \omterm{def:b1:simple-regression:residual}{residuos} tienen media cero y no están
+correlacionados con $x$ en la muestra.
+\end{proposition}
+
+\begin{proof}
+Son las dos condiciones de primer orden de la minimización, $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+y $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$. Como los \omterm{def:b1:simple-regression:residual}{residuos} suman cero, su covarianza
+muestral con $x$ es $\frac1{n-1}\sum_i x_i\hat u_i = 0$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small El método de mínimos cuadrados elige la recta que hace que la suma de los cuadrados
+de las distancias verticales (los \omterm{def:b1:simple-regression:residual}{residuos}, en trazo discontinuo) sea lo más pequeña posible.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{Mínimos cuadrados a partir de
+las sumas.}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{La pendiente y las dos
+propiedades de los \omterm{def:b1:simple-regression:residual}{residuos}, salvo error de redondeo.}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{La misma regresión
+con statsmodels.}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{Coeficientes,
+\omterm{def:b1:sampling-and-inference:standard-error}{errores estándar}, estadísticos $t$, valores $p$ e intervalos del $95\%$.}\label{out:b1:simple-regression:statsmodels}
+
+\section{Lectura de una pendiente}\label{sec:b1:simple-regression:reading}
+
+El significado de la pendiente depende de si cada variable entra en niveles o
+en logaritmos. Con $\log y$ y $x$ en niveles, una unidad más de $x$ se asocia con
+$100\beta_1$ por ciento más de $y$ (de forma aproximada, para $\beta_1$ pequeño; de forma exacta, $100(e^{\beta_1} - 1)$). Con
+$y$ y $\log x$, un $1\%$ más de $x$ se asocia con $\beta_1/100$ unidades más de $y$. Con ambas variables en logaritmos, $\beta_1$ es
+una elasticidad: un $1\%$ más de $x$ se asocia con $\beta_1$ por ciento más de $y$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{Cuatro formas funcionales,
+un mismo par de variables.}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 dólares al año
+por año de escolarización; $8.75\%$; 168 dólares por $1\%$; una elasticidad de $0.83$ (hombres con al menos
+un año de escolarización).}\label{out:b1:simple-regression:reading}
+
+\section{Ajuste}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[Coeficiente de determinación]\label{def:b1:simple-regression:r2}
+\index{coeficiente de determinación}
+El \emph{coeficiente de determinación} es $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$: la
+proporción de la varianza muestral de $y$ que reproducen los \omterm{def:b1:simple-regression:residual}{valores ajustados}. En una regresión simple
+es igual al cuadrado de la correlación de $x$ e $y$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ de
+tres formas.}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{El mismo número tres
+veces.}\label{out:b1:simple-regression:r2}
+
+Un $R^2$ bajo indica que $x$ deja sin explicar gran parte de la variación de $y$; no
+indica que la pendiente sea pequeña, esté mal estimada o sea poco importante. La escolarización
+explica el $13\%$ de la varianza del logaritmo de los salarios, y la pendiente sigue
+medida con un estadístico $t$ de 18.
+
+\section{¿Cuándo es insesgada la pendiente?}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[Término de error]\label{def:b1:simple-regression:error}
+\index{término de error}
+En el modelo $Y = \beta_0 + \beta_1X + u$, el \emph{término de error} $u$ recoge todo lo distinto de $X$
+que afecta a $Y$. Para la observación $i$ es $u_i$, no observado; el \omterm{def:b1:simple-regression:residual}{residuo} $\hat u_i$ es
+su estimación.
+\end{definition}
+
+\begin{definition}[Supuesto de media condicional nula]\label{def:b1:simple-regression:zcm}
+\index{supuesto de media condicional nula}
+El \emph{supuesto de \omterm{def:b1:describing-data:conditional-mean}{media condicional} nula} es $\E[u \mid X] = 0$: para cualquier valor de $X$,
+las demás influencias sobre $Y$ promedian cero.
+\end{definition}
+
+\begin{model}{El modelo de regresión lineal simple}
+\index{modelo de regresión lineal simple}
+\assumes $Y = \beta_0 + \beta_1X + u$ con $\E[u \mid X] = 0$; una \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestra aleatoria} $(x_i, y_i)$; cierta
+variación en $x$.
+\predicts $\hat\beta_1$ es insesgado para $\beta_1$, con el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de
+la \cref{prop:b1:simple-regression:se} cuando la varianza de $u$ no depende de $X$.
+\tested Consistente con las estimaciones publicadas: la pendiente del logaritmo de los salarios
+de $0.0885$ está cerca de las de los estudios que no se apoyan en el
+\omterm{def:b1:simple-regression:zcm}{supuesto de media condicional nula} (el registro \emph{Returns to schooling}
+más abajo). % ledger: b1:card1999
+\breaks Cuando la habilidad o el origen familiar están en $u$ y además afectan a la escolarización
+(el tercer año universitario estudia los rendimientos de la escolarización con instrumentos), o
+cuando $X$ se mide con error (segundo año universitario).
+\end{model}
+
+\begin{proposition}[Insesgadez]\label{prop:b1:simple-regression:unbiased}
+Bajo los supuestos del modelo, $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$.
+\end{proposition}
+
+\begin{proof}
+Sustituyendo $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ en $\hat\beta_1$ se obtiene
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$, ya que $\sum_i (x_i - \bar x)\bar u = 0$. Dados los $x_i$, los
+pesos son números y $\E[u_i \mid x_1, \dots, x_n] = 0$ por \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestreo aleatorio} y el
+\omterm{def:b1:simple-regression:zcm}{supuesto de media condicional nula}, así que el segundo término tiene esperanza cero.
+\end{proof}
+
+\begin{proposition}[Error estándar de la pendiente]\label{prop:b1:simple-regression:se}
+Si además $\Var(u \mid X) = \sigma^2$, entonces $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$, y el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} se
+estima mediante $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ con $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$.
+\end{proposition}
+
+\admitted{La varianza se deduce de la expresión de $\hat\beta_1$ de la demostración anterior; el
+$n - 2$ y el caso de una varianza que cambia con $X$ se deducen en el segundo año
+universitario.}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{La fórmula frente a
+statsmodels, y dos pruebas $t$.}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{La pendiente está lejos de cero,
+y además es significativamente menor que $0.10$.}\label{out:b1:simple-regression:se}
+
+\section{Regresión hacia la media}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[Regresión hacia la media]\label{def:b1:simple-regression:toward-mean}
+\index{regresión hacia la media}
+\emph{Regresión hacia la media} es la tendencia de las unidades con valores extremos de una
+variable en una fecha a tener valores más cercanos a la media en otra, siempre que
+las dos estén imperfectamente correlacionadas: con varianzas iguales, la pendiente de una sobre
+la otra es $r < 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{Ingresos en 1978 sobre
+1975, y 1975 sobre 1978.}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{Ambas pendientes por debajo de uno;
+su producto es $r^2$.}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{Ingreso medio en 1978 frente al ingreso medio en 1975, por intervalos de
+ingreso de 1975 (de 5\,000 dólares de ancho, con al menos 20 hombres por intervalo), muestra de comparación del PSID y la recta de 45 grados
+(discontinua).}{Muestra de comparación National Supported Work (PSID)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Ingresos en 1975 (dólares de 1982)}, ylabel={Ingreso medio en 1978 (dólares de 1982)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+El ingreso medio subió entre los dos años, pero las ganancias fueron mayores en
+la parte baja, y en los intervalos más altos se convirtieron mayoritariamente en pérdidas (tres de
+los cinco intervalos por encima de 30\,000 dólares perdieron dinero): los hombres del intervalo más bajo pasaron
+de 946 a 6\,525 dólares de media; los del intervalo más alto, de 52\,086 a
+47\,719. % figdata: toward
+Nada los acercaba. Los ingresos de un hombre en un año combinan una parte duradera
+y otra transitoria; los hombres seleccionados por sus altos ingresos de 1975 incluyen a muchos
+con un año de suerte, que no se repite. Al invertir la regresión, sucede
+lo mismo en sentido inverso: la pendiente de 1975 sobre 1978 también es menor que uno.
+
+\begin{record}[La falacia de la regresión]
+En 1933 un libro afirmaba que las empresas convergían hacia
+la media: los grupos de empresas ordenados por su valor del primer año se movían hacia la
+media. Una reseña respondió que, ordenadas por su valor del último año, las líneas
+divergirían, y que la verdadera prueba de la convergencia es una
+disminución constante de la varianza entre empresas individuales. Friedman (1992)
+cita la reseña y encuentra la misma falacia en las comparaciones del crecimiento de los
+países sesenta años después. % ledger: b1:friedman1992
+\end{record}
+
+\section{Una regresión no es una causa}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[Variable omitida, factor de confusión]\label{def:b1:simple-regression:omitted}
+\index{variable omitida}\index{factor de confusión}
+Una \emph{variable omitida}, o \emph{factor de confusión}, es una variable que queda fuera de la regresión
+que afecta a $Y$ y está correlacionada con $X$. Queda recogida en $u$ y rompe el
+\omterm{def:b1:simple-regression:zcm}{supuesto de media condicional nula}.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {Habilidad};
+  \node (s) at (0,0) {Educación};
+  \node (y) at (5,0) {Ingresos};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {el efecto buscado} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{Habilidad omitida: una
+simulación con una respuesta conocida.}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{Un efecto verdadero de $0.060$
+estimado en $0.084$ de media.}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Pendiente estimada}, ylabel={Densidad}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{habilidad incluida, habilidad omitida}
+\end{axis}
+\end{tikzpicture}
+
+{\small Pendientes de 1\,000 muestras simuladas de 500 personas: con la habilidad en la
+regresión, se centran en el $0.060$ verdadero (discontinua); si se omite, en $0.084$.
+% figdata: omitted_means
+}
+\end{omfigure}
+
+El sesgo es el efecto de la \omterm{def:b1:simple-regression:omitted}{variable omitida} sobre $Y$ multiplicado por la pendiente de la
+\omterm{def:b1:simple-regression:omitted}{variable omitida} sobre $X$: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$. El segundo curso universitario deduce esta
+fórmula en general.
+
+\begin{definition}[Causalidad inversa]\label{def:b1:simple-regression:reverse}
+\index{causalidad inversa}
+Hay \emph{causalidad inversa} cuando $Y$ afecta a $X$, de modo que una pendiente de $Y$ sobre $X$ mezcla
+el efecto de $X$ sobre $Y$ con el efecto de $Y$ sobre $X$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{Precios y cantidades
+movidos por ambas curvas.}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{Una pendiente de $-0.6$: ni el
+$-1$ de la curva de demanda ni el $+1$ de la de oferta.}\label{out:b1:simple-regression:reverse}
+
+El precio y la cantidad se determinan conjuntamente por la oferta y la demanda. Regresar una sobre
+la otra da una mezcla de las dos curvas, ponderada por la que más han movido los
+shocks. En este mercado, los shocks de oferta tienen el doble de la desviación típica
+de los shocks de demanda, así que los puntos trazan sobre todo la curva de demanda,
+y la pendiente es $(1 - 4)/(1 + 4) = -0.6$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{La misma regresión sobre
+la muestra con tope, y la muestra del PSID con el mismo tope.}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{Poner un tope aplana la recta:
+la pendiente del PSID baja de $0.0885$ a $0.0621$ cuando sus ingresos se limitan al
+máximo de la CPS.}\label{out:b1:simple-regression:cps}
+
+Los problemas de datos también sesgan las pendientes. En la muestra de la CPS, el $30\%$ de los hombres con
+ingresos se sitúa en el máximo que registra la encuesta, y su pendiente, $0.0433$, es
+la mitad de la del PSID. Pero las dos muestras son poblaciones distintas, así que esa
+comparación mezcla el tope con todo lo demás que difiere entre ellas.
+El efecto propio del tope se mide dentro de una sola muestra: limitar los ingresos de los hombres del PSID al
+máximo de la CPS, que resulta vinculante para el $40.7\%$ de ellos, baja la pendiente de
+$0.0885$ a $0.0621$. Limitar los ingresos más altos, que son los de las
+personas con más estudios, aplana la recta. % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[Rendimientos de la educación]
+Una regresión del logaritmo de los ingresos sobre la escolarización entre personas da pendientes parecidas a
+las de la gráfica de apertura. Card (1999) revisa los intentos de estimar el
+rendimiento causal: los estudios que usan cambios en el sistema educativo como
+experimentos naturales hallan rendimientos un $20$--$40\%$ superiores a los de las
+estimaciones por \omterm{def:b1:simple-regression:ols}{mínimos cuadrados ordinarios} correspondientes, y los estudios con gemelos sugieren un sesgo al alza por habilidad de alrededor del
+$10\%$. % ledger: b1:card1999
+La pendiente de \omterm{def:b1:economic-data-python:shapes}{corte transversal} no es el efecto causal, pero para las muestras habituales de estos
+estudios no está lejos de él. Los próximos volúmenes tratan de los experimentos, los instrumentos y las
+paneles, las herramientas que sustentan esas estimaciones.
+\end{record}
+
+\section*{Ejercicios}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+Calcúlense, por \omterm{def:b1:simple-regression:ols}{mínimos cuadrados ordinarios}, la pendiente y la ordenada en el origen de los puntos $(8, 9.4)$, $(10, 9.6)$, $(12, 9.9)$,
+$(14, 10.0)$, $(16, 10.3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+A partir de la \cref{out:b1:simple-regression:statsmodels}, indíquense la pendiente, su \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} y $R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+Una regresión del logaritmo de los salarios sobre los años de experiencia tiene una pendiente de $0.06$.
+Interprétese.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+Calcúlese el logaritmo del ingreso ajustado de un hombre del PSID con 16 años de escolarización, y
+el ingreso que le corresponde.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+Demuéstrese que los \omterm{def:b1:simple-regression:residual}{residuos} de una regresión por \omterm{def:b1:simple-regression:ols}{mínimos cuadrados ordinarios} con término constante son
+no correlacionados con los \omterm{def:b1:simple-regression:residual}{valores ajustados}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+Estímese la regresión del logaritmo de los ingresos sobre la escolarización para los hombres del PSID menores de 30 años y para los
+mayores de 40. Compárense las pendientes, con sus \omterm{def:b1:sampling-and-inference:standard-error}{errores estándar}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+Estímese la elasticidad renta del consumo de energía en 2019 mediante una regresión log--log
+sobre los países del \cref{ch:b1:comparative-statics}, con su \omterm{def:b1:sampling-and-inference:standard-error}{error estándar}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+El patrimonio familiar aumenta tanto la escolarización de los hijos como sus ingresos posteriores,
+a través de los contactos. Prevéase el sentido del sesgo en la pendiente de los ingresos
+sobre la escolarización.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+Contrástese al $5\%$ si la pendiente del PSID es igual a $0.10$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+Derívese el \omterm{def:b1:sampling-and-inference:estimator}{estimador} de \omterm{def:b1:simple-regression:ols}{mínimos cuadrados ordinarios} minimizando la suma de los cuadrados de los \omterm{def:b1:simple-regression:residual}{residuos}, y
+demuéstrese la \cref{prop:b1:simple-regression:unbiased} con sus propios pasos.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+Demuéstrese que el producto de la pendiente de $y$ sobre $x$ por la pendiente de $x$ sobre $y$ es igual a $r^2$, y úsese para
+explicar por qué ambas pendientes de la \cref{out:b1:simple-regression:toward} son menores que uno.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+¿Qué evidencia refutaría interpretar la pendiente de $0.0885$ como el efecto de un año
+de escolarización?
+\end{exercise}
+
+\section{Problema: escolarización e ingresos en Brenland}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{Problema de fin de semana --- el rendimiento de un año de escolarización en Brenland}]\label{pb:b1:simple-regression:brenland}
+La encuesta de hogares de Brenland (ficticia) registra los años de escolarización del cabeza de hogar y
+escolarización y la renta bruta del hogar. Utilícense los hogares con
+renta bruta positiva. La parte III usa una cohorte simulada con una
+puntuación de habilidad, generada por el mismo programa con una semilla fija: rendimiento verdadero $0.05$,
+efecto de la habilidad $0.08$.
+
+\medskip\noindent\textbf{Parte I --- La regresión.}
+\begin{enumerate}
+  \item ¿Cuántos hogares tienen renta bruta positiva?
+  \item Indíquense la media y la desviación típica de la escolarización.
+  \item Estímese la regresión del logaritmo de la renta bruta sobre la escolarización: indíquense la pendiente y la ordenada en el origen.
+  \item Compruébese que los \omterm{def:b1:simple-regression:residual}{residuos} suman cero.
+  \item Indíquese el logaritmo de la renta ajustada con 12 y con 16 años de escolarización.
+  \item ¿En qué factor aumenta la renta ajustada al pasar de 12 a 16 años?
+  \item Indíquese la pendiente de la renta en dalens sobre la escolarización.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Lectura, ajuste y precisión.}
+\begin{enumerate}[resume]
+  \item Interprétese la pendiente del apartado 3.
+  \item Indíquese el porcentaje exacto que implica.
+  \item Indíquese $R^2$.
+  \item ¿Significa un $R^2$ bajo que la escolarización influye poco en la renta?
+  \item Indíquense el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} y el estadístico $t$ de la pendiente.
+  \item Indíquese un intervalo del $95\%$.
+  \item Contrástese si la pendiente es igual a $0.10$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- Habilidad oculta (cohorte simulada).}
+\begin{enumerate}[resume]
+  \item Indíquese la pendiente de la habilidad sobre la escolarización.
+  \item Indíquese la pendiente del logaritmo de la renta sobre la escolarización por sí sola.
+  \item Indíquense las pendientes de la escolarización y de la habilidad cuando se incluyen ambas.
+  \item Compruébese que la pendiente corta menos la larga es igual al coeficiente de
+    habilidad multiplicado por la pendiente del apartado 15.
+  \item ¿En cuánto sobrestima la pendiente corta el verdadero $0.05$?
+  \item ¿Por qué el sesgo es al alza?
+  \item ¿Podría estar sesgada de la misma forma la pendiente de la encuesta del apartado 3?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- Una segunda variable (se indica, no se resuelve).}
+\begin{enumerate}[resume]
+  \item Añádase la edad del cabeza de hogar a la regresión: indíquese la nueva pendiente de la escolarización.
+  \item Indíquese el coeficiente de la edad.
+  \item Indíquese la correlación entre la escolarización y la edad, y explíquese por qué la pendiente
+    apenas varía.
+  \item ¿Cuándo cambiaría mucho la pendiente al añadir una variable?
+  \item Enúnciese el resultado.
+\end{enumerate}
+\end{problem}

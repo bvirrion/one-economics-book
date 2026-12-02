@@ -1,0 +1,693 @@
+\chapter{Difference-in-differences}\label{ch:b3:difference-in-differences}
+
+Op 1 april 1992 verhoogde New Jersey het minimumloon van \usd{4.25} naar
+\usd{5.05} per uur. De buurstaat Pennsylvania deed dat niet. In februari en
+opnieuw in november van dat jaar belden twee economen 410 fastfoodrestaurants
+aan beide kanten van de staatsgrens op en vroegen hoeveel mensen ze in dienst
+hadden. % ledger: b3did:ck94.design
+De werkgelegenheid per restaurant daalde in Pennsylvania en steeg licht in New
+Jersey. % ledger: b3did:ck94.t3
+Geen van beide veranderingen zegt op zichzelf iets over het minimumloon: het
+seizoen, de regionale economie en honderd andere zaken veranderden tussen februari en
+november. Maar die zaken veranderden aan beide kanten van de grens. De
+verandering in Pennsylvania schat wat er in New Jersey zou zijn gebeurd zonder de
+verhoging, en het verschil tussen de twee veranderingen schat het effect van de
+verhoging. Dit hoofdstuk gaat over die aftrekking: wanneer ze werkt, hoe men zoekt
+naar de gevallen waarin ze niet werkt, en wat men doet wanneer het beleid verschillende
+plaatsen op verschillende tijdstippen bereikt, of slechts één plaats.
+
+\begin{openingchart}{Gemiddelde werkgelegenheid in voltijdequivalenten per fastfoodrestaurant,
+februari en november 1992 (deeltijdwerkers tellen voor één half).
+Gestreept: het februariniveau van New Jersey verschoven met de verandering in Pennsylvania,
+het pad dat New Jersey onder de parallelle trends zou hebben gevolgd.}{Card en Krueger
+(1994), Tabel 3; de gestreepte lijn is onze berekening op basis van de gepubliceerde gemiddelden}
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth, height=0.42\linewidth, xmin=-0.3, xmax=1.7,
+  xtick={0,1}, xticklabels={februari 1992, november 1992}, ymin=17, ymax=25,
+  ylabel={Werkgelegenheid per restaurant}, ymajorgrids, clip=false]
+  \addplot[omDef, very thick, mark=*] table[x=x, y=pa] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=south west, font=\footnotesize] {Pennsylvania};
+  \addplot[omThm, very thick, mark=square*] table[x=x, y=nj] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=north west, font=\footnotesize] {New Jersey};
+  \addplot[omThm, thick, dashed, mark=o] table[x=x, y=cf] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, right, font=\footnotesize, align=left] {New Jersey,\\ parallel pad};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Lees de grafiek van rechts. In november hadden de restaurants in New Jersey
+gemiddeld 21.03 werknemers in dienst. Als New Jersey het pad van Pennsylvania had gevolgd, dat
+met 2.16 daalde, zou het $20.44 - 2.16 = 18.28$ hebben. Het verschil, 2.75
+werknemers per restaurant, is de schatting: meer werkgelegenheid, niet minder, na de
+verhoging. % figdata: ck_stats
+(De publicatie geeft 2.76, met een standaardfout van 1.36, berekend op basis van de
+ongeronde gemiddelden.) % ledger: b3did:ck94.t3
+De hele schatting rust op de gestreepte lijn, die niemand heeft waargenomen. De
+methoden van dit hoofdstuk zijn manieren om die lijn geloofwaardig te maken, of om
+aan te tonen dat ze dat niet is. Wat het minimumloon met de werkgelegenheid doet, is een
+vraag voor het hoofdstuk over de arbeidsmarkt; hier dient de studie alleen als de
+duidelijkste illustratie van het ontwerp.
+
+\begin{recall}
+Het boek van jaar 2 behandelde causale vragen met potentiële uitkomsten: $Y_i(1)$ en
+$Y_i(0)$ zijn de uitkomst van eenheid $i$ met en zonder behandeling, waarvan er maar één
+wordt waargenomen, en het gemiddelde behandelingseffect op de behandelden (ATT) is $\E[Y_i(1) -
+Y_i(0) \mid D_i = 1]$. In \Cref{ch:b3:panel-data} werden vaste effecten voor eenheid en periode
+geïntroduceerd en laat zien waarom standaardfouten geclusterd moeten worden wanneer fouten en
+behandeling binnen een eenheid beide persisteren.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b3:difference-in-differences:symbols}
+$D_i = 1$ markeert de behandelingsgroep en $D_i = 0$ de controlegroep; $t = 0$ is
+vóór de behandeling en $t = 1$ erna. $Y_{it}(1)$ en $Y_{it}(0)$ zijn potentiële
+uitkomsten in periode $t$, en $\tau$ is het ATT in periode 1 (geen belastingtarief). Gebeurtenistijd, het
+aantal perioden sinds een eenheid voor het eerst werd behandeld, is $k$.
+\end{notation}
+
+\section{Twee groepen, twee periodes}\label{sec:b3:difference-in-differences:two-by-two}
+
+\begin{definition}[Difference-in-differences-schatter]\label{def:b3:difference-in-differences:did}
+\index{difference-in-differences estimator}
+Bij een behandelingsgroep die vóór en ná een behandeling wordt waargenomen, en een
+controlegroep die op dezelfde data wordt waargenomen, is de \emph{difference-in-differences
+schatter} is
+\[
+  \hat\tau_{\mathrm{DiD}} = \bigl(\bar Y_{1,\mathrm{after}} - \bar Y_{1,\mathrm{before}}\bigr)
+  - \bigl(\bar Y_{0,\mathrm{after}} - \bar Y_{0,\mathrm{before}}\bigr),
+\]
+waarbij $\bar Y_{g,s}$ de gemiddelde uitkomst van groep $g$ in periode $s$ is.
+\end{definition}
+
+\begin{definition}[Aanname van parallelle trends]\label{def:b3:difference-in-differences:parallel-trends}
+\index{parallel-trends assumption}
+De \emph{aanname van parallelle trends} houdt in dat, zonder de behandeling, de
+gemiddelde uitkomst van de behandelingsgroep met dezelfde hoeveelheid zou zijn veranderd als die van de
+controlegroep:
+$\E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1] = \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0]$.
+\end{definition}
+
+De aanname laat de twee groepen in niveau verschillen --- de restaurants in Pennsylvania
+waren in februari groter dan die in New Jersey --- maar niet in de verandering die ze
+zonder behandeling zouden hebben gehad. Ze is zwakker dan willekeurige toewijzing, en
+ze is niet toetsbaar voor de periode die ertoe doet, namelijk die na de behandeling.
+
+\begin{proposition}[Difference-in-differences identificeert het ATT]\label{prop:b3:difference-in-differences:att}
+Veronderstel dat de behandelingsgroep in periode 0 onbehandeld is en in periode 1 behandeld, de
+controlegroep in beide onbehandeld is, en dat parallelle trends gelden. Dan is het
+populatieverschil in differences gelijk aan $\tau = \E[Y_{i1}(1) - Y_{i1}(0) \mid
+D_i = 1]$.
+\end{proposition}
+
+\begin{proof}
+Waargenomen uitkomsten zijn $Y_{i1}(1)$ voor de behandelden in periode 1 en $Y_{it}(0)$ in
+elke andere cel. Het populatieverschil in differences is daarom
+\[
+  \E[Y_{i1}(1) - Y_{i0}(0) \mid D_i = 1] - \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0].
+\]
+Tel in de eerste term $\E[Y_{i1}(0) \mid D_i = 1]$ op en trek die weer af:
+dan wordt die $\tau + \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1]$. Volgens parallelle trends is het
+tweede deel gelijk aan de verandering van de controlegroep, die wegvalt.
+\end{proof}
+
+Het bewijs laat zien wat de schatter oplevert wanneer de aanname faalt: $\tau$
+plus het verschil tussen de onbehandelde trends van de twee groepen. Elke bedreiging van
+een difference-in-differences-ontwerp is een reden waarom dat verschil
+niet nul zou kunnen zijn.
+
+\Cref{lst:b3:difference-in-differences:nsw} past de schatter toe op een
+arbeidsmarkttrainingsprogramma uit de jaren 1970, de National Supported Work
+demonstratie, waarvan de deelnemers worden vergeleken met een grote steekproef uit de
+bevolkingsenquête. Het programma liep van 1976 tot 1977, dus is 1975 het jaar ervoor en 1978 het jaar
+erna.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/did_nsw.py}{1}{27}{De difference-in-differences-schatting van de gemiddelde inkomsten, daarna hetzelfde getal als OLS-interactie.}\label{lst:b3:difference-in-differences:nsw}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/did_nsw.txt}{Gemiddelde inkomsten in dollars van het jaar.}\label{out:b3:difference-in-differences:nsw}
+
+De inkomsten van de deelnemers stegen met \usd{4817}, die van de enquête met \usd{1196}, en de
+schatting is \usd{3621}. % output: did_nsw
+De enquêtesteekproef verdiende in 1975 negen keer zoveel als de deelnemers; parallelle trends
+staan dat toe, maar het wijst al erop dat de twee groepen op verschillende paden lagen.
+De inkomsten in de enquête zijn ook bovengrens-gecodeerd: inkomens boven een plafond (ongeveer
+\usd{25000} in deze jaren) worden op het plafond geregistreerd, wat de gemeten stijging in de
+enquête drukt en de schatting dus opblaast.
+% data: nsw('cps_controls') maxima 25,244 (1975) and 25,565 (1978), held by 3,007 and 4,145 people; psid_controls maxima above 120,000 That is part of why it is
+twee keer het experimentele antwoord; \cref{lst:b3:difference-in-differences:lalonde}
+herhaalt de vergelijking met de tweede enquête, waarvan de inkomsten niet bovengrens-gecodeerd zijn.
+
+\section{Parallelle trends, en hoe ze te beoordelen}\label{sec:b3:difference-in-differences:parallel}
+
+Twee soorten bewijs zijn relevant voor de aanname. Het eerste is de periode vóór
+de behandeling: als de twee groepen enkele jaren daarvoor parallel bewogen,
+is het aannemelijker dat ze dat ook daarna zouden hebben gedaan. Het tweede is een
+vergelijking waarvan bekend is dat het antwoord nul is.
+
+\begin{definition}[Placebotest]\label{def:b3:difference-in-differences:placebo}
+\index{placebotest}
+Een \emph{placebotest} past een schatter toe op een periode, een groep of een uitkomst
+waarop de behandeling geen invloed kan hebben gehad; een schatting die ver van nul ligt, onthult een
+falen van de aannames van het ontwerp.
+\end{definition}
+
+De NSW-data maken een directe toets van de schatter mogelijk, omdat het programma een
+gerandomiseerd experiment was: aanvragers werden door loting toegewezen aan het programma of
+aan een controlegroep, en het verschil in inkomsten in 1978 tussen de twee schat het effect
+zonder enige aanname over trends.
+
+\begin{record}[LaLonde's toets van niet-experimentele schatters]
+LaLonde (1986) verwierp de controlegroep van het experiment en verving die door
+steekproeven uit twee grote enquêtes, zoals een evaluator zonder experiment zou doen.
+Daarna vroeg hij of de toen gangbare schatters --- regressie met controles,
+differences in differences, selectiemodellen --- het experimentele antwoord reproduceerden.
+De meeste deden dat niet, en de schattingen varieerden sterk met de vergelijkingssteekproef
+en de specificatie. Dehejia en Wahba (1999) lieten zien dat op een deelverzameling van zijn
+steekproef, met twee jaar eerdere inkomsten, kwam zorgvuldige matching dicht bij
+de maatstaf; Smith en Todd (2005) lieten zien dat dit succes afhing van
+de deelverzameling. De les houdt stand: een schatter die in de ene dataset werkt, kan
+in de volgende falen, en het experimentele referentiepunt is de enige manier om dat te weten.
+\end{record}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/lalonde_benchmark.py}{1}{25}{Het experimentele referentiepunt tegenover vier schatters, met elke enquête als vergelijkingsgroep.}\label{lst:b3:difference-in-differences:lalonde}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/lalonde_benchmark.txt}{Effecten op inkomsten in 1978, dollars; robuuste standaardfouten tussen haakjes.}\label{out:b3:difference-in-differences:lalonde}
+
+Het experiment geeft \usd{1794}. % output: lalonde_benchmark
+Een ruwe vergelijking met een van beide enquêtes laat zien dat het programma de deelnemers
+acht tot vijftien duizend dollar kostte: de steekproeven uit de enquêtes waren gewoon veel
+rijker. Het verschil in differences haalt dat niveauverschil weg en komt aan de goede kant
+van nul uit, maar met de bevolkingsenquête op twee keer de maatstaf. Controles toevoegen
+brengt de schatting dichterbij, op \usd{2264}; regressie met twee jaar eerdere inkomsten
+komt onder de maatstaf uit, op \usd{794}. % output: lalonde_benchmark
+Niemand had zonder het experiment tussen deze getallen kunnen kiezen.
+
+Een van de redenen is een patroon dat Ashenfelter (1978) vond in trainingsdata: de
+inkomsten van mensen die aan een programma deelnemen dalen in het jaar of de twee jaar
+vóór de deelname, en dat is vaak de reden waarom ze deelnemen. Gemeten vanaf de bodem
+van die duik zouden hun inkomsten sowieso zijn hersteld, en het herstel wordt als effect
+van het programma geteld. De inkomsten van de deelnemers daalden van 1974 tot 1975, iets meer
+dan die van de enquêtes (zie \cref{exo:b3:difference-in-differences:6}). De toets ziet
+slechts een deel van de duik, omdat het programma mensen selecteerde die werkloos waren
+toen ze zich aanmeldden.
+
+\begin{model}{Difference-in-differences}
+\assumes Zonder de behandeling zouden de behandelde en de vergelijkingsgroep met
+hetzelfde bedrag zijn veranderd (parallelle trends); de behandeling beïnvloedt de
+vergelijkingsgroep niet; niets anders dat de uitkomst verandert, overkomt de ene groep
+alleen op hetzelfde moment; de samenstelling van elke groep is stabiel.
+\predicts De uitkomst van de behandelde groep wijkt af van het pad van de vergelijkingsgroep
+op de behandeldatum, niet eerder; placebodatums, -groepen en -uitkomsten laten
+geen effect zien.
+\tested Tegen experimenten: in de NSW-data is de schatting met een enquêtevergelijkingsgroep
+twee keer het experimentele resultaat; met controles dichterbij. De voorspellingen voor de
+periode vóór de behandeling worden in elke zorgvuldige toepassing gecontroleerd met een
+\omterm{def:b3:difference-in-differences:event-study}{eventstudie}.
+\breaks Wanneer eenheden om een tijdelijke schok voor behandeling worden geselecteerd
+(Ashenfelters duik), wanneer de behandelde groep al op een ander trendpad lag,
+wanneer de behandeling overslaat naar de vergelijkingsgroep, en, in de tweeweg-regressie,
+wanneer de behandeling op verschillende data begint en het effect in de tijd verandert
+(zie \cref{sec:b3:difference-in-differences:staggered}).
+\end{model}
+
+\section{De regressievorm en de fouten ervan}\label{sec:b3:difference-in-differences:regression}
+
+\begin{proposition}[Difference-in-differences als regressie]\label{prop:b3:difference-in-differences:regression}
+In de regressie $Y_{it} = \kappa + \gamma D_i + \phi\, t + \tau D_i t + u_{it}$
+over de vier cellen, met $t \in \{0, 1\}$, is de OLS-schatting van $\tau$ gelijk aan
+de difference-in-differences-schatter.
+\end{proposition}
+
+\begin{proof}
+De regressie heeft vier parameters en de data vier cellen, dus past OLS elk celgemiddelde
+exact: $\bar Y_{0,0} = \kappa$, $\bar Y_{1,0} = \kappa + \gamma$,
+$\bar Y_{0,1} = \kappa + \phi$ en $\bar Y_{1,1} = \kappa + \gamma +
+\phi + \tau$. Dan is $(\bar Y_{1,1} - \bar Y_{1,0}) - (\bar Y_{0,1} - \bar
+Y_{0,0}) = \tau$.
+\end{proof}
+
+Het regressieformulier verdient zijn plaats
+door wat het toevoegt: controles, meer perioden en groepen, en standaardfouten.
+Met die laatste moet voorzichtig worden omgegaan. In de NSW-lijst komt elke persoon twee keer voor, dus
+wordt de standaardfout geclusterd per persoon. In beleidstoepassingen wordt de behandeling meestal
+toegewezen aan een paar groepen --- twee staten, een handvol provincies --- en
+de fouten van alle eenheden in een groep delen de schokken van die groep.
+Clusteren per groep is dan de regel (\cref{sec:b3:panel-data:clustering}), en met twee groepen
+is dat onmogelijk: de vergelijking van de ene staat met een andere heeft uiteindelijk
+één vrijheidsgraad voor de groepsschokken, hoeveel restaurants er ook gebeld werden.
+
+\section{Gebeurtenisstudies}\label{sec:b3:difference-in-differences:event-study}
+
+\begin{definition}[Eventstudie]\label{def:b3:difference-in-differences:event-study}
+\index{eventstudie}
+Een \emph{eventstudie}-regressie, voor eenheden die voor het eerst op verschillende tijdstippen worden behandeld,
+vervangt de enkele behandelingsdummy door één dummy voor elke gebeurtenistijd $k$
+(perioden sinds de eerste behandeling van de eenheid), naast eenheids- en periode-effecten,
+en laat één referentieperiode weg, meestal $k = -1$. De coëfficiënten bij $k < 0$
+(de leads) meten verschillen vóór de behandeling; die bij $k \ge 0$ (de
+lags) het effect $k$ perioden erna.
+\end{definition}
+
+Een \omterm{def:b3:difference-in-differences:event-study}{eventstudie} zet de leads en lags uit met hun betrouwbaarheidsintervallen. De
+leads vormen een \omterm{def:b3:difference-in-differences:placebo}{placebotest} van de aanname van parallelle trends in de perioden waarin dat te controleren is,
+en de lags laten zien hoe het effect opbouwt of afvlakt. De grafiek toont
+één op gesimuleerde gegevens, waarin de helft van de behandelde eenheden in periode 6 invoert en
+de andere helft in periode 11, en een derde groep doet het nooit.
+
+\begin{omchart}{Eventstudie op een gesimuleerde gefaseerde invoering: geschatte
+coëfficiënt voor elke periode ten opzichte van de invoering, met 95~\% betrouwbaarheidsintervallen
+geclusterd per eenheid (referentieperiode $k = -1$). Gestippeld: het werkelijke
+effect, $0.5 + 0.1k$ vanaf de invoering. 300 eenheden, 16 perioden.}{gesimuleerde gegevens,
+het script met vaste seed van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=-5.5, xmax=5.5,
+  xtick={-5,...,5}, ymin=-0.3, ymax=1.2, xlabel={Perioden sinds invoering, $k$},
+  ylabel={Effect op de uitkomst}, legend pos=north west,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[guide, domain=-5.5:5.5, samples=2, forget plot] {0};
+  \draw[guide] (axis cs:-0.5,-0.3) -- (axis cs:-0.5,1.2);
+  \addplot[omDef, only marks, mark=*, mark size=1.6pt,
+    error bars/.cd, y dir=both, y explicit]
+    table[x=k, y=est, y error plus expr=\thisrow{hi}-\thisrow{est},
+      y error minus expr=\thisrow{est}-\thisrow{lo}]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \addplot[omThm, only marks, mark=diamond*, mark size=2pt] table[x=k, y=true]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \legend{schatting, werkelijk effect}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De vier leads liggen binnen enkele honderdsten van nul, en elk interval bevat
+nul; de lags stijgen met het werkelijke effect. % figdata: event_study
+Vlakke leads bewijzen niet dat de trends na de behandeling parallel lopen, en een test met
+weinig onderscheidend vermogen vindt vlakke leads in gegevens waarin de trends verschillen; maar stijgende
+of dalende leads zijn sterk bewijs tegen het ontwerp. Twee kanttekeningen. Als eenheden
+reageren vóór de behandeling --- winkels die voorraad inslaan voordat een belastingverhoging wordt aangekondigd
+die pas later ingaat --- is de referentieperiode $k = -1$ zelf behandeld en wordt elke
+coëfficiënt verschoven (zie \cref{exo:b3:difference-in-differences:10}). En de
+regressie die deze grafiek opleverde, is alleen veilig omdat het effect voor beide cohorten
+gelijk was; de volgende paragraaf laat zien wat er gebeurt als dat niet zo is.
+
+\section{Gefaseerde invoering}\label{sec:b3:difference-in-differences:staggered}
+
+\begin{definition}[Gefaseerde invoering]\label{def:b3:difference-in-differences:staggered}
+\index{gefaseerde invoering}
+Een behandeling heeft \emph{gefaseerde invoering} wanneer eenheden op verschillende
+tijdstippen beginnen en, eenmaal behandeld, behandeld blijven. Eenheden die op hetzelfde
+tijdstip beginnen, vormen een cohort.
+\end{definition}
+
+Jarenlang was de standaardschatter voor gefaseerde ontwerpen de regressie met
+\omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} van \cref{ch:b3:panel-data}, $Y_{it} = a_i + \mu_t + \beta
+D_{it} + u_{it}$, met $D_{it} = 1$ zodra eenheid $i$ is behandeld. Haar coëfficiënt
+lijkt op een difference-in-differences, en bij één invoeringsdatum is het dat ook.
+Bij meerdere invoeringsdatums is het een mengsel.
+
+\begin{proposition}[Tweeweg vaste effecten als gewogen gemiddelde]\label{prop:b3:difference-in-differences:bacon}
+In een evenwichtig paneel met \omterm{def:b3:difference-in-differences:staggered}{gefaseerde invoering} is de
+tweeweg vaste effecten-coëfficiënt $\hat\beta$ is een gewogen gemiddelde, met niet-negatieve gewichten die samen één zijn, van alle
+difference-in-differences-schatters met twee groepen en twee perioden die uit de gegevens kunnen
+worden gevormd: elk cohort tegen de nooit behandelde; elk eerder cohort tegen een later
+cohort, voordat dat later cohort wordt behandeld; en elk later cohort tegen een eerder
+cohort, nadat het eerdere cohort is behandeld. De
+gewichten nemen toe met de omvang van de groepen en met de variantie van de
+behandelingsdummy in elke vergelijking (Goodman-Bacon 2021).
+\end{proposition}
+
+\admitted
+Het bewijs herschrijft de tweeweg vaste effecten-coëfficiënt met behulp van de
+stelling van Frisch-Waugh-Lovell als een verhouding van sommen over paren van cohorten; het
+staat in het artikel van Goodman-Bacon.
+
+De laatste soort vergelijking is het probleem. Wanneer het latere cohort wordt behandeld,
+dient het eerdere cohort als vergelijking, maar het eerdere is zelf nog
+behandeld, en het effect ervan kan nog groeien. De verandering daarvan over die
+periode bevat het eigen behandelingseffect, dat wordt afgetrokken.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=0.75, yscale=0.6]
+  \foreach \t in {1,...,12} \node[font=\scriptsize] at (\t,-0.6) {\t};
+  \node[font=\footnotesize, anchor=east] at (0.4,2) {vroeg cohort};
+  \node[font=\footnotesize, anchor=east] at (0.4,1) {laat cohort};
+  \node[font=\footnotesize, anchor=east] at (0.4,0) {nooit behandeld};
+  \fill[omDef!15] (0.5,1.7) rectangle (3.5,2.3);
+  \fill[omDef] (3.5,1.7) rectangle (12.5,2.3);
+  \fill[omThm!15] (0.5,0.7) rectangle (7.5,1.3);
+  \fill[omThm] (7.5,0.7) rectangle (12.5,1.3);
+  \fill[black!12] (0.5,-0.3) rectangle (12.5,0.3);
+  \draw[very thick, dashed] (7.5,0.5) rectangle (12.5,2.5);
+  \node[font=\footnotesize, align=center, anchor=south] at (10,2.55)
+    {verboden vergelijking: de verandering van het late cohort\\ min die van het vroege cohort,
+     waarvan het effect nog groeit};
+  \node[font=\scriptsize, white] at (8,2) {behandeld};
+  \node[font=\scriptsize, white] at (10,1) {behandeld};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:difference-in-differences:staggered}{Gefaseerde invoering} in \cref{lst:b3:difference-in-differences:bacon}:
+het vroege cohort wordt vanaf periode 4 behandeld, het late vanaf periode 8 (donkere
+balken). In de perioden 8--12 gebruikt de \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} het vroege cohort, al
+behandeld, als vergelijking voor het late cohort.}
+\end{omfigure}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/bacon.py}{1}{33}{\omterm{def:b3:panel-data:twfe}{Tweeweg vaste effecten} tegenover zuivere vergelijkingen, wanneer het effect groeit met blootstelling.}\label{lst:b3:difference-in-differences:bacon}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/bacon.txt}{Werkelijk effect: 1 per periode van blootstelling.}\label{out:b3:difference-in-differences:bacon}
+
+Het werkelijke gemiddelde behandelingseffect op de behandelden is 4.29; de \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} geeft
+2.55, % output: bacon
+een fout van ongeveer 40~\% zonder steekproefruis om de schuld aan te geven. Hier is het effect van elke eenheid
+positief en is de schatting simpelweg te klein; in andere ontwerpen kunnen de slechte
+vergelijkingen haar onder nul drukken (\cref{exo:b3:difference-in-differences:8}).
+De oplossing is alleen zuivere vergelijkingen te gebruiken: elk cohort tegenover eenheden die nog niet
+behandeld zijn, vanaf de laatste onbehandelde periode van het cohort. De laatste regel van de listing
+gebruikt de eenvoudigste zuivere vergelijking, elk cohort tegenover de nooit behandelde eenheden,
+4.24. % output: bacon
+Verschillende schatters formaliseren dit --- Callaway en Sant'Anna (2021) middelen de
+vergelijkingen per cohort en periode; de Chaisemartin en D'Haultf\oe uille (2020) gebruiken
+de eenheden wier behandeling tussen opeenvolgende periodes verandert --- en ze verschillen
+vooral in welke vergelijkingen ze toestaan en hoe ze die wegen. Een \omterm{def:b3:difference-in-differences:event-study}{eventstudie}
+met een nooit behandelde groep en afzonderlijke coëfficiënten voor elk cohort is een andere
+zuivere route.
+
+\section{Synthetische controle}\label{sec:b3:difference-in-differences:synthetic}
+
+Soms wordt slechts één eenheid behandeld: één land herenigt zich, één staat voert een tabakswet in.
+Geen groep onbehandelde eenheden hoeft de behandelde eenheid parallel te volgen, en
+het met de hand kiezen van één enkele vergelijking nodigt uit tot de keuze die
+het antwoord oplevert dat men wilde.
+
+\begin{definition}[Synthetische controle; donorpool]\label{def:b3:difference-in-differences:synthetic-control}
+\index{synthetische controle}\index{donorpool}
+Voor één behandelde eenheid en een verzameling onbehandelde eenheden, de \emph{donorpool},
+is een \emph{synthetische controle}, een gewogen gemiddelde van de donoren, met
+niet-negatieve gewichten die samen één zijn, zo gekozen dat haar uitkomst vóór de behandeling
+zo nauw mogelijk de uitkomst van de behandelde eenheid volgt. Het geschatte
+effect in elke latere periode is het verschil tussen de behandelde eenheid en haar
+synthetische controle.
+\end{definition}
+
+\begin{proposition}[Synthetische gewichten]\label{prop:b3:difference-in-differences:synth}
+Gegeven de uitkomsten van de behandelde eenheid vóór de behandeling $y_1 \in \mathbb R^{T_0}$ en
+de donoren $Y_0 \in \mathbb R^{T_0 \times J}$, lossen de synthetische gewichten op
+$\min_w \lVert y_1 - Y_0 w \rVert^2$ onder de voorwaarden $w_j \ge 0$ en $\sum_j w_j = 1$:
+een kleinstekwadratenprobleem over het simplex, waarvan de oplossing bestaat en een punt is
+van de convexe romp van de paden van de donoren die het dichtst bij het behandelde pad liggen.
+\end{proposition}
+
+\admitted
+Het bestaan volgt doordat het simplex compact is en de doelfunctie continu;
+de oplossing is uniek wanneer de paden van de donoren affien onafhankelijk zijn. In
+de praktijk worden de paden vaak vervangen door gemiddelden over de periode vóór de behandeling van de uitkomst en
+van predictoren, gewogen met een tweede, buitenste optimalisatie; het binnenste probleem heeft
+dezelfde vorm.
+
+De restrictie is de discipline van de methode: geen extrapolatie buiten de donoren,
+en gewichten die een lezer kan controleren. Een regressie met onbeperkte gewichten
+zou de periode vóór de behandeling minstens even goed passen, met negatieve gewichten op sommige
+landen en gewichten boven één op andere.
+
+\begin{record}[Hereniging en het Westduitse inkomen]
+Abadie, Diamond en Hainmueller (2015) bouwden een synthetisch West-Duitsland uit
+zestien andere rijke landen, gematcht op inkomen per persoon en zijn predictoren
+vóór 1990. Vijf landen kregen gewicht: Oostenrijk 0.42, de Verenigde Staten 0.22,
+Japan 0.16, Zwitserland 0.11 en Nederland 0.09. % ledger: b3did:adh15.weights
+Na 1990 gingen de twee paden uiteen. Over 1990--2003 lag het bbp van West-Duitsland per
+persoon gemiddeld ongeveer \usd{1600} per jaar onder zijn \omterm{def:b3:difference-in-differences:synthetic-control}{synthetische controle},
+ongeveer 8~\% van het niveau van 1990, en in 2003 was het synthetische West-Duitsland ongeveer
+12~\% rijker dan het echte. % ledger: b3did:adh15.effect
+(Een erratum van de auteurs uit 2025 geeft de dollarbedragen in lopende
+koopkrachtdollars in plaats van constante dollars; de percentages blijven
+onveranderd.) Placebo-runs die doen alsof elke donor in 1990 herenigd is, geven
+verhoudingen van het gat na 1990 tot dat vóór 1990, allemaal lager dan die van West-Duitsland, die ongeveer 16 is;
+het eerste van 17 worden door toeval heeft een kans van $1/17 = 0.059$. % ledger: b3did:adh15.placebo
+\end{record}
+
+\Cref{lst:b3:difference-in-differences:synth} laat de methode lopen op een gesimuleerde regio en
+twintig donoren, allemaal gedreven door twee gemeenschappelijke factoren met verschillende ladingen,
+zodat geen enkele donor de behandelde regio goed evenaart.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/synth_demo.py}{1}{30}{Gewichten, fit vóór de periode, effect en de rangorde van de placebo's.}\label{lst:b3:difference-in-differences:synth}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/synth_demo.txt}{Werkelijk effect $-2$ vanaf periode 21.}\label{out:b3:difference-in-differences:synth}
+
+\begin{omchart}{Een gesimuleerde regio en haar synthetische controle (vier donoren dragen
+het grootste deel van het gewicht). Het beleid start in periode 21; het werkelijke effect is $-2$.
+Twintig donoren gedreven door twee gemeenschappelijke factoren.}{gesimuleerde data, het
+gezaaide script van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=1, xmax=30,
+  xlabel={Periode}, ylabel={Uitkomst}, ymin=7, ymax=16, legend pos=north west]
+  \draw[guide] (axis cs:20.5,7) -- (axis cs:20.5,16);
+  \addplot[omDef, very thick, no marks] table[x=t, y=treated] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \addplot[omThm, thick, dashed, no marks] table[x=t, y=synthetic] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \legend{behandelde regio, synthetische controle}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Vóór periode 21 zijn de twee paden moeilijk te onderscheiden: de wortel van de gemiddelde kwadratische
+afwijking is 0.26. Daarna is het gemiddelde verschil $-1.68$ tegenover een werkelijke $-2$. % output: synth_demo
+Gevolgtrekking gebeurt met placebo's. Elke donor wordt om de beurt behandeld alsof ze
+behandeld was, er wordt voor haar een \omterm{def:b3:difference-in-differences:synthetic-control}{synthetische controle} opgebouwd uit de overige, en de verhouding van
+haar gat na de periode tot dat vóór de periode wordt berekend. De verhouding van de behandelde regio,
+6.8, is de grootste van de 21; % output: synth_demo
+als het beleid niets had gedaan, is de kans dat de werkelijke eenheid door toeval eerste zou worden
+$1/21$, ongeveer 0.05. Met minder donoren kan geen enkel resultaat op dat niveau significant zijn
+hoe groot het verschil ook is.
+
+\section{Oefeningen}\label{sec:b3:difference-in-differences:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:1}
+Lees de openingsgrafiek.
+\begin{enumerate}
+\item Bereken de verandering van elke staat van februari tot november en het
+verschil in verschillen uit de afgedrukte gemiddelden.
+\item Bereken de verandering van New Jersey in procent van het februariniveau.
+\item Formuleer in één zin wat de stippellijn veronderstelt.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:2}
+Gemiddelde uurlonen (in dalen) in twee regio's van Brenland waren 20 en 24 in
+2023, en 21 en 26.5 in 2025. Alleen de tweede regio verlaagde in
+2024 haar loonbelasting.
+\begin{enumerate}
+\item Bereken de difference-in-differences-schatter van het effect van de belastingverlaging op
+de lonen.
+\item Welke aanname heeft die nodig, en waar zou men naar kijken om die te toetsen?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:3}
+In de event-study-grafiek van \cref{sec:b3:difference-in-differences:event-study},
+lees de coëfficiënt bij $k = 2$ en het bijbehorende interval af. Wat zou men concluderen als de
+coëfficiënten vóór de behandeling $-0.4$, $-0.3$, $-0.2$ en $-0.1$ waren bij $k = -5, \dots, -2$?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:4}
+Beschrijf twee patronen in de pretreatmentdata die in strijd zijn met de aanname van parallelle trends,
+en één patroon dat daar niet mee in strijd is, ook al verschillen de twee groepen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:5}
+De gemiddelde omzet in twee groepen winkels stijgt van 100 naar 120 (groep A, behandeld) en van
+50 naar 60 (groep B, onbehandeld).
+\begin{enumerate}
+\item Bereken het difference-in-differences-effect in niveaus en in logaritmen.
+\item Toon aan dat parallelle trends hier niet tegelijk kunnen gelden in niveaus en in logaritmen, en
+leg uit hoe men tussen beide zou kiezen.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:6}
+Gebruik de NSW-data om een placebo-difference-in-differences te berekenen van 1974 tot
+1975, beide vóór het programma, waarbij elke enquête als vergelijkingsgroep dient.
+\begin{enumerate}
+\item Rapporteer de verandering van de deelnemers, de verandering van elke enquête, en
+de twee placebo-schattingen met hun standaardfouten.
+\item Wat zegt het resultaat over parallelle trends, en wat kan het niet zeggen?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:7}
+Werknemers stappen in een opleidingsprogramma na een jaar waarin hun inkomen
+om tijdelijke redenen daalde. De evaluator meet de verandering van hun inkomen van dat jaar
+tot twee jaar na het programma, ten opzichte van een vergelijkingsgroep zonder
+die dip. In welke richting is het difference-in-differences-effect vertekend? Hoe zou
+het kiezen van een eerder ``voor''-jaar helpen?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:8}
+Twee even grote groepen worden waargenomen in perioden 1, 2 en 3. Groep E wordt behandeld
+vanaf periode 2, groep L vanaf periode 3; er is geen groep die nooit wordt behandeld. Het effect van E
+is $\tau$ in periode 2 en $\tau + \gamma$ in periode 3 (hier is $\gamma$
+de groei van het effect); het effect van L is $\tau$ in periode 3.
+\begin{enumerate}
+\item Bereken de dubbel gecentreerde behandelingsdummy in elk van de zes cellen.
+\item Toon aan dat de coëfficiënt van de \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} gelijk is aan $\tau - \gamma/2$.
+\item Geef waarden van $\tau$ en $\gamma$, beide positief, waarvoor de coëfficiënt negatief is.
+Welke cel krijgt een negatief gewicht?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:9}
+Kestria verhoogt de omzetbelasting op brandstof alleen in zijn twee westelijke provincies. Stel
+een placebogroep, een placebo-uitkomst en een placebodatum voor een
+difference-in-differences-studie naar het effect op de brandstofverkoop, en zeg wat
+elk daarvan zou uitsluiten.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:10}
+Simuleer het ontwerp van de event-study-grafiek, maar laat de eenheden één periode
+vóór de invoering reageren, met een effect van 0.3 bij $k = -1$.
+\begin{enumerate}
+\item Schat de \omterm{def:b3:difference-in-differences:event-study}{eventstudie} met referentieperiode $k = -1$ en rapporteer de coëfficiënten
+bij $k = -3, -2, 0, 1, 2$.
+\item Schat opnieuw met referentieperiode $k = -2$. Verklaar het verschil.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:11}
+Een behandelde regio heeft uitkomsten 4 en 6 in twee pretreatmentperioden. Drie donoren
+hebben $(2, 4)$, $(6, 6)$ en $(4, 10)$.
+\begin{enumerate}
+\item Bepaal de gewichten van de \omterm{def:b3:difference-in-differences:synthetic-control}{synthetische controle} en controleer dat ze het
+pretreatmentpad exact reproduceren.
+\item Na de behandeling is de uitkomst van de regio 5 en die van de donoren 3, 7
+en 9. Schat het effect.
+\item Waarom verbiedt de methode negatieve gewichten?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:12}
+Een staat voert een ziektekostenverzekering in voor mensen van 65 jaar en ouder. Een
+difference-in-differences van de ouderen in die staat tegenover de ouderen in andere
+staten kan vertekend zijn door staatsbrede schokken die de ouderen anders treffen.
+\begin{enumerate}
+\item Schrijf de triple-difference-schatter op die ook personen onder 65 jaar gebruikt in
+beide soorten staten.
+\item Geef de aanname die ze nodig heeft, en toon aan dat die zwakker is dan
+de aanname van parallelle trends voor alleen de ouderen.
+\end{enumerate}
+\end{exercise}
+
+\section{Probleem: De Kestrische grensbelasting}\label{sec:b3:difference-in-differences:problem}
+
+\begin{problem}[{Weekendprobleem --- de Kestrische grensbelasting}]\label{pb:b3:difference-in-differences:border}
+Kestria (verzonnen) heeft twaalf provincies. In 2019 verhoogde het de omzetbelasting in de
+drie westelijke provincies W1--W3, die aan Brenland grenzen, waar winkelen
+relatief goedkoper werd; in 2021 verhoogde het die in de drie oostelijke provincies E1--E3;
+de zes noordelijke provincies N1--N6 behielden het oude tarief. Een statisticus heeft de logaritme
+van de jaarlijkse omzet van 50 winkels in elke provincie, 2014--2024, en berekent
+de tabellen hieronder. De standaardfouten zijn geclusterd per provincie. % figdata: kestria_*
+
+\smallskip
+\noindent\begin{minipage}[t]{0.4\linewidth}
+\centering\small Gemiddelde log-verkopen\par\smallskip
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/group/.style={column name={Groep}, column type=l, string replace={north}{noord}},
+  columns/y2018/.style={column name={2018}, string type=false, numeric type, fixed, precision=4, zerofill},
+  columns/y2020/.style={column name={2020}, string type=false, numeric type, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_means.csv}
+
+\medskip
+\omterm{def:b3:difference-in-differences:synthetic-control}{Synthetische controle} W1\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/donor/.style={column name={Donor}, string type, column type=l},
+  columns/weight/.style={column name={Gewicht}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Westen tegenover noorden\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/k/.style={column name={$k$}, int detect},
+  columns/est/.style={column name={Coëf.}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={s.e.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_event.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Verschil, W1 min \omterm{def:b3:difference-in-differences:synthetic-control}{synthetische controle}\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/year/.style={column name={Jaar}, int detect, /pgf/number format/set thousands separator={}},
+  columns/gap/.style={column name={Verschil}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth_gap.csv}
+\end{minipage}
+
+\smallskip
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/estimator/.style={column name={Schatter van het effect van de belasting}, string type, column type=l, string replace={clean comparisons with the north}{zuivere vergelijkingen met het noorden}, string replace={true average effect}{werkelijk gemiddeld effect}, string replace={two by two (2018 and 2020)}{twee bij twee (2018 en 2020)}, string replace={two-way vaste effecten (all provinces)}{vaste effecten in twee dimensies (alle provincies)}},
+  columns/est/.style={column name={Schatting}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={s.e.}, fixed, precision=4, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_estimates.csv}
+\end{center}
+De \omterm{def:b3:difference-in-differences:event-study}{eventstudie} gebruikt alleen de winkels in het westen en het noorden, met
+winkel- en jaareffecten en $k = -1$ (2018) als referentie. De ``schone'' schatter middelt over
+elke behandelde provincie en elk jaar de verandering van die provincie sinds haar laatste onbehandelde jaar min de verandering in het noorden.
+De gegevens zijn verzonnen, dus het werkelijke gemiddelde effect over de behandelde winkel-jaren is bekend:
+het staat op de laatste regel.
+
+\medskip\noindent\textbf{Deel I --- twee groepen, twee jaar.}
+\begin{enumerate}
+\item Bereken uit de tabel met gemiddelden de verandering van elke groep van 2018 tot 2020
+en het verschil-in-verschillen.
+\item Zet dit om in een procentuele verandering van de verkopen.
+\item Geef een 95~\% betrouwbaarheidsinterval met de clusterrobuuste standaardfout.
+\item Op hoeveel clusters berust de standaardfout? Waarom is dat een probleem?
+\item Het gemiddelde van het westen lag al in 2018 onder dat van het noorden. Bedreigt dat
+de schatting?
+\item Noem een gebeurtenis in 2019--2020, naast de belasting, die deze
+schatting zou vertekenen, en zeg in welke richting.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- de eventstudie.}
+\begin{enumerate}[resume]
+\item Bereken de $t$-statistiek van elke voorloper. Wat suggereren de voorlopers?
+\item De coëfficiënt bij $k = 1$ is gelijk aan het verschil-in-verschillen uit Deel I.
+Leg uit waarom.
+\item Beschrijf het verloop van de vertragingen van $k = 0$ tot $k = 5$, en geef één
+economische reden waarom een effect op grensoverschrijdend winkelen over twee of
+drie jaar zou kunnen groeien.
+\item De vertraging bij $k = 4$ heeft een grotere standaardfout dan de overige. Waarom
+kunnen schattingen die ver van de gebeurtenis liggen ruisiger zijn?
+\item Stel dat winkelaars halverwege 2018 van de belasting hadden gehoord en vooraf
+extra inkochten. Wat zou er met de coëfficiënten gebeuren, gegeven het referentiejaar?
+\item Waarom laat deze \omterm{def:b3:difference-in-differences:event-study}{eventstudie} de oostelijke provincies weg?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- de uitrol naar het oosten.}
+\begin{enumerate}[resume]
+\item Welke vergelijkingen maakt de regressie met \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} over alle twaalf
+provincies? Noem de drie soorten.
+\item Welke daarvan is een verboden vergelijking, en waarom vertekent die de schatting
+hier naar nul?
+\item Bereken de vertekening van \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} als percentage van het ware effect.
+\item De schone schatter komt binnen 0.001 van het ware effect. Welke vergelijkingen
+vermijdt hij?
+\item Vergelijk de standaardfouten van de twee-bij-twee-schatter en de tweeweg-schatter.
+Is de kleinere van beide een reden om \omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} te verkiezen?
+\item Als het effect vanaf het eerste jaar constant was geweest, zou de schatting met
+\omterm{def:b3:panel-data:twfe}{tweeweg vaste effecten} dan vertekend zijn geweest? Leg uit.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- één provincie.}
+\begin{enumerate}[resume]
+\item Controleer dat de synthetische gewichten voor W1 optellen tot één, en zeg hoeveel
+donoren gewicht krijgen.
+\item Bereken de wortel uit het gemiddelde gekwadrateerde verschil over 2014--2018.
+\item Bereken het gemiddelde verschil over 2021--2024 en vergelijk dat met de
+event-study-vertragingen van het westen voor dezelfde jaren.
+\item Geef één reden waarom het effect van W1 groter kan zijn dan dat van de gemiddelde westelijke
+provincie.
+\item Bereken de wortel uit het gemiddelde gekwadrateerde verschil over 2019--2024 en de verhouding van de
+waarde in de periode na tot die in de periode ervoor.
+\item Wat is bij zes donoren de kleinste $p$-waarde die een \omterm{def:b3:difference-in-differences:placebo}{placebotest} op rangen
+kan opleveren? Is een rang van 1 op 7 sterk bewijs?
+\item Waarom moet de \omterm{def:b3:difference-in-differences:synthetic-control}{donorpool} de oostelijke provincies uitsluiten?
+\item Formuleer de resultaten van het probleem: het effect van de belasting op de verkopen van
+westelijke winkels volgens elk van de vier schatters, en welke men zou rapporteren.
+\end{enumerate}
+\end{problem}

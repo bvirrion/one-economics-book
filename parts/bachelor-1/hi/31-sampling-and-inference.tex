@@ -1,0 +1,484 @@
+\chapter{प्रतिचयन और अनुमान}\label{ch:b1:sampling-and-inference}
+
+संयुक्त राज्य अमेरिका की बेरोज़गारी दर हर महीने लगभग
+60\,000 परिवारों के सर्वेक्षण से आकलित की जाती है। % ledger: b1:bls-cps-design
+लगभग $6\%$ की दर पर सांख्यिकी कार्यालय एक महीने से अगले महीने के परिवर्तन के लिए $90\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{विश्वास अंतराल} देता है,
+जो लगभग $\pm 0.3$ प्रतिशत अंक का है। % ledger: b1:bls-se-change
+$0.1$ प्रतिशत अंक की वृद्धि, जिसे समाचार के रूप में बताया जाए, किसी
+दूसरे प्रतिदर्श को लेने के शोर से अलग नहीं पहचानी जा सकती। इस अध्याय में इस पर चर्चा है कि एक प्रतिदर्श
+\omterm{def:b1:sampling-and-inference:population}{समष्टि} के बारे में क्या कह सकता है: \omterm{def:b1:sampling-and-inference:estimator}{आकलक} और उनकी त्रुटियाँ, \omterm{def:b1:sampling-and-inference:confidence-interval}{विश्वास अंतराल},
+परीक्षण, तथा सर्वेक्षण कैसे अभिकल्पित और भारित किए जाते हैं।
+
+\begin{openingchart}{बेरोज़गारी दर, आयु 15--74, श्रम शक्ति का प्रतिशत,
+तिमाही, 2010--2026: मौसमी समायोजित (पतली रेखा) और प्रवृत्ति-चक्र (मोटी रेखा),
+जर्मनी (बाएँ) और एस्टोनिया (दाएँ)।}{यूरोस्टैट, une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={वर्ष}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={प्रतिशत}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+दोनों शृंखलाएँ सर्वेक्षण आकलन हैं। जर्मनी की मौसमी समायोजित दर अपनी प्रवृत्ति से
+$0.07$ प्रतिशत अंक के मानक विचलन के भीतर रहती है; एस्टोनिया की दर उसके आसपास
+$0.51$ प्रतिशत अंक के मानक विचलन के साथ उछलती है, और दर एक तिमाही से अगली तिमाही तक औसतन $0.72$ प्रतिशत अंक
+चलती है, जबकि जर्मनी में यह $0.13$ है। % figdata: noise
+इस अंतर का एक भाग यह है कि एस्टोनिया का श्रम बाज़ार अधिक चलायमान है; दूसरा भाग यह है कि
+एक छोटे देश का सर्वेक्षण बहुत कम लोगों का प्रतिचयन करता है, इसलिए उसके आकलन
+अधिक शोरयुक्त होते हैं।
+
+\begin{recall}
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{प्रतिचयन बंटन}, प्रसामान्य और छात्र $t$ नियम तथा केंद्रीय
+सीमा प्रमेय \cref{ch:b1:random-variables-for-econometrics} में हैं; \omterm{def:b1:describing-data:conditional-mean}{सप्रतिबंध माध्य}
+\cref{ch:b1:describing-data} में हैं। बेरोज़गारी सर्वेक्षण और उसकी परिभाषाएँ
+विद्यालय में पढ़ी जा चुकी हैं।
+\end{recall}
+
+\section{समष्टि और प्रतिदर्श}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[समष्टि प्राचल]\label{def:b1:sampling-and-inference:population}
+\index{समष्टि प्राचल}
+सांख्यिकी में \emph{समष्टि} इकाइयों का वह समूह है जिसके बारे में कोई
+प्रश्न पूछा जाता है; \emph{समष्टि प्राचल} एक संख्या है जो उसका वर्णन करती है,
+जैसे उसका माध्य $\mu$ या उसकी बेरोज़गारी दर। यह स्थिर और अज्ञात होता है। (किसी
+मॉडल के पैरामीटर, \cref{ch:b1:models-and-data}, इस शब्द के एक भिन्न प्रयोग हैं।)
+\end{definition}
+
+\begin{definition}[आकलक, अनभिनत, संगत]\label{def:b1:sampling-and-inference:estimator}
+\index{आकलक}\index{अनभिनत आकलक}\index{संगत आकलक}
+\emph{आकलक} एक नियम है जो प्रतिदर्श को प्राचल $\theta$ के एक अनुमान में बदलता है;
+एक प्रतिदर्श में वह जो संख्या देता है, वह एक आकलन होती है। आकलक $\hat\theta_n$
+\emph{अनभिनत} होता है जब $\E[\hat\theta_n] = \theta$ हो, और \emph{संगत} होता है जब प्रत्येक $\varepsilon > 0$ के लिए,
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$ होता है, जब प्रतिदर्श आकार $n$ बढ़ता है।
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {समष्टि\\ प्राचल $\theta$};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {प्रतिदर्श\\ $x_1, \dots, x_n$};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {आकलन\\ $\hat\theta$};
+  \draw[->, thick] (pop) -- node[above]{प्रतिचयन} (s);
+  \draw[->, thick] (s) -- node[above]{नियम} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{अनुमान: $\theta$ से कितनी दूर?} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{आकलक: अभिनति, प्रसरण, संगति}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[प्रतिदर्श माध्य]\label{prop:b1:sampling-and-inference:mean}
+माध्य $\mu$ और प्रसरण $\sigma^2$ वाले स्वतंत्र प्रतिचयनों के लिए, प्रतिदर्श माध्य $\bar X_n$
+$\mu$ का अनभिनत और \omterm{def:b1:sampling-and-inference:estimator}{संगत आकलक} है।
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$। इसका प्रसरण $\sigma^2/n$ है (\cref{ch:b1:random-variables-for-econometrics}),
+इसलिए चेबीशेव असमिका से $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$ प्राप्त होता है।
+\end{proof}
+
+\begin{proposition}[$n - 1$ से भाग]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ $\sigma^2$ का एक \omterm{def:b1:sampling-and-inference:estimator}{अनभिनत आकलक} है।
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$। अपेक्षा लेने पर,
+$n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$ प्राप्त होता है।
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{$n$ से भाग
+या $n - 1$ से भाग, 5 के प्रतिदर्शों के साथ।}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{$n$ से भाग देने पर
+आकलन $4/5$ गुणक से कम रहता है।}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[माध्य वर्ग त्रुटि]\label{def:b1:sampling-and-inference:mse}
+\index{माध्य वर्ग त्रुटि}
+किसी \omterm{def:b1:sampling-and-inference:estimator}{आकलक} की \emph{माध्य वर्ग त्रुटि} $\E[(\hat\theta - \theta)^2] = \text{अभिनति}^2 + \Var(\hat\theta)$ है।
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{एक \omterm{def:b1:sampling-and-inference:estimator}{अनभिनत आकलक}
+और एक संकुचित \omterm{def:b1:sampling-and-inference:estimator}{आकलक}।}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{संकुचन प्रसार को
+एक-पंचमांश घटाता है, परंतु 4\,297 डॉलर का अभिनति जोड़ता है (1982 के डॉलर,
+इस अध्याय की सभी आय की इकाई)।}\label{out:b1:sampling-and-inference:bias-variance}
+
+शून्य की ओर माध्य को सिकोड़ना पूर्वाग्रह और प्रसरण के बीच एक व्यापार है। यहाँ यह व्यापार
+बुरा है --- मूल \omterm{def:b1:sampling-and-inference:mse}{माध्य वर्ग त्रुटि} 4\,917 से बढ़कर 5\,825 डॉलर हो जाती है ---
+क्योंकि माध्य शून्य से दूर है; सिकुड़न के बिंदु के
+निकट स्थित प्राचल के लिए यह अच्छा हो सकता है। बाद के खंडों के कई \omterm{def:b1:sampling-and-inference:estimator}{आकलक} जानबूझकर
+यही व्यापार करते हैं।
+
+\section{मानक त्रुटि और विश्वास अंतराल}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[मानक त्रुटि]\label{def:b1:sampling-and-inference:standard-error}
+\index{मानक त्रुटि}
+\emph{मानक त्रुटि} किसी \omterm{def:b1:sampling-and-inference:estimator}{आकलक} का उसके \omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{प्रतिचयन बंटन} का मानक विचलन है;
+प्रतिदर्श माध्य के लिए यह $\sigma/\sqrt n$ है, जिसका आकलन
+$\widehat{\mathrm{se}} = s/\sqrt n$ से होता है।
+\end{definition}
+
+\begin{definition}[विश्वास अंतराल]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{विश्वास अंतराल}
+\emph{विश्वास अंतराल} $1 - \alpha$ स्तर पर एक ऐसा अंतराल है, जिसे प्रतिदर्श से परिकलित किया जाता है
+और जो बार-बार लिए गए प्रतिदर्शों के $1 - \alpha$ अंश में प्राचल को समाहित करता है। माध्य के लिए,
+$\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$, जिसमें $t_{n-1,\,1-\alpha/2}$ का मान $1.96$ के निकट होता है, जब $\alpha = 0.05$ और $n$ बड़ा हो।
+\end{definition}
+
+स्तर प्रक्रिया का वर्णन करता है, किसी एक अंतराल का नहीं: एक बार परिकलित हो जाने पर कोई
+अंतराल या तो प्राचल को समाहित करता है या नहीं करता।
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{नियंत्रण समूह की औसत आय,
+95\% अंतराल के साथ।}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{3\,885 से 5\,224
+डॉलर।}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{सौ अंतराल,
+30 पुरुषों के सौ प्रतिदर्शों से।}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{सौ में से दस
+चूकते हैं।}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={प्रतिदर्श}, ylabel={अंतराल (1982 के डॉलर)}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small माध्य आय के लिए सौ $95\%$ अंतराल, प्रत्येक 30 पुरुषों के
+PSID प्रतिदर्श से लिए गए; \omterm{def:b1:sampling-and-inference:population}{समष्टि} माध्य बिंदुकित है। लाल रंग के
+दस उसे चूकते हैं।}
+\end{omfigure}
+
+सौ में दस चूक पाँच से अधिक है, परंतु सौ अंतराल
+अंतरालों का एक छोटा प्रतिदर्श हैं: उनमें से 20\,000 से अधिक में, $94.3\%$ माध्य समाहित करते हैं।
+% figdata: coverage_stats
+$95\%$ से यह कमी वास्तविक है और आय की \omterm{def:b1:describing-data:skewness}{विषमता} से आती है:
+30 मानों के साथ $t$ अंतराल केवल लगभग सही होता है।
+
+\section{परीक्षण}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[शून्य परिकल्पना, वैकल्पिक परिकल्पना, परीक्षण सांख्यिकी]\label{def:b1:sampling-and-inference:test}
+\index{शून्य परिकल्पना}\index{वैकल्पिक परिकल्पना}\index{परीक्षण सांख्यिकी}
+परीक्षण एक \emph{शून्य परिकल्पना} $H_0$ (मान लीजिए, $\mu_1 - \mu_0 = 0$) का एक
+\emph{वैकल्पिक परिकल्पना} $H_1$ (मान लीजिए, $\mu_1 - \mu_0 \ne 0$)। \emph{परीक्षण सांख्यिकी} प्रतिदर्श का वह फ़ंक्शन है
+जिसका $H_0$ के अंतर्गत बंटन कम से कम लगभग ज्ञात होता है,
+जैसे $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$।
+\end{definition}
+
+\begin{definition}[सार्थकता स्तर, $p$-मान]\label{def:b1:sampling-and-inference:p-value}
+\index{सार्थकता स्तर}\index{p-मान}
+परीक्षण $H_0$ को तब अस्वीकार करता है जब सांख्यिकी अस्वीकृति क्षेत्र में पड़ती है।
+\emph{सार्थकता स्तर}, या \emph{आकार}, वह प्रायिकता है कि $H_0$ के सत्य होते हुए भी
+उसे अस्वीकार कर दिया जाए। \emph{$p$-मान} वह प्रायिकता है, जो $H_0$ के अंतर्गत परिकलित की जाती है, कि
+देखी गई सांख्यिकी जितनी या उससे अधिक चरम हो; स्तर $\alpha$ का परीक्षण तब अस्वीकार करता है जब $p < \alpha$ हो।
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$H_0$ के अंतर्गत परीक्षण सांख्यिकी}, ylabel={घनत्व}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small $5\%$ पर द्विपक्षीय परीक्षण: $\pm 1.96$ से परे के अस्वीकृति क्षेत्र
+(छायांकित), और रोज़गार-प्रशिक्षण प्रयोग की सांख्यिकी।}
+\end{omfigure}
+
+\begin{record}[$p$-मान क्या नहीं है]
+2016 में अमेरिकी सांख्यिकी संघ ने
+$p$-मानों पर छह सिद्धांत प्रकाशित किए (Wasserstein और Lazar 2016)। उनमें से दो: $p$-मान यह नहीं मापता
+कि अध्ययन की गई परिकल्पना के सत्य होने की प्रायिकता क्या है, या यह कि
+आँकड़े केवल यादृच्छिक संयोग से उत्पन्न हुए, उसकी प्रायिकता क्या है; और वह
+न किसी प्रभाव का आकार मापता है, न किसी परिणाम का महत्त्व। % ledger: b1:asa2016
+$p$-मान $0.008$ होने पर यह बताता है कि यदि $H_0$ सत्य होता, तो $H_0$ से इतनी दूर के आँकड़े दुर्लभ होते
+--- यह नहीं कि $H_0$ के सत्य होने की $0.8\%$ संभावना है।
+\end{record}
+
+\begin{model}{यादृच्छिक तुलना}
+\index{यादृच्छिक तुलना}
+\assumes लोगों को किसी कार्यक्रम या नियंत्रण समूह में यादृच्छिक रूप से नियत किया जाता है,
+और एक व्यक्ति के नियत होने का दूसरे के परिणाम पर कोई प्रभाव नहीं पड़ता।
+\predicts परिणामों के माध्यों का अंतर कार्यक्रम के
+औसत प्रभाव का बिना पूर्वाग्रह आकलन करता है, दो माध्यों के अंतर की
+\omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} के साथ।
+\tested रोज़गार-प्रशिक्षण प्रयोग की दो जाँचें। कार्यक्रम से पहले की आय,
+जिसे नियत करने की प्रक्रिया नहीं बदल सकती थी, दोनों
+समूहों में निकट हैं ($p = 0.98$ 1974 में और $0.39$ 1975 में, \cref{out:b1:sampling-and-inference:effect} देखिए),
+जैसा यादृच्छिक नियतन अपेक्षित करता है। और LaLonde (1986) ने प्रायोगिक आकलन को
+एक मानदंड के रूप में प्रयोग किया, जिसे अनेक गैर-प्रायोगिक प्रक्रियाएँ
+पुनरुत्पादित करने में विफल रहीं (नीचे का अभिलेख)। % ledger: b1:lalonde1986
+\breaks ऐसे लोग जो परिणाम मापे जाने से पहले अध्ययन छोड़ देते हैं,
+और इस प्रकार कि उसका संबंध उपचार से हो; ऐसे इतने छोटे प्रतिदर्श कि अंतराल
+इतना चौड़ा हो कि कुछ कहा न जा सके; और ऐसे प्रभाव जो अन्य लोगों,
+स्थानों या पैमानों तक नहीं पहुँचते, जिन्हें विश्वविद्यालय का दूसरा वर्ष
+कारणता और प्रयोगों के अंतर्गत लेता है।
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{प्रयोग का
+अनुमान, उसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}, $t$ और $p$-मान, तथा कार्यक्रम से पहले दोनों
+समूहों की कमाई।}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{1\,794 डॉलर का
+अंतर, $t = 2.67$, $p = 0.008$; कार्यक्रम से पहले कोई अंतर नहीं।}\label{out:b1:sampling-and-inference:effect}
+
+दो स्वतंत्र माध्यों के अंतर की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$ है, जहाँ $s_1$ और $s_0$ मानक विचलन हैं और $n_1$ और $n_0$
+दोनों समूहों के आकार हैं। इससे हर समूह अपना प्रसरण बनाए रख सकता है, और इस पर आधारित परीक्षण
+को \emph{वेल्च का परीक्षण} कहते हैं। संयुक्त रूप, जो एक समान
+प्रसरण मानता है, यहाँ गलत होगा: 1978 में उपचारित पुरुषों की कमाई का
+मानक विचलन 7\,867 डॉलर है, नियंत्रण समूह का 5\,484। लिस्टिंग
+दो $p$-मान देती है, दोनों एक ही $t$ के लिए। पहला सामान्य बंटन का प्रयोग करता है, जैसा
+अंतराल अपने $1.96$ के साथ करता है; वेल्च का परीक्षण स्वातंत्र्य-अंश
+समायोजन वाला स्टूडेंट $t$ प्रयोग करता है। 185 और 260 आकार के समूहों के साथ दोनों सहमत हैं: $0.0075$ और $0.0079$।
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[रोज़गार-प्रशिक्षण प्रयोग]
+संयुक्त राज्य अमेरिका में एक रोज़गार-प्रशिक्षण कार्यक्रम ने
+आवेदकों को यादृच्छिक रूप से प्रशिक्षण या नियंत्रण समूह में रखा। यह प्रयोग
+ऐसा अनुमान देता है जिसके लिए यह मॉडल नहीं चाहिए कि कौन प्रशिक्षण चुनता है। लालोंड
+(1986) ने प्रायोगिक नियंत्रणों की जगह दो बड़े सर्वेक्षणों से तुलना प्रतिदर्श लिए ---
+\cref{ch:b1:describing-data} के PSID और CPS प्रतिदर्श --- और पाया कि
+प्रचलित अनेक अर्थमितीय प्रक्रियाएँ
+प्रायोगिक परिणाम को पुनरुत्पादित नहीं कर पाईं। % ledger: b1:lalonde1986
+देहेजिया और वाहबा (1999) ने अन्य विधियों से प्रतिदर्शों की फिर से जाँच की।
+% ledger: b1:dehejia1999
+सीख यह है: किसकी तुलना किससे की जाती है, यह सूत्र से अधिक मायने रखता है।
+\end{record}
+
+\begin{definition}[परीक्षण की शक्ति]\label{def:b1:sampling-and-inference:power}
+\index{शक्ति (परीक्षण की)}
+किसी परीक्षण की किसी \omterm{def:b1:sampling-and-inference:test}{वैकल्पिक परिकल्पना} के विरुद्ध \emph{शक्ति} वह प्रायिकता है कि
+जब वह \omterm{def:b1:sampling-and-inference:test}{वैकल्पिक परिकल्पना} सत्य हो, तब वह $H_0$ को अस्वीकार करता है।
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{1\,000 डॉलर के प्रभाव का पता लगाने की
+\omterm{def:b1:sampling-and-inference:power}{शक्ति}, प्रयोग के समूह आकारों के साथ।}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{दो में से एक से कम
+अवसर।}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={वास्तविक प्रभाव (1982 के डॉलर)}, ylabel={शक्ति}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small औसत कमाई में अंतर के द्विपक्षीय $5\%$ परीक्षण की \omterm{def:b1:sampling-and-inference:power}{शक्ति},
+नियंत्रण समूह का मानक विचलन और दो समान समूहों के साथ, 100, 445 (प्रयोग का
+आकार) और 2\,000 लोगों के लिए: 1\,000 डॉलर का प्रभाव
+$0.15$, $0.49$ और $0.98$ प्रायिकता के साथ पकड़ा जाता है। % figdata: power
+}
+\end{omfigure}
+
+\section{एक साथ अनेक परीक्षण}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[कुल-त्रुटि दर]\label{def:b1:sampling-and-inference:fwer}
+\index{कुल-त्रुटि दर}\index{बोनफ़ेरोनी संशोधन}
+परीक्षणों के किसी समुच्चय की \emph{कुल-त्रुटि दर} वह प्रायिकता है कि
+उनमें से कम से कम एक सत्य \omterm{def:b1:sampling-and-inference:test}{शून्य परिकल्पना} को अस्वीकार करता है। $m$
+परिकल्पनाओं में से हर एक का परीक्षण $\alpha/m$ स्तर पर करने से (बोनफ़ेरोनी संशोधन) वह अधिकतम $\alpha$ पर रहती है।
+\end{definition}
+
+यह सीमा $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$ से निकलती है। $5\%$ पर 20 स्वतंत्र परीक्षणों
+और सभी शून्य परिकल्पनाओं के सत्य होने पर कम से कम एक अस्वीकृति की संभावना $1 - 0.95^{20} = 64\%$ है।
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{बीस परीक्षण, जहाँ
+कुछ भी नहीं है।}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{एक ``सार्थक''
+अंतर, एक ही पुरुषों के दो यादृच्छिक आधों के बीच।}\label{out:b1:sampling-and-inference:many}
+
+बीज 7 को एक विशिष्ट निकासी दिखाने के लिए चुना गया, जिसमें वह एक अस्वीकृति है जो
+$5\%$ पर बीस परीक्षण औसतन देते हैं; बीज 0 से 99 में से 40 कोई
+अस्वीकृति नहीं देते, 38 एक और 22 दो या अधिक।
+जो अध्ययन बीस तुलनाएँ चलाकर $p = 0.04$ वाली तुलना रिपोर्ट करता है,
+उसने कुछ भी सिद्ध नहीं किया। तीसरा विश्वविद्यालय वर्ष
+विनिर्देशों की खोज और विश्वसनीय कार्य उससे कैसे बचाता है, इस पर लौटता है।
+
+\section{सर्वेक्षण अभिकल्प और भार}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[स्तरित प्रतिदर्श, प्रतिचयन भार, अभिकल्प प्रभाव]\label{def:b1:sampling-and-inference:weights}
+\index{स्तरित प्रतिदर्श}\index{प्रतिचयन भार}\index{अभिकल्प प्रभाव}
+एक \emph{स्तरित प्रतिदर्श} \omterm{def:b1:sampling-and-inference:population}{समष्टि} को समूहों (स्तरों) में बाँटता है और
+हर एक में अलग से \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिदर्श} निकालता है। किसी इकाई का \emph{प्रतिचयन भार} उसके निकाले जाने की प्रायिकता का व्युत्क्रम होता है:
+वह \omterm{def:b1:sampling-and-inference:population}{समष्टि} की कितनी इकाइयों का प्रतिनिधित्व करती है।
+\emph{अभिकल्प प्रभाव} किसी आकलन का उस अभिकल्प के अंतर्गत प्रसरण है,
+जिसे उसी आकार के सरल \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिदर्श} के अंतर्गत उसके प्रसरण से
+भाग दिया जाता है।
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{मालिकों का अति-प्रतिचयन,
+फिर भार से समायोजन।}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{भार के बिना, प्रतिदर्श
+आय को 1\,555~dalen से अधिक बताता है; भार के साथ यह 98~dalen दूर है।}\label{out:b1:sampling-and-inference:weights}
+
+मालिक परिवार कुल परिवारों के एक-तिहाई हैं, पर प्रतिदर्श में आधे हैं, और उनकी आय अधिक है,
+इसलिए बिना भार वाला माध्य बहुत ऊँचा निकलता है। असमान भार
+परिशुद्धता की कीमत चुकाते हैं: \omterm{def:b1:sampling-and-inference:weights}{अभिकल्प प्रभाव} $1.135$ 300 परिवारों को
+यादृच्छिक रूप से निकाले गए 264 परिवारों के बराबर बना देता है। (भारों का सूत्र $1 + \mathrm{CV}^2$ का किश का सन्निकटन है
+केवल भारण के लिए; स्तरीकरण स्वयं आमतौर पर प्रसरण घटाता है।)
+
+\begin{measure}[मासिक बेरोज़गारी सर्वेक्षण]
+श्रम बल सर्वेक्षण परिवारों के एक प्रतिदर्श से पूछता है कि हर सदस्य के
+किसी संदर्भ सप्ताह में उसके काम और नौकरी की खोज के बारे में, और हर व्यक्ति को
+रोज़गारशुदा, बेरोज़गार या श्रम \omterm{def:b1:sampling-and-inference:power}{शक्ति} से बाहर के रूप में वर्गीकृत करता है। दर बेरोज़गारों की भारित
+संख्या को भारित श्रम \omterm{def:b1:sampling-and-inference:power}{शक्ति} से भाग देने पर मिलती है। $90\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{विश्वास अंतराल}
+हर ओर लगभग $1.6$ \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} फैलता है; अमेरिका के मासिक परिवर्तन के लिए यह
+लगभग $\pm 0.3$ प्रतिशत अंक होता है, जब दर $6\%$ के आसपास हो। % ledger: b1:bls-se-change
+परिवार कई महीनों तक प्रतिदर्श में बने रहते हैं, इसलिए क्रमिक प्रतिदर्श
+आपस में अतिव्यापी होते हैं, जिससे परिवर्तन की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}
+दो स्वतंत्र प्रतिदर्शों की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} से छोटी हो जाती है।
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{एक अनुकरणित
+मासिक सर्वेक्षण और दो महीनों के बीच का परिवर्तन।}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{कुछ न बदलने पर भी
+$0.10$ प्रतिशत अंक का परिवर्तन।}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{अभ्यास}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+400 के एक प्रतिदर्श का मानक विचलन 9\,000 है। इसके
+माध्य की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+\cref{out:b1:sampling-and-inference:effect} से अनुमानित प्रभाव, उसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}
+और वेल्च परीक्षण का $p$-मान बताइए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+एक परीक्षण $p = 0.03$ देता है। कौन-सा कथन सही है? (क) $H_0$ के सत्य होने की
+$3\%$ संभावना है। (ख) प्रभाव बड़ा है। (ग) यदि $H_0$ सत्य होता, तो कम से कम
+इतनी चरम सांख्यिकी $3\%$ प्रतिदर्शों में आती। (घ) परिणाम के दोहराए जाने की $97\%$
+संभावना है।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+प्रतिदर्श आकार को 4 गुना कर दिया जाए, तो $95\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{विश्वास अंतराल} की चौड़ाई का पूर्वानुमान लगाइए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+$\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ का, $\mu$ के \omterm{def:b1:sampling-and-inference:estimator}{आकलक} के रूप में, अभिनति ज्ञात कीजिए। क्या यह संगत है?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+400 के दो यादृच्छिक प्रतिदर्शों में 120 और 90 लोग कहते हैं कि वे
+कोई दूसरी नौकरी खोज रहे हैं। $5\%$ \omterm{def:b1:sampling-and-inference:p-value}{सार्थकता स्तर} पर परीक्षण कीजिए कि दोनों समष्टि-हिस्से भिन्न हैं या नहीं।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+प्रयोग के दो समूहों के मानक विचलनों (7\,867 और 5\,484
+डॉलर) को देखते हुए, प्रति समूह कितने लोग $80\%$ \omterm{def:b1:sampling-and-inference:power}{शक्ति} प्राप्त करेंगे, ताकि
+$5\%$ पर, दो-पक्षीय, 1\,000 डॉलर का प्रभाव पहचाना जा सके?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+पचास सत्य शून्य परिकल्पनाओं का $5\%$ \omterm{def:b1:sampling-and-inference:p-value}{सार्थकता स्तर} पर परीक्षण किया जाता है। आप कितनी अस्वीकृतियों की
+अपेक्षा करेंगे? बॉनफ़ेरोनी सीमा क्या है?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+एक सर्वेक्षण युवा परिवारों का अधिक-प्रतिचयन करता है, जिनकी आय
+औसत से कम है। पूर्वानुमान लगाइए कि भारित और अभारित औसत आयों में से कौन-सी
+\omterm{def:b1:sampling-and-inference:population}{समष्टि} की औसत आय के अधिक निकट है, और क्यों।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+\cref{prop:b1:sampling-and-inference:variance} की उपपत्ति लिखिए, जिसमें
+$\sum_i (X_i - \bar X)^2$ के विघटन और प्रत्येक प्रत्याशा को उचित ठहराइए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+दिखाइए कि कोई \omterm{def:b1:sampling-and-inference:estimator}{आकलक} अभिनत और संगत दोनों हो सकता है, इस अध्याय के
+किसी उदाहरण से।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+प्रकाशित $p$-मानों में कौन-सा प्रतिरूप दिखाएगा कि अनेक परीक्षण किए गए
+और केवल सार्थक परिणाम ही रिपोर्ट किए गए?
+\end{exercise}
+
+\section{समस्या: Brenland का श्रम बल सर्वेक्षण}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{सप्ताहांत समस्या --- सर्वेक्षण कितना बड़ा होना चाहिए?}]\label{pb:b1:sampling-and-inference:survey}
+Brenland (काल्पनिक) के तीन क्षेत्र हैं: राजधानी (2.0 मिलियन, श्रम \omterm{def:b1:sampling-and-inference:power}{शक्ति} में
+वास्तविक बेरोज़गारी दर $5.0\%$), उत्तर (1.5 मिलियन, $6.5\%$) और
+दक्षिण (1.0 मिलियन, $7.25\%$)। हर महीने सांख्यिकी कार्यालय हर क्षेत्र की
+श्रम \omterm{def:b1:sampling-and-inference:power}{शक्ति} से 4\,000 लोगों का प्रतिचयन करता है, और यह
+प्रतिचयन महीने से महीने तक स्वतंत्र होता है। दूसरे महीने में हर क्षेत्र की दर $0.2$ प्रतिशत अंक बढ़ जाती है। एक स्क्रिप्ट
+दोनों महीनों का अनुकरण करती है; उसका बीज, 2028, एक सामान्य प्रतिचयन दिखाने के लिए चुना गया था, ऐसा परिणाम जिसका
+मापा गया परिवर्तन सच्चे परिवर्तन से आधी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} के भीतर है।
+
+\medskip\noindent\textbf{भाग I --- अभिकल्प।}
+\begin{enumerate}
+  \item प्रत्येक क्षेत्र का श्रम \omterm{def:b1:sampling-and-inference:power}{शक्ति} में हिस्सा और वास्तविक राष्ट्रीय दर बताइए।
+  \item प्रत्येक क्षेत्र की चयन की संभावना बताइए।
+  \item \omterm{def:b1:sampling-and-inference:weights}{प्रतिचयन भार} बताइए।
+  \item हर क्षेत्र में एक ही संख्या का प्रतिचयन क्यों किया जाए?
+  \item अभारित दर किस दिशा में अभिनत होगी?
+  \item किश के सूत्र से भारों का \omterm{def:b1:sampling-and-inference:weights}{अभिकल्प प्रभाव} बताइए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग II --- आकलन।}
+\begin{enumerate}[resume]
+  \item पहले महीने में हर क्षेत्र के प्रतिदर्श में गिने गए बेरोज़गार बताइए।
+  \item क्षेत्रीय दरें और उनकी मानक त्रुटियाँ बताइए।
+  \item अभारित राष्ट्रीय दर बताइए।
+  \item भारित राष्ट्रीय दर बताइए।
+  \item इसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} बताइए, $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$ के अनुसार, जहाँ $W_h$ क्षेत्रों के हिस्से हैं।
+  \item 12\,000 के एक सरल \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिदर्श} की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} से तुलना कीजिए।
+  \item एक $95\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{विश्वास अंतराल} बताइए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग III --- परिवर्तन।}
+\begin{enumerate}[resume]
+  \item दूसरे महीने की भारित दर बताइए।
+  \item परिवर्तन बताइए।
+  \item परिवर्तन की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} बताइए।
+  \item $t$ सांख्यिकी और $p$-मान बताइए।
+  \item क्या सर्वेक्षण $5\%$ स्तर पर वृद्धि पहचान पाता है?
+  \item क्या प्रतिचयित परिवर्तन सच्चे परिवर्तन से दूर है?
+  \item यदि एक महीने से अगले महीने तक एक ही लोगों को प्रतिदर्श में रखा जाए, तो
+    परिवर्तन की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} कैसे बदलेगी?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग IV --- प्रतिदर्श आकार।}
+\begin{enumerate}[resume]
+  \item परिवर्तन की कौन-सी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} $80\%$ \omterm{def:b1:sampling-and-inference:power}{शक्ति} देगी, ताकि
+    $0.2$-प्रतिशत अंक की वृद्धि $5\%$ पर, दो-पक्षीय, पहचानी जा सके?
+  \item 12\,000 लोगों के साथ, सच्ची दरों से, परिवर्तन की
+    \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} बताइए।
+  \item उसी अभिकल्प के साथ, हर महीने कितने लोग मद 21 की \omterm{def:b1:sampling-and-inference:power}{शक्ति} देंगे?
+  \item और सरल \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिदर्श} के साथ कितने?
+  \item अतिव्यापी प्रतिदर्शों के साथ कितने लोग चाहिए, जिनके आकलनों में
+    महीनों के बीच $0.5$ का सहसंबंध हो?
+  \item परिणाम बताइए।
+\end{enumerate}
+\end{problem}

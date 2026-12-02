@@ -1,0 +1,385 @@
+\chapter{描述数据}\label{ch:b1:describing-data}
+
+1978 年，某家庭追踪调查中的 2\,490 名美国男性平均收入为 21\,554
+1982 年美元，其中 $51.4\%$ 的人收入低于该平均值。（本章及接下来
+三章的样本收入均以
+1982 年美元计量。）% ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+2022 年，美国人口中最富的百分之一人群的
+平均收入为中位数的 9.37 倍。% figdata: pip_stats
+均值可以很好地概括对称分布，却不能很好地概括
+偏斜分布，而收入恰恰是偏斜的。本章在引入任何模型之前描述数据：
+分布、中心与离散程度、两个变量如何共同变动，
+不同组别的均值如何不同，以及每种描述方法中的陷阱。
+
+\begin{openingchart}{美国人口每个百分位的人均收入，
+2022 年，以 2021 年购买力平价计的每日美元，在
+普通坐标轴（左）与对数坐标轴（右）上。}{世界银行，贫困与
+不平等平台（\omterm{def:b1:describing-data:quantile}{百分位数}据）}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={人口的百分位}]
+  \nextgroupplot[ylabel={每日美元}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+在普通坐标轴上，五分之四的人口挤在一起，而
+最顶端的百分之一人口则独立位于每日 629 美元处。在对数坐标轴上，
+等距即等比：中位数 67 美元，
+是第十个百分位的 2.7 倍，是第九十个百分位的 0.4 倍。% figdata: pip_stats
+
+\begin{recall}
+均值、中位数、四\omterm{def:b1:describing-data:quantile}{分位数}、方差与标准差已在数学系列中学过；
+洛伦兹曲线、基尼系数与顶层份额则在中学学过。
+Python 与 pandas 见\cref{ch:b1:economic-data-python}。
+\end{recall}
+
+\begin{measure}[调查中的收入]
+开篇图中的收入来自一项家庭调查。家庭收入
+除以家庭成员人数，这一做法假定家庭中每个人
+平均分享收入；而富裕家庭更不愿意作答，
+因此分布的顶端尾部可能过于稀薄。% ledger: b1:pip-methods
+税收记录能更好地覆盖顶层人群，给出的顶层份额更大。
+\end{measure}
+
+\section{直方图与分位数}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[直方图]\label{def:b1:describing-data:histogram}
+\index{直方图}
+\emph{直方图}将变量的取值范围划分为若干组，并在每组上方画一根柱，
+柱的面积等于该组观测值所占的份额，其高度
+等于份额除以组宽，即\emph{密度}，使得各柱面积之和
+恒为 1，与组宽无关。
+\end{definition}
+
+\begin{definition}[经验分布函数]\label{def:b1:describing-data:edf}
+\index{经验分布函数}
+\emph{经验分布函数}为样本 $x_1, \dots, x_n$ 所定义的函数，
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$，即不大于 $t$ 的观测值所占的份额。
+\end{definition}
+
+\begin{definition}[分位数，百分位数]\label{def:b1:describing-data:quantile}
+\index{分位数}\index{百分位数}
+\emph{分位数}是阶数为 $p$ 的最小值 $t$，满足 $\hat F(t) \ge p$
+（或在两个相邻观测值之间插值得到，pandas 默认即如此）；
+第 $p$ 个\emph{百分位数}是阶数为 $p/100$ 的分位数。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{以表格形式给出的\omterm{def:b1:describing-data:histogram}{直方图}（各组密度）与
+五个\omterm{def:b1:describing-data:quantile}{分位数}。}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{右侧尾部很长：少数男性
+收入超过 100\,000 美元，十分之一的人收入为零。}\label{out:b1:describing-data:histogram}
+
+\section{均值、方差与偏度}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[偏度]\label{def:b1:describing-data:skewness}
+\index{偏度}
+样本的\emph{偏度}为 $\frac1n\sum_i (x_i - \bar x)^3/s^3$，其中 $s^2 = \frac1n\sum_i (x_i - \bar x)^2$：
+右侧尾部较长时为正，左侧尾部较长时为负，
+对称分布的偏度为零。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{前三阶矩，分别针对
+收入及其对数的计算。}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{正收入向右偏斜
+（$1.645$）；收入对数向左偏斜（$-1.913$）。}\label{out:b1:describing-data:moments}
+
+取对数可以收缩较长的右侧尾部，但会拉长左侧尾部：
+收入极低但为正的男性，在对数尺度上远低于其他人。
+在 Brenland 的调查中，由于没有任何家庭收入接近零，
+\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}对数的\omterm{def:b1:describing-data:skewness}{偏度}为 $-0.123$，而
+收入水平的\omterm{def:b1:describing-data:skewness}{偏度}为 $1.436$（周末问题）。% computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+取对数能否使分布变得对称，既取决于其下端，
+也同样取决于其上端。
+
+\section{协方差与相关}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[样本协方差，相关系数]\label{def:b1:describing-data:correlation}
+\index{样本协方差}\index{相关系数}
+\emph{样本协方差}是衡量 $x$ 与 $y$ 共同变动的量，记为 $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$；
+\emph{相关系数}为 $r = s_{xy}/(s_x s_y)$。
+\end{definition}
+
+\begin{proposition}[相关系数的取值范围]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$，且 $|r| = 1$ 当且仅当各点落在一条
+既不水平也不垂直的直线上。
+\end{proposition}
+
+\begin{proof}
+设 $a_i = x_i - \bar x$ 与 $b_i = y_i - \bar y$，由柯西–施瓦茨不等式，
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$，于是 $s_{xy}^2 \le s_x^2 s_y^2$，且 $r^2 \le 1$。等号成立的条件是
+$b = \lambda a$ 对某个 $\lambda \ne 0$ 成立，即 $y_i - \bar y = \lambda(x_i - \bar x)$，对每个 $i$ 均成立。
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{协方差与\omterm{def:b1:describing-data:correlation}{相关系数}
+分别用手算和 pandas 计算，并给出一个忽略抛物线关系的\omterm{def:b1:describing-data:correlation}{相关系数}。}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{1975 年与 1978 年的收入：
+$r = 0.73$。抛物线情形：$r$ 接近 0。}\label{out:b1:describing-data:covariance}
+
+\omterm{def:b1:describing-data:correlation}{相关系数}衡量各点与一条直线的接近程度。它
+对非线性关系则无从反映：在对称的取值范围内，$v = u^2$
+完全由 $u$ 决定，但\omterm{def:b1:describing-data:correlation}{相关系数}接近零。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small 三组随机种子样本，各含 200 个点：接近直线的一组、呈散点云状的一组，以及
+一组抛物线形状的点，其\omterm{def:b1:describing-data:correlation}{相关系数}接近零，尽管 $y$ 是 $x$ 的函数。
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{条件均值}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[样本条件均值]\label{def:b1:describing-data:conditional-mean}
+\index{条件均值}
+在样本中，$y$ 给定 $x = a$ 时的\emph{条件均值}，是 $y$ 在
+满足 $x = a$ 的那些观测上的均值；把它看作 $a$ 的函数，
+它描述了 $y$ 的平均值如何随 $x$ 变化。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{收入的均值与中位数，
+按受教育年限分组。}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{收入随受教育年限上升，
+在 11 年处有一次下降，在 12 年处有一次跳升。}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{1978 年按受教育年限分列的平均收入，PSID 对照
+样本：受教育 8 至 17 年的 2\,307 名男性（柱上
+方数字为人数）。}{LaLonde（1986）与 Dehejia and
+Wahba（1999）的样本，National Supported Work 数据}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={受教育年限}, ylabel={平均收入（1982 年美元）},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+这些样本汇集起来，用以检验非实验方法能否
+复现实验的结果（LaLonde 1986；Dehejia 与 Wahba
+1999）。 % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+\omterm{def:b1:describing-data:conditional-mean}{条件均值}只作描述；
+受教育一年是否导致 11 年至 12 年间由 $16\,153$ 美元升至 $20\,564$ 美元的跳升，
+将在\cref{ch:b1:simple-regression}中讨论。
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{陷阱}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[构成效应、辛普森悖论]\label{def:b1:describing-data:simpson}
+\index{构成效应}\index{辛普森悖论}
+\emph{构成效应}是总均值的一种变化或差异，它
+来自各组所占的份额，而非各组内部的均值。\emph{辛普森悖论}是它的极端情形：
+一种比较在每个组内都指向一个方向，
+而在总体上却指向相反的方向。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{Brenland 调查中年长户主与年轻户主的家庭，
+整体上以及分别在有工作和无工作家庭之内。}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{年长户主家庭在每组内收入都更高，
+但总体上收入更低。}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={无工作, 有工作, 全部}, ylabel={平均可支配收入（dalen）}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{户主 50 岁以下, 户主 50 岁或以上}
+\end{axis}
+\end{tikzpicture}
+
+{\small Brenland 调查中的\omterm{def:b1:describing-data:simpson}{辛普森悖论}：在无工作家庭与有工作家庭内部，
+户主年长的家庭收入更高；总体上
+则收入更低，原因是户主年长的家庭中 $51.7\%$ 不工作，其他家庭仅 $5.6\%$。}
+\end{omfigure}
+
+\begin{record}[按系录取情况]
+1973 年，某研究生院最大的六个系录取了 $44.5\%$ 的
+2\,691 名男性申请者，以及 1\,835 名女性申请者中的 $30.4\%$。 % ledger: b1:bickel1975
+逐系来看，差距基本消失：女性
+更多地申请了那些录取率较低的系。
+合并数据显示出一种模式，而各系自身的决定中没有
+这种模式（Bickel、Hammel 与 O'Connell 1975）。
+\end{record}
+
+\begin{definition}[顶编码、删失]\label{def:b1:describing-data:top-coding}
+\index{顶编码}\index{删失}
+若某变量取值超过上限时都记为该上限，则称其为\emph{顶编码}。
+更一般地，若取值超过某一界限时只知道其位于该界限之外，
+则称该变量为\emph{删失}的。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{样本中的四分之一
+位于上限处。}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{4\,145 名男性记录值为
+25\,564.70 美元：记录均值是下界。}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{1978 年收入（以 1982 年美元计），每 100\,000 美元的密度，
+组距 2\,000 美元：PSID 对照样本（蓝色）与 CPS 对照样本（红色），
+超过 60\,000 美元的值归入最后一组。}{National Supported Work 对照
+样本}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={1978 年收入（1982 年美元）}, ylabel={密度}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+CPS 样本在上限处的尖峰包含了四分之一的男性。凡在其上计算的
+均值、方差或回归，都把 25\,564.70 美元视为他们的
+收入。
+
+\begin{definition}[异常值、截尾均值]\label{def:b1:describing-data:outlier}
+\index{异常值}\index{截尾均值}
+若某观测值远离数据主体，则称其为\emph{异常值}。
+\emph{$\alpha$截尾均值}的做法是去掉两端各占比例 $\alpha$ 的观测值，
+再对其余观测值取平均。
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{均值随一个观测值而变动，
+中位数与\omterm{def:b1:describing-data:outlier}{截尾均值}几乎不变。}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{从 445 名男性中去掉一人，使
+均值降低 124 美元，中位数降低 29 美元。}\label{out:b1:describing-data:trimmed}
+
+\section*{练习}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+由开篇图表的数据可知，2022 年，位于中位数位置的美国人每天有 67.15
+美元，第九十百分位的人为 169.65 美元。 % figdata: pip_stats
+求二者之比，并说明两者在对数图上各处于何处。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+求 $2$、$3$、$3$、$4$、$18$ 的均值与中位数。哪一个更能代表典型值？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+两个变量的协方差为 12，标准差分别为 3 和 5。
+求它们的\omterm{def:b1:describing-data:correlation}{相关系数}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+某国平均工资在某一年下降，而其中每个职业的工资都
+上升。指出这一陷阱，并给出一种机制。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+对于收入至少为 5\,000 美元的 PSID 男性，计算收入的\omterm{def:b1:describing-data:skewness}{偏度}
+及其对数的\omterm{def:b1:describing-data:skewness}{偏度}，并与\cref{out:b1:describing-data:moments}相比较。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+将 CPS 样本中的\omterm{def:b1:describing-data:top-coding}{顶编码}值替换为上限的 1.5 倍，
+均值会变化多少？中位数呢？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+由\cref{out:b1:describing-data:groups}，求受教育年限从 11 年增至 12 年时
+平均收入的增量，以及受教育年限从 12 年增至 16 年时每年的增量。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+在不使用柯西–施瓦茨不等式的前提下证明\cref{prop:b1:describing-data:range}，利用
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+一位亿万富翁迁入一个有 10\,000 人的小镇。预测平均财富的变化
+与财富中位数的变化。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+A 系录取了 100 名男性申请者中的 80 人，20 名女性申请者中的 18 人；
+B 系录取了 50 名男性申请者中的 10 人，130 名女性申请者中的 30 人。计算
+各系与总体的录取率，并说明理由。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+证明 $\bar x$ 使 $\sum_i (x_i - c)^2$ 关于 $c$ 最小，并证明中位数使
+$\sum_i |x_i - c|$ 最小。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+一项研究报告两个变量之间的\omterm{def:b1:describing-data:correlation}{相关系数}为 $0.1$。什么样的
+观测结果能说明其背后隐藏着强关系？
+\end{exercise}
+
+\section{问题：Brenland 家庭调查}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{周末问题——一项调查的描述}]\label{pb:b1:describing-data:survey}
+Brenland 的 2025 年家庭调查（虚构）包含 2\,000 户家庭，其中包括
+\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}与税前收入、户主年龄、受教育年限与工作时长，以及
+家庭规模。每个答案都来自一段脚本。
+
+\medskip\noindent\textbf{第一部分——分布。}
+\begin{enumerate}
+  \item 按 10\,000 dalen 为组距，给出\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}的频数。
+  \item 给出\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入} $\log_{10}$ 值的频数，组距为 $0.2$，区间从 $3.8$ 到 $5$。
+  \item 哪一个\omterm{def:b1:describing-data:histogram}{直方图}更接近对称？
+  \item 求均值和中位数。
+  \item 低于均值的家庭占比是多少？
+  \item 为什么均值高于中位数？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——矩与\omterm{def:b1:describing-data:quantile}{分位数}。}
+\begin{enumerate}[resume]
+  \item 求标准差和\omterm{def:b1:describing-data:skewness}{偏度}。
+  \item 求对数值的\omterm{def:b1:describing-data:skewness}{偏度}。
+  \item 求第 10 \omterm{def:b1:describing-data:quantile}{百分位数}、第 90 \omterm{def:b1:describing-data:quantile}{百分位数}及其比值。
+  \item 收入最高的十分之一家庭占全部\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}的份额是多少？
+  \item 为什么调查可能低估这一份额？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——收入与受教育年限。}
+\begin{enumerate}[resume]
+  \item 求户主受教育年限分别为不足 12 年、12 年、13--15 年和 16 年
+    或以上时的平均税前收入。
+  \item 求受教育年限与税前收入的\omterm{def:b1:describing-data:correlation}{相关系数}，以及与其
+    对数值的\omterm{def:b1:describing-data:correlation}{相关系数}。
+  \item 为什么\omterm{def:b1:describing-data:correlation}{相关系数}可能低估受教育年限与收入
+    之间的关联程度？
+  \item 该表能否说明受教育年限会提高收入？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——悖论。} 按户主
+年龄（50 岁以下、50 岁或以上）以及户主是否工作划分家庭。
+\begin{enumerate}[resume]
+  \item 求各年龄组整体的平均\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}。
+  \item 求工作家庭与不工作家庭内部的四个均值。
+  \item 求各年龄组中工作家庭所占的比例。
+  \item 将每个整体均值表示为组内均值的加权平均。
+  \item 若年龄较大的家庭工作比例与年轻家庭相同，计算其平均收入。
+  \item 哪一种比较能回答“年龄较大的家庭
+    在工作时收入是否更高？”
+  \item 哪一种比较能回答“年龄较大的家庭收入是否更高？”
+  \item 指出这一陷阱。
+  \item 只看整体均值的读者会得出什么结论？
+  \item 陈述结论。
+\end{enumerate}
+\end{problem}

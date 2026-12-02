@@ -1,0 +1,425 @@
+\chapter{Deret Waktu: Kursus Pertama}\label{ch:b2:time-series}
+
+Sebagian besar data makroekonomi berupa deret waktu: satu negara, diamati kuartal demi kuartal. Setiap observasi mirip dengan observasi
+sebelumnya, sampelnya pendek, dan banyak deret yang berkelana tanpa kembali ke level tetap. Metode regresi pada empat bab
+terakhir mengasumsikan observasi yang independen; bab ini menunjukkan apa yang berubah ketika asumsi itu tidak berlaku. Grafik
+berikut memperlihatkan bahaya utamanya: dua deret yang sama sekali tidak berhubungan.
+
+\begin{openingchart}{Dua jalan acak simulasi yang independen sepanjang 200 langkah (setiap langkah berupa undian normal baku), dan
+  regresi salah satunya terhadap yang lain: $R^2 = 0.548$, $t = -15.5$.}{Simulasi (dengan benih); perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={Langkah}, ylabel={Nilai},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{jalan acak A}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{jalan acak B}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+Setiap jalan acak menambahkan langkah acak yang independen pada nilai sebelumnya; keduanya diundi secara terpisah. Namun, regresi B
+terhadap A menghasilkan $R^2$ sebesar 0.55 dan statistik $t$ sebesar $-15.5$. Pasangan ini dipilih untuk menunjukkan poin tersebut; listing pertama bab ini
+mengukur seberapa sering hasil seperti itu muncul secara kebetulan.
+
+\begin{recall}
+Dari buku tahun pertama: logaritma dan laju pertumbuhan, penduga OLS, $R^2$, uji dan interval kepercayaan. Dari
+\cref{ch:b2:regression-inference}: galat baku robust dan ukuran uji. Dari \cref{ch:b2:business-cycles}:
+penghilangan tren dan \omterm{def:b2:business-cycles:cyclical-component}{komponen siklis}.
+\end{recall}
+
+\section{Tren dan musim}\label{sec:b2:time-series:trend}
+
+Suatu deret $y_t$, $t = 1, \dots, T$, sering memiliki \emph{tren}, pergerakan lambat yang bertahan lama, seperti pertumbuhan PDB riil,
+dan \emph{musim}, pola yang berulang setiap tahun, seperti penjualan ritel yang memuncak pada Desember. Statistik resmi
+biasanya menerbitkan deret yang telah disesuaikan secara musiman, setelah komponen musimannya ditaksir dan dihilangkan; deret yang dipakai di bawah ini
+semuanya sudah disesuaikan secara musiman. Tren ditangani dengan logaritma dan selisih: $100\Delta\ln y_t$ adalah laju pertumbuhan
+dalam persen, dan empat kalinya, untuk deret kuartalan, adalah tingkat tahunan. Deviasi dari tren yang halus adalah
+siklus bisnis pada \cref{ch:b2:business-cycles}.
+
+\section{Autokorelasi}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[Fungsi autokorelasi]\label{def:b2:time-series:acf}
+Yang disebut \emph{fungsi autokorelasi}\index{fungsi autokorelasi} dari suatu deret memberikan, untuk setiap lag $k$, korelasi
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$ antara deret itu dan dirinya sendiri $k$ periode sebelumnya. Versi
+sampelnya adalah $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$.
+\end{definition}
+
+\begin{omchart}{Autokorelasi sampel inflasi kuartalan AS (tahunan) dan tingkat pengangguran, lag 1 sampai 12
+  kuartal, 1959--2009. Garis putus-putus: $\pm1.96/\sqrt{T}$, pita 95 persen untuk deret tanpa
+  autokorelasi.}{statsmodels macrodata (FRED dan Bureau of Labor Statistics); perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={Lag (kuartal)}, ylabel={Autokorelasi},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{inflasi}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{pengangguran}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{Autokorelasi sampel, dengan lag 1 juga dihitung
+secara manual.}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{Kedua deret mengingat masa lalunya: pengangguran hampir sempurna dari satu
+kuartal ke kuartal berikutnya.}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+Inflasi memiliki autokorelasi orde pertama sebesar 0.64, pengangguran 0.96, dan keduanya tetap di atas pita selama dua belas kuartal. Regresi
+pada data seperti ini memiliki observasi independen jauh lebih sedikit daripada yang tampak dari 203 kuartalnya.
+
+\section{Stasioneritas}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[Stasioner lemah]\label{def:b2:time-series:stationarity}
+Suatu deret disebut \emph{stasioner lemah}\index{stasioner lemah} jika rata-rata $E[y_t]$ dan variansi $\operatorname{Var}(y_t)$
+tidak bergantung pada $t$, dan kovariansi $\operatorname{Cov}(y_t, y_{t-k})$ hanya bergantung pada lag $k$.
+\end{definition}
+
+\begin{definition}[Derau putih]\label{def:b2:time-series:white-noise}
+Yang disebut \emph{derau putih}\index{derau putih} adalah deret $\varepsilon_t$ dengan rata-rata nol, variansi konstan $\sigma^2$, dan tanpa
+autokorelasi pada lag apa pun.
+\end{definition}
+
+Deret stasioner kembali ke rata-ratanya; masa lalunya memberi informasi tentang masa depannya, tetapi informasi itu makin sedikit pada
+horizon yang lebih panjang. Deret dengan tren tidak stasioner, begitu pula jalan acak (\cref{sec:b2:time-series:unit-roots}). Kuadrat
+terkecil, galat bakunya, dan ujinya tetap berperilaku seperti biasa pada sampel besar ketika deret yang terlibat
+stasioner dan autokorelasinya menghilang cukup cepat; perilaku itu hilang ketika deret-deretnya tidak stasioner.
+
+\section{Model autoregresif dan rata-rata bergerak}\label{sec:b2:time-series:arma}
+
+\begin{definition}[Proses autoregresif]\label{def:b2:time-series:ar}
+Yang disebut \emph{proses autoregresif}\index{proses autoregresif} orde $p$, AR($p$), adalah $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$ dengan $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{derau putih}.
+\end{definition}
+
+\begin{definition}[Proses rata-rata bergerak]\label{def:b2:time-series:ma}
+Yang disebut \emph{proses rata-rata bergerak}\index{proses rata-rata bergerak} orde $q$, MA($q$), adalah $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$ dengan $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{derau putih}.
+\end{definition}
+
+\begin{proposition}[Momen AR(1)]\label{prop:b2:time-series:ar1}
+Jika $y_t = c + \phi y_{t-1} + \varepsilon_t$ dengan $|\phi| < 1$ dan $y_t$ stasioner, maka
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+Ambil ekspektasi: $\mu = c + \phi\mu$, sehingga $\mu = c/(1 - \phi)$. Ambil variansi dengan memanfaatkan bahwa $\varepsilon_t$
+tidak berkorelasi dengan $y_{t-1}$ (yang hanya bergantung pada guncangan sebelumnya): $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. Kalikan $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ dengan $y_{t-k} - \mu$ lalu ambil ekspektasinya: $\gamma_k = \phi\gamma_{k-1}$ untuk $k
+\ge 1$, sehingga $\gamma_k = \phi^k\gamma_0$ dan $\rho_k = \phi^k$.
+\end{proof}
+
+Guncangan pada AR(1) meluruh secara geometris: setelah $h$ periode, sebesar $\phi^h$ bagian masih tersisa, dan separuhnya hilang setelah
+$\ln 0.5/\ln\phi$ periode, yaitu \emph{waktu paruh} guncangan tersebut. MA(1) hanya mengingat satu periode: $\rho_1 = \theta/(1 +
+\theta^2)$ dan $\rho_k = 0$ untuk $k \ge 2$ (Latihan 10). Model AR ditaksir dengan metode kuadrat terkecil, yakni meregresikan $y_t$ pada lag-lagnya sendiri.
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{AR(1) dan AR(2) untuk tingkat pengangguran Amerika Serikat, dengan kuadrat terkecil dan
+dengan AutoReg dari statsmodels.}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{Kedua jalur memberikan hasil yang sama. Koefisien AR(1) mendekati satu;
+AR(2) memiliki koefisien lag kedua yang besar dan negatif.}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+Koefisien AR(1) sebesar 0.988 menyiratkan waktu paruh 58 kuartal, lebih dari empat belas tahun, dan itu bukan
+gambaran yang kredibel tentang bagaimana pengangguran pulih dari resesi. AR(2) memberi cerita yang berbeda: kenaikan pengangguran
+diikuti kenaikan lanjutan ($\phi_1 = 1.64$), lalu penurunan ($\phi_2 = -0.68$, $t = -12.9$), bentuk punuk dari resesi dan
+pemulihannya. Koefisien yang sedekat ini dengan satu juga menimbulkan pertanyaan untuk subbab berikutnya.
+
+\section{Akar unit dan regresi lancung}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[Akar unit]\label{def:b2:time-series:unit-root}
+Suatu deret memiliki \emph{akar unit}\index{akar unit} jika ia berupa autoregresi yang koefisiennya berjumlah satu; kasus paling sederhana
+adalah jalan acak $y_t = y_{t-1} + \varepsilon_t$. Guncangannya tidak pernah meluruh, dan variansinya tumbuh seiring $t$.
+\end{definition}
+
+\begin{definition}[Regresi lancung]\label{def:b2:time-series:spurious}
+Yang disebut \emph{regresi lancung}\index{regresi lancung} adalah regresi antarderet yang mengandung \omterm{def:b2:time-series:unit-root}{akar unit} dan menunjukkan
+$R^2$ besar serta statistik $t$ yang signifikan, padahal kedua deret tidak berhubungan.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{Dua ribu pasangan jalan acak independen,
+diregresikan dalam level dan dalam diferensi.}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{Dalam level, uji dengan ukuran 5 persen menolak dalam 84 persen
+percobaan; dalam diferensi, 6 persen.}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+Dalam level, uji $t$ menolak hipotesis nol yang benar, yaitu tidak ada hubungan, pada 84 persen sampel, dan median $R^2$ sebesar
+0.17. Residual regresi semacam ini sendiri berupa jalan acak, sedangkan rumus galat baku
+mengasumsikan bahwa residual itu bukan jalan acak. Dalam diferensi, ketika setiap deret berupa \omterm{def:b2:time-series:white-noise}{derau putih}, uji menolak dalam 5.9 persen percobaan, sebagaimana mestinya.
+
+\begin{definition}[Uji Dickey--Fuller]\label{def:b2:time-series:dickey-fuller}
+Yang disebut \emph{uji Dickey--Fuller}\index{uji Dickey--Fuller} menguji hipotesis nol adanya \omterm{def:b2:time-series:unit-root}{akar unit} dengan meregresikan $\Delta y_t$
+pada konstanta (dan mungkin pula tren), $y_{t-1}$, serta lag dari $\Delta y_t$; statistiknya adalah rasio $t$ dari koefisien
+pada $y_{t-1}$, dibandingkan dengan nilai kritis yang diturunkan di bawah hipotesis nol \omterm{def:b2:time-series:unit-root}{akar unit}, yang lebih negatif daripada
+nilai kritis distribusi normal.
+\end{definition}
+
+Di bawah \omterm{def:b2:time-series:unit-root}{akar unit}, rasio $t$ tidak mengikuti distribusi yang lazim: nilai kritis 5 persen sekitar $-2.9$ dengan konstanta dan
+$-3.4$ dengan konstanta dan tren, dibandingkan $-1.65$ untuk uji normal satu sisi. Versi dengan lag dari
+$\Delta y_t$ disebut teraugmentasi.
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{\omterm{def:b2:time-series:dickey-fuller}{Uji Dickey--Fuller} teraugmentasi pada log PDB riil AS (dengan
+tren) dan pada laju pertumbuhannya.}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{Hipotesis \omterm{def:b2:time-series:unit-root}{akar unit} tidak ditolak pada level log PDB, dan jelas ditolak
+pada laju pertumbuhannya.}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+Log PDB riil memberi $-2.38$, belum mencapai nilai kritis $-3.43$: data tidak dapat menolak \omterm{def:b2:time-series:unit-root}{akar unit} di sekitar tren.
+Laju pertumbuhannya memberi $-6.97$, jauh melampaui $-2.88$. Kekuatan uji ini rendah: ia sering gagal menolak \omterm{def:b2:time-series:unit-root}{akar unit} pada deret
+yang stasioner tetapi persisten, dan 50 tahun data kuartalan jarang menyelesaikan pertanyaan itu. Pelajaran praktisnya lebih sempit:
+regresi dalam level dari deret persisten memerlukan alasan agar dapat dipercaya, dan regresi dalam laju pertumbuhan
+adalah pilihan awal yang lebih aman.
+
+\section{Lag terdistribusi}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[Model lag terdistribusi]\label{def:b2:time-series:distributed-lag}
+Yang disebut \emph{model lag terdistribusi}\index{model lag terdistribusi} menghubungkan $y_t$ dengan nilai kini dan nilai lampau dari sebuah regresor:
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$.
+\end{definition}
+
+\begin{definition}[Pengganda dinamis]\label{def:b2:time-series:dynamic-multiplier}
+Dalam \omterm{def:b2:time-series:distributed-lag}{model lag terdistribusi}, \emph{pengganda dinamis}\index{pengganda dinamis} pada horizon $h$ adalah $\beta_h$, yaitu efek
+terhadap $y_{t+h}$ dari perubahan satu satuan pada $x_t$ saja; \emph{pengganda jangka panjang} adalah $\beta_0 + \beta_1 + \dots + \beta_q$,
+yaitu efek dari perubahan permanen satu satuan pada $x$.
+\end{definition}
+
+Jika kenaikan satu poin pada tarif pajak menurunkan penjualan 0.2 persen pada kuartal yang sama, 0.3 persen pada kuartal berikutnya, dan 0.1 persen pada
+kuartal sesudahnya, \omterm{def:b2:time-series:dynamic-multiplier}{pengganda dinamisnya} adalah $-0.2$, $-0.3$, dan $-0.1$, serta efek jangka panjang dari kenaikan permanen adalah $-0.6$
+persen. Koefisien-koefisien hanya memiliki tafsir kausal jika $x$ tidak berkorelasi dengan galat pada semua lead dan lag, yaitu syarat-syarat
+pada \cref{ch:b2:causality-and-experiments} yang dinyatakan dalam waktu; dan karena $u_t$ umumnya berautokorelasi, galat baku memerlukan
+koreksi dari \cref{sec:b2:time-series:hac}.
+
+\section{Peramalan dan cara menilainya}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[Peramalan di luar sampel]\label{def:b2:time-series:oos}
+Yang disebut \emph{peramalan di luar sampel}\index{peramalan di luar sampel} untuk $y_{t+h}$ dibuat dengan model yang ditaksir hanya dengan data
+yang tersedia pada tanggal $t$; \emph{pseudo di luar sampel} adalah prosedur yang mengulang hal ini untuk setiap $t$ dalam periode lampau, menaksir ulang setiap kali,
+dan membandingkan peramalan dengan kenyataan yang terjadi.
+\end{definition}
+
+\begin{definition}[Akar rata-rata kuadrat galat peramalan]\label{def:b2:time-series:rmse}
+Yang disebut \emph{akar rata-rata kuadrat galat peramalan}\index{akar rata-rata kuadrat galat peramalan} dari peramalan $\hat y_{t+h}$ adalah
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$ untuk $m$ peramalan yang dibuat.
+\end{definition}
+
+Kecocokan model dalam sampelnya sendiri membuatnya tampak lebih baik: model itu dipilih untuk cocok dengan data tersebut. Uji yang jujur dilakukan di luar sampel, terhadap
+tolok ukur sederhana. Untuk inflasi, tolok ukurnya adalah \emph{jalan acak}: inflasi empat kuartal ke depan sama dengan
+inflasi empat kuartal yang lalu.
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{Setiap kuartal mulai 1985, peramalan regresi inflasi
+empat kuartal ke depan, ditaksir ulang dengan data yang tersedia saat itu, dibandingkan dengan jalan acak.}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{Jalan acak lebih unggul.}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{Inflasi indeks harga konsumen AS selama empat kuartal, 1986--2009, dan peramalannya yang dibuat empat kuartal sebelumnya:
+  dengan regresi pada inflasi masa lalu, ditaksir ulang setiap kuartal, dan dengan jalan acak (inflasi empat kuartal masa lalu), dalam
+  persen.}{statsmodels macrodata (FRED); perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={Persen},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{aktual}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{regresi}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{jalan acak}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+Dari 95 peramalan, regresi meleset 1.77 poin dalam akar rata-rata kuadrat, sedangkan jalan acak meleset 1.62. Peramalan regresi
+rata-rata berada di atas hasil aktual (galat rata-rata $-0.72$): dicocokkan pada data yang mencakup inflasi tinggi
+tahun 1970-an, model itu terus memperkirakan kembalinya inflasi ke rata-rata yang lebih tinggi, yang tidak pernah terjadi. Keduanya meleset beberapa poin pada penurunan tahun 2009.
+
+\begin{record}[Peramalan inflasi melawan jalan acak]
+% ledger: b2:atkeson-ohanian2001
+Atkeson dan Ohanian (2001) membandingkan tiga rangkaian peramalan inflasi yang dibangun dari hubungan antara inflasi dan
+pengangguran (sebuah model buku teks, dua model dari jenis yang lazim dalam penelitian saat itu, dan peramalan Federal Reserve
+Board) dengan peramalan naif bahwa inflasi setahun ke depan sama dengan inflasi setahun lalu, selama 15
+tahun sebelumnya. Tidak satu pun lebih akurat daripada peramalan naif, dan ketiganya tidak lebih baik dalam meramalkan arah
+perubahan inflasi daripada lemparan koin.
+\end{record}
+
+\section{Apa yang dimaksud dan tidak dimaksud kausalitas Granger}\label{sec:b2:time-series:granger}
+
+\begin{definition}[Kausalitas Granger]\label{def:b2:time-series:granger}
+Deret $x$ \emph{menyebabkan secara Granger}\index{menyebabkan secara Granger} deret $y$ jika nilai masa lalu dari $x$ membantu meramalkan $y_t$ dengan
+syarat nilai masa lalu dari $y$; ujinya adalah uji $F$ bahwa koefisien pada lag dari $x$ semuanya nol dalam regresi $y_t$
+terhadap lag dari $y$ dan dari $x$.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{Apakah pertumbuhan uang membantu meramalkan inflasi, dan
+sebaliknya? Masing-masing empat lag.}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{Tidak satu uji pun menolak pada 5 persen.}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+Dengan empat lag triwulanan, pertumbuhan uang tidak membantu meramalkan inflasi pada tingkat 5 persen ($p = 0.076$), maupun
+inflasi tidak membantu meramalkan pertumbuhan uang ($p = 0.213$). Namanya menjanjikan lebih daripada yang diberikan ujinya. Kausalitas Granger menyangkut
+prediksi, bukan efek dalam arti \cref{ch:b2:causality-and-experiments}: variabel yang merespons ekspektasi masa depan,
+seperti harga aset, dapat meramalkan suatu hasil yang tidak ia sebabkan, dan kebijakan yang mengimbangi guncangan dapat
+menyebabkan suatu hasil sambil gagal meramalkannya. Uji ini menjawab pertanyaan peramalan; untuk pertanyaan itu, uji ini
+tepat.
+
+\section{Korelasi serial dalam regresi}\label{sec:b2:time-series:hac}
+
+Jika galat suatu regresi berkorelasi otomatis, kuadrat terkecil tetap tak bias bila regresornya tidak berhubungan dengan
+galat, tetapi galat baku klasik dan \omterm{def:b2:regression-inference:robust-se}{galat baku robust terhadap heteroskedastisitas} keduanya salah: keduanya mengabaikan bahwa galat yang berdekatan
+bergerak bersama. Data yang tumpang tindih membuat masalahnya pasti: perubahan inflasi empat kuartal ke depan,
+diukur setiap kuartal, berbagi tiga kuartal dengan tetangganya.
+
+\begin{definition}[Galat baku HAC]\label{def:b2:time-series:hac}
+Yang disebut \emph{galat baku HAC}\index{galat baku HAC} (konsisten terhadap heteroskedastisitas dan autokorelasi) menggantikan
+suku tengah rumus sandwich oleh $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$ dengan bobot $w_j = 1 - j/(L + 1)$; ini adalah penduga Newey--West.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{Perubahan inflasi empat kuartal ke depan terhadap
+pengangguran saat ini: galat baku klasik dan Newey--West.}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{Residual berkorelasi otomatis secara kuat, dan galat baku yang jujur
+60 persen lebih besar.}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+Kemiringannya adalah $-0.29$: pengangguran yang lebih tinggi diikuti oleh turunnya inflasi. Residual memiliki autokorelasi pertama
+sebesar 0.78, dan galat baku Newey--West, 0.151, adalah 1.6 kali galat baku klasik 0.095. Statistik $t$ turun dari $-3.0$ ke
+$-1.9$: signifikan pada 5 persen dengan galat baku yang keliru, tetapi tidak sepenuhnya dengan yang benar.
+
+\begin{model}{Model AR(1)}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$ dengan $|\phi| < 1$ dan guncangan \omterm{def:b2:time-series:white-noise}{derau putih}: deret itu kembali ke
+rata-rata tetap, dan suatu guncangan meluruh dengan faktor $\phi$ setiap periode.
+\predicts Autokorelasi $\phi^k$; peramalan yang bergerak dari nilai terakhir menuju rata-rata $c/(1 - \phi)$; interval
+peramalan yang melebar seiring horizon menuju sebaran deret itu sendiri.
+\tested Pengangguran AS sesuai dengan AR(1) dengan $\phi = 0.988$, waktu paruh 58 kuartal yang tidak sejalan dengan pemulihannya; AR(2)
+sesuai jauh lebih baik dengan puncaknya. Peramalan inflasi dari regresi pada inflasi masa lalu tidak lebih baik daripada jalan acak
+dari 1986 hingga 2009, seperti yang ditemukan Atkeson dan Ohanian (2001) untuk model-model yang lebih kaya.
+\breaks Ketika rata-rata bergeser (inflasi pada tahun 1970-an dan sesudah 1985) atau deret itu memiliki \omterm{def:b2:time-series:unit-root}{akar unit}, $\phi$ yang ditaksir dan
+rata-rata yang tersirat menggambarkan sampel, bukan masa depan; sampel pendek tidak dapat membedakan $\phi$ yang besar dari \omterm{def:b2:time-series:unit-root}{akar unit}.
+\end{model}
+
+\section{Latihan}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+Baca grafik pembuka. Jika kamu tidak tahu bagaimana kedua jalur peramalan itu dibuat, apa yang akan disarankan regresi? Mengapa
+saran itu keliru?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+Dari grafik ACF, berikan autokorelasi pertama dan kedua belas dari inflasi dan dari pengangguran, serta pitanya. Deret mana yang
+lebih persisten?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+Sebuah \omterm{def:b2:time-series:distributed-lag}{model lag terdistribusi} memiliki $\beta_0 = 0.4$, $\beta_1 = 0.3$, $\beta_2 = 0.2$, $\beta_3 = 0.1$. Berikan \omterm{def:b2:time-series:dynamic-multiplier}{pengganda
+dinamis} dan pengganda jangka panjangnya.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+Harga saham meramalkan PDB kuartal berikutnya. Apakah ia menyebabkan PDB secara Granger? Apakah ia menyebabkan PDB?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+Untuk AR(1) dengan $\phi = 0.5$, $c = 1$, $\sigma = 1$: berikan rata-rata, varians, tiga autokorelasi pertama, dan
+waktu paruh suatu guncangan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+Dari keluaran AR(1) untuk pengangguran, hitung rata-rata implisit dan waktu paruhnya. Bandingkan rata-rata implisit dengan
+rata-rata sampel tingkat pengangguran (5.9 persen). Apa yang menjelaskan selisihnya?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(D)} Tambahkan tingkat pengangguran pada tanggal peramalan ke regresi peramalan pada daftar tersebut, lalu ulangi
+latihan ini. Apakah akar rata-rata kuadrat galat turun?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+Mengapa regresi dalam selisih dari daftar random-walk menolak pada tingkat nominal, sedangkan regresi dalam
+level tidak?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+Dari keluaran HAC, hitung statistik $t$ dari koefisien kemiringan dengan setiap galat baku. Kesimpulan mana yang berubah pada
+tingkat 5 persen, dan mana yang tidak?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+Untuk MA(1) $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$, turunkan varians dan autokorelasinya. Nilai $\theta$ mana
+yang memberikan autokorelasi pertama terbesar?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+Untuk random walk dengan $y_0 = 0$, tunjukkan bahwa $\operatorname{Var}(y_t) = t\sigma^2$ dan bahwa korelasi $y_t$
+dengan $y_{t-k}$ adalah $\sqrt{(t - k)/t}$. Mengapa hal ini menyingkirkan stasioneritas?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+Untuk AR(1) dengan $c$, $\phi$, dan $\sigma$ yang diketahui, turunkan peramalan $h$-langkah $E[y_{t+h} \mid y_t]$ dan varians galatnya.
+Ke mana nilainya cenderung ketika $h$ membesar?
+\end{exercise}
+
+\section{Soal: Inflasi Brenland}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{Soal akhir pekan --- Inflasi Brenland: laju pertumbuhan dan autokorelasi, AR(1), uji akar unit,
+dan peramalan dua tahun}]
+\label{pb:b2:time-series:1}
+Indeks harga konsumen Brenland untuk 2000--2025 ada dalam akun nasional negara tersebut (\texttt{accounts}, kolom
+\texttt{cpi}, 2015 = 100). Gunakan inflasi tahunan $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$, 2001--2025.
+
+\medskip
+\noindent\textbf{Bagian I --- Laju pertumbuhan dan autokorelasi.}
+\begin{enumerate}
+  \item Berapa banyak observasi $\pi_t$ yang ada?
+  \item Hitung rata-rata dan simpangan baku inflasi.
+  \item Pada tahun berapa inflasi tertinggi, dan seberapa tinggi?
+  \item Berapa inflasi pada 2025?
+  \item Hitung autokorelasi sampel pertama.
+  \item Apakah nilainya di luar pita 95 persen untuk \omterm{def:b2:time-series:white-noise}{derau putih}?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Sebuah AR(1).}
+\begin{enumerate}[resume]
+  \item Cocokkan $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$ dengan kuadrat terkecil: berikan $c$ dan $\phi$.
+  \item Berikan galat baku $\phi$ dan statistik $t$-nya terhadap nol.
+  \item Berikan rata-rata implisit dan bandingkan dengan rata-rata sampel.
+  \item Berikan waktu paruh suatu guncangan inflasi.
+  \item Berikan simpangan baku residual.
+  \item Apa yang dikatakan AR(1) tentang lonjakan 2022?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Uji akar unit.}
+\begin{enumerate}[resume]
+  \item Tuliskan regresi Dickey--Fuller dengan konstanta dan tanpa lag.
+  \item Berikan statistiknya.
+  \item Berikan nilai kritis 5 persen untuk sampel ini.
+  \item Apakah \omterm{def:b2:time-series:unit-root}{akar unit} ditolak pada 5 persen? Pada 10 persen?
+  \item Bagaimana $\hat\phi = 0.48$ dapat gagal menolak $\phi = 1$?
+  \item Apa artinya ini bagi Bagian IV?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Peramalan dan intervalnya.}
+\begin{enumerate}[resume]
+  \item Ramalkan inflasi untuk 2026.
+  \item Ramalkan inflasi untuk 2027.
+  \item Berikan galat baku setiap peramalan, dengan mengabaikan ketidakpastian pada $c$ dan $\phi$.
+  \item Berikan interval 95 persen untuk 2027.
+  \item Mengapa interval 2027 lebih lebar daripada interval 2026, dan lebar berapa yang cenderung dicapainya?
+  \item Apa yang akan diberikan peramalan random-walk untuk 2027?
+  \item Nyatakan hasilnya: persistensi AR(1), waktu paruh guncangan inflasi, dan peramalan dua tahun dengan
+  intervalnya.
+\end{enumerate}
+\end{problem}

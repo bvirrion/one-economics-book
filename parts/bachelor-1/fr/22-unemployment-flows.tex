@@ -1,0 +1,447 @@
+\chapter{Chômage~: stocks et flux}\label{ch:b1:unemployment-flows}
+
+Au cours d'un mois moyen de 2018, les employeurs américains ont embauché 5.71 millions de personnes
+et 5.51 millions ont quitté un emploi ou l'ont perdu. % figdata: jolts_stats
+Le taux de chômage annuel est passé de $4.36~\%$ en 2017 à $3.9~\%$ en 2018.
+% figdata: us_unemp_points
+Le taux est un stock~; derrière lui se cachent des flux plusieurs fois supérieurs à sa variation mensuelle.
+Ce chapitre modélise le chômage comme le solde de ces flux, et se demande
+pourquoi les salaires ne baissent pas tant que chaque demandeur d'emploi n'a pas
+retrouvé un poste, et examine les données sur la manière dont les allocations modifient les flux.
+
+\begin{openingchart}{Embauches et séparations totales, États-Unis, mensuel,
+2001--2025 (millions, données corrigées des variations saisonnières, ensemble des emplois non agricoles).}{Bureau of Labor
+Statistics des États-Unis, Job Openings and Labor Turnover Survey}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Année}, ylabel={Millions par mois}, xmin=2001, xmax=2026, ymin=0, ymax=12,
+  width=0.72\linewidth, height=0.4\linewidth, legend style={font=\footnotesize, at={(0.5,-0.24)}, anchor=north,
+  legend columns=2}]
+  \addplot+[thick, no marks] table[x=t, y=HI, col sep=comma] {figdata/bachelor-1/22-unemployment-flows/out/jolts_flows.csv};
+  \addplot+[thick, no marks] table[x=t, y=TS, col sep=comma] {figdata/bachelor-1/22-unemployment-flows/out/jolts_flows.csv};
+  \legend{Embauches, Séparations}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Les deux courbes sont presque confondues~; l'écart entre elles correspond à la variation mensuelle
+de l'emploi. En 2009, les séparations ont dépassé les embauches d'environ 0.4 million
+par mois, soit 4.33 millions contre 3.9~; en avril 2020, 11.53 millions d'emplois ont pris fin,
+dont 9.17 millions de licenciements, tandis que 4.03 millions de personnes ont été embauchées.
+% figdata: jolts_stats
+% figdata: jolts_2020
+Les récessions se manifestent autant par une baisse des embauches que par une hausse des séparations.
+
+\begin{recall}
+Les taux de chômage et d'activité, ainsi que l'enquête qui les mesure, ont été vus au lycée,
+de même que les flux entrant dans le chômage et en sortant, le taux de chômage naturel et les raisons
+pour lesquelles les salaires peuvent ne pas équilibrer le marché. Le \omterm{def:b1:factor-markets:monopsony}{monopsone}
+et les salaires planchers sont traités au \cref{ch:b1:factor-markets}.
+\end{recall}
+
+\section{Flux et état stationnaire}\label{sec:b1:unemployment-flows:flows}
+
+Considérons une population active de taille fixe, normalisée à un, dont une part $u$
+est au chômage. Chaque mois, une part $s$ des personnes en emploi perd ou quitte son poste
+et entre au chômage, et une part $f$ des chômeurs retrouve un emploi.
+
+\begin{definition}[Taux de séparation, taux de retour à l'emploi]\label{def:b1:unemployment-flows:rates}
+\index{taux de séparation}\index{taux de retour à l'emploi}
+Le \emph{taux de séparation} $s$ est la part des personnes en emploi qui deviennent
+chômeuses sur une période~; le \emph{taux de retour à l'emploi} $f$ est la part des
+chômeurs qui retrouvent un emploi sur une période.
+\end{definition}
+
+Le taux de chômage évolue alors selon
+\[
+\dot u = s(1 - u) - fu .
+\]
+
+\begin{definition}[Taux de chômage stationnaire]\label{def:b1:unemployment-flows:steady-state-rate}
+\index{taux de chômage stationnaire}
+Le \emph{taux de chômage stationnaire} est le taux auquel les entrées dans le chômage égalent
+les sorties, $s(1 - u^*) = fu^*$~:
+\[
+u^* = \frac{s}{s + f}.
+\]
+\end{definition}
+
+\begin{proposition}[Convergence]\label{prop:b1:unemployment-flows:convergence}
+Avec $s$ et $f$ constants, $u(t) = u^* + (u(0) - u^*)e^{-(s + f)t}$~: l'écart se referme au taux $s + f$.
+\end{proposition}
+
+\begin{proof}
+$\dot u = s - (s + f)u = -(s + f)(u - u^*)$, une équation linéaire dont la solution est celle énoncée.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Taux de chômage $u$}, ylabel={Flux (part de la population active par mois)},
+  xmin=0, xmax=0.15, ymin=0, ymax=0.045, width=0.56\linewidth, height=0.4\linewidth, scaled ticks=false,
+  xticklabel style={/pgf/number format/fixed}, yticklabel style={/pgf/number format/fixed}]
+  \addplot[supply, domain=0:0.15] {0.01917*(1 - x)};
+  \addplot[demand, domain=0:0.15] {0.30*x};
+  \addplot[guide] coordinates {(0.06006,0) (0.06006,0.01802)};
+  \node[font=\footnotesize, anchor=south] at (axis cs:0.128,0.0168) {$s(1 - u)$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.1,0.035) {$fu$};
+  \node[font=\footnotesize, anchor=north west] at (axis cs:0.061,0.004) {$u^* = 6.0~\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small L'\omterm{def:b1:solow-model:steady-state}{état stationnaire} du problème du week-end~: le flux entrant dans le
+chômage $s(1 - u)$ (en rouge) et le flux sortant $fu$ (en bleu), avec $s = 0.01917$ et
+$f = 0.30$ par mois, se croisent en $u^* = 6.0~\%$. Au-dessus, le flux sortant est plus grand et $u$
+diminue~; en dessous, $u$ augmente.}
+\end{omfigure}
+
+Les taux mensuels sont élevés~: avec $f = 0.30$ et $s$ proche de $0.02$, $s + f$ vaut environ $0.32$,
+et la moitié de tout écart se referme en un peu plus de deux mois. Le taux effectif n'est donc
+jamais éloigné du taux stationnaire du moment~; lorsqu'il évolue pendant des années, c'est que
+$s$ et $f$ ont changé. Ces deux taux ne sont pas le
+taux de chômage naturel vu au lycée, le taux autour duquel
+le chômage fluctue et auquel l'inflation est stable
+(\cref{ch:b1:aggregate-supply})~; le taux stationnaire, calculé aux \omterm{def:b1:unemployment-flows:rates}{taux de séparation}
+et de retour à l'emploi des années \omterm{def:b1:consumer-choice:normal-inferior}{normales}, hors récession, est l'une des façons de l'estimer.
+
+\begin{measure}[Les données sur les flux]
+Les flux de travailleurs entre emploi, chômage et inactivité sont mesurés en
+appariant les personnes interrogées dans l'enquête mensuelle auprès des ménages d'un mois
+à l'autre~: environ trois quarts des ménages interrogés dans un
+mois donné avaient aussi été interrogés le mois précédent. Les États-Unis publient
+neuf flux principaux, dans une série débutant en février 1990. % ledger: b1:bls-flows-method
+Les embauches et séparations du graphique d'ouverture proviennent d'une autre enquête, auprès des
+employeurs, et incluent les passages d'un emploi à un autre.
+\end{measure}
+
+Quel flux fait varier le chômage pendant les récessions~? Depuis 1948, les variations de la
+probabilité de retrouver un emploi expliquent les trois quarts des fluctuations du
+taux de chômage américain, et les variations de la probabilité de quitter
+l'emploi pour un quart~; sur les deux dernières décennies de cette étude, la
+seconde était négligeable (Shimer 2012). % ledger: b1:shimer2012
+Le chômage augmente pendant une récession moins parce que davantage de personnes perdent leur emploi
+que parce que celles qui n'en ont pas trouvent un nouvel emploi plus lentement.
+
+Sur une période plus longue, le taux américain a beaucoup plus varié que dans toute
+récente récession~: $24.9~\%$ en 1933, $1.2~\%$ en 1944, $9.7~\%$ en 1982. % figdata: us_unemp_points
+
+\begin{omchart}{Taux de chômage, États-Unis, 1890--2018.}{Jordà--Schularick--Taylor
+Macrohistory Database, release 6}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Année}, ylabel={Pourcentage de la population active}, xmin=1890, xmax=2018, ymin=0, ymax=27,
+  width=0.72\linewidth, height=0.36\linewidth]
+  \addplot+[thick, no marks] table[x=year, y=unemp, col sep=comma] {figdata/bachelor-1/22-unemployment-flows/out/us_unemp.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{model}{Le modèle de flux du chômage}
+\assumes \omterm{def:b1:unemployment-flows:rates}{Taux de séparation} et \omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi} constants~; population active fixe~;
+aucun flux vers l'inactivité ni depuis celle-ci.
+\predicts Un \omterm{def:b1:unemployment-flows:steady-state-rate}{taux de chômage stationnaire} $u^* = s/(s + f)$, et une convergence vers celui-ci au rythme
+$s + f$, rapide à fréquence mensuelle.
+\tested Dans les données américaines, l'essentiel du mouvement cyclique provient du
+\omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi} (Shimer 2012). % ledger: b1:shimer2012
+\breaks Les flux vers l'inactivité et depuis celle-ci sont importants et ignorés~; les taux varient avec
+la \omterm{def:b1:unemployment-flows:duration}{durée du chômage} et d'un travailleur à l'autre, si bien que les moyennes masquent
+les longues périodes de chômage.
+\end{model}
+
+\section{Durée}\label{sec:b1:unemployment-flows:duration}
+
+\begin{definition}[Durée espérée du chômage]\label{def:b1:unemployment-flows:duration}
+\index{durée du chômage}
+Avec un \omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi} mensuel constant $f$, le nombre de mois
+avant qu'un emploi soit trouvé suit une loi géométrique, et la \emph{durée espérée} d'une période de chômage vaut $1/f$.
+\end{definition}
+
+Avec $f = 0.30$, la durée espérée d'une période de chômage est de 3.33 mois. Mais $f$ n'est pas le même pour
+tout le monde~: s'il diminue à mesure que la personne est restée au chômage --- parce que
+les compétences ou les contacts s'étiolent, ou parce que les employeurs lisent une longue
+période de chômage comme un mauvais signal --- on parle de \emph{dépendance à la durée}, et une minorité de longues
+périodes représente une part importante du chômage total. Avec deux groupes, l'un retrouvant des emplois à
+$0.4$ par mois et l'autre à $0.05$, chacun représentant la moitié des périodes, la durée moyenne
+d'une période vaut $(2.5 + 20)/2 = 11.25$ mois, et à tout moment le groupe de longue durée représente
+$20/22.5$, soit environ $89~\%$, des chômeurs.
+% computed: code/bachelor-1/22-unemployment-flows/exercises/solutions.py
+
+\section{Pourquoi les salaires restent au-dessus du niveau d'équilibre}\label{sec:b1:unemployment-flows:wages}
+
+Si les salaires baissaient jusqu'à ce que toute personne désirant un emploi en obtienne un, le chômage
+ne serait que le temps passé entre deux emplois. Trois mécanismes maintiennent le salaire au-dessus de
+ce niveau.
+
+\subsection*{Salaires d'efficience}
+
+Supposons que l'effort ne puisse pas être imposé directement. Un travailleur qui fournit un effort supporte
+un coût $e$ (par mois, en termes monétaires)~; un travailleur qui tire au flanc est repéré avec une
+probabilité $q$ par mois et licencié. Au chômage, un travailleur reçoit $z$
+(allocations et production domestique) et retrouve un emploi au taux $f$~; le taux d'intérêt
+est $r$.
+
+\begin{definition}[Salaire d'efficience, condition de non-tire-au-flanc]\label{def:b1:unemployment-flows:efficiency-wage}
+\index{salaire d'efficience}\index{condition de non-tire-au-flanc}
+Un \emph{salaire d'efficience} est un salaire supérieur au niveau d'équilibre du marché, versé
+parce qu'il accroît la productivité --- par l'effort, une moindre rotation du personnel ou de meilleures
+recrues. La \emph{condition de non-tire-au-flanc} est le salaire le plus bas auquel
+un travailleur préfère l'effort au fait de tirer au flanc.
+\end{definition}
+
+\begin{proposition}[Le salaire de non-tire-au-flanc]\label{prop:b1:unemployment-flows:nsc}
+En temps continu, avec les valeurs $V_E$ (employé, travaillant), $V_S$ (employé,
+tirant au flanc) et $V_U$ (au chômage), les travailleurs ne tirent pas au flanc si et seulement si
+\[
+w \ge z + e + \frac{e}{q}(r + s + f).
+\]
+\end{proposition}
+
+\begin{proof}
+Les équations d'actifs sont $rV_E = w - e + s(V_U - V_E)$, $rV_S = w + (s + q)(V_U - V_S)$ et
+$rV_U = z + f(V_E - V_U)$. Les travailleurs fournissent un effort si $V_E \ge V_S$~; l'entreprise verse le
+salaire le plus bas possible, donc $V_E = V_S$. En soustrayant les deux premières équations avec
+$V_E = V_S$, on obtient $e = q(V_E - V_U)$~: la rente de l'emploi doit valoir $e/q$. En soustrayant la
+troisième de la première, $r(V_E - V_U) = w - e - z - (s + f)(V_E - V_U)$, donc
+$w = z + e + (r + s + f)\,e/q$.
+\end{proof}
+
+Le salaire doit dépasser l'alternative du travailleur d'une rente, et cette rente est
+plus grande lorsque la détection est rare (petit $q$) et lorsqu'un licencié retrouve vite
+un nouvel emploi (grand $f$). En \omterm{def:b1:solow-model:steady-state}{état stationnaire} $f = s(1 - u)/u$, si bien que la condition
+devient $w = z + e + (e/q)(r + s/u)$~: plus le chômage est faible, plus le salaire
+nécessaire est élevé. Le chômage est ce qui donne du mordant à la menace de licenciement.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Emploi (part de la population active)}, ylabel={Salaire},
+  xmin=0.8, xmax=1, ymin=0, ymax=12, width=0.56\linewidth, height=0.4\linewidth, samples=80,
+  xtick={0.8,0.85,0.9,0.95,1}, xticklabel style={/pgf/number format/fixed}]
+  \addplot[supply, domain=0.8:0.985] {1.2 + 0.5 + 5*(0.005 + 0.01917/(1 - x))};
+  \addplot[demand, domain=0.8:1] {3.3209 + 30*(0.94 - x)};
+  \addplot[guide] coordinates {(0.94,0) (0.94,3.3209)};
+  \addplot[guide] coordinates {(1,0) (1,12)};
+  \node[font=\footnotesize, anchor=south east] at (axis cs:0.98,9) {CNT};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:0.81,8.2) {demande de travail};
+\end{axis}
+\end{tikzpicture}
+
+{\small La \omterm{def:b1:unemployment-flows:efficiency-wage}{condition de non-tire-au-flanc} du problème du week-end (en rouge) croît fortement
+à mesure que l'emploi approche de la population active tout entière~; avec la demande de travail
+(en bleu), elle fixe l'emploi à $94~\%$ et le salaire à $3.32$ milliers de dalens par
+mois. Le chômage est involontaire~: les chômeurs accepteraient de travailler pour moins,
+mais un salaire plus bas ne serait pas crédible.}
+\end{omfigure}
+
+\begin{record}[Cinq dollars par jour]
+En 1914, Ford introduit la journée à cinq dollars, ce qui double à peu près le salaire
+de ses ouvriers de production. La décision répond à des problèmes de travail du type de
+ceux qu'exposent les modèles de \omterm{def:b1:unemployment-flows:efficiency-wage}{salaire d'efficience}~: forte rotation et absentéisme~---~et elle
+est suivie de longues files de candidats aux postes Ford et de hausses notables
+de la productivité et des profits (Raff et Summers 1987). % ledger: b1:raff1987
+Une entreprise a payé davantage qu'il n'était nécessaire pour embaucher, et y a gagné.
+\end{record}
+
+\begin{model}{Salaires d'efficience}
+\assumes Effort coûteux pour le travailleur et imparfaitement observé~;
+licenciement comme sanction~; travailleurs qui valorisent l'emploi par sa rente
+par rapport au chômage.
+\predicts Salaires supérieurs au niveau d'équilibre~; chômage involontaire~; une rotation
+moindre et un effort plus élevé dans les entreprises à salaire élevé.
+\tested Le salaire de Ford en 1914 a fait affluer les candidatures, réduit la rotation
+et accru la productivité (Raff et Summers 1987). % ledger: b1:raff1987
+\breaks Il n'explique pas pourquoi les salaires baissent si peu lors des récessions profondes,
+lorsque la rente tirée d'un emploi augmente d'elle-même quand $f$ baisse.
+\end{model}
+
+\subsection*{Négociation et salaire minimum}
+
+Lorsque des syndicats ou des travailleurs isolés négocient, le salaire partage le surplus de
+la mise en relation entre l'entreprise et le travailleur~; une position de négociation plus forte
+relève le salaire au-dessus de l'option du travailleur et réduit le nombre
+d'emplois que les entreprises ouvrent. Un salaire minimum légal supérieur au salaire d'équilibre
+a les effets décrits au \cref{ch:b1:factor-markets}~: sur un marché concurrentiel, il réduit l'emploi~;
+en situation de \omterm{def:b1:factor-markets:monopsony}{monopsone}, il peut au contraire l'accroître.
+
+\section{La courbe de Beveridge}\label{sec:b1:unemployment-flows:beveridge}
+
+\begin{definition}[Courbe de Beveridge]\label{def:b1:unemployment-flows:beveridge}
+\index{courbe de Beveridge}
+La \emph{courbe de Beveridge} est la relation décroissante entre le
+taux de postes vacants et le taux de chômage~: lorsque les entreprises cherchent beaucoup de
+travailleurs, peu de travailleurs cherchent un emploi.
+\end{definition}
+
+Le long de la courbe, l'économie évolue au gré du cycle~: en période d'expansion, les postes vacants
+augmentent et le chômage recule. Un déplacement de la courbe vers l'extérieur signifie davantage
+de postes vacants \emph{et} davantage de chômage à la fois~: emplois et travailleurs se rencontrent
+moins bien, parce que les qualifications, les lieux ou les secteurs ne correspondent pas. La fonction
+d'appariement qui sous-tend la courbe est un sujet de la deuxième année universitaire.
+
+\begin{omchart}{La courbe de Beveridge de l'Union européenne~: taux de postes vacants
+en fonction du taux de chômage, trimestriel, 2010--2025 (corrigé des variations saisonnières).}{Eurostat
+(variables jvs\_q\_nace2, une\_rt\_q)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Taux de chômage (\%)}, ylabel={Taux de postes vacants (\%)}, xmin=5.5, xmax=12,
+  ymin=0.8, ymax=3.4, width=0.6\linewidth, height=0.42\linewidth]
+  \addplot[omDef, thin, sharp plot, mark=*, mark size=1.2pt] table[x=u, y=vac, col sep=comma] {figdata/bachelor-1/22-unemployment-flows/out/beveridge.csv};
+  \addplot[only marks, mark=none, point meta=explicit symbolic, opacity=0, forget plot]
+    table[x=u, y=vac, meta=time, col sep=comma] {figdata/bachelor-1/22-unemployment-flows/out/beveridge_labels.csv};
+  \node[font=\scriptsize, anchor=south west] at (axis cs:11.7,1.2) {2013-T1};
+  \node[font=\scriptsize, anchor=south west] at (axis cs:6.7,2.3) {2019-T4};
+  \node[font=\scriptsize, anchor=south west] at (axis cs:6.2,3.1) {2022-T2};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De début 2013 à la fin de 2019, l'Union s'est déplacée le long de sa courbe, vers
+la gauche,
+d'un taux de chômage de $11.7~\%$ et d'un taux de postes vacants de $1.2~\%$ à $6.7~\%$ et $2.3~\%$.
+En 2022, le taux de postes vacants atteint $3.1~\%$ avec un chômage à $6.2~\%$~; à la fin
+de 2025, il est revenu à $2.1~\%$ avec un chômage à $6~\%$. % figdata: beveridge_points
+Savoir si la courbe s'est déplacée après 2020, ou si l'économie a simplement parcouru
+la courbe rapidement, est le type de question auquel la fonction d'appariement est conçue pour répondre.
+
+\section{Prestations et règles d'embauche comme éléments de preuve}\label{sec:b1:unemployment-flows:benefits}
+
+Les allocations chômage élèvent $z$~: dans le modèle des flux, elles réduisent le \omterm{def:b1:unemployment-flows:rates}{taux de
+retour à l'emploi} si elles incitent les chômeurs à chercher moins ou à accepter moins d'offres. Les règles
+qui rendent le licenciement coûteux abaissent le \omterm{def:b1:unemployment-flows:rates}{taux de séparation}, mais conduisent aussi les entreprises
+à embaucher avec plus de prudence, ce qui réduit $f$~; si les deux baissent dans la même proportion, $u^*$ ne
+change pas, mais les épisodes de chômage durent plus longtemps et l'ajustement est plus lent.
+
+\begin{debate}[Des allocations plus longues allongent-elles le chômage~?]
+En Allemagne, la durée maximale des allocations dépend de l'âge exact, de sorte que
+des travailleurs juste au-dessus et juste en dessous d'un seuil d'âge peuvent être comparés. Sur
+vingt ans de telles comparaisons, l'effet d'un mois supplémentaire d'allocations sur la durée
+passée hors emploi est au mieux un peu plus faible en période de récession, tandis que la part
+de travailleurs qui épuisent leurs droits augmente fortement~; le coût, en termes d'incitations,
+des allocations plus longues est plus faible en récession (Schmieder, von
+Wachter et Bender 2012). % ledger: b1:schmieder2012
+En Autriche, le passage des allocations de 20 à 30 semaines a fait baisser les \omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi}
+de $5$ à $9~\%$ au cours des 20 premières semaines, mais une indemnité de licenciement de deux mois
+de salaire, qui ne modifie aucune incitation à la marge, les a fait baisser de $8$ à
+$12~\%$~: une grande partie de l'effet des allocations pourrait provenir de la trésorerie disponible,
+et non d'incitations faussées (Card, Chetty et Weber 2007). % ledger: b1:card2007
+Chaque dispositif a sa faiblesse~: les seuils d'âge ne comparent que des travailleurs
+proches d'un même âge, et les indemnités de licenciement vont à des travailleurs dont les emplois et les entreprises
+diffèrent à d'autres égards. Les effets mesurés sont nets~; leur interprétation ne l'est pas.
+\end{debate}
+
+\section*{Exercices}\label{sec:b1:unemployment-flows:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:unemployment-flows:ustar}
+Avec $s = 2~\%$ et $f = 28~\%$ par mois, calculer le \omterm{def:b1:unemployment-flows:steady-state-rate}{taux de chômage stationnaire}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:unemployment-flows:dur}
+Avec $f = 25~\%$ par mois, déterminer la durée espérée d'un épisode de chômage.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:unemployment-flows:read}
+Le taux de chômage américain était de $24.9~\%$ en 1933, $1.2~\%$ en 1944, $9.7~\%$ en
+1982 et $9.25~\%$ en 2009. % figdata: us_unemp_points
+En utilisant le graphique du taux américain dans la \cref{sec:b1:unemployment-flows:flows},
+indiquer quel flux, $s$ ou $f$, devrait avoir le plus varié en 1933 et en
+2009, puis expliquer pourquoi le taux de 1944 était si bas.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:unemployment-flows:predict}
+Dans l'économie de l'\cref{exo:b1:unemployment-flows:ustar}, le \omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi}
+tombe à $20~\%$. Prévoir le nouveau \omterm{def:b1:unemployment-flows:steady-state-rate}{taux de chômage stationnaire}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:unemployment-flows:half}
+Avec $s + f = 0.30$ par mois, combien de temps faut-il pour combler la moitié
+d'un écart entre $u$ et $u^*$~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:unemployment-flows:which}
+Au mois A, $s = 0.015$ et $f = 0.30$~; au mois B, $s = 0.017$ et $f = 0.22$. Calculer $u^*$ dans
+chacun des deux cas, ainsi que le $u^*$ que donnerait chaque variation prise isolément. Quel flux a
+le plus fait varier le chômage~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:unemployment-flows:nsw}
+Avec $z = 1$, $e = 0.4$, $q = 0.2$, $r = 0.004$, $s = 0.02$ et $f = 0.28$ (mensuels), déterminer le
+salaire de non-tire-au-flanc.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:unemployment-flows:firing}
+Un coût de licenciement abaisse à la fois $s$ et $f$ de $20~\%$ dans l'économie de
+l'\cref{exo:b1:unemployment-flows:ustar}. Prévoir $u^*$ et la \omterm{def:b1:solow-model:speed}{demi-vie} de
+la convergence.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:unemployment-flows:youth}
+En 2023, le taux de chômage des 15--24~ans et celui de l'ensemble des 15--74~ans
+s'élevaient à $5.9~\%$ et $3.1~\%$ en Allemagne, $28.7~\%$ et $12.2~\%$ en Espagne, $22.1~\%$ et $7.7~\%$
+en Suède, et $11.4~\%$ et $2.8~\%$ en Pologne. % figdata: youth
+Calculer les rapports. Pourquoi les taux des jeunes sont-ils plus élevés, en termes de flux~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:unemployment-flows:solve}
+Résoudre $\dot u = s(1 - u) - fu$ pour $s$ et $f$ constants, et montrer que $u$ converge vers $u^*$
+au rythme $s + f$ quelle que soit la valeur initiale $u(0)$ dans $[0, 1]$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:unemployment-flows:three}
+Ajouter l'inactivité~: les chômeurs quittent la population active au taux $x$, et
+les inactifs entrent au chômage au taux $y$, sans autres flux vers l'inactivité ni depuis
+celle-ci. Dériver les parts stationnaires et le taux de chômage.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:unemployment-flows:refute}
+Quelle observation permettrait de réfuter l'idée selon laquelle les récessions augmentent
+le chômage surtout par davantage de séparations~?
+\end{exercise}
+
+
+\section{Problème~: Brenland après la fermeture d'une usine}\label{sec:b1:unemployment-flows:problem}
+
+\begin{problem}[{Problème du week-end --- un licenciement et une réforme}]\label{pb:b1:unemployment-flows:brenland}
+En 2025, le Brenland (fictif) avait une population active de 4\,645 milliers et
+un niveau d'emploi de 4\,366 milliers. Les taux sont mensuels. Prendre un \omterm{def:b1:unemployment-flows:rates}{taux de
+retour à l'emploi} $f = 0.30$ et calibrer le \omterm{def:b1:unemployment-flows:rates}{taux de séparation} de sorte que 2025 soit un \omterm{def:b1:solow-model:steady-state}{état stationnaire}.
+
+\medskip\noindent\textbf{Partie I --- Flux et état stationnaire.}
+\begin{enumerate}
+  \item Calculer le nombre de chômeurs et le taux de chômage.
+  \item Calibrer $s$.
+  \item Calculer le flux mensuel d'entrée au chômage et de sortie du chômage.
+  \item Calculer la durée espérée d'un épisode de chômage.
+  \item Calculer la \omterm{def:b1:solow-model:speed}{vitesse de convergence} et la \omterm{def:b1:solow-model:speed}{demi-vie}.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- Une usine ferme.} En un mois, $2~\%$ des
+salariés perdent leur emploi d'un coup~; $s$ et $f$ restent inchangés.
+\begin{enumerate}[resume]
+  \item Combien de salariés perdent leur emploi~?
+  \item Calculer le taux de chômage juste après.
+  \item Écrire la trajectoire de $u$.
+  \item Calculer $u$ après 1, 3, 6 et 12 mois.
+  \item Pourquoi le taux revient-il si vite~?
+  \item Qu'est-ce qui ralentirait ce retour~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- Salaires d'efficience chez le nouvel employeur.} Une
+entreprise qui embauche les salariés licenciés ne peut pas observer l'effort. Prendre $z = 1.2$,
+$e = 0.5$ (milliers de dalens par mois), $q = 0.1$ et $r = 0.005$.
+\begin{enumerate}[resume]
+  \item Calculer le salaire de non-tire-au-flanc.
+  \item Quelle rente ce salaire laisse-t-il au salarié au-delà de $z + e$~?
+  \item Comment le salaire change-t-il si $z$ passe à 1.5~?
+  \item Comment change-t-il si $f$ tombe à 0.25~?
+  \item Pourquoi l'entreprise ne baisse-t-elle pas le salaire lorsque les chômeurs font la queue pour ses postes~?
+  \item Qu'est-ce qu'une meilleure technologie de surveillance (avec $q$ plus élevé) ferait~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- Une réforme des allocations.} Une durée d'indemnisation plus longue
+abaisse le \omterm{def:b1:unemployment-flows:rates}{taux de retour à l'emploi} à $0.25$~; $s$ reste inchangé.
+\begin{enumerate}[resume]
+  \item Calculer le nouveau \omterm{def:b1:unemployment-flows:steady-state-rate}{taux de chômage stationnaire}.
+  \item Calculer le nombre de chômeurs dans le nouvel \omterm{def:b1:solow-model:steady-state}{état stationnaire}.
+  \item Calculer la nouvelle durée espérée d'un épisode de chômage.
+  \item Calculer la nouvelle \omterm{def:b1:solow-model:speed}{demi-vie}.
+  \item Selon les données autrichiennes, une partie de la baisse de $f$ peut provenir de liquidités disponibles. Pourquoi cela compte-t-il pour juger la réforme~?
+  \item Que mesurer pour distinguer les deux canaux~?
+  \item Sur quel flux du modèle un coût de licenciement agirait-il à la place~?
+  \item Énoncer le résultat~: de combien la réforme augmente-t-elle le \omterm{def:b1:unemployment-flows:steady-state-rate}{taux de chômage stationnaire}~?
+\end{enumerate}
+\end{problem}

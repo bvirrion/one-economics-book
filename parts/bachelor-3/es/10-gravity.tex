@@ -1,0 +1,515 @@
+\chapter{Gravedad y datos del comercio}\label{ch:b3:gravity}
+
+Los modelos de los tres últimos capítulos explican por qué comercian los países. Este capítulo se pregunta
+cuánto, y encuentra una de las regularidades más fiables de la economía: el comercio
+entre dos países crece con el tamaño de ambos y disminuye con la distancia
+que los separa, como la atracción entre dos masas. El capítulo deriva esa
+\emph{\omterm{def:b3:gravity:gravity}{ecuación de gravedad}} a partir de la demanda CES del \cref{ch:b3:scale-variety-firms},
+estima la ecuación con el comercio de cada par de países del mundo y la utiliza para
+medir cuánto cuestan las fronteras, las lenguas, los acuerdos y la distancia. El capítulo termina con
+el largo registro: el comercio como participación en la producción aumentó, se hundió y volvió a crecer.
+
+\begin{openingchart}{Exportaciones de un país a otro en 2019 frente al
+producto de sus PIB dividido por la distancia entre ellos, 28\,569 pares
+de países en 50 grupos de igual tamaño (logaritmos naturales; comercio y PIB en millones de
+dólares, distancia en kilómetros), con la recta de mínimos cuadrados sobre todos los pares.}{CEPII
+Gravity, base de datos, flujos BACI; cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.62\linewidth, height=0.48\linewidth,
+  xlabel={$\ln(\mathit{GDP}_o \times \mathit{GDP}_d / \mathit{distance})$},
+  ylabel={$\ln(\text{exportaciones})$}]
+  \addplot table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_fit.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: opening_stats
+En los 28\,569 pares, una sola variable --- el producto de los dos PIB sobre la
+distancia --- explica el 62~\% de la variación del logaritmo del comercio, y un aumento del 1~\% en ella
+se asocia con un 1.18~\% más de comercio. Pocas relaciones en las ciencias sociales encajan tan
+bien con tan poco.
+
+\begin{recall}
+El \cref{ch:b3:panel-data} absorbió las diferencias no observadas con efectos fijos, y
+el \cref{ch:b3:binary-outcomes} estimó por máxima verosimilitud. La demanda CES, el
+coste \omterm{def:b3:ricardian-trade:iceberg}{iceberg} del comercio y la elasticidad comercial proceden de
+el \cref{ch:b3:scale-variety-firms} y el \cref{ch:b3:ricardian-trade}.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b3:gravity:symbols}
+$X_{ij}$ es el valor de las exportaciones de $i$ a $j$; $Y_i$ es la producción de $i$, $E_j$ el
+gasto de $j$ y $Y_w$ el del mundo; $t_{ij} \ge 1$ es el coste \omterm{def:b3:ricardian-trade:iceberg}{iceberg} del comercio y $\varepsilon = \sigma
+- 1$ la elasticidad comercial. $\Pi_i$ y $P_j$ son los términos de \omterm{def:b3:gravity:multilateral-resistance}{resistencia multilateral}
+(no beneficio ni nivel de precios de toda la economía).
+\end{notation}
+
+\section{Los datos del comercio}\label{sec:b3:gravity:data}
+
+\begin{measure}[Qué registran los datos del comercio]
+Las oficinas aduaneras registran las mercancías al cruzar las fronteras: la oficina del exportador las valora
+franco a bordo (FOB), en la frontera, y la del importador añade el coste del
+seguro y flete (CIF). Por ello, cada flujo se declara dos veces, y las dos
+declaraciones rara vez coinciden. Los flujos utilizados en este capítulo (BACI, distribuidos con
+la base de datos CEPII Gravity) concilian las dos en un único valor, FOB, en miles
+de dólares corrientes. Cubren bienes, no servicios; un par sin flujo registrado
+puede haber comerciado tan poco que no se declaró.
+\end{measure}
+
+\omcode{code/bachelor-3/10-gravity/listings/load_trade.py}{1}{16}{Un año del comercio bilateral mundial.}\label{lst:b3:gravity:load}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/load_trade.txt}{224 países, y la mayoría de los pares comercian.}\label{out:b3:gravity:load}
+
+El archivo contiene solo flujos positivos. De los 49\,952 pares ordenados de los 224
+países, el 37.7~\% no registró comercio en 2019, y los cinco flujos mayores --- China
+y México a Estados Unidos, Estados Unidos y Canadá entre sí, China
+a Hong Kong --- representaron el 8.9~\% del comercio mundial. % output: load_trade
+
+\section{La ecuación de gravedad}\label{sec:b3:gravity:equation}
+
+\begin{definition}[Ecuación de gravedad; elasticidad a la distancia]\label{def:b3:gravity:gravity}
+\index{ecuación de gravedad}\index{elasticidad a la distancia}
+Una \emph{ecuación de gravedad} relaciona el comercio bilateral con el tamaño de las dos economías
+y los costes de comerciar entre ellas:
+$X_{ij} = G\, Y_i^{\beta_1} E_j^{\beta_2} \mathit{dist}_{ij}^{\,\delta} e^{z_{ij}'\gamma}$, donde $z_{ij}$ son características de cada par
+(frontera compartida, idioma, vínculo colonial, acuerdo comercial). La
+\emph{elasticidad a la distancia} $\delta$ es la variación porcentual del comercio ante un
+aumento del 1~\% en la distancia.
+\end{definition}
+
+\begin{definition}[Resistencia multilateral]\label{def:b3:gravity:multilateral-resistance}
+\index{resistencia multilateral}
+Los términos de \emph{resistencia multilateral} $\Pi_i$ y $P_j$ son promedios de los
+costes comerciales que el exportador $i$ afronta en todos sus mercados y el importador $j$ afronta desde
+todos sus proveedores. El comercio entre dos países depende de su coste bilateral
+en relación con estos promedios.
+\end{definition}
+
+\begin{proposition}[Gravedad a partir de la demanda CES]\label{prop:b3:gravity:structural}
+Cada país produce una variedad, los compradores en todas partes tienen \omterm{def:b3:scale-variety-firms:variety}{preferencias CES} con
+elasticidad $\sigma$, y los costes comerciales son de tipo \omterm{def:b3:ricardian-trade:iceberg}{iceberg}. Si toda la producción de cada país se vende
+($Y_i = \sum_j X_{ij}$), entonces
+\begin{equation}\label{eq:b3:gr:structural}
+  X_{ij} = \frac{Y_i E_j}{Y_w} \Bigl(\frac{t_{ij}}{\Pi_i P_j}\Bigr)^{1-\sigma}, \quad
+  \Pi_i^{1-\sigma} = \sum_j \Bigl(\frac{t_{ij}}{P_j}\Bigr)^{1-\sigma}\frac{E_j}{Y_w}, \quad
+  P_j^{1-\sigma} = \sum_i \Bigl(\frac{t_{ij}}{\Pi_i}\Bigr)^{1-\sigma}\frac{Y_i}{Y_w} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Por la demanda CES \eqref{eq:b3:sv:demand}, con $p_i$ el precio de fábrica de la variedad de $i$
+(un peso de gustos puede incorporarse a él), $j$ gasta $X_{ij} = (p_it_{ij}/P_j)^{1-\sigma}E_j$
+en ella, donde $P_j^{1-\sigma} = \sum_i (p_it_{ij})^{1-\sigma}$. El equilibrio de mercado da $Y_i = p_i^{1-\sigma}
+\sum_j (t_{ij}/P_j)^{1-\sigma}E_j = p_i^{1-\sigma} Y_w\Pi_i^{1-\sigma}$, con $\Pi_i$ tal como se definió. Así
+$p_i^{1-\sigma} = Y_i/(Y_w\Pi_i^{1-\sigma})$. Al sustituir en $X_{ij}$ se obtiene la primera ecuación,
+y en $P_j^{1-\sigma}$, la tercera.
+\end{proof}
+
+Así, la \omterm{def:b3:gravity:gravity}{ecuación de gravedad} queda predicha, con elasticidades unitarias respecto de ambos PIB y una
+\omterm{def:b3:gravity:gravity}{elasticidad a la distancia} igual a $-\varepsilon$ por la elasticidad de los costes comerciales respecto de la distancia. La ecuación
+también indica qué olvida la gravedad simple: dos países alejados de todos los demás ---
+Australia y Nueva Zelanda --- afrontan una resistencia alta con todos sus socios, así que comercian
+más entre sí de lo que predice su distancia por sí sola.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \foreach \n/\x/\y in {A/0/0, B/1.6/0, C/0.8/1.4} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \foreach \n/\x/\y in {D/6/0.2, E/7.4/0.2} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \draw[omDef, thick] (A) -- (B); \draw[omDef, thick] (A) -- (C); \draw[omDef, thick] (B) -- (C);
+  \draw[omThm, very thick] (D) -- (E);
+  \draw[guide] (B) -- (D);
+  \node[font=\scriptsize, align=center] at (0.8,-0.8) {vecinos cercanos:\\ resistencia baja};
+  \node[font=\scriptsize, align=center] at (6.7,-0.8) {par alejado:\\ resistencia alta};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:gravity:multilateral-resistance}{Resistencia multilateral}. D y E están tan alejados entre sí como A y B,
+pero no tienen otro socio cercano: frente a sus alternativas, su coste bilateral
+es bajo, y comercian más entre sí de lo que lo hacen A y B.}
+\end{omfigure}
+
+\section{Estimación de la gravedad en logaritmos}\label{sec:b3:gravity:ols}
+
+Tomar logaritmos de la definición da una regresión lineal. El listado la estima
+para 2019.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ols.py}{1}{17}{Gravedad por MCO en logaritmos.}\label{lst:b3:gravity:ols}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ols.txt}{La versión básica, ingenua.}\label{out:b3:gravity:ols}
+
+% output: gravity_ols
+El ajuste es bueno (un $R^2$ de 0.66) y los signos son los de todos los estudios de gravedad:
+el comercio aumenta con ambos PIB, disminuye con la distancia (elasticidad $-1.21$) y es mayor
+entre vecinos, antiguas colonias y socios en un acuerdo. Pero la
+regresión es la gravedad «ingenua» de la que advierte la proposición: omite los
+términos de resistencia, que están correlacionados con el PIB y la distancia, y sus estimaciones
+están sesgadas.
+
+\section{Resistencia multilateral y efectos fijos}\label{sec:b3:gravity:fe}
+
+Los términos de resistencia son difíciles de calcular, pero en un corte transversal son
+constantes de exportador e importador: $\ln X_{ij} = \ln Y_i - \ln \Pi_i^{1-\sigma} + \ln E_j - \ln
+P_j^{1-\sigma} + \dots$. Una variable ficticia por cada exportador y cada importador las absorbe,
+junto con los PIB: los efectos fijos del \cref{ch:b3:panel-data}, aplicados a
+los dos lados de un flujo.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_fe.py}{1}{17}{Efectos fijos de exportador e importador.}\label{lst:b3:gravity:fe}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_fe.txt}{Gravedad estructural por MCO.}\label{out:b3:gravity:fe}
+
+% output: gravity_fe
+Con 440 parámetros, la \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} pasa a ser $-1.52$: duplicar la
+distancia divide el comercio por $2^{1.515} = 2.86$. Una frontera común multiplica el comercio por
+$e^{1.027} = 2.79$, una lengua oficial común por $e^{0.825} = 2.28$, y un acuerdo
+comercial por $e^{0.464} = 1.59$.
+
+\section{Ceros y seudo-máxima verosimilitud de Poisson}\label{sec:b3:gravity:ppml}
+
+Quedan dos problemas. Los ceros no tienen logaritmo, así que el MCO en logaritmos los descarta. Y
+el logaritmo de una variable no es la variable: si la \omterm{def:b3:gravity:gravity}{ecuación de gravedad} se cumple para la
+media del comercio, $E[X_{ij} \mid z] = \exp(z'\beta)$, el error es multiplicativo, $X_{ij} =
+\exp(z'\beta)\eta_{ij}$ con $E[\eta \mid z] = 1$.
+
+\begin{proposition}[Logaritmos y heterocedasticidad]\label{prop:b3:gravity:jensen}
+Si $E[\eta \mid z] = 1$ y $\eta$ no es constante, entonces $E[\ln \eta \mid z] < 0$; si la
+distribución de $\eta$ depende de $z$, en general también depende $E[\ln \eta \mid z]$, y el MCO de $\ln X$
+sobre $z$ es inconsistente para $\beta$.
+\end{proposition}
+
+\begin{proof}
+El logaritmo es estrictamente cóncavo, así que por la desigualdad de Jensen $E[\ln \eta \mid z] < \ln
+E[\eta \mid z] = 0$. Entonces $E[\ln X \mid z] = z'\beta + E[\ln \eta \mid z]$. Cuando el último término
+varía con $z$, forma parte de la función de regresión, y el MCO estima $\beta$
+más la pendiente de ese término. Por ejemplo, si $\ln \eta$ es normal con varianza $s^2(z)$
+y media $-s^2(z)/2$, entonces $E[\ln \eta \mid z] = -s^2(z)/2$: donde cambia la dispersión, cambia
+también el sesgo.
+\end{proof}
+
+\begin{definition}[Estimador de seudo-máxima verosimilitud de Poisson]\label{def:b3:gravity:ppml}
+\index{estimador de seudo-máxima verosimilitud de Poisson}\index{PPML}
+El estimador de \emph{seudo-máxima verosimilitud de Poisson} (PPML) de $\beta$ en $E[X \mid z] =
+\exp(z'\beta)$ resuelve $\sum_{ij}\bigl(X_{ij} - \exp(z_{ij}'\beta)\bigr)z_{ij} = 0$ --- la condición de primer orden
+de una verosimilitud de Poisson, empleada sin suponer que $X$ siga una distribución de Poisson.
+\end{definition}
+
+La ecuación de estimación tiene media cero siempre que la media condicional sea correcta,
+cualquiera que sea la varianza, así que el \omterm{def:b3:gravity:ppml}{PPML} es consistente solo con esa condición; la
+demostración se omite. Conserva los ceros y pondera los flujos en niveles. Los
+errores estándar deben ser robustos, ya que no se supone la varianza de Poisson.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ppml.py}{1}{17}{La misma ecuación por \omterm{def:b3:gravity:ppml}{PPML}.}\label{lst:b3:gravity:ppml}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ppml.txt}{Elasticidades menores en niveles.}\label{out:b3:gravity:ppml}
+
+% output: gravity_ppml
+En niveles, la \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} es $-0.65$, el coeficiente de la frontera, 0.54, el
+del acuerdo, 0.38, y una lengua común ya no importa (su coeficiente,
+$-0.03$, es menor que su error estándar). El \omterm{def:b3:gravity:ppml}{PPML} otorga más peso a los
+flujos grandes, entre economías grandes y a menudo cercanas, y allí los costes de
+la distancia y de las lenguas extranjeras parecen menores. El archivo no tiene ceros, así que
+la diferencia aquí se debe solo a la ponderación y a la heterocedasticidad
+(véase el \cref{exo:b3:gravity:12}).
+
+\begin{omchart}{La elasticidad a la distancia estimada cada cuatro años, 1996--2020,
+con efectos fijos de exportador e importador: MCO sobre flujos positivos en logaritmos y PPML.}{CEPII
+base de datos Gravity, flujos BACI; cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.6\linewidth, height=0.4\linewidth, xmin=1994, xmax=2022,
+  ymin=-1.8, ymax=-0.3, ylabel={Elasticidad a la distancia},
+  legend style={at={(0.97,0.5)}, anchor=east},
+  legend style={font=\footnotesize}]
+  \addplot[omDef, thick, mark=*] table[x=year, y=ols] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \addplot[omThm, thick, mark=square*] table[x=year, y=ppml] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \legend{MCO en logaritmos, PPML}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: distance_by_year
+Ninguna de las dos estimaciones se reduce pese a un cuarto de siglo de abaratamiento del transporte y
+de las comunicaciones: la elasticidad MCO pasa de $-1.35$ en 1996 a $-1.54$ en 2012 y
+$-1.44$ en 2020, y la de \omterm{def:b3:gravity:ppml}{PPML} pasa de $-0.55$ a situarse entre $-0.64$ y $-0.67$. Esta es la
+\emph{rompecabezas de la distancia}. Una encuesta de 1\,467 estimaciones procedentes de 103 artículos halló que el
+efecto estimado de la distancia aumentó hacia mediados del siglo XX y
+se ha mantenido elevado desde entonces. % ledger: b3gr:dh.puzzle
+La distancia no solo representa el flete: representa el tiempo, la información y la confianza, que
+se abaratan menos con la tecnología que los costes de transporte.
+
+\begin{omchart}{Participación de pares de países ordenados sin comercio registrado, entre los
+países con registro cada año, 1996--2020 (porcentaje). La cobertura de los primeros años es
+más estrecha.}{Base de datos CEPII Gravity, flujos de BACI; cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.55\linewidth, height=0.32\linewidth, xmin=1995, xmax=2021,
+  ymin=0, ymax=75, ylabel={Porcentaje de pares}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=zero_share] {figdata/bachelor-3/10-gravity/out/zeros.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: zeros
+Más de un tercio de todos los pares no registran comercio en ningún año desde 2007 (37.7~\% en
+2019). Esos ceros aportan información: son los pares demasiado lejanos, demasiado pequeños o
+demasiado costosos para comerciar, el margen extensivo del \cref{ch:b3:scale-variety-firms}.
+El MCO en logaritmos los descarta; el \omterm{def:b3:gravity:ppml}{PPML} los conserva cuando están en los datos.
+
+\section{Fronteras, lenguas, acuerdos}\label{sec:b3:gravity:effects}
+
+Miles de estimaciones de gravedad forman una literatura lo bastante extensa como para
+tener su propio \omterm{def:b3:credible-empirical-work:meta-analysis}{metaanálisis}.
+
+\begin{record}[Coeficientes típicos de la gravedad]
+Sobre 2\,508 estimaciones de 159 artículos, la mediana de la \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} es $-0.89$
+($-1.14$ entre los estudios con efectos fijos o métodos equivalentes); las medianas de los
+coeficientes son 0.97 y 0.85 para el PIB del exportador y del importador, 0.49 para una
+frontera compartida y para una lengua común, 0.91 para un vínculo colonial, 0.47 para un
+acuerdo comercial regional (0.28 con efectos fijos) y 0.87 para una moneda común.
+% ledger: b3gr:hm.t4
+\end{record}
+
+El coste más llamativo es la propia frontera. Un estudio de 1995 halló que, tras
+controlar por tamaño y distancia, las provincias canadienses comerciaban 22 veces más
+entre sí que con los estados de Estados Unidos. Al tener en cuenta la \omterm{def:b3:gravity:multilateral-resistance}{resistencia
+multilateral}, la frontera reduce el comercio entre los dos países en torno a un
+44~\% --- todavía grande, pero muy por debajo de la primera estimación, que reflejaba en parte
+el pequeño tamaño de la economía canadiense. % ledger: b3gr:avw.border
+
+\begin{definition}[Coste comercial equivalente arancelario]\label{def:b3:gravity:tariff-equivalent}
+\index{coste comercial equivalente arancelario}
+El \emph{equivalente arancelario} de un coste comercial medido mediante un coeficiente de gravedad $b$
+es el arancel ad valorem que cambiaría el comercio en la misma medida. Dado que el comercio varía como
+$t_{ij}^{-\varepsilon}$, un factor que multiplica el comercio por $e^{b}$ equivale a multiplicar
+$t_{ij}$ por $e^{-b/\varepsilon}$: un arancel de $e^{-b/\varepsilon} - 1$ cuando $b < 0$, una reducción arancelaria de $1 -
+e^{-b/\varepsilon}$ cuando $b > 0$.
+\end{definition}
+
+El equivalente arancelario requiere la elasticidad comercial $\varepsilon$ obtenida al margen de la
+regresión; la mediana de las estimaciones identificadas a partir de cambios arancelarios es 5.03,
+el valor que utilizamos. % ledger: b3gr:hm.t5
+No compartir frontera equivale entonces a un arancel de $e^{1.027/5.03} - 1 = 22.7~\%$ (con el
+coeficiente con efectos fijos), y un acuerdo, según \omterm{def:b3:gravity:ppml}{PPML}, a una reducción arancelaria de $1 -
+e^{-0.380/5.03} = 7.3~\%$ --- del orden de los aranceles que eliminan los acuerdos.
+
+\begin{model}{La ecuación de gravedad}
+\assumes Demanda CES sobre los bienes de los países, costes comerciales de \omterm{def:b3:ricardian-trade:iceberg}{iceberg} y
+vaciado del mercado.
+\predicts Comercio proporcional al producto de los PIB, dividido por los costes comerciales
+relativos a la \omterm{def:b3:gravity:multilateral-resistance}{resistencia multilateral}; una \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} en torno a $-1$.
+\tested En miles de estimaciones (mediana de la \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} $-0.89$), y en
+los ajustes propios de este capítulo con datos de 2019, donde el tamaño y la distancia por sí solos explican el 62~\%
+de la variación del comercio en logaritmos. % ledger: b3gr:hm.t4
+\breaks Los ceros; los servicios, para los que no fue diseñado; los costes comerciales que cambian con
+el tiempo; y una \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} que no disminuye a medida que el transporte se abarata.
+\end{model}
+
+\section{El contenedor y las dos oleadas}\label{sec:b3:gravity:waves}
+
+\begin{omchart}{Comercio como participación en el PIB, (exportaciones + importaciones)/2 sobre PIB, 1870--2020:
+media no ponderada de las 13 a 18 economías avanzadas con datos en cada
+año (porcentaje).}{Jordà--Schularick--Taylor Macrohistory Database, versión 6; cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=1870, xmax=2020,
+  ymin=0, ymax=42, ylabel={Porcentaje del PIB}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=share] {figdata/bachelor-3/10-gravity/out/waves.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[La primera ola de globalización y su final]
+% figdata: waves_points
+En estas economías, el comercio pasó del 17.5~\% del PIB en 1870 al 22.8~\% en 1913,
+se hundió durante la Primera Guerra Mundial y cayó al 12.3~\% en 1932, en plena Gran Depresión. Se
+situó de nuevo en el 17.9~\% en 1950 y superó su nivel de 1913 solo en 1974; alcanzó el 35.0~\%
+en 2008 y el 37.9~\% en 2019. La globalización llegó en dos oleadas, y la primera quedó
+deshecha durante medio siglo.
+\end{record}
+
+La segunda oleada se apoyó en la caída de los costes comerciales: aranceles reducidos en rondas sucesivas de
+negociación y acuerdos, y una nueva forma de transporte marítimo.
+
+\begin{record}[El contenedor]
+Bernhofen, El-Sahli y Kneller utilizaron las fechas en que los países adoptaron por primera vez
+instalaciones para contenedores, y el hecho de que algunos bienes pueden contenerizarse y
+otros no, para estimar el efecto de los contenedores sobre el comercio a nivel de producto entre
+1962 y 1990. Entre los países desarrollados, el efecto acumulado a lo largo de veinte años
+fue de unos 700~\%, mayor que el de la liberalización arancelaria (estimación de un documento
+de trabajo). % ledger: b3gr:bek.container
+\end{record}
+
+\section{Ejercicios}\label{sec:b3:gravity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:1}
+En el gráfico de apertura, ¿en cuánto aumenta, en promedio, el comercio cuando el producto de los PIB
+dividido por la distancia se duplica? ¿En qué puntos se apartan de la recta los valores agrupados,
+y qué podría explicarlo?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:2}
+El par A tiene PIB de 2\,000 y 500 y una distancia de 1\,000 km; el par B tiene PIB de
+2\,000 y 1\,000 y una distancia de 4\,000 km. Con elasticidades unitarias del PIB y una
+\omterm{def:b3:gravity:gravity}{elasticidad a la distancia} de $-0.9$, ¿qué par comercia más y en qué factor?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:3}
+Con una \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} de $-0.9$, ¿en qué porcentaje cambia el comercio cuando la
+distancia se duplica? ¿Y cuando cae un 10~\%?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:4}
+¿Qué observación sobre un par de países contradiría la \omterm{def:b3:gravity:gravity}{ecuación de gravedad}? ¿Por qué un solo
+par no basta para rechazarla?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:5}
+Añádase a la regresión por MCO del listado un idioma oficial común. ¿Cómo cambian los
+coeficientes de la distancia y de un vínculo colonial, y por qué?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:6}
+Estímese el coeficiente de acuerdo con efectos fijos por MCO y por \omterm{def:b3:gravity:ppml}{PPML} para 2005
+y 2019. Conviértase cada uno en un efecto porcentual sobre el comercio. ¿Es
+estable la diferencia entre los dos estimadores?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:7}
+Con $\varepsilon = 5$, hállese el equivalente arancelario de no compartir frontera, usando el
+coeficiente de efectos fijos 1.027 y el coeficiente \omterm{def:b3:gravity:ppml}{PPML} 0.537.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:8}
+Un nuevo puerto reduce el coste de envío ad valorem hacia un socio del 20~\% al 10~\%.
+Con $\varepsilon = 5$, ¿en cuánto aumenta el comercio con ese socio, antes de cualquier cambio en
+la \omterm{def:b3:gravity:multilateral-resistance}{resistencia multilateral}? ¿Será mayor o menor el efecto de equilibrio general,
+y qué ocurre con el comercio con los demás socios?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:9}
+¿Por qué la MCO sobre logaritmos elimina los flujos nulos? Si los ceros son más frecuentes entre
+países pequeños y distantes, ¿en qué dirección sesga al eliminarlos la
+\omterm{def:b3:gravity:gravity}{elasticidad a la distancia}?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:10}
+Estímese la \omterm{def:b3:gravity:gravity}{elasticidad a la distancia} con efectos fijos por MCO cada cuatro años desde
+1996 hasta 2020, y contrástese una tendencia lineal. ¿Está descendiendo la elasticidad?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:11}
+Dos países de igual tamaño $Y$ producen cada uno una variedad; $t_{ii} = 1$ y $t_{12} = t_{21} =
+t$. Utilícese la \cref{prop:b3:gravity:structural} para hallar $X_{12}/X_{11}$ y la
+participación de cada país en el gasto en importaciones. ¿Cómo depende la participación de las importaciones de $t$ y de $\sigma$?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:12}
+Simúlese $y = e^{1 + x}\eta$ con $x$ uniforme en $[0, 1]$, $\ln\eta$ normal con varianza $0.5 + x$
+y media $-(0.5 + x)/2$. Compárese la pendiente estimada por MCO sobre $\ln y$ con la pendiente de \omterm{def:b3:gravity:ppml}{PPML}
+en 200 muestras de 2\,000. Explíquese el resultado de MCO con la
+\cref{prop:b3:gravity:jensen}.
+\end{exercise}
+
+\section{Problema: Brenland se une a una unión aduanera}\label{sec:b3:gravity:problem}
+
+\begin{problem}[{Problema de fin de semana --- Brenland se une a una unión aduanera}]\label{pb:b3:gravity:union}
+Un mundo ficticio tiene veinte países: Brenland, Kestria y otros dieciocho,
+N01 a N18. Brenland y cuatro vecinos forman una unión aduanera. El comercio sigue
+la gravedad estructural de la \cref{prop:b3:gravity:structural}, observada con un ruido
+mayor para los flujos pequeños, y los flujos inferiores a 0.05 miles de millones de dalens no se registran.
+De los 380 pares ordenados, 20 son pares de miembros y 6 no registran comercio.
+% figdata: union_stats
+Los miembros de la unión y los dos mayores no miembros, con su PIB (miles de millones
+de dalens) y su distancia a Brenland (miles de km):
+% figdata: union_table
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/name/.style={column name={País}, string type, column type=l},
+  columns/gdp/.style={column name={PIB}, fixed, precision=0},
+  columns/dist/.style={column name={Distancia}, fixed, fixed zerofill, precision=2},
+  columns/member/.style={column name={Miembro}, fixed, precision=0},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_table.csv}
+\end{center}
+El PIB de Brenland es 120. Tres regresiones de las exportaciones sobre el logaritmo de la distancia y una variable ficticia
+para los pares de miembros, la primera también sobre los logaritmos del PIB (errores estándar entre paréntesis):
+% figdata: union_estimates
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns={method,pairs,gdp_o,gdp_d,dist,dist_se,union,union_se},
+  columns/method/.style={column name={Método}, string type, column type=l, string replace={OLS}{MCO}, string replace={OLS with fixed effects}{MCO con efectos fijos}, string replace={\omterm{def:b3:gravity:ppml}{PPML} with fixed effects}{\omterm{def:b3:gravity:ppml}{PPML} con efectos fijos}},
+  columns/pairs/.style={column name={Pares}, fixed, precision=0},
+  columns/gdp_o/.style={column name={PIB$_o$}, fixed, fixed zerofill, precision=2, empty cells with={---}},
+  columns/gdp_d/.style={column name={PIB$_d$}, fixed, fixed zerofill, precision=2, empty cells with={---}},
+  columns/dist/.style={column name={Distancia}, fixed, fixed zerofill, precision=3},
+  columns/dist_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  columns/union/.style={column name={Unión}, fixed, fixed zerofill, precision=3},
+  columns/union_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_estimates.csv}
+\end{center}
+Con los coeficientes de \omterm{def:b3:gravity:ppml}{PPML}, el modelo da el comercio de Brenland (exportaciones más
+importaciones, en miles de millones de dalens), sin unión y con unión:
+% figdata: union_brenland
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/partners/.style={column name={Comercio de Brenland con}, string type, column type=l, string replace={home sales}{ventas interiores}, string replace={members}{miembros}, string replace={non-members}{no miembros}},
+  columns/before/.style={column name={Sin unión}, fixed, fixed zerofill, precision=1},
+  columns/after/.style={column name={Con unión}, fixed, fixed zerofill, precision=1},
+  columns/change/.style={column name={Cambio (\%)}, fixed, fixed zerofill, precision=1},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_brenland.csv}
+\end{center}
+
+\medskip\noindent\textbf{Parte I --- ecuación de gravedad por MCO.}
+\begin{enumerate}
+\item ¿Cuántos pares de países utiliza cada regresión y por qué MCO utiliza menos?
+\item Según la estimación por MCO, ¿en cuánto se reduce el comercio cuando la distancia se duplica?
+\item Usando los coeficientes de MCO, ¿en qué factor deberían superar las exportaciones de Brenland a Kestria
+sus exportaciones a N10, dejando de lado la unión?
+\item Según MCO, ¿en qué porcentaje aumenta la pertenencia a la unión el comercio
+entre dos miembros?
+\item Los coeficientes del PIB están muy por debajo de 1. ¿Qué parte de la ecuación estructural
+omite esta regresión y por qué eso la sesga?
+\item Compárese el coeficiente de distancia de MCO con la mediana de las
+estimaciones publicadas.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- resistencia multilateral y efectos fijos.}
+\begin{enumerate}[resume]
+\item ¿Por qué las variables ficticias del exportador y del importador hacen innecesarios los PIB?
+\item ¿Cuántas variables ficticias se necesitan, junto con una constante?
+\item En este mundo, la elasticidad verdadera a la distancia es $-1$ y el coeficiente verdadero
+de la unión es 0.5. ¿Se encuentra la estimación de la distancia con efectos fijos a menos de dos
+errores estándar del valor verdadero?
+\item Calcúlese un intervalo de confianza del 95~\% para el coeficiente de la unión por MCO con
+efectos fijos.
+\item N12 es grande y está muy cerca de Brenland. ¿Cómo afecta eso a la \omterm{def:b3:gravity:multilateral-resistance}{resistencia multilateral} de Brenland
+y a su comercio con N10?
+\item ¿Por qué dos países alejados comerciarían más entre sí en este mundo de lo que
+predice su distancia?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- PPML.}
+\begin{enumerate}[resume]
+\item ¿Por qué puede \omterm{def:b3:gravity:ppml}{PPML} usar los 380 pares?
+\item Calcúlese el intervalo del 95~\% del coeficiente de la unión estimado por \omterm{def:b3:gravity:ppml}{PPML} y el efecto
+porcentual sobre el comercio entre dos miembros que este implica.
+\item El ruido es mayor en los flujos pequeños. Utilícese la \cref{prop:b3:gravity:jensen} para
+explicar por qué MCO sobre logaritmos y \omterm{def:b3:gravity:ppml}{PPML} no coinciden.
+\item ¿Qué estimador se acercó más a la elasticidad verdadera a la distancia y al
+coeficiente verdadero de la unión?
+\item Con $\varepsilon = 5$, hállese la reducción arancelaria equivalente a la unión por \omterm{def:b3:gravity:ppml}{PPML}.
+\item En este mundo, cruzar una frontera divide el término de coste por $e^{1.5}$. Calcúlese el
+equivalente arancelario de la frontera.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- creación y desviación de comercio.}
+\begin{enumerate}[resume]
+\item El comercio de Brenland con sus miembros aumenta menos que el efecto parcial de \omterm{def:b3:gravity:ppml}{PPML}.
+¿Por qué?
+\item ¿Qué ocurre con el comercio de Brenland con los países no miembros? Nómbrese el efecto.
+\item ¿Por qué disminuyen las ventas de Brenland en el mercado interior?
+\item ¿En qué porcentaje cambia el comercio total de Brenland?
+\item ¿Puede la \omterm{def:b3:gravity:gravity}{ecuación de gravedad} por sí sola decir si Brenland gana con la unión? ¿Qué
+más haría falta?
+\item ¿Sería mayor el efecto de la unión sobre Brenland si sus miembros estuvieran
+lejos? Explíquese.
+\item Enúnciese el resultado: el efecto de la unión sobre el comercio de Brenland con los miembros y
+con los no miembros, en porcentaje.
+\end{enumerate}
+\end{problem}

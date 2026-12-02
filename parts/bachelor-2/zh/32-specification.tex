@@ -1,0 +1,324 @@
+ \chapter{设定}\label{ch:b2:specification}
+
+回归回答的是其设定所提出的问题。哪些变量进入模型、以何种形式进入、如何测量，以及
+在报告某个设定之前尝试过多少种设定：每一项选择都会改变结论，有时改变的方式是可以预见的。本章
+讨论常见的几种选择。图中显示的是其中最容易预见的一种效应：解释变量含有测量误差时，
+斜率会向零收缩，收缩的倍数由误差大小决定。
+
+\begin{openingchart}{估计斜率与解释变量测量误差方差的关系，每点为一次模拟样本，
+  样本量为 1\,000；真实斜率为 2，真实解释变量的方差为 1。曲线为极限 $2/(1 + \sigma_e^2)$。}{模拟
+  （设定随机种子）；作者计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.4\linewidth, xmin=0, xmax=3, ymin=0, ymax=2.2,
+    xlabel={测量误差的方差，$\sigma_e^2$}, ylabel={估计斜率},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, only marks, mark=*, mark size=1.3pt] table[x=s2, y=slope]
+    {figdata/bachelor-2/32-specification/out/attenuation.csv};
+  \addlegendentry{估计值}
+  \addplot[omThm, thick, domain=0:3, samples=100] {2/(1 + x)};
+  \addlegendentry{$\lambda\beta$}
+  \addplot[black!50, dashed, domain=0:3, samples=2] {2};
+  \addlegendentry{真实斜率}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: attenuation (s2 = 0: 1.994; 1: 0.990; 3: 0.507)
+没有测量误差时，估计值为 1.99；误差的方差与解释变量本身的方差相同时，估计值为 0.99，
+即真实斜率的一半；误差的方差增至三倍时，估计值为 0.51。增加数据并不能改善这一点：各点落在曲线上，而不是
+围绕真实值波动。
+
+\begin{recall}
+第一学年册：对数与百分比变化、弹性、$R^2$、检验与$p$值。
+见\cref{ch:b2:multiple-regression}：\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}公式与\omterm{def:b2:multiple-regression:collinearity}{完全共线}性。
+见\cref{ch:b2:regression-inference}：稳健标准误。
+\end{recall}
+
+\section{对数与弹性}\label{sec:b2:specification:logs}
+
+\begin{definition}[常弹性回归]\label{def:b2:specification:log-log}
+称\emph{常弹性回归}\index{常弹性回归}（对数-对数模型）为以 $\ln y$ 对 $\ln
+x$ 作回归的模型；其斜率即 $y$ 关于 $x$ 的弹性，且在 $x$ 的每个取值处都相同。
+\end{definition}
+
+\begin{definition}[半弹性]\label{def:b2:specification:semi-elasticity}
+在以 $\ln y$ 对 $x$ 的回归中，斜率 $\beta$ 称为\emph{半弹性}\index{半弹性}：
+$x$ 每变化一个单位，$y$ 近似变化 $100\beta$\% ，精确变化为 $100(e^\beta - 1)$\%。
+\end{definition}
+
+本例对 235 户家庭的预算数据，以三种方式拟合恩格尔曲线（食品支出对收入）。
+
+\omcode{code/bachelor-2/32-specification/listings/engel.py}{1}{24}{水平形式、对数形式及
+预算份额形式的食品恩格尔曲线。}\label{lst:b2:specification:engel}
+
+\omoutput{code/bachelor-2/32-specification/outputs/engel.txt}{对数-对数弹性、线性拟合在均值处
+隐含的弹性，以及预算份额的斜率。}\label{out:b2:specification:engel}
+
+% code: listings/engel.py; ledger: b2:engel-source
+对数形式下，收入每增加 1\%，食品支出增加 0.856\%：食品是必需品，
+收入弹性小于 1。线性拟合给出每多一法郎收入对应 0.485 法郎的食品支出，在均值处的弹性为 0.764：
+两种形式回答的是同一问题，但结论不同，原因在于线性形式强制弹性沿曲线变化。
+预算份额的均值为 0.656，每单位对数收入使其下降 0.086。哪种形式正确是一个经验问题
+（练习 7 允许弹性变化）。
+
+\section{虚拟变量与交互项}\label{sec:b2:specification:dummies}
+
+\begin{definition}[虚拟变量]\label{def:b2:specification:dummy}
+若观测属于某一类别则取值为 1，否则取值为 0，称该变量为\emph{虚拟变量}\index{虚拟变量}；
+其系数为该类别与被省略类别之间在因变量均值上的差异，其他解释变量保持不变。
+\end{definition}
+
+\begin{definition}[虚拟变量陷阱]\label{def:b2:specification:dummy-trap}
+称\emph{虚拟变量陷阱}\index{虚拟变量陷阱}为同时包含常数项和
+对某变量每一类别设置\omterm{def:b2:specification:dummy}{虚拟变量}所产生的\omterm{def:b2:multiple-regression:collinearity}{完全共线}性；必须省略一个类别（或去掉常数项）。
+\end{definition}
+
+\begin{definition}[交互项]\label{def:b2:specification:interaction}
+称两个解释变量的乘积为\emph{交互项}\index{交互项}；含有交互项时，一个解释变量的效应
+取决于另一个解释变量的取值。
+\end{definition}
+
+设 $\ln\mathit{food} = \beta_0 + \beta_1\ln\mathit{inc} + \beta_2\mathit{owner} + \beta_3\,\mathit{owner}\times\ln\mathit{inc} + u$，
+则租户的收入弹性为 $\beta_1$，业主的收入弹性为 $\beta_1 + \beta_3$。本例将其应用于 Brenland 的
+家庭调查，除第一种家庭规模外，每种规模各设一个\omterm{def:b2:specification:dummy}{虚拟变量}。
+
+\omcode{code/bachelor-2/32-specification/listings/dummies.py}{1}{23}{Brenland 食品回归中的家庭规模
+\omterm{def:b2:specification:dummy}{虚拟变量}、业主\omterm{def:b2:specification:dummy}{虚拟变量}及\omterm{def:b2:specification:interaction}{交互项}。}\label{lst:b2:specification:dummies}
+
+\omoutput{code/bachelor-2/32-specification/outputs/dummies.txt}{家庭规模吸收了原始弹性的三分之一；
+业主的弹性略高。}\label{out:b2:specification:dummies}
+
+% code: listings/dummies.py
+未加控制变量时弹性为 0.288；加入家庭规模\omterm{def:b2:specification:dummy}{虚拟变量}后为 0.196，原因在于规模较大的家庭
+收入较高，同时也有更多人要养活。五口之家的食品支出，比收入相同的单身者多 0.738 个对数点，即
+$e^{0.738} - 1 = 109$\%。业主身份本身不带来差异，但业主的弹性比
+租户高 0.024。
+
+\section{测量误差}\label{sec:b2:specification:me}
+
+\begin{definition}[经典测量误差]\label{def:b2:specification:classical-me}
+称某解释变量存在\emph{经典测量误差}\index{经典测量误差}，若其被观测为 $x = x^* + e$，
+其中误差 $e$ 的均值为零，且与真实值 $x^*$ 及回归误差相互独立。
+\end{definition}
+
+\begin{definition}[可靠性比率]\label{def:b2:specification:reliability}
+称测量变量中由真实值
+引起的方差所占的份额为其\emph{可靠性比率}\index{可靠性比率}：$\lambda = \operatorname{Var}(x^*)/(\operatorname{Var}(x^*) + \operatorname{Var}(e))$。
+\end{definition}
+
+\begin{proposition}[衰减]\label{prop:b2:specification:attenuation}
+若 $y = \beta_0 + \beta x^* + u$，且 $x = x^* + e$ 含经典误差，则 $y$ 对 $x$ 的最小二乘斜率依
+概率收敛于 $\lambda\beta$。
+\end{proposition}
+
+\begin{proof}
+斜率为 $\widehat{\operatorname{Cov}}(x, y)/\widehat{\operatorname{Var}}(x)$，它收敛于 $\operatorname{Cov}(x^* + e, \beta x^* + u)/\operatorname{Var}(x^* + e)$。由独立性，
+分子为 $\beta\operatorname{Var}(x^*)$，分母为 $\operatorname{Var}(x^*) + \operatorname{Var}(e)$。
+\end{proof}
+
+\begin{definition}[衰减偏误]\label{def:b2:specification:attenuation}
+\emph{衰减偏误}\index{衰减偏误}是指，由回归元中的\omterm{def:b2:specification:classical-me}{经典
+测量误差}所引起的系数向零收缩。
+\end{definition}
+
+测量结果中的误差则不同：它加到 $u$ 上，因此会增大标准误，但斜率仍是无偏的。
+
+\omcode{code/bachelor-2/32-specification/listings/attenuation.py}{1}{21}{对回归元与结果分别加入
+相同的噪声。}\label{lst:b2:specification:attenuation}
+
+\omoutput{code/bachelor-2/32-specification/outputs/attenuation.txt}{$x$ 中的噪声使斜率收缩至 $\lambda\beta$；
+$y$ 中的噪声使其保持为 2。}\label{out:b2:specification:attenuation}
+
+当有多个回归元时，衰减更为严重：起作用的是 $x$ 中未被其他回归元
+所预测部分的可靠性，而控制变量去除真实变异、却保留噪声。非经典误差
+（例如高收入者少报收入）则可能使偏误朝任一方向出现。
+
+\section{代理变量与不良控制变量}\label{sec:b2:specification:controls}
+
+\begin{definition}[代理变量]\label{def:b2:specification:proxy}
+\emph{代理变量}\index{代理变量}是指，用以替代某个不可观测变量的可观测变量，因为它
+与该变量相关。
+\end{definition}
+
+在工资回归中，考试成绩替代能力。若成绩是完美的度量，控制它便
+能消除\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}；若成绩含噪声，则只能消除其中一部分。列表中的代码对此进行了模拟。
+
+\omcode{code/bachelor-2/32-specification/listings/proxy.py}{1}{22}{能力、含噪声的考试成绩以及
+教育收益率。}\label{lst:b2:specification:proxy}
+
+\omoutput{code/bachelor-2/32-specification/outputs/proxy.txt}{\omterm{def:b2:specification:proxy}{代理变量}消除了一半以上的偏误，但并非
+全部。}\label{out:b2:specification:proxy}
+
+% code: listings/proxy.py
+真实的教育收益率为 0.080；遗漏能力时得到 0.105；加入成绩后降为 0.091。\omterm{def:b2:specification:proxy}{代理变量}是良好的控制变量：它
+先于所关心的回归元被决定，且不受其改变。某个控制变量若本身会被
+回归元改变，则不是良好的控制变量。
+
+\begin{definition}[不良控制变量]\label{def:b2:specification:bad-control}
+\emph{不良控制变量}\index{不良控制变量}是指，其本身是所关心的回归元的结果的变量；固定
+该变量会消除所度量效应的一部分，并可能在原本不存在偏误之处产生偏误。
+\end{definition}
+
+以工资对教育年限的回归为例，职业是典型例子：教育年限会改变职业，因此比较
+同一职业中受教育年限不同的人，实际上是在比较一位读书较久、因而在文员中并不寻常的文员，
+或许运气较差或能力较弱，与一位未读书较久的文员相比。1975 年的收入是\cref{ch:b2:multiple-regression}中同类的\omterm{def:b2:specification:bad-control}{不良控制变量}。
+
+\section{搜寻设定}\label{sec:b2:specification:search}
+
+\begin{definition}[设定搜寻]\label{def:b2:specification:spec-search}
+\emph{设定搜寻}\index{设定搜寻}是指，估计许多种设定（其他回归元、函数形式、
+样本），并只报告结果看起来最好的那些，此时所报告的检验已
+不再具有其所声称的检验水平。
+\end{definition}
+
+5\% 的检验在二十次中会错误地拒绝一次真实原假设。若试验二十个互不相关的回归元并保留最好的一个，则
+至少有一个被认为“显著”的概率为 $1 - 0.95^{20} = 0.642$。
+
+\omcode{code/bachelor-2/32-specification/listings/search.py}{1}{20}{从二十个互不相关的回归元中挑出最好的一个，重复 5\,000 次。}\label{lst:b2:specification:search}
+
+\omoutput{code/bachelor-2/32-specification/outputs/search.txt}{二十个中最好的一个有 64\% 的时间显著；
+Bonferroni 阈值使其降至 5\% 以下。}\label{out:b2:specification:search}
+
+% code: listings/search.py
+模拟得到 0.640。Bonferroni 修正将显著性水平除以检验次数，此处为
+$0.05/20 = 0.0025$，在列表的 98 个自由度下 $|t|$ 需超过约 3.1（大样本时为 3.02）；由并联上界可知，二十个中任一个通过的概率此时至多为
+5\%（模拟中为 0.045）。该修正只有在所有被尝试的检验均被计入时才成立，而读者
+无法核实这一点；在看到数据之前写下设定，则是可以核实的补救办法。
+
+\section{函数形式与异常值}\label{sec:b2:specification:form}
+
+若以错误的变量作线性回归，便会遗漏曲率。一种检验是在回归中加入拟合值的
+平方与立方，并以 $F$ 统计量对其进行联合检验：若它们有助于预测 $y$，则函数形式在某处有误
+（这就是 RESET 检验）。该检验只说明有所遗漏，而不指出遗漏的是什么。异常值则是另一回事：一个
+观测若在其回归元上远离其他观测，便具有高杠杆，并可能单独移动拟合直线。将其删除
+只因不便，便是一种\omterm{def:b2:specification:spec-search}{设定搜寻}；稳妥的做法是同时报告包含与不包含该观测的结果，并
+核实其并非记录错误。
+
+\begin{model}{经典测量误差}
+\assumes 可观测的回归元等于真实值加上均值为零的误差，该误差与真实值
+及回归误差相互独立。
+\predicts 斜率收敛于 $\lambda\beta$，并被\omterm{def:b2:specification:reliability}{可靠性比率}向零收缩；结果中的误差则使
+斜率保持无偏。
+\tested 若某变量既经调查、又经记录两次测量，则可以比较二者：
+所报告的受教育年限或收入的\omterm{def:b2:specification:reliability}{可靠性比率}，并比较修正前后的斜率。
+\breaks 误差往往并非经典误差：收入较高的人可能少报得更多，因此误差与真实值
+负相关；二元变量根本不可能具有经典误差，因为被误报的 0 或 1
+总是错误的，其方向取决于真实值。
+\end{model}
+
+\section{练习}\label{sec:b2:specification:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:1}
+阅读开篇图表。当误差方差等于真实回归元的方差时，估计的斜率为多少？
+此时的\omterm{def:b2:specification:reliability}{可靠性比率}为多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:2}
+解释恩格尔弹性 0.856 的含义。若收入增长 10\%，食品支出将增长多少，而
+预算份额会发生什么变化？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:3}
+为什么 Brenland 的回归对五种规模只用了四个规模\omterm{def:b2:specification:dummy}{虚拟变量}？收入相同时，三口之家
+的食品支出比收入相同的单身者多出百分之几？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:4}
+某研究报告称，二十个饮食变量中有一个在 5\% 的显著性水平上能显著预测某种疾病，
+而对其余十九个则只字未提。读者应得出什么结论？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:5}
+在以工资对数对工会会员\omterm{def:b2:specification:dummy}{虚拟变量}所作的回归中，系数为 0.15。求出近似的和
+精确的百分比差异。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:6}
+先预测，再计算：使清单中衰减后的斜率等于 1.6 的误差方差为多少？等于 1 时又为多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:7}
+\textbf{(D)} 利用恩格尔数据，将食品支出的对数对中心化的收入对数及其平方作回归。弹性
+是否随收入变化？求收入第 10 百分位数与第 90 百分位数处的弹性。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:8}
+将\omterm{def:b2:specification:proxy}{代理变量}清单作如下修改：使测试分数的噪声为 0.3 而非 0.7。先预测，再计算
+教育变量的系数。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:9}
+为评估培训项目对工资的影响，某研究者在项目结束后控制了工人的职业。为何
+这属于\omterm{def:b2:specification:bad-control}{不良控制变量}？哪些控制变量才是合适的？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:10}
+设 $y = \beta_0 + \beta_1x_1^* + \beta_2x_2 + u$，$x_1 = x_1^* + e$，误差为经典的，利用 \omterm{def:b2:multiple-regression:fwl}{Frisch--Waugh--Lovell
+定理}证明：$x_1$ 的斜率收敛于 $\lambda_1\beta_1$，其中 $\lambda_1$ 为 $x_1$ 在
+剔除 $x_2$ 之后的可靠性，并证明 $\lambda_1 \leq \lambda$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:11}
+证明结果变量中的\omterm{def:b2:specification:classical-me}{经典测量误差}不影响斜率的一致性，并给出其对斜率方差的影响。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:12}
+证明若 $k$ 个检验的检验水平均为 $\alpha$，则至少一个检验拒绝的概率至多为 $k\alpha$，
+若各检验相互独立，则该概率等于 $1 - (1 - \alpha)^k$。求这两个概率在 $k = 20$，$\alpha = 0.05$ 及 $\alpha = 0.0025$ 时的值。
+\end{exercise}
+
+\section{问题：Brenland 的食品调查}\label{sec:b2:specification:problem}
+
+\begin{problem}[{周末问题——Brenland 的食品调查：对数、虚拟变量与交互项，报告收入及已知的
+可靠性，以及设定搜寻}]
+\label{pb:b2:specification:1}
+Brenland 的家庭调查记录了每个家庭的食品支出、可支配收入、家庭规模，以及其是否拥有
+自有住房。一项验证研究将报告收入与税收记录加以比较，发现报告的
+可支配收入对数在剔除家庭规模的影响之后，\omterm{def:b2:specification:reliability}{可靠性比率}为 0.8。
+
+\medskip
+\noindent\textbf{第一部分——对数。}
+\begin{enumerate}
+  \item 以食品支出对数对可支配收入对数作回归，求弹性与 $R^2$。
+  \item 在 Brenland，食品是必需品还是奢侈品？
+  \item 若收入上升 10\%，食品支出将上升多少？
+  \item 随着收入上升，食品的预算份额如何变化？
+  \item 为何此处使用对数而非水平值？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——\omterm{def:b2:specification:dummy}{虚拟变量}与\omterm{def:b2:specification:interaction}{交互项}。}
+\begin{enumerate}[resume]
+  \item 为家庭规模 2 至 5 各加入一个\omterm{def:b2:specification:dummy}{虚拟变量}，并加入一个自有住房\omterm{def:b2:specification:dummy}{虚拟变量}。求弹性与 $R^2$。
+  \item 弹性为何下降？
+  \item 求各规模系数，以及五口之家的百分比差异。
+  \item 为何没有规模为 1 的\omterm{def:b2:specification:dummy}{虚拟变量}？
+  \item 解释自有住房\omterm{def:b2:specification:dummy}{虚拟变量}的系数。
+  \item 加入自有住房与收入对数的\omterm{def:b2:specification:interaction}{交互项}，求自有住房者与租房者的弹性。
+  \item 该差异在 5\% 的水平上是否显著？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——已知可靠性下的报告收入。}
+\begin{enumerate}[resume]
+  \item 若报告收入存在\omterm{def:b2:specification:classical-me}{经典测量误差}，第二部分中的弹性估计会向哪个方向偏误？
+  \item 用\omterm{def:b2:specification:reliability}{可靠性比率}对其加以修正。
+  \item 为何应采用剔除家庭规模之后的可靠性？
+  \item 若不含规模\omterm{def:b2:specification:dummy}{虚拟变量}，修正结果是否相同？
+  \item 报告食品支出中的误差是否需要修正？
+  \item 若高收入者低报最多，又当如何？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——\omterm{def:b2:specification:spec-search}{设定搜寻}与诚实的阈值。}
+\begin{enumerate}[resume]
+  \item 某分析者逐一尝试二十个其他家庭特征作为额外的回归元。若它们均不重要，
+  则至少有一个在 5\% 的水平上\omterm{def:b2:behavioural-evidence:salience}{显著的}概率是多少？
+  \item 求 $p$ 值的邦费罗尼阈值及对应的 $|t|$ 值。
+  \item 第二部分中的\omterm{def:b2:specification:interaction}{交互项}能否通过该阈值？
+  \item 分析者在查看数据之前应记录下什么？
+  \item 为何家庭规模不属于搜寻范围？
+  \item 分析者能否在看到哪些特征看起来有希望之后，再选定这二十个特征？
+  \item 陈述结果：修正后的食品–收入弹性，以及二十次尝试所对应的邦费罗尼阈值。
+\end{enumerate}
+\end{problem}

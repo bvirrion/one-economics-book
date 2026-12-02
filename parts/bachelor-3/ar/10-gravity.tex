@@ -1,0 +1,515 @@
+\chapter{الجاذبية وبيانات التجارة}\label{ch:b3:gravity}
+
+تفسّر نماذج الفصول الثلاثة الأخيرة لماذا تتاجر الدول. ويسأل هذا الفصل
+كم تبلغ هذه التجارة، ويجد إحدى أكثر الانتظامات موثوقيةً في علم الاقتصاد: ترتفع التجارة بين دولتين
+مع حجم كلتيهما وتنخفض مع المسافة بينهما، شبيهةً بالجذب بين كتلتين. ويشتقّ الفصل
+\emph{\omterm{def:b3:gravity:gravity}{معادلة الجاذبية}} من طلب CES في \cref{ch:b3:scale-variety-firms}،
+ويقدّرها على تجارة كل زوجٍ من الدول في العالم، ويستخدمها لقياس أثر الحدود
+واللغات والاتفاقيات والمسافة على التكلفة. وينتهي الفصل
+بالسجل الطويل: ارتفعت حصة التجارة من الناتج،
+ثم انهارت، ثم عادت إلى الارتفاع.
+
+\begin{openingchart}{الصادرات من دولة إلى أخرى عام 2019 مقابل حاصل ضرب ناتجيهما المحليين الإجماليين
+مقسومًا على المسافة بينهما، 28\,569 زوجًا من الدول في 50 مجموعة متساوية
+الحجم (لوغاريتمات طبيعية؛ التجارة والناتج المحلي الإجمالي بملايين الدولارات،
+والمسافة بالكيلومترات)، مع خط المربعات الصغرى على جميع الأزواج.}{
+\babelsublr{CEPII Gravity database}، تدفقات BACI؛ حساباتنا}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.62\linewidth, height=0.48\linewidth,
+  xlabel={$\ln(\mathit{GDP}_o \times \mathit{GDP}_d / \mathit{distance})$},
+  ylabel={$\ln(\text{الصادرات})$}]
+  \addplot table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_fit.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: opening_stats
+عبر 28\,569 زوجًا، يُفسِّر متغيّر واحد --- حاصل ضرب ناتجيهما المحليين الإجماليين على
+المسافة --- 62~\% من التباين في لوغاريتم التجارة، وتقترن زيادة قدرها 1~\% فيه
+بزيادة في التجارة قدرها 1.18~\%. وقلّما تتطابق علاقات في العلوم الاجتماعية
+بهذا القدر من الإحكام مع هذا القدر القليل من المعطيات.
+
+\begin{recall}
+\Cref{ch:b3:panel-data} تناول الفروق غير المرصودة بتأثيرات ثابتة،
+و\cref{ch:b3:binary-outcomes} قدّر بطريقة الإمكان الأعظم. ويأتي طلب CES
+وتكلفة \omterm{def:b3:ricardian-trade:iceberg}{جبل الجليد} للتجارة ومرونة التجارة من
+\cref{ch:b3:scale-variety-firms} و\cref{ch:b3:ricardian-trade}.
+\end{recall}
+
+\begin{notation}[رموز هذا الفصل]\label{not:b3:gravity:symbols}
+$X_{ij}$ قيمة الصادرات من $i$ إلى $j$؛ و$Y_i$ ناتج $i$، و$E_j$ إنفاق $j$
+و$Y_w$ ناتج العالم؛ $t_{ij} \ge 1$ تكلفة \omterm{def:b3:ricardian-trade:iceberg}{جبل الجليد} في التجارة، و$\varepsilon = \sigma
+- 1$ مرونة التجارة. و$\Pi_i$ و$P_j$ هما حدّا \omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف}
+(ليس الربح ولا المستوى العام للأسعار في الاقتصاد كله).
+\end{notation}
+
+\section{بيانات التجارة}\label{sec:b3:gravity:data}
+
+\begin{measure}[ما تسجّله بيانات التجارة]
+تسجّل مكاتب الجمارك السلع عند عبورها الحدود: يُقيِّم مكتب المُصدِّر قيمتها
+مُسلَّمةً على ظهر السفينة (FOB) عند الحدود، ويضيف مكتب المستورد تكلفة
+التأمين والشحن (CIF). ومن ثمّ يُصرَّح بكل تدفّق مرتين، ونادرًا ما يتطابق التصريحان.
+والتدفقات المستخدمة في هذا الفصل، وهي BACI الموزَّعة مع \babelsublr{CEPII Gravity database}،
+توفّق بين التصريحين في قيمة واحدة هي FOB، بالآلاف من الدولارات الجارية. وهي
+تغطّي السلع لا الخدمات، والزوج الذي لا يُسجَّل له تدفّق قد يكون قد تاجر
+بقدر ضئيل لا يستوجب الإبلاغ عنه.
+\end{measure}
+
+\omcode{code/bachelor-3/10-gravity/listings/load_trade.py}{1}{16}{عام واحد من التجارة الثنائية بين دول العالم.}\label{lst:b3:gravity:load}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/load_trade.txt}{224 دولة، وتتاجر معظم الأزواج.}\label{out:b3:gravity:load}
+
+يحتوي الملف على التدفقات الموجبة فقط. ومن بين 49\,952 زوجًا مرتَّبًا من 224 دولة،
+لم تُسجَّل تجارة في عام 2019 لدى 37.7~\% منها، وأكبر خمسة تدفقات --- من الصين
+والمكسيك إلى الولايات المتحدة، والولايات المتحدة وكندا إلى بعضهما، ومن الصين
+إلى هونغ كونغ --- بلغت 8.9~\% من التجارة العالمية. % output: load_trade
+
+\section{معادلة الجاذبية}\label{sec:b3:gravity:equation}
+
+\begin{definition}[معادلة الجاذبية؛ مرونة المسافة]\label{def:b3:gravity:gravity}
+\index{معادلة الجاذبية}\index{مرونة المسافة}
+\emph{معادلة الجاذبية} علاقة تربط التجارة الثنائية بحجم الاقتصادين
+وتكاليف التجارة بينهما:
+$X_{ij} = G\, Y_i^{\beta_1} E_j^{\beta_2} \mathit{dist}_{ij}^{\,\delta} e^{z_{ij}'\gamma}$، حيث $z_{ij}$ هي خصائص
+الأزواج (حدود مشتركة، ولغة، ورابطة استعمارية، واتفاقية تجارية). و\emph{مرونة المسافة}
+$\delta$ هي النسبة المئوية للتغيّر في التجارة عند زيادة قدرها 1~\%
+في المسافة.
+\end{definition}
+
+\begin{definition}[المقاومة متعددة الأطراف]\label{def:b3:gravity:multilateral-resistance}
+\index{المقاومة متعددة الأطراف}
+حدّا \emph{المقاومة متعددة الأطراف} $\Pi_i$ و$P_j$ هما متوسطا تكاليف التجارة
+التي يواجهها المُصدِّر $i$ نحو جميع أسواقه، ويواجهها المستورد $j$ من جميع مورّديه.
+وتعتمد التجارة بين دولتين على تكلفتهما الثنائية
+نسبةً إلى هذه المتوسطات.
+\end{definition}
+
+\begin{proposition}[الجاذبية من طلب CES]\label{prop:b3:gravity:structural}
+لتُنتِج كل دولة تنوعًا واحدًا، وليكن للمشترين في كل مكان \omterm{def:b3:scale-variety-firms:variety}{تفضيلات CES} بمرونة
+$\sigma$، ولتكن تكاليف التجارة من نوع \omterm{def:b3:ricardian-trade:iceberg}{جبل الجليد}. فإذا بيع ناتج كل دولة
+($Y_i = \sum_j X_{ij}$)، فإنّ
+\begin{equation}\label{eq:b3:gr:structural}
+  X_{ij} = \frac{Y_i E_j}{Y_w} \Bigl(\frac{t_{ij}}{\Pi_i P_j}\Bigr)^{1-\sigma}, \quad
+  \Pi_i^{1-\sigma} = \sum_j \Bigl(\frac{t_{ij}}{P_j}\Bigr)^{1-\sigma}\frac{E_j}{Y_w}, \quad
+  P_j^{1-\sigma} = \sum_i \Bigl(\frac{t_{ij}}{\Pi_i}\Bigr)^{1-\sigma}\frac{Y_i}{Y_w} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+بالاستناد إلى طلب CES في \eqref{eq:b3:sv:demand}، مع $p_i$ سعر مصنع تنوع $i$
+(ويمكن إدراج وزن للذوق فيه)، ينفق $j$ $X_{ij} = (p_it_{ij}/P_j)^{1-\sigma}E_j$
+عليه، حيث $P_j^{1-\sigma} = \sum_i (p_it_{ij})^{1-\sigma}$. وتعطي تسوية السوق $Y_i = p_i^{1-\sigma}
+\sum_j (t_{ij}/P_j)^{1-\sigma}E_j = p_i^{1-\sigma} Y_w\Pi_i^{1-\sigma}$، مع $\Pi_i$ كما عُرِّف. ومنه
+$p_i^{1-\sigma} = Y_i/(Y_w\Pi_i^{1-\sigma})$. وبالتعويض في $X_{ij}$ نحصل على المعادلة الأولى،
+وفي $P_j^{1-\sigma}$ نحصل على الثالثة.
+\end{proof}
+
+وعليه تُتنبَّأ الجاذبية، بمرونتين تساويان الواحد للناتجين، ومرونةٍ للمسافة
+تساوي $-\varepsilon$ مضروبةً في مرونة تكاليف التجارة بالنسبة إلى المسافة. ويقول
+أيضًا ما تُغفِله الجاذبية البسيطة: دولتان بعيدتان عن بقية الدول ---
+أستراليا ونيوزيلندا --- تواجهان مقاومة مرتفعة مع جميع شركائهما، فتتاجران
+فيما بينهما أكثر مما تتنبأ به مسافتهما وحدها.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \foreach \n/\x/\y in {A/0/0, B/1.6/0, C/0.8/1.4} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \foreach \n/\x/\y in {D/6/0.2, E/7.4/0.2} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \draw[omDef, thick] (A) -- (B); \draw[omDef, thick] (A) -- (C); \draw[omDef, thick] (B) -- (C);
+  \draw[omThm, very thick] (D) -- (E);
+  \draw[guide] (B) -- (D);
+  \node[font=\scriptsize, align=center] at (0.8,-0.8) {\foreignlanguage{arabic}{الجيران المتقاربون:}\\\foreignlanguage{arabic}{مقاومة منخفضة}};
+  \node[font=\scriptsize, align=center] at (6.7,-0.8) {\foreignlanguage{arabic}{زوج متباعد:}\\\foreignlanguage{arabic}{مقاومة مرتفعة}};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف}. تتباعد D وE بقدر ما تتباعد A وB،
+لكن ليس لكلٍّ منهما شريك آخر قريب: قياسًا إلى بدائلهما، تكون تكلفتهما الثنائية
+منخفضة، ويتاجران فيما بينهما أكثر مما تتاجر A وB.}
+\end{omfigure}
+
+\section{تقدير الجاذبية على اللوغاريتمات}\label{sec:b3:gravity:ols}
+
+بأخذ لوغاريتم التعريف نحصل على انحدار خطي. وتُقدِّر القائمة البرمجية هذا
+الانحدار لعام 2019.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ols.py}{1}{17}{تقدير الجاذبية بطريقة OLS على اللوغاريتمات.}\label{lst:b3:gravity:ols}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ols.txt}{الأداة الأساسية، في صورتها الساذجة.}\label{out:b3:gravity:ols}
+
+% output: gravity_ols
+جودة التوفيق جيدة (معامل التحديد $R^2$ يساوي 0.66)، وإشاراتُ المعاملات هي إشارات كلّ دراسات الجاذبية:
+يرتفع التبادل التجاري مع الناتجين المحليين الإجماليين، وينخفض مع المسافة (بمرونة $-1.21$)، ويكون أعلى
+بين الجيران والمستعمرات السابقة والشركاء في اتفاقية تجارية. لكن
+الانحدار هو الجاذبية «الساذجة» التي حذّرت منها القضية: فهو يُغفل
+حدود المقاومة، وهي مترابطة مع الناتج المحلي الإجمالي والمسافة، وتكون تقديراتُه
+متحيّزةً.
+
+\section{المقاومة متعددة الأطراف والآثار الثابتة}\label{sec:b3:gravity:fe}
+
+يصعب حساب حدود المقاومة، لكنّها في المقطع العرضي
+ثوابتُ للمُصدِّر والمستورد: $\ln X_{ij} = \ln Y_i - \ln \Pi_i^{1-\sigma} + \ln E_j - \ln
+P_j^{1-\sigma} + \dots$. يُدرَج متغيّر وهمي لكل مُصدِّر ولكل مستورد فيمتصّها،
+مع الناتجين المحليين الإجماليين --- وهي الآثار الثابتة من \cref{ch:b3:panel-data}، مطبّقةً على
+طرفَي التدفّق الواحد.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_fe.py}{1}{17}{الآثار الثابتة للمُصدِّر والمستورد.}\label{lst:b3:gravity:fe}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_fe.txt}{الجاذبية البنيوية بطريقة OLS.}\label{out:b3:gravity:fe}
+
+% output: gravity_fe
+مع 440 من المعالم، تصبح \omterm{def:b3:gravity:gravity}{مرونة المسافة} $-1.52$: تُقسِم مضاعفةُ
+المسافة التبادلَ التجاري على $2^{1.515} = 2.86$. والحدود المشتركة تُضاعِف التبادل التجاري بمقدار
+$e^{1.027} = 2.79$، واللغةُ الرسمية المشتركة بمقدار $e^{0.825} = 2.28$، والاتفاقيةُ التجارية بمقدار
+$e^{0.464} = 1.59$.
+
+\section{الأصفار وشبه الإمكان الأعظم لبواسون}\label{sec:b3:gravity:ppml}
+
+تبقى مشكلتان. الأصفار لا لوغاريتم لها، فتُسقطها OLS على اللوغاريتمات.
+والثانية أن لوغاريتم المتغير ليس المتغير نفسه: إذا تحقّقت \omterm{def:b3:gravity:gravity}{معادلة الجاذبية} لمتوسط التبادل التجاري،
+$E[X_{ij} \mid z] = \exp(z'\beta)$، فالخطأ ضربيّ، $X_{ij} =
+\exp(z'\beta)\eta_{ij}$ مع $E[\eta \mid z] = 1$.
+
+\begin{proposition}[اللوغاريتمات وعدم تجانس التباين]\label{prop:b3:gravity:jensen}
+إذا كان $E[\eta \mid z] = 1$ و$\eta$ ليس ثابتًا، فإنّ $E[\ln \eta \mid z] < 0$؛ وإذا كان
+توزيع $\eta$ يعتمد على $z$، فإنّ $E[\ln \eta \mid z]$ يتغيّر عمومًا كذلك، وتكون طريقة OLS لانحدار $\ln X$
+على $z$ غير متسقة في تقدير $\beta$.
+\end{proposition}
+
+\begin{proof}
+اللوغاريتم دالة مقعّرة تمامًا، فبحسب متباينة جنسن $E[\ln \eta \mid z] < \ln
+E[\eta \mid z] = 0$. ثم $E[\ln X \mid z] = z'\beta + E[\ln \eta \mid z]$. وحين يتغيّر الحد الأخير
+مع $z$ يصبح جزءًا من دالة الانحدار، فتُقدِّر OLS $\beta$
+مضافًا إليه ميلُ ذلك الحد. مثلًا، إذا كان $\ln \eta$ طبيعيًّا بتباين $s^2(z)$
+وبمتوسط $-s^2(z)/2$، فإنّ $E[\ln \eta \mid z] = -s^2(z)/2$: حيثما يختلف الانتشار، يختلف
+الانحياز كذلك.
+\end{proof}
+
+\begin{definition}[مقدِّر شبه الإمكان الأعظم لبواسون]\label{def:b3:gravity:ppml}
+\index{مقدِّر شبه الإمكان الأعظم لبواسون}\index{PPML}
+يُعرَّف المقدِّر \emph{شبه الإمكان الأعظم لبواسون} (PPML) للمعلمة $\beta$ في $E[X \mid z] =
+\exp(z'\beta)$ هو حلّ المعادلة $\sum_{ij}\bigl(X_{ij} - \exp(z_{ij}'\beta)\bigr)z_{ij} = 0$ --- شرطُ الرتبة الأولى لدالة إمكان بواسون،
+مستعمَلةً دون افتراض أنّ $X$ بواسونيّ.
+\end{definition}
+
+لمعادلة التقدير متوسطٌ يساوي صفرًا كلّما كان المتوسط الشرطي صحيحًا،
+أيًّا كان التباين، فيكون \omterm{def:b3:gravity:ppml}{PPML} متسقًا بهذا الشرط وحده؛ ونحن
+نُسلّم بالبرهان. ويحتفظ بالأصفار، ويُرجِّح التدفقات بمستوياتها. والأخطاء المعيارية
+يجب أن تكون حصينةً، لأنّ تباين بواسون غير مفترض.
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ppml.py}{1}{17}{المعادلة نفسها بطريقة \omterm{def:b3:gravity:ppml}{PPML}.}\label{lst:b3:gravity:ppml}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ppml.txt}{مرونات أصغر بالمستويات.}\label{out:b3:gravity:ppml}
+
+% output: gravity_ppml
+بالمستويات تبلغ مرونةُ المسافة $-0.65$، ومعاملُ الحدود 0.54،
+ومعاملُ الاتفاقية 0.38، ولا تعود اللغة الرسمية المشتركة ذات أهمية (فمعاملها،
+$-0.03$، وهو أصغر من خطئه المعياري). ويُعطي \omterm{def:b3:gravity:ppml}{PPML} أكبر وزن للتدفقات الكبيرة،
+بين الاقتصادات الكبيرة والمتقاربة في الغالب، وهناك تبدو تكاليفُ
+المسافة واللغات الأجنبية أصغر. ولا يحتوي الملف على أصفار، فإنّ
+الفرق هنا يعود إلى الترجيح وعدم تجانس التباين وحدهما
+(انظر \cref{exo:b3:gravity:12}).
+
+\begin{omchart}{مرونة المسافة المقدَّرة كل أربع سنوات، 1996--2020،
+بالآثار الثابتة للمُصدِّر والمستورد: OLS على لوغاريتم التدفقات الموجبة، و PPML.}{
+\babelsublr{CEPII Gravity database}، وتدفقات BACI؛ حسابنا}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.6\linewidth, height=0.4\linewidth, xmin=1994, xmax=2022,
+  ymin=-1.8, ymax=-0.3, ylabel={مرونة المسافة},
+  legend style={at={(0.97,0.5)}, anchor=east},
+  legend style={font=\footnotesize}]
+  \addplot[omDef, thick, mark=*] table[x=year, y=ols] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \addplot[omThm, thick, mark=square*] table[x=year, y=ppml] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \legend{{\foreignlanguage{arabic}{\mbox{\textdir TLT OLS} على اللوغاريتمات}}, {PPML}}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: distance_by_year
+لم يتراجع أيٌّ من التقديرين على مدى ربع قرن من انخفاض تكلفة النقل
+والاتصالات: تنتقل مرونة OLS من $-1.35$ عام 1996 إلى $-1.54$ عام 2012
+و$-1.44$ عام 2020، ومرونة \omterm{def:b3:gravity:ppml}{PPML} من $-0.55$ إلى ما بين $-0.64$ و$-0.67$. وهذا هو
+\emph{لغز المسافة}. أظهر مسح شمل 1\,467 تقديرًا من 103 أوراق بحثية أنّ
+الأثر المقدَّر للمسافة ارتفع نحو منتصف القرن العشرين،
+وظلّ مرتفعًا منذ ذلك الحين. % ledger: b3gr:dh.puzzle
+المسافة ليست الشحن وحده: إنها تمثّل الزمن والمعلومات والثقة،
+وهذه تنخفض مع التكنولوجيا أقلّ مما تنخفض به تكاليف الشحن.
+
+\begin{omchart}{حصة أزواج الدول المرتبة التي لا تُسجَّل فيها تجارة، من بين الدول المسجّلة
+في كل سنة، 1996--2020 (بالنسبة المئوية). تكون التغطية في السنوات الأولى
+أضيق.}{\babelsublr{CEPII Gravity database}، تدفقات BACI؛ حساب المؤلفين}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.55\linewidth, height=0.32\linewidth, xmin=1995, xmax=2021,
+  ymin=0, ymax=75, ylabel={نسبة الأزواج}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=zero_share] {figdata/bachelor-3/10-gravity/out/zeros.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: zeros
+أكثر من ثلث الأزواج كلها لا تسجّل تجارة في أيّ سنة منذ 2007 (37.7~\% عام
+2019). تحمل هذه الأصفار معلومات: فهي الأزواج البعيدة جدًا أو الصغيرة جدًا أو
+المكلفة جدًا للتجارة، أي الهامش الممتد في \cref{ch:b3:scale-variety-firms}.
+يُسقطها OLS على اللوغاريتمات، أمّا \omterm{def:b3:gravity:ppml}{PPML} فيحتفظ بها حين تكون في البيانات.
+
+\section{الحدود واللغات والاتفاقيات}\label{sec:b3:gravity:effects}
+
+تكوّن آلاف تقديرات الجاذبية أدبيات واسعة بما يكفي
+لإجراء \omterm{def:b3:credible-empirical-work:meta-analysis}{التحليل التلوي} الخاص بها.
+
+\begin{record}[المعاملات المعتادة لنموذج الجاذبية]
+من 2\,508 تقديرًا في 159 ورقة، يبلغ وسيط \omterm{def:b3:gravity:gravity}{مرونة المسافة} $-0.89$
+($-1.14$ بين الدراسات التي فيها آثار ثابتة أو طرق مكافئة)، ويبلغ وسيط
+المعاملات 0.97 و0.85 على الناتج المحلي الإجمالي للمُصدِّر وللمستورد، و0.49 على
+حدود مشتركة وعلى لغة مشتركة، و0.91 على رابطة استعمارية، و0.47 على
+اتفاقية تجارية إقليمية (0.28 مع الآثار الثابتة)، و0.87 على عملة مشتركة.
+% ledger: b3gr:hm.t4
+\end{record}
+
+أهمّ كلفة هي الحدود نفسها. وجدت دراسة عام 1995 أنّه بعد ضبط الحجم والمسافة،
+تاجرت المقاطعات الكندية فيما بينها 22 مرّةً قدر ما تاجرت
+مع ولايات الولايات المتحدة. وبعد أخذ \omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف} في الحسبان،
+تقلّص الحدودُ التجارةَ بين البلدين بنحو
+44~\% --- ما يزال كبيرًا، لكنه أدنى بكثير من التقدير الأول، الذي عكس جزئيًا
+صغر حجم اقتصاد كندا. % ledger: b3gr:avw.border
+
+\begin{definition}[المكافئ التعريفي لتكلفة التجارة]\label{def:b3:gravity:tariff-equivalent}
+\index{المكافئ التعريفي لتكلفة التجارة}
+\emph{المكافئ التعريفي} لتكلفة تجارة يُقاس بمعامل الجاذبية $b$
+هو التعريفة بحسب القيمة التي تغيّر التجارة بالقدر نفسه. بما أنّ التجارة تتغيّر وفق
+$t_{ij}^{-\varepsilon}$، فإنّ عاملًا يضرب التجارة في $e^{b}$ يكافئ ضرب
+$t_{ij}$ في $e^{-b/\varepsilon}$: تعريفةً قدرها $e^{-b/\varepsilon} - 1$ عندما $b < 0$، وخفضَ تعريفة قدره $1 -
+e^{-b/\varepsilon}$ عندما $b > 0$.
+\end{definition}
+
+يحتاج المكافئ التعريفي إلى مرونة التجارة $\varepsilon$ من خارج
+الانحدار؛ ووسيط التقديرات المُعرَّفة من تغيّرات التعريفات هو 5.03،
+القيمة التي نستخدمها. % ledger: b3gr:hm.t5
+عدم التشارك في حدود يعادل تعريفة قدرها $e^{1.027/5.03} - 1 = 22.7~\%$ (بمعامل
+الآثار الثابتة)، وتعادل الاتفاقية، بطريقة \omterm{def:b3:gravity:ppml}{PPML}، خفضَ تعريفة قدره $1 -
+e^{-0.380/5.03} = 7.3~\%$ --- وهو من رتبة التعريفات التي تزيلها الاتفاقيات.
+
+\begin{model}{معادلة الجاذبية}
+\assumes \omterm{def:b3:scale-variety-firms:variety}{تفضيلات CES} على سلع الدول، وتكاليف تجارة من نوع \omterm{def:b3:ricardian-trade:iceberg}{جبل الجليد}،
+وتوازن الأسواق.
+\predicts التجارة متناسبة مع حاصل ضرب الناتجين المحليين الإجماليين، مقسومًا على تكاليف التجارة
+نسبةً إلى \omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف}؛ \omterm{def:b3:gravity:gravity}{ومرونة المسافة} قريبة من $-1$.
+\tested في آلاف التقديرات (وسيط \omterm{def:b3:gravity:gravity}{مرونة المسافة} $-0.89$)، وفي
+تقديرات هذا الفصل على بيانات 2019، حيث يفسّر الحجم والمسافة وحدهما 62~\%
+من التباين في لوغاريتم التجارة. % ledger: b3gr:hm.t4
+\breaks الأصفار؛ والخدمات، وهي ما لم يُبنَ له؛ وتكاليف تجارة تتغيّر عبر
+الزمن؛ \omterm{def:b3:gravity:gravity}{ومرونة المسافة} لا تنخفض كلما رخص النقل.
+\end{model}
+
+\section{الحاوية والموجتان}\label{sec:b3:gravity:waves}
+
+\begin{omchart}{حصة التجارة من الناتج المحلي الإجمالي، (الصادرات + الواردات)/2 على الناتج المحلي الإجمالي، 1870--2020:
+المتوسط غير المرجّح للاقتصادات المتقدمة، البالغ عددها من 13 إلى 18، التي لها بيانات في كل
+سنة (بالنسبة المئوية).}{\babelsublr{Jordà--Schularick--Taylor Macrohistory Database}، الإصدار 6؛ حساب المؤلفين}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=1870, xmax=2020,
+  ymin=0, ymax=42, ylabel={النسبة من الناتج المحلي الإجمالي}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=share] {figdata/bachelor-3/10-gravity/out/waves.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[الموجة الأولى من العولمة ونهايتها]
+% figdata: waves_points
+في هذه الاقتصادات، ارتفعت التجارة من 17.5~\% من الناتج المحلي الإجمالي عام 1870 إلى 22.8~\% عام 1913،
+انهارت خلال الحرب العالمية الأولى، وهبطت إلى 12.3~\% عام 1932 في أثناء الكساد الكبير.
+وعادت إلى 17.9~\% عام 1950، ولم تتجاوز مستواها عام 1913 إلا عام 1974؛ وبلغت 35.0~\%
+عام 2008 و37.9~\% عام 2019. جاءت العولمة في موجتين، وتراجعت الأولى
+لنحو نصف قرن.
+\end{record}
+
+قامت الموجة الثانية على انخفاض تكاليف التجارة: خُفّضت التعريفات في جولات متتالية من
+المفاوضات والاتفاقيات، وظهور أسلوب جديد في الشحن.
+
+\begin{record}[الحاوية]
+استخدم بيرنهوفن والصحلي وكنيلر التواريخ التي تبنّت فيها الدول
+مرافق الحاويات لأول مرة، وكذلك حقيقةَ أنّ بعض السلع قابل للنقل بالحاويات وبعضها غير قابل،
+لتقدير أثر الحاويات في التجارة على مستوى المنتج من
+1962 إلى 1990. وبين الدول المتقدمة بلغ الأثر التراكمي على مدى عشرين عامًا
+نحو 700~\%، وهو أكبر من أثر تحرير التعريفات (تقدير ورقة
+عمل). % ledger: b3gr:bek.container
+\end{record}
+
+\section{تمارين}\label{sec:b3:gravity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:1}
+في المخطط الافتتاحي، بكم يرتفع متوسط التجارة عندما يتضاعف حاصل
+ضرب الناتجين المحليين الإجماليين على المسافة؟ أين تنحرف النقاط المُجمَّعة عن الخط،
+وما الذي قد يفسّر ذلك؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:2}
+للزوج A ناتجان محليان إجماليان قدرهما 2\,000 و500 والمسافة بينهما 1\,000 كم؛ وللزوج B
+ناتجان قدرهما 2\,000 و1\,000 والمسافة بينهما 4\,000 كم. بافتراض مرونتين للناتج المحلي الإجمالي تساويان الواحد
+ومرونة للمسافة قدرها $-0.9$، أيّ الزوجين يتاجر أكثر، وبأي عامل؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:3}
+بمرونة للمسافة قدرها $-0.9$، بكم بالمئة تتغيّر التجارة عندما تتضاعف
+المسافة؟ وعندما تنخفض بمقدار 10~\%؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:4}
+أيّ ملاحظة على زوج واحد من البلدان تناقض \omterm{def:b3:gravity:gravity}{معادلة الجاذبية}؟ لماذا لا يكفي زوج واحد
+من هذا النوع لرفضها؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:5}
+أضف لغةً رسمية مشتركة إلى انحدار قائمة OLS. كيف تتغيّر معاملات المسافة
+والرابط الاستعماري، ولماذا؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:6}
+قدّر معامل الاتفاقية بتأثيرات ثابتة بطريقة OLS وبطريقة \omterm{def:b3:gravity:ppml}{PPML} للعامين 2005
+و2019. حوّل كلًّا منهما إلى أثر مئوي في التجارة. هل الفجوة بين المقدِّرين
+مستقرة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:7}
+عند $\varepsilon = 5$، أوجد المكافئ التعريفي لعدم الاشتراك في حدود، مستخدمًا معامل
+التأثيرات الثابتة 1.027 ومعامل \omterm{def:b3:gravity:ppml}{PPML} 0.537.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:8}
+يخفّض ميناء جديد تكلفة الشحن إلى أحد الشركاء بحسب القيمة من 20~\% إلى 10~\%.
+عند $\varepsilon = 5$، بكم ترتفع التجارة مع ذلك الشريك، قبل أي تغيّر في
+\omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف}؟ هل سيكون أثر التوازن العام أكبر أم أصغر،
+وماذا يحدث للتجارة مع الشركاء الآخرين؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:9}
+لماذا يُسقط OLS على اللوغاريتمات التدفقات الصفرية؟ إذا كانت الأصفار أكثر شيوعًا بين البلدان الصغيرة
+والبعيدة، ففي أي اتجاه يحيّز إسقاطها
+مرونةَ المسافة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:10}
+قدّر \omterm{def:b3:gravity:gravity}{مرونة المسافة} بتأثيرات ثابتة بطريقة OLS كل أربع سنوات من
+1996 إلى 2020، واختبر وجود اتجاه خطي. هل تنخفض المرونة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:11}
+بلدان متساويان في الحجم $Y$ ينتج كلٌّ منهما صنفًا واحدًا؛ و$t_{ii} = 1$ و$t_{12} = t_{21} =
+t$. استخدم \cref{prop:b3:gravity:structural} لإيجاد $X_{12}/X_{11}$ وحصة كل بلد
+من الإنفاق على الواردات. كيف تعتمد حصة الواردات على $t$ و$\sigma$؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:12}
+أجرِ محاكاةً للعلاقة $y = e^{1 + x}\eta$، مع $x$ موزَّعًا توزيعًا منتظمًا على $[0, 1]$، و$\ln\eta$ طبيعيًّا بتباين $0.5 + x$
+ومتوسطه $-(0.5 + x)/2$. قارن الميل المقدَّر بطريقة OLS على $\ln y$ بالميل
+المقدَّر بطريقة \omterm{def:b3:gravity:ppml}{PPML} عبر 200 عيّنة، حجم كل منها 2\,000. فسّر نتيجة OLS
+باستعمال \cref{prop:b3:gravity:jensen}.
+\end{exercise}
+
+\section{مسألة: انضمام Brenland إلى الاتحاد الجمركي}\label{sec:b3:gravity:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- انضمام Brenland إلى الاتحاد الجمركي}]\label{pb:b3:gravity:union}
+يضم عالم متخيَّل عشرين بلدًا: \mbox{\textdir TLT Brenland, Kestria} وثمانية عشر بلدًا آخر،
+N01 إلى N18. يشكّل Brenland وأربعة من جيرانه اتحادًا جمركيًّا. تتبع التجارة
+\omterm{def:b3:gravity:gravity}{معادلة الجاذبية} البنيوية في \cref{prop:b3:gravity:structural}، مرصودةً بضجيج
+أكبر بالنسبة إلى التدفقات الصغيرة، وتبقى التدفقات التي تقل عن 0.05 مليار dalen غير مسجَّلة.
+من بين 380 زوجًا مرتّبًا، 20 زوجًا من الأعضاء، و6 أزواج لا تسجّل أي تجارة.
+% figdata: union_stats
+أعضاء الاتحاد وأكبر عضوين من غير الأعضاء، مع ناتجهم المحلي الإجمالي (بمليارات
+dalen) والمسافة عن Brenland (بآلاف الكيلومترات):
+% figdata: union_table
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/name/.style={column name={البلد}, string type, column type=l},
+  columns/gdp/.style={column name={الناتج المحلي الإجمالي}, fixed, precision=0},
+  columns/dist/.style={column name={المسافة}, fixed, fixed zerofill, precision=2},
+  columns/member/.style={column name={عضو}, fixed, precision=0},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_table.csv}
+\end{center}
+ناتج Brenland المحلي الإجمالي يساوي 120. ثلاثة انحدارات للصادرات على لوغاريتم المسافة ومتغيّر وهمي
+للأزواج من الأعضاء، يشمل الأول كذلك لوغاريتمات الناتج المحلي الإجمالي (الأخطاء المعيارية بين قوسين):
+% figdata: union_estimates
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns={method,pairs,gdp_o,gdp_d,dist,dist_se,union,union_se},
+  columns/method/.style={column name={الطريقة}, string type, column type=l, string replace={OLS with fixed effects}{OLS مع تأثيرات ثابتة}, string replace={\omterm{def:b3:gravity:ppml}{PPML} with fixed effects}{\omterm{def:b3:gravity:ppml}{PPML} مع تأثيرات ثابتة}},
+  columns/pairs/.style={column name={الأزواج}, fixed, precision=0},
+  columns/gdp_o/.style={column name={الناتج$_o$}, fixed, fixed zerofill, precision=2, empty cells with={---}},
+  columns/gdp_d/.style={column name={الناتج$_d$}, fixed, fixed zerofill, precision=2, empty cells with={---}},
+  columns/dist/.style={column name={المسافة}, fixed, fixed zerofill, precision=3},
+  columns/dist_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  columns/union/.style={column name={الاتحاد}, fixed, fixed zerofill, precision=3},
+  columns/union_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_estimates.csv}
+\end{center}
+باستخدام معاملات \omterm{def:b3:gravity:ppml}{PPML}، يعطي النموذج تجارة Brenland (الصادرات مضافًا
+إليها الواردات، بمليارات dalen) دون الاتحاد ومعه:
+% figdata: union_brenland
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/partners/.style={column name={تجارة Brenland مع}, string type, column type=l, string replace={home sales}{المبيعات المحلية}, string replace={members}{أعضاء}, string replace={non-members}{غير أعضاء}},
+  columns/before/.style={column name={دون الاتحاد}, fixed, fixed zerofill, precision=1},
+  columns/after/.style={column name={مع الاتحاد}, fixed, fixed zerofill, precision=1},
+  columns/change/.style={column name={التغيّر (\%)}, fixed, fixed zerofill, precision=1},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_brenland.csv}
+\end{center}
+
+\medskip\noindent\textbf{الجزء الأول --- الجاذبية بطريقة OLS.}
+\begin{enumerate}
+\item كم زوجًا يستخدم كل انحدار، ولماذا تستخدم OLS عددًا أقل؟
+\item وفقًا لتقدير OLS، بمقدار كم ينخفض التبادل التجاري عندما تتضاعف المسافة؟
+\item باستخدام معاملات OLS، بأي عامل يجب أن تتجاوز صادرات Brenland إلى
+Kestria صادراتها إلى N10، مع إهمال الاتحاد؟
+\item بأي نسبة مئوية ترفع العضوية التبادل التجاري بين عضوين،
+وفقًا لتقدير OLS؟
+\item معاملات الناتج المحلي الإجمالي أقل من 1 بكثير. أيّ جزء من المعادلة الهيكلية
+يُغفله هذا الانحدار، ولماذا يؤدي ذلك إلى انحياز تقديره؟
+\item قارن معامل المسافة في OLS بوسيط
+التقديرات المنشورة.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- \omterm{def:b3:gravity:multilateral-resistance}{المقاومة متعددة الأطراف} والآثار الثابتة.}
+\begin{enumerate}[resume]
+\item لماذا تجعل المتغيّرات الوهمية للمصدِّر والمستورد الناتجَ المحلي الإجمالي للبلدين غير ضروري؟
+\item كم متغيّرًا وهميًّا يلزم مع الحدّ الثابت؟
+\item في هذا العالم تبلغ \omterm{def:b3:gravity:gravity}{مرونة المسافة} الحقيقية $-1$، وقيمة معامل الاتحاد الحقيقي
+0.5. هل يقع تقدير المسافة بالآثار الثابتة ضمن خطأين معياريين
+من القيمة الحقيقية؟
+\item أعطِ فترة ثقة بنسبة 95~\% لمعامل الاتحاد بطريقة OLS مع
+الآثار الثابتة.
+\item N12 كبيرة وقريبة جدًّا من Brenland. كيف يؤثر ذلك في \omterm{def:b3:gravity:multilateral-resistance}{المقاومة
+متعددة الأطراف} لدولة Brenland وفي تجارتها مع N10؟
+\item لماذا يتبادل بلدان بعيدان في هذا العالم تجارة أكبر فيما بينهما
+مما تتنبأ به مسافتهما؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- \omterm{def:b3:gravity:ppml}{PPML}.}
+\begin{enumerate}[resume]
+\item لماذا تستطيع \omterm{def:b3:gravity:ppml}{PPML} استخدام جميع الأزواج البالغ عددها 380؟
+\item أعطِ فترة الثقة بنسبة 95~\% لمعامل الاتحاد وفق \omterm{def:b3:gravity:ppml}{PPML}، والأثر المئوي
+في التبادل التجاري بين عضوين الذي تقتضيه.
+\item الضوضاء أكبر في التدفقات الصغيرة. استخدم \cref{prop:b3:gravity:jensen}
+لتفسير سبب اختلاف OLS على اللوغاريتمات عن \omterm{def:b3:gravity:ppml}{PPML}.
+\item أيّ المقدِّرات كان الأقرب إلى \omterm{def:b3:gravity:gravity}{مرونة المسافة} الحقيقية، وإلى
+معامل الاتحاد الحقيقي؟
+\item عند $\varepsilon = 5$، احسب خفض التعريفة المكافئ للاتحاد وفق \omterm{def:b3:gravity:ppml}{PPML}.
+\item في هذا العالم، يقسم عبور الحدود حدَّ التكلفة على $e^{1.5}$. احسب
+المكافئ التعريفي للحدود.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- خلق التجارة وتحويلها.}
+\begin{enumerate}[resume]
+\item ترتفع تجارة Brenland مع الأعضاء بأقل من الأثر الجزئي المقدَّر بطريقة \omterm{def:b3:gravity:ppml}{PPML}.
+لماذا؟
+\item ماذا يحدث لتجارة Brenland مع غير الأعضاء؟ سمِّ الأثر.
+\item لماذا تنخفض مبيعات Brenland في الداخل؟
+\item بأي نسبة مئوية يتغيّر إجمالي تجارة Brenland؟
+\item هل تكفي \omterm{def:b3:gravity:gravity}{معادلة الجاذبية} وحدها لتقرير ما إذا كانت Brenland تكسب من الاتحاد؟ وما الذي
+يلزم إضافةً إلى ذلك؟
+\item هل يكون أثر الاتحاد في Brenland أكبر لو كان أعضاؤه بعيدين
+عنها؟ فسّر ذلك.
+\item اذكر النتيجة: أثر الاتحاد في تجارة Brenland مع الأعضاء
+ومع غير الأعضاء، بالنسبة المئوية.
+\end{enumerate}
+\end{problem}

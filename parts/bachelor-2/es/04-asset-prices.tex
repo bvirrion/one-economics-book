@@ -1,0 +1,656 @@
+\chapter{Precios de los activos: un primer modelo}\label{ch:b2:asset-prices}
+
+Una unidad de patrimonio invertida en acciones estadounidenses a finales de 1949, con todos los dividendos reinvertidos, valía
+% figdata: summary (usa_eq_final 177.6, usa_bill_final 2.37)
+177.6 unidades del mismo poder adquisitivo en 2020. Invertida en letras del Tesoro a corto plazo, valía
+2.37. Los cuatro paneles siguientes cuentan la misma historia en cuatro países: las acciones muy por delante, los bonos públicos
+en segundo lugar y las letras en último. Los inversores que hubieran previsto estos rendimientos habrían comprado acciones hasta que la diferencia
+se cerrara. Este capítulo se pregunta por qué no se cerró: cuál debe ser el precio de un activo, qué rendimiento debe pagar
+por su riesgo y qué parte de la diferencia puede explicar un modelo de ahorradores aversos al riesgo.
+
+\begin{openingchart}{Rentabilidades totales reales acumuladas, 1950--2020, en cuatro países: el valor de una unidad
+  de patrimonio real invertida a finales de 1949, con toda la renta reinvertida, para la renta variable, los bonos públicos
+  a largo plazo y letras a corto plazo. Escala vertical de diez veces.}{Jordà--Schularick--Taylor Macrohistory
+  Database: rentabilidades totales de la renta variable y de los bonos, tipos de las letras e índices de precios al consumo}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 2, horizontal sep=1.2cm, vertical sep=1.3cm},
+    omrecord, ymode=log, log basis y=10, log ticks with fixed point, ymin=0.3, ymax=300,
+    ytick={1,10,100}, xmin=1949, xmax=2020, xtick={1950,1985,2020},
+    x tick label style={/pgf/number format/1000 sep=}, width=0.5\linewidth, height=0.4\linewidth,
+    title style={font=\small, yshift=-1ex}]
+  \nextgroupplot[title={Estados Unidos}, legend to name=b2assetlegend, legend columns=3]
+    \addplot[omDef, very thick] table[x=year, y=USA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=USA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=USA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \legend{Renta variable, Bonos, Letras}
+  \nextgroupplot[title={Reino Unido}]
+    \addplot[omDef, very thick] table[x=year, y=GBR_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=GBR_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=GBR_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={Francia}]
+    \addplot[omDef, very thick] table[x=year, y=FRA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=FRA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=FRA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={Japón}]
+    \addplot[omDef, very thick] table[x=year, y=JPN_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=JPN_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=JPN_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+\end{groupplot}
+\node[anchor=north] at ($(group c1r2.south)!0.5!(group c2r2.south) + (0,-0.9cm)$)
+  {\pgfplotslegendfromname{b2assetlegend}};
+\end{tikzpicture}
+\end{openingchart}
+
+La diferencia no es casualidad de cuatro países. Entre los 15 países de la base de datos con
+% figdata: summary (n_countries 15, median_eq_mean 8.74, median_bill_mean 0.97, median_premium 7.75)
+series completas, la renta variable del país mediano rindió de media un 8.74 por ciento anual tras descontar la inflación, y sus
+letras, un 0.97 por ciento: una diferencia mediana de 7.75 puntos porcentuales. Pero la renta variable también perdió un cuarto o más de
+su valor en algunos años, algo que las letras nunca hicieron. La teoría de este capítulo valora esa diferencia en
+riesgo y concluye que es demasiado pequeña para explicar la diferencia.
+
+\begin{recall}
+Del \cref{ch:b2:intertemporal-choice}: el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} $\beta$ y la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}, $u'(c_0) =
+\beta(1 + r)u'(c_1)$. Del \cref{ch:b2:insurance-and-risk-sharing}: los \omterm{def:b2:insurance-and-risk-sharing:state}{estados del mundo}, los \omterm{def:b2:insurance-and-risk-sharing:contingent-commodity}{bienes contingentes}
+y los \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{títulos de Arrow}; la \omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{participación en la cartera} de un activo arriesgado. Del volumen de primer año: arbitraje,
+comprar barato en un lugar y vender caro en otro. De los libros escolares: valor actual.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b2:asset-prices:symbols}
+Los estados $s$ tienen probabilidades $\mu_s$. El título $j$ cuesta $p_j$ hoy y paga $x_j(s)$ en el estado $s$; una
+cartera tiene $h_j$ unidades del título $j$. $\psi_s$ es el \omterm{def:b2:asset-prices:state-price}{precio de Arrow-Debreu} del estado $s$ y
+$\tilde\zeta$ el \omterm{def:b2:asset-prices:sdf}{factor de descuento estocástico}. Las rentabilidades brutas son $\tilde R = \tilde x/p$; $R_f$ es la
+rentabilidad bruta libre de riesgo, $\tilde\xi = \tilde R - R_f$ un \omterm{def:b2:asset-prices:excess-return}{rendimiento en exceso}. $\beta$ es el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento};
+con subíndice de activo, $\beta_i$ es la \omterm{def:b2:asset-prices:beta}{beta} del activo (la \cref{def:b2:asset-prices:beta}), un
+coeficiente de regresión. $\theta$ es una \omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{participación en la cartera}, $\gamma$ el \omterm{def:b2:expected-utility:rra}{coeficiente de aversión relativa al riesgo}, $g$ el crecimiento bruto del consumo.
+\end{notation}
+
+\section{Ausencia de arbitraje}\label{sec:b2:asset-prices:no-arbitrage}
+
+Se consideran dos fechas y dos \omterm{def:b2:insurance-and-risk-sharing:state}{estados del mundo} para mañana, $s = 1, 2$. Un título es una lista de pagos, uno
+por estado, con un precio hoy. Una cartera $(h_1, \dots, h_J)$ cuesta $\sum_j h_j p_j$ y paga $\sum_j
+h_j x_j(s)$ en el estado $s$; una $h_j$ negativa es una venta en corto.
+
+\begin{definition}[Valoración por ausencia de arbitraje]\label{def:b2:asset-prices:no-arbitrage}
+Un \emph{arbitraje} es una cartera que cuesta cero o menos hoy y paga cero o más en cada
+estado, con una ganancia estricta en algún punto: un precio negativo o un pago positivo en algún estado. Los precios satisfacen
+\emph{valoración por ausencia de arbitraje}\index{valoración por ausencia de arbitraje} cuando ninguna cartera es un arbitraje.
+\end{definition}
+
+\begin{definition}[Ley del precio único]\label{def:b2:asset-prices:law-of-one-price}
+Los precios cumplen la \emph{ley del precio único}\index{ley del precio único} si dos carteras cualesquiera con el mismo
+pago en todos los estados tienen el mismo precio.
+\end{definition}
+
+Una violación de la \omterm{def:b2:asset-prices:law-of-one-price}{ley del precio único} es un arbitraje: se compra la cartera más barata, se vende la más cara,
+se embolsa la diferencia hoy y no se debe nada mañana. Así, la ausencia de arbitraje implica la \omterm{def:b2:asset-prices:law-of-one-price}{ley del precio único}. La
+recíproca no se cumple: un título que paga uno en cada estado y cuesta $-1$ cumple la \omterm{def:b2:asset-prices:law-of-one-price}{ley del precio único} en
+sí mismo y sigue siendo un arbitraje.
+
+\begin{definition}[Precio de Arrow-Debreu]\label{def:b2:asset-prices:state-price}
+El \emph{precio de Arrow-Debreu}\index{precio de Arrow-Debreu} $\psi_s$ del estado $s$ es el precio hoy del \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{título de Arrow}
+del estado $s$: una unidad de dinero en el estado $s$ y nada en los demás.
+\end{definition}
+
+\begin{proposition}[Precios de Arrow-Debreu]\label{prop:b2:asset-prices:state-prices}
+Sean dos títulos cuyos pagos no sean proporcionales. Bajo la \omterm{def:b2:asset-prices:law-of-one-price}{ley del precio único} existen números únicos
+$\psi_1, \psi_2$ tales que el precio de toda cartera es
+\[
+p = \psi_1 x(1) + \psi_2 x(2).
+\]
+Los precios no admiten arbitraje si y solo si $\psi_1 > 0$ y $\psi_2 > 0$.
+\end{proposition}
+
+\begin{proof}
+Los dos vectores de pagos son linealmente independientes, así que cada pago, en particular cada \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{título de Arrow},
+es una cartera de los dos; por la \omterm{def:b2:asset-prices:law-of-one-price}{ley del precio único}, cada uno tiene un único precio, $\psi_1$ y $\psi_2$.
+Todo pago $x$ es la cartera formada por $x(1)$ unidades del primer \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{título de Arrow} y $x(2)$ del segundo,
+así que su precio es $\psi_1x(1) + \psi_2x(2)$. Si ambos \omterm{def:b2:asset-prices:state-price}{precios de Arrow-Debreu} son positivos, un pago que nunca es
+negativo y positivo en algún estado tiene un precio positivo, y un pago nulo cuesta cero: no hay
+arbitraje. El recíproco es el \cref{exo:b2:asset-prices:10}.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=180, ymin=0, ymax=180, xtick={80,105,130},
+    ytick={80,105,130}, xlabel={Pago en un auge, $x(1)$}, ylabel={Pago en una recesión, $x(2)$},
+    width=0.6\linewidth, height=0.6\linewidth]
+  \addplot[guide, domain=0:180, samples=2] {x};
+  \addplot[omDef, thick, domain=0:180, samples=2] {(100 - 0.37619*x)/0.57619};
+  \addplot[omThm, thick, domain=0:180, samples=2] {(95 - 0.37619*x)/0.57619};
+  \node[eqpoint] at (axis cs:105,105) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:105,105) {bono};
+  \node[eqpoint] at (axis cs:130,80) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:130,80) {renta variable};
+  \node[anchor=south west, font=\footnotesize, omDef] at (axis cs:62,136) {precio 100};
+  \node[anchor=north east, font=\footnotesize, omThm] at (axis cs:56,126) {precio 95};
+  \node[anchor=south east, font=\footnotesize, black!60, rotate=45] at (axis cs:170,170) {sin riesgo};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:asset-prices:state-price}{Precios de Arrow-Debreu} en el plano de pagos. Un bono paga 105 en los dos estados y cuesta 100; una renta variable paga
+130 en un auge y 80 en una recesión, y cuesta 95 (los dos títulos del problema de fin de semana). Las rectas unen los
+pagos que cuestan lo mismo; su pendiente es $-\psi_1/\psi_2 = -0.653$. La ausencia de arbitraje significa que cada recta
+de igual precio tiene pendiente negativa: un pago mayor en ambos estados debe costar más.}
+\end{omfigure}
+
+\section{Un precio como pago descontado esperado}\label{sec:b2:asset-prices:sdf}
+
+Se divide cada \omterm{def:b2:asset-prices:state-price}{precio de Arrow-Debreu} entre la probabilidad de su estado: $\zeta_s = \psi_s/\mu_s$. Entonces
+\[
+p = \sum_s \psi_s x(s) = \sum_s \mu_s\,\zeta_s\,x(s) = \mathbb{E}[\tilde\zeta\,\tilde x].
+\]
+
+\begin{definition}[Factor de descuento estocástico]\label{def:b2:asset-prices:sdf}
+Un \emph{factor de descuento estocástico}\index{factor de descuento estocástico} es una variable aleatoria
+$\tilde\zeta$, con un valor por estado, tal que el precio de todo activo es $p = \mathbb{E}[\tilde\zeta\,\tilde
+x]$; de manera equivalente, todo rendimiento bruto cumple $\mathbb{E}[\tilde\zeta\,\tilde R] = 1$. Es positivo
+en cada estado exactamente cuando no hay arbitraje.
+\end{definition}
+
+El \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} es «estocástico» porque una unidad de dinero vale más en algunos estados que en
+otros. El ahorrador del \cref{ch:b2:intertemporal-choice} dice cuáles.
+
+\begin{proposition}[Factor de descuento del consumo]\label{prop:b2:asset-prices:consumption-sdf}
+Un ahorrador con utilidad esperada $u(c_0) + \beta\,\mathbb{E}[u(\tilde c_1)]$ que puede comprar cualquier cantidad de un
+activo a precio $p$ lo mantiene, en un óptimo interior, solo si
+\[
+p = \mathbb{E}\Bigl[\beta\,\frac{u'(\tilde c_1)}{u'(c_0)}\,\tilde x\Bigr]:
+\]
+$\tilde\zeta = \beta u'(\tilde c_1)/u'(c_0)$ es un \omterm{def:b2:asset-prices:sdf}{factor de descuento estocástico}. El rendimiento bruto libre de riesgo
+es $R_f = 1/\mathbb{E}[\tilde\zeta]$; con utilidad CRRA y crecimiento cierto $g$, $R_f = g^{\gamma}/\beta$.
+\end{proposition}
+
+\begin{proof}
+Comprar $\varepsilon$ unidades más cuesta $\varepsilon p\,u'(c_0)$ en utilidad hoy y añade
+$\varepsilon\beta\,\mathbb{E}[u'(\tilde c_1)\tilde x]$ mañana, a primer orden; en un óptimo la
+diferencia es nula para $\varepsilon$ pequeño de cualquier signo. Un activo libre de riesgo paga $1$ en cada estado, así que
+su precio es $\mathbb{E}[\tilde\zeta]$ y su rendimiento bruto $1/\mathbb{E}[\tilde\zeta]$. Con $u'(c) =
+c^{-\gamma}$ y $\tilde c_1 = gc_0$, $\tilde\zeta = \beta g^{-\gamma}$.
+\end{proof}
+
+Esta es, de nuevo, la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}, un activo cada vez. Una unidad de dinero vale más en los estados en que
+el consumo es bajo, así que $\tilde\zeta$ es alto en las épocas malas. Con crecimiento cierto, la fórmula de $R_f$
+ya contiene un primer enigma: con $\beta$ cercano a uno y un crecimiento del dos por ciento anual, un $\gamma$ de 5
+exige un tipo real seguro cercano al 10 por ciento, mientras que las letras del Tesoro han pagado alrededor del uno por ciento
+(el \cref{exo:b2:asset-prices:2}).
+
+La misma fórmula valora bonos de cualquier vencimiento. Un bono que paga una unidad en $n$ años cuesta $p^{(n)} =
+\mathbb{E}[\tilde\zeta_1\tilde\zeta_2\cdots\tilde\zeta_n]$, y su rendimiento es $(p^{(n)})^{-1/n} - 1$.
+Si los \omterm{def:b2:intertemporal-choice:discount-factor}{factores de descuento} de años sucesivos fueran independientes, el rendimiento a $n$ años estaría cerca de la
+media de los tipos a un año esperados a lo largo de los $n$ años: esta es la \emph{hipótesis de las expectativas}
+de la estructura temporal de los tipos. Ignora cualquier prima que un bono a largo plazo cobra por el riesgo de que su precio
+caiga cuando suben los tipos; las pruebas de la hipótesis preguntan si existe tal prima y si cambia
+con el tiempo. El \cref{ch:b2:three-equation-model} vuelve sobre los rendimientos como canal de la política monetaria.
+
+\section{Una prima de riesgo a partir de la covarianza}\label{sec:b2:asset-prices:premium}
+
+\begin{definition}[Rendimiento en exceso]\label{def:b2:asset-prices:excess-return}
+El \emph{rendimiento en exceso}\index{rendimiento en exceso} de un activo es su rendimiento menos el rendimiento libre de riesgo,
+$\tilde\xi_i = \tilde R_i - R_f$; su media $\mathbb{E}[\tilde\xi_i]$ es la \omterm{def:b2:expected-utility:risk-premium}{prima de riesgo} del activo.
+\end{definition}
+
+\begin{proposition}[Prima de riesgo]\label{prop:b2:asset-prices:covariance}
+Para todo activo,
+\[
+\mathbb{E}[\tilde R_i] - R_f = -R_f\,\mathrm{cov}(\tilde\zeta, \tilde R_i).
+\]
+Un activo que paga bien cuando el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} es alto, en las épocas malas, tiene un rendimiento inferior al
+rendimiento libre de riesgo; uno que paga bien en las épocas buenas debe ofrecer más.
+\end{proposition}
+
+\begin{proof}
+$1 = \mathbb{E}[\tilde\zeta\tilde R_i] = \mathbb{E}[\tilde\zeta]\,\mathbb{E}[\tilde R_i] +
+\mathrm{cov}(\tilde\zeta, \tilde R_i)$, y $\mathbb{E}[\tilde\zeta] = 1/R_f$. Se multiplica por $R_f$ y
+se despeja.
+\end{proof}
+
+Solo se valora la covarianza con el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento}. Un activo cuyo rendimiento es arriesgado pero no guarda relación con
+$\tilde\zeta$ obtiene el rendimiento libre de riesgo, por muy volátil que sea: su riesgo puede diversificarse y
+no exige recompensa alguna. Con utilidad CRRA y cambios pequeños, $\tilde\zeta = \beta\tilde g^{-\gamma} \approx
+\beta(1 - \gamma(\tilde g - 1))$, así que
+\[
+\mathbb{E}[\tilde R_i] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R_i):
+\]
+la prima es el \omterm{def:b2:expected-utility:rra}{coeficiente de aversión relativa al riesgo} multiplicado por la covarianza del rendimiento del activo con
+el crecimiento del consumo. El \cref{exo:b2:asset-prices:11} deriva la versión exacta con consumo lognormal.
+
+\begin{definition}[Prima de riesgo de la renta variable]\label{def:b2:asset-prices:equity-premium}
+La \emph{prima de riesgo de la renta variable}\index{prima de riesgo de la renta variable} es el rendimiento medio en exceso de un índice amplio de acciones
+sobre un activo libre de riesgo, normalmente letras del Tesoro a corto plazo.
+\end{definition}
+
+\begin{record}[El rompecabezas de la prima de riesgo]
+Mehra y Prescott (1985) introdujeron en el modelo de consumo datos estadounidenses de 1889--1978. Durante esos
+% ledger: b2:mehra-prescott1985
+años el rendimiento bruto medio de la renta variable fue $1.0698$, el rendimiento bruto libre de riesgo $1.008$ y la prima de
+renta variable $0.0618$, mientras que el consumo creció en promedio por un factor de $1.018$ al año, con una desviación típica
+de solo $0.036$. Un consumo tan estable hace pequeña la covarianza en la fórmula de la prima.
+Dando por buena la evidencia de que el \omterm{def:b2:expected-utility:rra}{coeficiente de aversión relativa al riesgo} está por debajo de 10, lo fijaron en ese
+% ledger: b2:mehra2003-calib
+límite con $\beta = 0.99$: el modelo entonces da un tipo libre de riesgo del 12.7 por ciento y una prima de 1.4
+puntos, frente al 0.8 por ciento y 6.18 puntos de los datos (según se recoge en Mehra 2003). Actualizada hasta 2000,
+% ledger: b2:mehra2003-us
+la prima estadounidense sobre el activo relativamente libre de riesgo fue de 6.9 puntos porcentuales.
+\end{record}
+
+El listado que sigue repite el cálculo con los datos de JST para Estados Unidos, 1950--2020. Calcula
+la prima, la covarianza de los rendimientos de la renta variable con el crecimiento del consumo y el \omterm{def:b2:expected-utility:rra}{coeficiente de
+aversión relativa al riesgo} que haría coincidir ambas magnitudes. También calcula el menor $\gamma$ que podría
+igualarlas si los rendimientos y el consumo estuvieran perfectamente correlacionados: como una correlación no puede superar
+la unidad, $\mathrm{cov}(\tilde g, \tilde R) \le \sigma_g\sigma_R$, y $\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/
+\sigma_g$.
+
+\omcode{code/bachelor-2/04-asset-prices/listings/puzzle.py}{1}{30}{La prima de la renta variable y la \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}
+que exige, Estados Unidos, 1950--2020.}\label{lst:b2:asset-prices:puzzle}
+
+\omoutput{code/bachelor-2/04-asset-prices/outputs/puzzle.txt}{Una prima de 7.6 puntos frente a un
+crecimiento del consumo con una desviación típica inferior al 2 por ciento.}\label{out:b2:asset-prices:puzzle}
+
+Una prima de 7.6 puntos exige un \omterm{def:b2:expected-utility:rra}{coeficiente de aversión relativa al riesgo} de 312 con la
+% code: listings/puzzle.py
+correlación medida de 0.08, y al menos 25 aunque la correlación fuera uno. Un hogar con $\gamma = 25$
+pagaría casi una quinta parte de su patrimonio para evitar una apuesta equilibrada de perder o ganar una quinta parte
+(\cref{exo:b2:asset-prices:12}). La prima medida es grande, el riesgo del consumo agregado es
+pequeño, y el modelo une ambos a través de una única $\gamma$ que además debe ajustar el tipo libre de riesgo.
+
+\begin{model}{Valoración de activos basada en el consumo}
+\assumes Un ahorrador representativo con utilidad CRRA separable en el tiempo valora cada activo mediante su \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler};
+los rendimientos y el consumo se miden sin error.
+\predicts Primas proporcionales a la covarianza de los rendimientos con el crecimiento del consumo, con un factor
+$\gamma$ que fija también el tipo libre de riesgo y la actitud del ahorrador ante las apuestas.
+\tested Mehra y Prescott (1985) con datos estadounidenses; los datos de JST para 1950--2020 (el
+listado de este capítulo).
+\breaks La prima de la renta variable necesita una $\gamma$ de 25 o más (el rompecabezas de la \omterm{def:b2:expected-utility:risk-premium}{prima de riesgo}), y una
+$\gamma$ así predice un tipo libre de riesgo muy superior al observado. Los modelos que cambian la función de
+utilidad, añaden catástrofes poco frecuentes o prescinden del ahorrador representativo son objeto de la
+serie sobre finanzas cuantitativas y de cursos de posgrado.
+\end{model}
+
+\begin{measure}[Cómo se construye un índice de rentabilidad total]
+Un índice de rentabilidad total supone que cada dividendo o cupón se reinvierte en el mismo activo al cobrarse. Su
+rendimiento nominal anual es la variación del precio más la renta, $(p_t + d_t)/p_{t-1} - 1$; el rendimiento real
+divide entre la inflación, $(1 + \text{nominal})/(1 + \pi_t) - 1$, con $\pi_t$ la variación del índice de precios al
+consumo; y el índice encadena los rendimientos, $V_t = V_{t-1}(1 + r_t)$. Tres advertencias. El
+índice ignora los impuestos y los costes de transacción, que ningún inversor evita. Su composición sigue las participaciones que los
+recopiladores pudieron encontrar, lo que inclina las series largas hacia las empresas que sobrevivieron. Y los datos
+anuales ocultan la trayectoria dentro del año: el peor año del índice es menos grave que los peores doce meses.
+\end{measure}
+
+\section{Media--varianza}\label{sec:b2:asset-prices:mean-variance}
+
+Una segunda vía hacia las \omterm{def:b2:expected-utility:risk-premium}{primas de riesgo} parte de la cartera del inversor en lugar del consumo. Supóngase que los
+inversores solo se preocupan por la media y la varianza del rendimiento de su cartera. Con dos activos arriesgados
+con participaciones $\theta$ y $1 - \theta$, la media es lineal en $\theta$ y la varianza cuadrática:
+\[
+\mathbb{E}[\tilde R_\theta] = \theta\,\mathbb{E}[\tilde R_1] + (1 - \theta)\,\mathbb{E}[\tilde R_2], \quad
+\sigma^2_\theta = \theta^2\sigma_1^2 + (1 - \theta)^2\sigma_2^2 + 2\theta(1 - \theta)\sigma_{12}.
+\]
+
+\begin{definition}[Frontera media-varianza]\label{def:b2:asset-prices:frontier}
+La \emph{frontera media-varianza}\index{frontera media-varianza} es el conjunto de carteras con la menor varianza para
+cada rendimiento medio. Su rama superior, por encima de la cartera de varianza mínima, es
+el conjunto del que puede elegir un inversor al que le gusta la media y no le gusta la varianza.
+\end{definition}
+
+Se añade un activo libre de riesgo. Cualquier mezcla de $R_f$ y una cartera arriesgada $t$ se sitúa sobre la recta que une $(0,
+R_f)$ con $(\sigma_t, \mathbb{E}[\tilde R_t])$ en el plano de la desviación típica y la media, con
+pendiente $(\mathbb{E}[\tilde R_t] - R_f)/\sigma_t$, el \emph{ratio de Sharpe} de la cartera. La recta más inclinada de este
+tipo toca la frontera en la \emph{cartera tangente}; todo inversor media--varianza mantiene el activo seguro y la
+cartera tangente, en proporciones fijadas por su aversión a la varianza.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=20, ymin=0, ymax=8.5, xlabel={Desviación típica
+    (por ciento)}, ylabel={Rendimiento medio (por ciento)}, width=0.66\linewidth, height=0.5\linewidth]
+  \addplot[black, very thick, domain=-0.25:1.15, samples=80, variable=\t]
+    ({100*sqrt(\t^2*0.0324 + (1-\t)^2*0.0036 + 2*\t*(1-\t)*0.00216)}, {100*(0.07*\t + 0.03*(1-\t))});
+  \addplot[omDef, thick, domain=0:18, samples=2] {2 + 0.30003*x};
+  \node[eqpoint] at (axis cs:18,7) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:18,7) {renta variable};
+  \node[eqpoint] at (axis cs:6,3) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:6,3) {bonos};
+  \node[eqpoint] at (axis cs:8.973,4.692) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:8.973,4.692) {tangente $t$};
+  \node[eqpoint] at (axis cs:0,2) {};
+  \node[anchor=west, font=\footnotesize] at (axis cs:0.3,1.6) {$R_f$};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:15,6.8) {recta de capital, pendiente 0.30};
+\end{axis}
+\end{tikzpicture}
+
+{\small La \omterm{def:b2:asset-prices:frontier}{frontera media-varianza} de la renta variable (media 7, desviación típica 18) y de los bonos (3 y 6),
+correlación 0.2, con un tipo seguro del 2 por ciento: las cifras del problema de fin de semana. La cartera tangente
+tiene un 42.3 por ciento en renta variable; la recta de capital que pasa por ella tiene el mayor ratio de Sharpe, $0.300$.}
+\end{omfigure}
+
+\begin{definition}[Beta de un activo]\label{def:b2:asset-prices:beta}
+La \emph{beta}\index{beta (de un activo)} del activo $i$ respecto de una cartera $t$ es
+$\beta_i = \mathrm{cov}(\tilde R_i, \tilde R_t)/\sigma_t^2$: la pendiente de una regresión del rendimiento del activo
+sobre el de la cartera.
+\end{definition}
+
+\begin{proposition}[Rendimientos esperados sobre la frontera]\label{prop:b2:asset-prices:beta-pricing}
+Si $t$ es la cartera tangente, todo activo cumple
+\[
+\mathbb{E}[\tilde R_i] - R_f = \beta_i\,\bigl(\mathbb{E}[\tilde R_t] - R_f\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+La cartera tangente maximiza la razón de Sharpe entre todas las carteras de activos con riesgo. Se traslada un peso pequeño
+peso $\varepsilon$ desde $t$ hacia el activo $i$, financiado a $R_f$: el rendimiento medio en exceso cambia en
+$\varepsilon(\mathbb{E}[\tilde R_i] - R_f)$ y la varianza en $2\varepsilon\,\mathrm{cov}(\tilde R_i,
+\tilde R_t)$, a primer orden, y por tanto la desviación típica en $\varepsilon\,\mathrm{cov}(\tilde R_i, \tilde
+R_t)/\sigma_t$. En un máximo de la razón de Sharpe, la razón entre los dos cambios coincide con la propia razón:
+$(\mathbb{E}[\tilde R_i] - R_f)\sigma_t/\mathrm{cov}(\tilde R_i, \tilde R_t) = (\mathbb{E}[\tilde R_t]
+- R_f)/\sigma_t$. Despejando se obtiene la fórmula.
+\end{proof}
+
+\begin{definition}[Modelo de valoración de activos financieros]\label{def:b2:asset-prices:capm}
+El \emph{modelo de valoración de activos financieros}\index{modelo de valoración de activos financieros} (CAPM) añade que la cartera tangente
+es la cartera de mercado de todos los activos con riesgo, tal como ocurre cuando cada inversor elige por media y
+varianza con las mismas creencias: entonces $\mathbb{E}[\tilde R_i] - R_f = \beta_i(\mathbb{E}[\tilde R_m] -
+R_f)$, con las \omterm{def:b2:asset-prices:beta}{betas} medidas frente al mercado. Representados frente a la \omterm{def:b2:asset-prices:beta}{beta}, los rendimientos esperados se sitúan sobre una recta,
+la \emph{línea del mercado de valores}.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=2, ymin=0, ymax=14, xtick={0,1,2},
+    ytick={2,8}, yticklabels={$R_f$, $\mathbb{E}[\tilde R_m]$}, xlabel={Beta},
+    ylabel={Rendimiento medio}, width=0.6\linewidth, height=0.45\linewidth]
+  \addplot[omDef, very thick, domain=0:2, samples=2] {2 + 6*x};
+  \addplot[omThm, thick, dashed, domain=0:2, samples=2] {6.5 + 1.5*x};
+  \draw[guide] (axis cs:1,0) -- (axis cs:1,8) -- (axis cs:0,8);
+  \node[eqpoint] at (axis cs:1,8) {};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:1.5,11) {MEDAF};
+  \node[anchor=north west, font=\footnotesize, omThm] at (axis cs:1.3,8.2) {una recta más plana};
+\end{axis}
+\end{tikzpicture}
+
+{\small La línea del mercado de valores del CAPM (continua) y una recta más plana, del tipo que recogen los contrastes
+(discontinua): los activos de \omterm{def:b2:asset-prices:beta}{beta} baja rinden más, y los de \omterm{def:b2:asset-prices:beta}{beta} alta menos, de lo que predice el CAPM. Una ilustración
+con cifras redondas, no datos.}
+\end{omfigure}
+
+\begin{model}{Modelo de valoración de activos financieros}
+\assumes Los inversores eligen carteras según la media y la varianza del rendimiento de un único período, comparten la
+distribución de los rendimientos, y toman y conceden préstamos a un único tipo seguro.
+\predicts \omterm{def:b2:asset-prices:excess-return}{Rendimientos en exceso} esperados proporcionales a las \omterm{def:b2:asset-prices:beta}{betas} de mercado: una línea del mercado de valores que pasa por $R_f$
+con pendiente igual a la \omterm{def:b2:expected-utility:risk-premium}{prima de riesgo} del mercado; ningún otro factor tiene precio.
+\tested El corte transversal de los rendimientos medios de las acciones estadounidenses ordenadas por \omterm{def:b2:asset-prices:beta}{beta} y por tamaño (Fama y
+French 1992).
+\breaks Una vez que se permite que la \omterm{def:b2:asset-prices:beta}{beta} varíe al margen del tamaño, la relación entre la \omterm{def:b2:asset-prices:beta}{beta} y el rendimiento medio es
+% ledger: b2:ff1992-beta
+plana, incluso con la \omterm{def:b2:asset-prices:beta}{beta} como único regresor; el tamaño y la razón entre valor contable y valor de mercado explican el corte transversal de
+los rendimientos medios (Fama y French, 1992).
+\end{model}
+
+El gráfico siguiente sitúa los tres activos de cada país en el plano de la desviación típica y la media, en el período
+1950--2020. En cada país, el activo con rendimiento más volátil pagó más en promedio. Entre países,
+un mercado bursátil más volátil no pagó más: la correlación entre la
+% figdata: summary (eq_sd_mean_corr 0.01)
+desviación típica y la media de los 15 mercados de renta variable es 0.01. Según la \cref{prop:b2:asset-prices:covariance}
+eso no sorprende, ya que lo que se valora es la covarianza con lo que temen los inversores, no la volatilidad.
+
+\begin{omchart}{Media frente a desviación típica de los rendimientos reales anuales, 1950--2020, en por ciento: un
+  punto por país y activo, 15 países con series completas.}{Jordà--Schularick--Taylor
+  Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0, xmax=35, ymin=-2, ymax=14, xlabel={Desviación típica (por ciento)},
+    ylabel={Rendimiento real medio (por ciento)}, legend pos=north west, height=0.5\linewidth,
+    width=0.75\linewidth]
+  \addplot+[only marks, mark=*, omDef, mark size=1.6pt]
+    table[x=equity_sd, y=equity_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=square*, omThm, mark size=1.6pt]
+    table[x=bond_sd, y=bond_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=triangle*, black!60, mark size=1.8pt]
+    table[x=bill_sd, y=bill_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \legend{Renta variable, Bonos, Letras del Tesoro}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{Mercados eficientes}\label{sec:b2:asset-prices:efficient}
+
+\begin{definition}[Hipótesis de los mercados eficientes]\label{def:b2:asset-prices:emh}
+La \emph{hipótesis de los mercados eficientes}\index{hipótesis de los mercados eficientes} afirma que los precios reflejan por completo un
+conjunto dado de información, de modo que ninguna estrategia basada en esa información obtenga más que el
+rendimiento que compensa su riesgo. Su \emph{forma débil} toma como información los precios pasados; la
+\emph{forma semifuerte}, toda la información pública; la \emph{forma fuerte}, toda la información, incluida la
+privada.
+\end{definition}
+
+\begin{proposition}[Rendimientos en exceso impredecibles]\label{prop:b2:asset-prices:unpredictable}
+Si los rendimientos esperados son constantes y los precios reflejan los rendimientos pasados, el \omterm{def:b2:asset-prices:excess-return}{rendimiento en exceso} de un año es
+no correlacionado con ningún rendimiento pasado; en particular, su autocorrelación de primer orden es cero.
+\end{proposition}
+
+\begin{proof}
+Si $\mathbb{E}[\tilde R_{t+1} \mid \text{rendimientos pasados}] = \bar R$, una constante, entonces
+$\mathrm{cov}(\tilde R_{t+1}, R_{t-k}) = \mathbb{E}[(R_{t-k} - \mathbb{E}R)(\mathbb{E}[\tilde R_{t+1}
+\mid \text{pasados}] - \bar R)] = 0$ para todo $k \ge 0$, por la ley de las esperanzas iteradas.
+\end{proof}
+
+La forma débil es fácil de contrastar con los datos de JST. Una autocorrelación muestral a partir de $n$ años independientes
+tiene un error estándar de aproximadamente $1/\sqrt n$; con 71 años, los valores que superen $2/\sqrt{71} = 0.237$ son
+% figdata: summary (band 0.237, n_outside_band 2)
+improbables si no hay predictibilidad. Dos de los 15 países quedan fuera de la banda, Japón y
+Portugal, frente a aproximadamente uno esperable por azar a ese nivel.
+
+\begin{omchart}{Autocorrelación de primer orden de los rendimientos reales anuales de renta variable, 1950--2020, por país. Las
+  líneas de puntos son $\pm 2/\sqrt{71}$, la banda dentro de la que caen aproximadamente el 95 por ciento de las
+  autocorrelaciones muestrales cuando los rendimientos son impredecibles.}{Jordà--Schularick--Taylor Macrohistory
+  Database}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xmin=0.3, xmax=15.7, ymin=-0.35, ymax=0.35,
+    xtick=data, xticklabels={{AUS},{GBR},{NOR},{SWE},{BEL},{FRA},{USA},{DNK},{CHE},{DEU},{NLD},{ITA},{FIN},{JPN},{PRT}},
+    x tick label style={font=\scriptsize, rotate=90}, ylabel={Autocorrelación}, grid=none,
+    ymajorgrids, height=0.42\linewidth, width=0.85\linewidth]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=rho1]
+    {figdata/bachelor-2/04-asset-prices/out/autocorr.csv};
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,0.237) -- (axis cs:15.7,0.237);
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,-0.237) -- (axis cs:15.7,-0.237);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+La forma semifuerte se contrasta mediante \emph{estudios de eventos}: alrededor de un anuncio público (una fusión,
+un informe de resultados, un cambio en un dividendo), el precio de la acción debería variar de forma brusca una sola vez, en el momento del anuncio, y
+no debería desviarse ni antes (salvo que la información se hubiera filtrado) ni después. El contraste mide la \emph{rentabilidad
+anormal}, es decir, la rentabilidad menos lo que predice un modelo de valoración, día a día alrededor del evento.
+
+\begin{definition}[Anomalía]\label{def:b2:asset-prices:anomaly}
+Una \emph{anomalía}\index{anomalía (valoración de activos)} es una pauta en las rentabilidades medias que un determinado modelo de valoración
+no explica: una característica de los activos, conocida de antemano, que predice sus rentabilidades una vez que se tiene en cuenta
+su riesgo, tal como lo mide el modelo.
+\end{definition}
+
+Todo contraste de eficiencia necesita un modelo de la rentabilidad que retribuya el riesgo, de modo que contrasta ambas
+cosas a la vez: el \emph{problema de la hipótesis conjunta}. Una \omterm{def:b2:asset-prices:anomaly}{anomalía} puede revelar precios que ignoran la información, o
+un modelo que mide mal el riesgo. El tamaño y la razón libro-mercado (Fama y French, 1992) son \omterm{def:b2:asset-prices:anomaly}{anomalías} para el
+CAPM; si se incorporan al modelo de valoración como factores de riesgo, dejan de ser \omterm{def:b2:asset-prices:anomaly}{anomalías} para el nuevo modelo. El
+contraste más exigente de una \omterm{def:b2:asset-prices:anomaly}{anomalía} utiliza datos recogidos después de que esta se publicara: una pauta hallada buscando entre muchos
+candidatos en una única muestra debería desaparecer en ella, mientras que una que refleja el riesgo o una característica duradera de
+los mercados no debería hacerlo. La serie de cuantitativos de esta colección trata los modelos factoriales y sus contrastes con
+detalle.
+
+\begin{debate}[¿Son demasiado volátiles los precios de las acciones?]
+Si el precio de una acción es el valor actual esperado de sus dividendos a una tasa de descuento constante, el
+precio debe variar menos que el valor actual realizado de los dividendos que siguieron, puesto que una previsión
+varía menos que aquello que se prevé. Shiller (1981) derivó cotas de este tipo y las comparó con los
+% ledger: b2:shiller1981, b2:mm1986, b2:cs1988
+datos estadounidenses: los precios se movieron mucho más de lo que parecían justificar los dividendos posteriores. Marsh y Merton
+(1986) mostraron que las cotas pueden violarse con precios eficientes si los directivos suavizan los dividendos. Campbell
+y Shiller (1988) relacionaron la razón dividendo-precio con el crecimiento futuro de los dividendos y con las tasas de descuento futuras,
+de modo que la cuestión pasó a ser cuánto del movimiento de los precios procede de cambios en las tasas de descuento,
+es decir, de cambios en las rentabilidades esperadas. La evidencia es clara en cuanto a que la razón dividendo-precio se mueve;
+sigue abierto cuánto de su movimiento refleja cambios racionales en las rentabilidades exigidas y cuánto
+refleja precios que se apartan de los fundamentales.
+\end{debate}
+
+\begin{model}{Mercados eficientes}
+\assumes Los precios reflejan toda la información de un tipo dado; las rentabilidades esperadas son las que retribuyen
+el riesgo, tal como lo mide un modelo de valoración.
+\predicts Ninguna estrategia basada en precios pasados (forma débil) o en información pública (forma semifuerte) supera
+la rentabilidad ajustada por riesgo; los precios saltan ante las noticias y no derivan después.
+\tested Autocorrelaciones de las rentabilidades anuales (gráfico de este capítulo: próximas a cero en la mayoría de los países);
+estudios de eventos.
+\breaks Todo contraste es conjunto con un modelo de valoración, y el modelo de valoración vigente deja \omterm{def:b2:asset-prices:anomaly}{anomalías}
+(tamaño y razón libro-mercado para el CAPM, Fama y French, 1992); si los precios varían más de lo que permiten
+los fundamentales sigue siendo objeto de debate (véase más arriba).
+\end{model}
+
+\section{Ejercicios}\label{sec:b2:asset-prices:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:1}
+Dos estados. Un bono paga $1$ en ambos y cuesta $0.96$; una acción paga $2$ en el primer estado y $0.5$ en
+el segundo y cuesta $1.1$. Calcúlense los \omterm{def:b2:asset-prices:state-price}{precios de Arrow-Debreu}. ¿Existe arbitraje?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:2}
+Un ahorrador tiene $\beta = 0.98$, utilidad CRRA con $\gamma = 2$, y espera que el consumo crezca un 2 por
+ciento con certeza. Calcúlese la rentabilidad bruta libre de riesgo. Compárese con la rentabilidad real media de las letras en
+los datos de JST (alrededor del 1 por ciento).
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:3}
+Léase el gráfico inicial: ¿qué activo tuvo el mejor resultado en cada país y, aproximadamente, en qué factor creció una
+inversión en renta variable en Francia y en Estados Unidos? Los valores finales son 11.0 y 177.6;
+conviértase cada uno en una rentabilidad real media anual durante los 71 años.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:4}
+Nómbrese una observación que refutaría la forma débil de la \omterm{def:b2:asset-prices:emh}{hipótesis de los mercados eficientes}, y explíquese por qué
+un único año en que una regla de negociación superara al mercado no bastaría.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:5}
+La rentabilidad de una acción tiene una covarianza de $0.024$ con la del mercado, cuya varianza es $0.04$. El tipo libre
+de riesgo es del 1 por ciento y la rentabilidad esperada del mercado, del 7 por ciento. Calcúlese la \omterm{def:b2:asset-prices:beta}{beta} de la acción y su
+rentabilidad esperada según el CAPM.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:6}
+El crecimiento del consumo tiene una desviación típica del 2 por ciento, un índice bursátil del 16 por ciento, y su
+correlación es $0.5$. Utilizando $\mathbb{E}[\tilde R] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R)$,
+prevéase la prima para $\gamma = 2$ y $\gamma = 10$. ¿Qué $\gamma$ da una prima del 6 por ciento?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:7}
+Datos y Python. Con \texttt{jst(isos=["USA"], since=1899, until=2020, cols=["eq\_tr", "cpi"])} de
+\texttt{econdata}, calcúlese la rentabilidad real de la renta variable de cada año entre 1900 y 2020 para Estados Unidos y el
+Reino Unido, y después la media aritmética y la media geométrica. ¿Por qué la media geométrica es menor, y
+¿cuál de las dos indica a un inversor a qué se convirtió una unidad invertida en 1899?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:8}
+Dos activos no correlacionados tienen desviaciones típicas del 20 y del 10 por ciento. Calcúlese la participación del primero en
+la cartera de mínima varianza y su desviación típica.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:9}
+Un estudio halla que las acciones de empresas pequeñas rindieron 3 puntos porcentuales al año más de lo que predice el CAPM. Dénse dos
+explicaciones que deja abiertas el problema de la hipótesis conjunta, y una observación que favorecería a cada una.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:10}
+Demuéstrese el recíproco de la \cref{prop:b2:asset-prices:state-prices}: si no hay arbitraje, ambos
+\omterm{def:b2:asset-prices:state-price}{precios de Arrow-Debreu} son positivos. Después, muéstrese con un ejemplo con un único título que paga $1$ en el estado 1 y $0$ en
+el estado 2 a un precio de $0.5$, que sin un segundo título el \omterm{def:b2:asset-prices:state-price}{precio de Arrow-Debreu} del estado 2 no queda determinado.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:11}
+Sea $\tilde\zeta = \beta\tilde g^{-\gamma}$, con $\ln\tilde g$ y $\ln\tilde R$ conjuntamente normales. Utilizando
+$\mathbb{E}[e^{\tilde y}] = e^{\mathbb{E}\tilde y + \mathrm{var}(\tilde y)/2}$ para una $\tilde y$ normal,
+muéstrese que $\ln\mathbb{E}[\tilde R] - \ln R_f = \gamma\,\mathrm{cov}(\ln\tilde g, \ln\tilde R)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:12}
+Utilícese la salida del listado: (a) explíquese por qué $\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/\sigma_g$ y
+compruébese el valor 25.1. (b) Un hogar con utilidad CRRA y $\gamma = 25$ se enfrenta a una apuesta a cara o cruz de
+perder o ganar el 20 por ciento de su patrimonio. Calcúlese su \omterm{def:b2:expected-utility:risk-premium}{prima de riesgo} como participación en el patrimonio. (c) ¿Qué dice
+la respuesta sobre el tamaño de $\gamma$ que necesita el enigma?
+\end{exercise}
+
+\section{Problema: el fondo de pensiones de Brenmoor}\label{sec:b2:asset-prices:problem}
+
+\begin{problem}[{Problema de fin de semana --- el fondo de pensiones de los trabajadores municipales de Brenmoor, en Brenland, una
+economía inventada, valora sus activos, halla el factor de descuento que implica el consumo de sus miembros,
+elige una combinación de renta variable y bonos, y contrasta si los rendimientos pasados predicen los futuros}]
+\label{pb:b2:asset-prices:1}
+El año próximo la economía de Brenland estará en auge o en recesión, cada una con probabilidad $0.5$. Un
+bono público de Brenland cuesta 100 dalens y paga 105 en ambos estados; una unidad del índice de renta variable de Brenland cuesta
+95 y paga 130 en auge y 80 en recesión. Redondéense los \omterm{def:b2:asset-prices:state-price}{precios de Arrow-Debreu} y los \omterm{def:b2:intertemporal-choice:discount-factor}{factores de descuento} a cuatro decimales,
+y los rendimientos a dos decimales en tanto por ciento.
+
+\medskip
+\noindent\textbf{Parte I --- Ausencia de arbitraje y precios de Arrow-Debreu.}
+\begin{enumerate}
+  \item Escríbase la tabla de pagos. ¿Son proporcionales los dos pagos?
+  \item Calcúlense los \omterm{def:b2:asset-prices:state-price}{precios de Arrow-Debreu} $\psi_1$ (auge) y $\psi_2$ (recesión).
+  \item ¿Admiten estos precios un arbitraje?
+  \item Calcúlese el rendimiento bruto libre de riesgo.
+  \item Una opción paga 30 en auge y nada en recesión. Calcúlese su precio por ausencia de arbitraje.
+  \item Un operador vende la opción a 10. Constrúyase una cartera de renta variable y bonos con los pagos de la
+        opción, y un arbitraje que aproveche el precio del operador. ¿Qué gana hoy?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- El factor de descuento.}
+\begin{enumerate}[resume]
+  \item Calcúlese el \omterm{def:b2:asset-prices:sdf}{factor de descuento estocástico} en cada estado.
+  \item Compruébese que $\mathbb{E}[\tilde\zeta\tilde R] = 1$ para la renta variable.
+  \item Calcúlese el rendimiento bruto esperado de la renta variable y su prima sobre el bono.
+  \item Calcúlese $\mathrm{cov}(\tilde\zeta, \tilde R)$ y compruébese la \cref{prop:b2:asset-prices:covariance}.
+  \item Los miembros del fondo consumen un 4 por ciento más el año próximo en auge y un 2 por ciento menos en recesión.
+        Calcúlense los valores de $\gamma$ y $\beta$ para los que $\tilde\zeta = \beta\tilde g^{-\gamma}$.
+  \item ¿Es plausible el $\gamma$ de la pregunta 11? Compárese con el \cref{exo:b2:asset-prices:12}.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Elección media-varianza.} Durante muchos años, el fondo espera que la renta variable
+rinda el 7 por ciento con una desviación típica de 18, y los bonos el 3 por ciento con una desviación típica de
+6; la correlación es $0.2$. El fondo elige su participación en renta variable $\theta$ para maximizar
+$\mathbb{E}[\tilde R_\theta] - \tfrac{\gamma}{2}\sigma^2_\theta$.
+\begin{enumerate}[resume]
+  \item Calcúlense la media y la desviación típica de una cartera 60/40 (60 por ciento en renta variable).
+  \item Calcúlese la cartera de varianza mínima y su desviación típica.
+  \item Calcúlese la participación óptima en renta variable en función de $\gamma$, y su valor para $\gamma = 2$, $3$ y
+        $5$.
+  \item ¿Qué $\gamma$ hace óptima la cartera 60/40?
+  \item Un activo seguro rinde ahora el 2 por ciento. Calcúlese la cartera tangente, su media, su desviación típica
+        y su razón de Sharpe.
+  \item Compárese la razón de Sharpe de la cartera 60/40 con la de la cartera tangente.
+  \item Con el activo seguro, ¿cuánto debería invertir un fondo con $\gamma = 3$ en la cartera tangente,
+        y cuál es su participación total en renta variable?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- ¿Predicen los rendimientos pasados?} El analista del fondo dispone de 60 años de
+rendimientos de renta variable de Brenland (\texttt{brenland\_returns.csv}, ficticios).
+\begin{enumerate}[resume]
+  \item La media del rendimiento de la renta variable es del 5.91 por ciento y la desviación típica 17.55. ¿Cuán precisa es la
+        media (su error estándar)?
+  \item La autocorrelación de primer orden es $-0.153$. Contrástese si es cero al nivel del 5 por ciento.
+  \item En los 38 años posteriores a un aumento, la renta variable rindió de media el 6.28 por ciento; en los 21 años posteriores a un
+        descenso, el 5.12 por ciento. Contrástese si la diferencia es cero.
+  \item Los rendimientos se extrajeron de forma independiente, año a año. Si el analista hubiera probado veinte
+        reglas distintas sobre estos datos, ¿cuántas cabría esperar que resultaran significativas al nivel del 5 por ciento?
+  \item ¿Por qué la eficiencia no exige que los rendimientos sean impredecibles cuando los rendimientos esperados varían
+        a lo largo del tiempo?
+  \item Enúnciese el resultado: la participación óptima del fondo en renta variable para $\gamma = 3$ sin activo seguro, el
+        $\gamma$ que justifica una cartera 60/40, y qué encuentra el contraste de predictibilidad.
+\end{enumerate}
+\end{problem}

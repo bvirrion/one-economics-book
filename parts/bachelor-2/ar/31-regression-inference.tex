@@ -1,0 +1,377 @@
+\chapter{الاستدلال في الانحدار}\label{ch:b2:regression-inference}
+
+معامل الانحدار تقدير، ويبيّن خطؤه المعياري مدى بُعده المحتمل عمّا يقدّره. والأخطاء المعيارية
+المطبوعة افتراضيًا تستند إلى فرضيات عن الأخطاء كثيرًا ما تخرقها البيانات الحقيقية: أنّ لها جميعها التباين نفسه،
+وأنّها مستقلّة بعضها عن بعض. يعرض هذا الفصل تلك الفرضيات، ويبيّن لماذا تُعدّ المربعات الصغرى
+أفضل مقدِّر خطي عندما تتحقّق، ويبني الأخطاء المعيارية التي تظلّ صالحة حين لا تتحقّق. ويبيّن الشكل
+مقدار ما يمكن أن تتغيّر به النتيجة.
+
+\begin{openingchart}{الخطأ المعياري المقاوم لعدم تجانس التباين مقسومًا على الخطأ المعياري الكلاسيكي، لكلّ
+  معامل من معاملات انحدار زيارات المرضى الخارجيين للطبيب على متغيّرات خطّة التأمين والصحّة؛ 20\,190
+  سنة-شخص.}{تجربة \babelsublr{RAND Health Insurance Experiment}، مجموعة البيانات \babelsublr{statsmodels randhie}؛ حسابنا}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{ثابت},{لوغاريتم المشاركة في التكلفة},{خطة بخصم تحمّل},{لوغاريتم الحافز},{لوغاريتم أقصى نفقات},{محدودية جسدية},{أمراض مزمنة},{صحة جيدة},{فحص صحي},{صحة سيئة}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={المقاوم / الكلاسيكي},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+لمعظم المعاملات يقع الخطآن المعياريان في حدود 10 في المئة من بعضهما. أمّا في أربعة فلا يحدث ذلك: فالخطأ المعياري المقاوم
+يساوي 1.55 ضعف الخطأ الكلاسيكي لمقياس الصحّة السيّئة المُقدَّرة ذاتيًا، و1.29 ضعف لعدد الأمراض المزمنة،
+و1.25 ضعف للقيد البدني، و1.18 ضعف للصحّة المتوسّطة. وتفترض الصيغة الكلاسيكية أنّ زيارات كلّ شخص متساوية
+في عدم القابلية للتنبؤ؛ فالمرضى أقلّ قابلية للتنبؤ بكثير من الأصحّاء.
+
+\begin{recall}
+من كتاب السنة الأولى: المقدِّرات، والمقدِّرات غير المتحيِّزة والمتّسقة، والأخطاء المعيارية، وفترات الثقة، وتوزيعي $t$
+و$F$، والاختبارات والقيم الاحتمالية $p$، ونظرية النهاية المركزية. ومن \cref{ch:b2:multiple-regression}: الصيغة
+المصفوفية، \omterm{def:b2:multiple-regression:normal-equations}{والمعادلات الطبيعية}، ومبرهنة فريش--وو--لوفل.
+\end{recall}
+
+\section{مبرهنة غاوس--ماركوف}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[فرضيات غاوس--ماركوف]\label{def:b2:regression-inference:gm-assumptions}
+\emph{فرضيات غاوس--ماركوف}\index{فرضيات غاوس--ماركوف} للنموذج $y = X\beta + u$ هي: $X$ ذات رتبة عمودية كاملة؛
+$E[u \mid X] = 0$؛ و$\operatorname{Var}(u \mid X) = \sigma^2I$، أي إنّ الأخطاء غير مترابطة فيما بينها
+ولها جميعًا التباين نفسه.
+\end{definition}
+
+\begin{definition}[تجانس التباين]\label{def:b2:regression-inference:homoskedasticity}
+تكون الأخطاء ذات \emph{تجانس التباين}\index{تجانس التباين} إذا كان تباينها، بمعلومية المتغيّرات المستقلّة، هو نفسه لكلّ
+مشاهدة، $\operatorname{Var}(u_i \mid X) = \sigma^2$؛ وتكون ذات \emph{عدم تجانس التباين}\index{عدم تجانس التباين} إذا كان
+يتغيّر عبر المشاهدات.
+\end{definition}
+
+في ظلّ الفرضيتين الأوليين يكون $\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ غير متحيِّز، وفي ظلّ الفرضية الثالثة،
+$\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$، ويُقدَّر $\sigma^2$
+بالمقدار $s^2 = e'e/(n - k)$. وهي الأخطاء المعيارية الكلاسيكية.
+
+\begin{definition}[أفضل مقدِّر خطي غير متحيِّز]\label{def:b2:regression-inference:blue}
+مقدِّر المعامل $\beta$ هو \emph{أفضل مقدِّر خطي غير متحيِّز}\index{أفضل مقدِّر خطي غير متحيِّز} إذا كان خطيًا
+في $y$، وغير متحيِّز، وله مصفوفة تباين لا تزيد، بالمعنى المعتمد للمصفوفات موجبة شبه المحدَّدة، على مصفوفة تباين أيّ
+مقدِّر خطي غير متحيِّز آخر.
+\end{definition}
+
+\begin{theorem}[غاوس--ماركوف]\label{thm:b2:regression-inference:gauss-markov}
+في ظلّ \omterm{def:b2:regression-inference:gm-assumptions}{فرضيات غاوس--ماركوف}، يكون مقدِّر المربعات الصغرى \omterm{def:b2:regression-inference:blue}{أفضل مقدِّر خطي غير متحيِّز} للمعامل $\beta$.
+\end{theorem}
+
+\begin{proof}
+لتكن $\tilde\beta = Cy$ مقدِّرًا خطيًا، ولنكتب $C = (X'X)^{-1}X' + D$. إذن $E[\tilde\beta \mid X] = \beta + DX\beta$، ومنه
+يقتضي عدم التحيّز لكلّ $\beta$ أن يكون $DX = 0$. ثمّ $\tilde\beta - \beta = Cu$،
+و$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$، لأنّ $DX = 0$. والفرق عن تباين المربعات الصغرى هو
+$\sigma^2DD'$، وهو موجب شبه المحدَّد.
+\end{proof}
+
+يقارن البرنامج المربعات الصغرى بمقدِّر خطي آخر غير متحيِّز للميل: الفرق بين متوسّطي
+المتغيّر التابع في النصفين الأعلى والأدنى من المتغيّر المستقل، مقسومًا على الفرق بين متوسّطَي المتغيّر المستقل في النصفين.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{المربعات الصغرى ومقدِّر
+التجميع للميل، عبر 20\,000 عيّنة مُحاكاة.}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{كلاهما متمركز حول الميل الحقيقي 0.5؛
+تتمتّع المربعات الصغرى بتباين أصغر، كما تقول المبرهنة.}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+بلغت التباينات 0.01145 و0.01508 في المحاكاة، مقابل 0.01141 و0.01521 وفق الصيغ. وتقول المبرهنة
+لا شيء عن المقدِّرات المتحيِّزة أو غير الخطيّة، ولا شيء البتّة متى كانت الأخطاء ذات \omterm{def:b2:regression-inference:homoskedasticity}{عدم تجانس التباين}.
+
+\section{الأخطاء الطبيعية: $t$ و$F$}\label{sec:b2:regression-inference:tf}
+
+وإذا كانت، علاوةً على ذلك، الأخطاء طبيعية بمعلومية $X$، فإنّ $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ يتبع توزيع $t$
+بدرجات حرّية $n - k$، وتتبع فترات الثقة والاختبارات على معامل واحد كما في كتاب
+السنة الأولى. وتحتاج القيود المتعدّدة في آنٍ واحد إلى إحصائية أخرى.
+
+\begin{definition}[الفرضية المشتركة]\label{def:b2:regression-inference:joint-hypothesis}
+\emph{الفرضية المشتركة}\index{الفرضية المشتركة} هي مجموعة من $q \geq 2$ قيدًا على المعاملات تُختبَر معًا،
+مثل $\beta_2 = \beta_3 = \beta_4 = 0$.
+\end{definition}
+
+\begin{definition}[إحصائية F]\label{def:b2:regression-inference:f-statistic}
+\emph{إحصائية F}\index{إحصائية F} لعدد $q$ من القيود الخطّية هي $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$، حيث $\mathit{SSR}_r$ و$\mathit{SSR}_u$ هما مجموعا مربعات البواقي في
+الانحدارين مع القيود وبدونها. وفي ظلّ الفرضيات الكلاسيكية مع أخطاء طبيعية، تتبع توزيع $F(q, n - k)$
+عندما تكون القيود صحيحة.
+\end{definition}
+
+تسأل إحصائية $F$ عمّا إذا كان فرض القيود يرفع مجموع مربعات البواقي بأكثر ممّا تفسّره الصدفة.
+ويطبّق البرنامج هذه الإحصائية على تجربة \babelsublr{RAND Health Insurance Experiment}، التي وُزِّعت فيها الأسر عشوائيًا على خطط التأمين
+التي تجعلها تدفع حصصًا مختلفة من فواتيرها الطبّية.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{زيارات الطبيب بحسب متغيّرات الخطّة والصحّة؛
+الاختبار المشترك للمتغيّرات الصورية الصحّية الثلاثة، يدويًا وباستعمال statsmodels.}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{المعامل، والخطأ المعياري الكلاسيكي، و$t$
+إحصائية كل حدّ؛ وإحصائية $F$ للاختبار المشترك.}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+ترتبط كل وحدة من لوغاريتم التأمين المشترك بانخفاض قدره 0.17 زيارة، مع تثبيت متغيّرات الخطّة الأخرى والصحّة ($t = -8.41$).
+للمتغيّرات الصورية الصحّية، مقيسةً بالنسبة إلى الصحّة الممتازة، إحصائيات $t$ هي $-0.73$ و$1.81$ و$5.53$؛ وهي مجتمعةً
+ترفع مجموع مربعات البواقي بمقدار 667.9 وتعطي $F = 11.78$، وهي أعلى بكثير من القيمة الحرجة عند مستوى 5 في المئة البالغة 2.605. كلا
+الحسابين استخدما التباين الكلاسيكي. يسأل القسم التالي عمّا إذا كان هذا الاختيار صحيحًا.
+
+\section{تباينات الأخطاء غير المتساوية}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{الانحراف المعياري للبواقي في عشرين مجموعة متساوية من سنوات الأشخاص مرتّبة حسب عدد
+  الزيارات المقدَّر، مقابل متوسط القيمة المقدَّرة لكل مجموعة.}{تجربة \babelsublr{RAND Health Insurance Experiment}،
+  مجموعة بيانات \babelsublr{statsmodels randhie}؛ حسابنا}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={متوسط الزيارات المقدَّرة}, ylabel={الانحراف المعياري للبواقي}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+بين سنوات الأشخاص ذات أقلّ عدد متوقَّع من الزيارات يبلغ الانحراف المعياري للبواقي 2.44، وبين ذات أكبر عدد متوقَّع
+يبلغ 8.20. تتسم الأخطاء \omterm{def:b2:regression-inference:homoskedasticity}{بعدم تجانس التباين}، ولا تنطبق صيغة التباين الكلاسيكية. ما زالت طريقة المربعات الصغرى
+غير متحيّزة، لكنّ تباينها يصبح الآن
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+حيث $x_i'$ هو الصفّ رقم $i$ من $X$، و$\sigma_i^2 = \operatorname{Var}(u_i \mid X)$ (التمرين 11). ومن شكلها جاء اسمها
+«الساندويتش».
+
+\begin{definition}[الخطأ المعياري المقاوم لعدم تجانس التباين]\label{def:b2:regression-inference:robust-se}
+\emph{الخطأ المعياري المقاوم لعدم تجانس التباين}\index{الخطأ المعياري المقاوم لعدم تجانس التباين} هو الجذر التربيعي لعنصر
+قطري من \eqref{eq:b2:regression-inference:sandwich} بعد استبدال كل $\sigma_i^2$ بمربع البواقي
+$e_i^2$ (HC0)، وكثيرًا ما يُضرب في $n/(n - k)$ (HC1).
+\end{definition}
+
+إنّ كلّ $e_i^2$ تقديرٌ ضعيف لقيمة $\sigma_i^2$ المقابلة له، لكنّ المجموع الوسطي يتوسّط على مشاهدات كثيرة،
+وفي العيّنات الكبيرة يكون التباين المقاوم متسقًا أيًّا كان شكل \omterm{def:b2:regression-inference:homoskedasticity}{عدم تجانس التباين}.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{الساندويتش يدويًا، مقابل
+statsmodels.}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{الأخطاء المعيارية الكلاسيكية و HC0 و HC1؛ مع
+20\,190 مشاهدة، لا يختلف HC0 و HC1 إلا في المنزلة العشرية الرابعة.}\label{out:b2:regression-inference:robust}
+
+ماذا يحدث لاختبار ما إذا استُخدم خطأ معياري خاطئ؟ يرسم البرنامج التالي عيّنات يكون فيها الميل الحقيقي
+يساوي صفرًا وينمو انتشار الخطأ مع المتغيّر المستقل، ويعدّ عدد مرات رفض اختبار بمستوى اسمي قدره 5 في المئة.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{معدّل رفض فرضية صفرية صحيحة، مع
+الأخطاء المعيارية الكلاسيكية والمقاومة.}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{يرفض الاختبار الكلاسيكي فرضية صفرية صحيحة في ربع
+المرّات؛ والاختبار المقاوم قريب من 5 في المئة الاسمية.}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+يرفض الاختبار الكلاسيكي في 25.4 في المئة من العيّنات، أي خمس مرّات أكثر ممّا يدّعيه؛ ويرفض الاختبار المقاوم في 5.7 في المئة.
+في حالة \omterm{def:b2:regression-inference:joint-hypothesis}{الفرضية المشتركة} تستخدم النسخة المقاومة لإحصائية $F$ مصفوفة التباين المقاوم؛ وفي بيانات RAND
+ينخفض اختبار المتغيّرات الصورية الصحّية من 11.78 إلى 5.40، ويبقى أعلى من القيمة الحرجة (التمرين 6).
+
+\section{الأخطاء المجمّعة}\label{sec:b2:regression-inference:cluster}
+
+تأتي المشاهدات في كثير من الأحيان في مجموعات: التلاميذ في الصف الدراسي، والعمّال في المؤسسة، والأسر في البلدة، والشخص نفسه في عدّة
+سنوات. وكلّ ما تشترك فيه المجموعة (معلّم، أو مدير، أو صدمة محلية) يضع مكوّنًا مشتركًا في أخطاء
+أعضائها. وإذا كان المتغيّر المستقل مشتركًا داخل المجموعة أيضًا، فإنّ العيّنة تحوي معلومات مستقلّة أقلّ بكثير ممّا يوحي به
+حجمها.
+
+لنفترض وجود $G$ مجموعةً، في كلّ منها $m$ عضوًا، وأنّ المتغيّر المستقل $x$ واحد لكلّ أعضاء المجموعة، وأنّ الأخطاء
+لها تباين $\sigma^2$ وارتباط $\rho$ بين أعضاء المجموعة الواحدة. عندئذٍ (التمرين 12)
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[عامل مولتون]\label{def:b2:regression-inference:moulton}
+\emph{عامل مولتون}\index{عامل مولتون} هو نسبة الخطأ المعياري الحقيقي لمعامل إلى الخطأ المعياري الكلاسيكي
+عندما تكون الأخطاء مترابطة داخل المجموعات؛ وبالنسبة إلى مجموعات متساوية الحجم $m$، ومتغيّر مستقل ثابت داخل المجموعة، وارتباط
+الخطأ $\rho$، فهو يساوي $\sqrt{1 + (m - 1)\rho}$.
+\end{definition}
+
+مع مجموعات من 20 عضوًا وارتباط قدره 0.2 فقط، يبلغ العامل 2.19: فالأخطاء المعيارية الكلاسيكية أقلّ من نصف ما
+ينبغي أن تكون عليه.
+
+\begin{definition}[الخطأ المعياري المقاوم للتجميعات]\label{def:b2:regression-inference:cluster-se}
+\emph{الخطأ المعياري المقاوم للتجميعات}\index{الخطأ المعياري المقاوم للتجميعات} يستبدل وسط الساندويتش بالمقدار
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$، بالجمع داخل كل مجموعة أولًا، بحيث إنّ
+الأخطاء يجوز أن تترابط بأيّ شكل داخل المجموعات، لكنّها مستقلّة عبر المجموعات.
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{خمسون مجموعة من عشرين عضوًا: الأخطاء المعيارية الكلاسيكية،
+المقاومة، والمقاومة للتجميعات، مقابل الانتشار الحقيقي للمقدر.}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{\omterm{def:b2:regression-inference:cluster-se}{الخطأ المعياري المقاوم للتجميعات} وحده قريب
+من الانحراف المعياري الحقيقي للمقدر.}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+عبر 500 عيّنة يبلغ الانحراف المعياري للميل 0.0696. ويبلغ متوسط الأخطاء المعيارية الكلاسيكية 0.0323،
+والمقاومة 0.0322: فالمقاومة \omterm{def:b2:regression-inference:homoskedasticity}{لعدم تجانس التباين} لا تفعل شيئًا للارتباط داخل المجموعات. أمّا
+\omterm{def:b2:regression-inference:cluster-se}{الخطأ المعياري المقاوم للتجميعات} فيبلغ متوسطه 0.0684، أي 2.115 مرة قدر الخطأ الكلاسيكي، وهو قريب من \omterm{def:b2:regression-inference:moulton}{عامل مولتون} البالغ 2.191.
+تحتاج الأخطاء المعيارية المقاومة للتجميعات إلى تجمّعات كثيرة: فحدّها الأوسط هو متوسّط عبر المجموعات، ومع قلّة المجموعات يصبح
+هو نفسه شديد التشويش، وغالبًا أصغر من اللازم (مسألة نهاية الأسبوع لها ثلاث).
+
+وبيانات RAND في هذا الفصل تمثّل مثل هذه الحالة. فقد وزّعت التجربة خطط التأمين على الأسر لا على الأفراد،
+وأبقت كلّ أسرة على خطّتها عدّة سنوات، فتكون متغيّرات الخطّة واحدة لكلّ فرد ولكلّ سنة من سنوات
+الأسرة، وتترابط أخطاء الفرد الواحد عبر السنوات. وينبغي إذن أن تكون الأخطاء المعيارية لمعاملات الخطّة
+مجمّعة بحسب الأسرة؛ فالأخطاء الكلاسيكية والمقاومة المطبوعة أعلاه من المرجّح أن تكون كلتاهما أصغر من اللازم.
+والملف المستخدم هنا لا يحتوي على معرّف للأسرة أو للفرد، لذا لا يمكن إجراء التجميع به.
+
+\section{نتائج العيّنات الكبيرة}\label{sec:b2:regression-inference:asymptotic}
+
+دون افتراض أنّ الأخطاء طبيعية، لا تكون توزيعا $t$ و$F$ دقيقين. تعطي العيّنات الكبيرة تقريبات لا تحتاج إلى الطبيعية
+ولا إلى \omterm{def:b2:regression-inference:homoskedasticity}{تجانس التباين}.
+
+\begin{definition}[الطبيعية المقاربية]\label{def:b2:regression-inference:asymptotic-normality}
+يُقال للمقدِّر $\hat\theta$ إنّه \emph{طبيعي مقاربيًا}\index{طبيعي مقاربيًا} إذا كانت $\sqrt n(\hat\theta - \theta)$
+تتقارب توزيعيًّا إلى توزيع طبيعي متوسطه صفر عندما $n \to \infty$.
+\end{definition}
+
+\begin{theorem}[التوزيع في العيّنات الكبيرة للمربعات الصغرى]\label{thm:b2:regression-inference:asymptotic}
+إذا كانت المشاهدات $(y_i, x_i)$ مستقلّة ومتطابقة التوزيع، وكان $E[x_iu_i] = 0$، وكانت $Q = E[x_ix_i']$
+قابلةً للعكس وكانت العزوم ذات الصلة منتهية، فإنّ $\hat\beta$ متسقٌّ، وتتقارب $\sqrt n(\hat\beta - \beta)$
+توزيعيًّا إلى $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$.
+\end{theorem}
+\admitted
+
+التباين الوارد في المبرهنة هو الحشوة (الساندويتش) مرّة أخرى؛ ومصفوفة التباين المقاومة هي نظيرتها العيّنية. وعليه فإنّ إحصاءات $t$
+المبنية على الأخطاء المعيارية المقاومة تكون طبيعية معياريًا تقريبًا في العيّنات الكبيرة، ولهذا
+يرفض اختبار المقاومة في البرنامج الفرضيةَ الصفرية في نحو 5 في المئة من الحالات.
+
+\section{إعادة المعاينة الذاتية (البوتستراب)}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[إعادة المعاينة الذاتية (البوتستراب)]\label{def:b2:regression-inference:bootstrap}
+تُقدِّر \emph{إعادة المعاينة الذاتية (البوتستراب)}\index{إعادة المعاينة الذاتية (البوتستراب)} توزيع المعاينة لإحصاءة بحساب هذه الإحصاءة من جديد على عيّنات كثيرة
+تُسحب بالإرجاع من البيانات، معاملةً العيّنة كما لو كانت المجتمع الإحصائي.
+\end{definition}
+
+لإجراء البوتستراب على معامل انحدار، نسحب $n$ مشاهدة (صفوفًا) بالإرجاع، ونشغّل الانحدار، ونحتفظ
+بالمعامل، ونكرّر ذلك ألفَ مرّة أو أكثر؛ والانحراف المعياري للمعاملات المحفوظة هو الخطأ المعياري.
+ولأنّ سحب الصفوف يُبقي متغيّرات كلّ مشاهدة وخطأها معًا، فإنّ النتيجة مقاومة \omterm{def:b2:regression-inference:homoskedasticity}{لعدم تجانس التباين}؛ وفي البيانات المجمّعة يجب
+سحب المجموعات كاملةً. والبوتستراب مفيد للإحصاءات التي لا توجد لتباينها صيغة بسيطة. ولا يُصلح
+تصميمًا رديئًا؛ فالسحب من عيّنة فيها ثلاثة تجمّعات يعطي ثلاثة تجمّعات.
+
+\begin{model}{النموذج الخطّي الكلاسيكي}
+\assumes فرضيات غاوس–ماركوف، وللحصول على توزيعي $t$ و$F$ الدقيقين، الأخطاء الطبيعية.
+\predicts \omterm{def:b2:regression-inference:blue}{أفضل مقدِّر خطي غير متحيِّز} هو المربعات الصغرى؛ والأخطاء المعيارية الكلاسيكية واختبارا $t$ و$F$ لها خواصّها
+المذكورة في أيّ حجم للعيّنة.
+\tested انتشار البواقي مقابل القيم المقدَّرة، ومقارنة الأخطاء المعيارية الكلاسيكية بالمقاومة وبالمقاومة للتجميعات
+في بيانات RAND يرتفع انتشار البواقي أكثر من ثلاثة أضعاف عبر القيم المقدَّرة.
+\breaks يجعل \omterm{def:b2:regression-inference:homoskedasticity}{عدم تجانس التباين} الأخطاء المعيارية الكلاسيكية خاطئةً في أيّ اتجاه (25.4 في المئة من حالات الرفض
+في المحاكاة)؛ والارتباط داخل المجموعات يجعلها أصغر من اللازم \omterm{def:b2:regression-inference:moulton}{بعامل مولتون}؛ والأخطاء المعيارية المقاومة والمقاومة للتجميعات
+تصلح هذا في العيّنات الكبيرة وعند وجود تجمّعات كثيرة، لا عند قلّتها.
+\end{model}
+
+\section{تمارين}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+اقرأ المخطّط الافتتاحي. لأيّ المعاملات يزيد الخطأ المعياري المقاوم على الكلاسيكي بأكثر من 20
+في المئة؟ ولأيّها ينقص؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+في انحدار البرنامج \texttt{t\_and\_f.py}، فسّر معامل \texttt{physlm} وإحصاءة $t$ الخاصّة به،
+بالأخطاء المعيارية الكلاسيكية وبالمقاومة.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+يرفض اختبارٌ عند مستوى 5 في المئة الفرضيةَ الصفرية الصحيحةَ في 25.4 في المئة من العيّنات المحاكاة. ماذا يعني ذلك لباحث
+يُبلغ عن معامل «ذي دلالة» بالأخطاء المعيارية الكلاسيكية في مثل هذه البيانات؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+يُدرَّس التلاميذ في صفوف من 25، ومعامل ارتباط الأخطاء داخل الصفّ 0.1. والمتغيّر المستقل واحد لكلّ
+تلميذ في الصفّ. احسب \omterm{def:b2:regression-inference:moulton}{عامل مولتون}، واذكر كم تلميذًا مستقلًّا تساوي العيّنة في كلّ صفّ.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+من مخرجات البرنامج، احسب إحصاءة $F$ للمتغيّرات الوهمية الصحّية يدويًا من مجموعي مربعات البواقي.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} باستخدام بيانات RAND، اختبر معًا أنّ المتغيّرات الوهمية الصحّية الثلاثة تساوي صفرًا، ثمّ اختبر على حدة أنّ المتغيّرات الأربعة لخطّة
+التأمين تساوي صفرًا، بمصفوفتي التباين الكلاسيكية والمقاومة.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+في برنامج غاوس–ماركوف، استخدم ربعَي $x$ الأدنى والأعلى بدلًا من النصفين. تنبّأ، ثمّ احسب، تباينَ
+مقدِّر التجميع. هل يتفوّق على المربعات الصغرى؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+غيّر برنامج الحجم بحيث تصبح الأخطاء متجانسة التباين. تنبّأ، ثمّ احسب، معدّلَي الرفض الاثنين.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+في برنامج التجميعات، ما \omterm{def:b2:regression-inference:moulton}{عامل مولتون} لو كانت الأخطاء غير مترابطة داخل المجموعات؟ ولو كان المتغيّر المستقل
+يتغيّر داخل المجموعات، وكان غير مترابط بين أعضاء المجموعة الواحدة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+بيّن أنّ مقدِّر المربعات الصغرى للمعامل $\beta_1$ في $y_i = \beta_0 + \beta_1x_i + u_i$ دالةٌ خطّية في $y_i$
+بأوزان مجموعها صفر وتحقّق $\sum_iw_ix_i = 1$، ثمّ بيّن مباشرةً أنّ أيّ مجموعة أخرى من هذه الأوزان تعطي تباينًا
+أكبر تحت \omterm{def:b2:regression-inference:homoskedasticity}{تجانس التباين}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+اشتقَّ \eqref{eq:b2:regression-inference:sandwich} من $\hat\beta - \beta = (X'X)^{-1}X'u$، وبيّن أنّها تُختزل إلى
+$\sigma^2(X'X)^{-1}$ تحت \omterm{def:b2:regression-inference:homoskedasticity}{تجانس التباين}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+اشتقَّ \eqref{eq:b2:regression-inference:moulton}.
+\end{exercise}
+
+\section{مسألة: إحصاء Brenland للمؤسسات}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- إحصاء Brenland للمؤسسات: دالة إنتاج لوغاريتمية، وفترات ثقة مقاومة ومجمّعة،
+اختبار غلة الحجم الثابتة، وثلاثة تجمّعات}]
+\label{pb:b2:regression-inference:1}
+أحصت Brenland في عام 2025 500 مؤسسة في ثلاثة قطاعات: 51 في الزراعة، و123 في الصناعة التحويلية، و326 في الخدمات. ليكن
+$y$ لوغاريتم الناتج، و$l$ لوغاريتم عدد العمّال، و$k$ لوغاريتم رأس المال، ونقدِّر $y = \beta_0 + \beta_ll + \beta_kk + u$.
+
+\medskip
+\noindent\textbf{الجزء الأول --- دالة إنتاج لوغاريتمية.}
+\begin{enumerate}
+  \item ما دالة الإنتاج التي يتوافق معها الانحدار؟
+  \item ماذا تقيس $\beta_l$ و$\beta_k$؟
+  \item أعطِ التقديرات و$R^2$.
+  \item ماذا تقيس $\beta_l + \beta_k$؟
+  \item لماذا قد تختار المؤسسات ذات الخطأ $u$ المرتفع عددًا أكبر من العمّال أيضًا، وماذا يفعل ذلك بالمقدِّر $\hat\beta_l$؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثاني --- فترات الثقة المقاومة والمجمّعة.}
+\begin{enumerate}[resume]
+  \item أعطِ الخطأ المعياري الكلاسيكي للمقدِّر $\hat\beta_k$.
+  \item أعطِ \omterm{def:b2:regression-inference:robust-se}{الخطأ المعياري المقاوم لعدم تجانس التباين}، وفترة الثقة بنسبة 95 في المئة.
+  \item أعطِ الخطأ المعياري المجمَّع حسب القطاع.
+  \item مع ثلاثة تجمّعات، ما القيمة الحرجة التي ينبغي أن تستخدمها الفترة؟
+  \item أعطِ فترة الثقة المجمَّعة بنسبة 95 في المئة.
+  \item قارن الأخطاء المعيارية الثلاثة. أيّها أصغر، وهل ينبغي أن يطمئننا ذلك؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثالث --- اختبار غلة الحجم الثابتة.}
+\begin{enumerate}[resume]
+  \item اكتب فرضية الغلة الثابتة في صورة قيد.
+  \item اكتب الانحدار المقيَّد.
+  \item أعطِ مجموعي مربعات البواقي.
+  \item احسب إحصائية $F$.
+  \item قارنها بالقيمة الحرجة عند مستوى 5 في المئة للتوزيع $F(1, 497)$، وهي 3.86.
+  \item أعطِ النسخة المقاومة للاختبار.
+  \item اذكر الحكم.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الرابع --- ما الذي يتغيّر مع ثلاثة تجمّعات.}
+\begin{enumerate}[resume]
+  \item لماذا يكون التباين المقاوم للتجميع المبني على ثلاثة تجمّعات غير موثوق؟
+  \item كم درجة حرية لاختبار $t$ مع ثلاثة تجمّعات؟
+  \item لماذا يمكن أن يكون الخطأ المعياري المجمَّع أصغر من المقاوم هنا؟
+  \item ما الذي يمكن أن يحلّ محل التجميع حسب القطاع مع عدد قليل جدًّا من القطاعات؟
+  \item لو احتوى الإحصاء على 300 قرية، في كلٍّ منها عدد قليل من المؤسسات، فهل يساعد التجميع حسب القرية؟
+  \item هل يحلّ البوتستراب مشكلة ثلاثة التجمّعات؟
+  \item اذكر النتيجة: مرونة رأس المال مع فترات الثقة المقاومة والمجمّعة، والحكم على الغلة الثابتة.
+\end{enumerate}
+\end{problem}

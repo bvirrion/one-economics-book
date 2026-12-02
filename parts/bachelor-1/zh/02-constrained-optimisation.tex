@@ -1,0 +1,586 @@
+\chapter{约束下的最优化}\label{ch:b1:constrained-optimisation}
+
+Brenmoor 的一名学生每周有 60 小时，要在咖啡馆的有偿工作
+与学习之间分配。每小时工作报酬为 \dal{15}。助学金每周为 \dal{200}，
+附带一条规则：学生每周收入超过 \dal{100} 后，
+助学金每多赚一个 dalen 便减少半个 dalen，直到
+助学金减至为零。学生应工作多少小时？这个问题
+与本书微观经济学中几乎每一个问题的形式相同：一个
+人或一家企业希望尽可能多地得到某种东西，而一个约束
+——工作时数、收入、土地、预算——使其无法全部拥有。本
+章给出解决此类问题的方法，以及求解过程中得到的数：
+即放松约束一个单位的价值。
+
+\begin{openingchart}{有工作者每年的工作时数，与
+每小时劳动报酬的对比，111 个国家，2019 年。报酬以 2021 年美元计，按
+购买力平价计算，横轴为对数刻度。委内瑞拉
+按这些数据每小时 5 美分，已略去。}{Penn World Table 11.0；就业人员的年平均工作时数；
+每小时报酬 = 劳动份额 $\times$ 生产侧实际
+国内生产总值（按当前购买力平价）$\div$（就业人数 $\times$ 时数）}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omincomex, xlabel={每小时报酬（美元，对数刻度）},
+  ylabel={每年工作时数}, xmin=0.5, xmax=100, ymin=1200, ymax=2600,
+  height=0.55\linewidth]
+  \addplot table[x=wage, y=hours] {figdata/bachelor-1/02-constrained-optimisation/out/hours_wage.csv};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+工作一小时的报酬越高，人们的工作时数越少。
+在 111 个国家中，工作时数与每小时报酬对数的相关系数
+为 $-0.53$，拟合直线显示，报酬对数每增加一个单位，
+每年工作时数减少 162 小时，即报酬每高百分之一，
+每年约少 1.6 小时。 % figdata: hours_wage_stats
+在报酬最低的十分之一国家中（报酬中位数为每小时
+\usd{2.20}），工作者的中位数每年工作 2064 小时；在报酬最高的
+十分之一国家中（\usd{49.48}），中位数为 1504 小时。 % figdata: hours_wage_tenths
+在美国，每小时报酬为 \usd{45.86}，年工作时数为 1797 小时。 % figdata: hours_wage_stats
+报酬越高，闲暇的一小时就越贵，按理应使人多工作；
+而报酬越高，人也越富裕，按理应使人多享受闲暇。
+图表显示，各国之间后一种力量占了上风，
+或者说，富国与穷国之间还有别的差异。要判断是哪一种，
+必须先弄清楚人在约束下如何选择工作时数。这正是
+本章的主题，这张图的答案将在\cref{ch:b1:labour-supply-and-saving}
+中给出。
+
+\begin{recall}
+对于函数 $f(x, y)$，偏导数 $f_x = \pd{f}{x}$ 是
+对 $x$ 的导数，且 $y$ 保持不变。梯度 $\nabla f = (f_x, f_y)$
+指向函数增长最快的方向。等值线是
+使 $f$ 取同一数值的点的集合。临界点（$\nabla f = 0$ 的点）是
+无\omterm{def:b1:constrained-optimisation:constrained-max}{约束极大值}的候选点。
+\end{recall}
+
+\section{二元函数}\label{sec:b1:constrained-optimisation:two-variables}
+
+经济学中的目标函数通常依赖于两个或更多个量：
+两种商品的数量、两种投入品的数量、工作与闲暇的数量。其等值线
+——对消费者是无差异曲线，对企业是等产量线——承担了
+推理的大部分，而等值线的斜率是最常用的数。
+
+\begin{proposition}[等值线的斜率]\label{prop:b1:constrained-optimisation:level-slope}
+\index{等值线!斜率}
+设 $f$ 具有连续偏导数，并设等值线
+$f(x, y) = c$ 在使 $f_y \neq 0$ 的点附近，是可微函数
+$y(x)$ 的图像。该点处的斜率为
+\[
+y'(x) = -\frac{f_x}{f_y}.
+\]
+\end{proposition}
+
+\begin{proof}
+沿该曲线，$f(x, y(x)) = c$ 对每个 $x$ 成立。关于
+$x$ 求导，由链式法则得 $f_x + f_y\, y'(x) = 0$。两边除以 $f_y \neq 0$。
+\end{proof}
+
+只要 $f_y \neq 0$，该曲线就是这样一个函数的图像，这一事实即
+本系列的数学书中的隐函数定理，此处予以承认。
+该命题说：沿等值线移动时，微小增量
+$\dd x$ 必须以 $\dd y = -(f_x/f_y)\dd x$ 来补偿：
+两偏导数之比，就是函数允许一个变量被
+另一个变量交换的速率。对于 $f(x, y) = x^{1/2}y^{1/2}$，
+$f_x = \tfrac12 x^{-1/2}y^{1/2}$ 与 $f_y = \tfrac12 x^{1/2}y^{-1/2}$，故
+等值线的斜率为 $-y/x$。梯度 $(f_x, f_y)$
+与等值线垂直，因为它与切向量
+$(1, y')$ 垂直：$f_x + f_y y' = 0$。
+
+\section{一个等式约束下的极大值}\label{sec:b1:constrained-optimisation:equality}
+
+\begin{definition}[约束极大值与极小值]\label{def:b1:constrained-optimisation:constrained-max}
+\index{约束极大值}\index{约束极小值}
+设 $f$ 与 $g$ 为 $(x, y)$ 的函数，$b$ 为一个数。点
+$(x^*, y^*)$ 满足 $g(x^*, y^*) = b$，称它为 $f$ 在约束 $g = b$ 下的\emph{约束极大值}
+若 $f(x^*, y^*) \ge f(x, y)$ 对每个 $(x, y)$
+满足 $g(x, y) = b$ 者（在问题所设的区域内）都成立。
+\emph{约束极小值}则将不等号反过来。该问题写作
+$\max_{x, y} f(x, y)$，约束为 $g(x, y) = b$。
+\end{definition}
+
+第一种方法是代入法：由约束解出一个变量，
+代入后对另一变量的函数求极大值，用一元微积分完成。
+
+\begin{example}[代入法]\label{ex:b1:constrained-optimisation:substitution}
+求 $f(x, y) = x^{1/2}y^{1/2}$ 在约束 $x + 2y = 12$ 下的极大值，其中 $x, y > 0$。
+由约束得 $x = 12 - 2y$。由于平方根是递增的，
+求 $f$ 的极大值等价于求 $h(y) = (12 - 2y)y = 12y - 2y^2$ 的极大值：
+令 $h'(y) = 12 - 4y = 0$，得 $y = 3$；又 $h'' = -4 < 0$，故此点为
+极大值点。于是 $x = 6$，$f^* = \sqrt{18} = 4.243$。
+\end{example}
+
+代入法适用于能解出约束的情形，但它掩盖了
+几何意义。其内容是：在约束上的最优点处，
+经过该点的 $f$ 的等值线不能穿过约束，因为若
+穿过，则沿约束移动一步就会到达更高的等值线。
+
+\begin{definition}[相切条件]\label{def:b1:constrained-optimisation:tangency}
+\index{相切条件}
+对于求 $f$ 在 $g = b$ 约束下极大值的问题，某点处的
+\emph{相切条件}是指：$f$ 的等值线与约束曲线
+在该点处斜率相同：
+\[
+\frac{f_x}{f_y} = \frac{g_x}{g_y}.
+\]
+\end{definition}
+
+\begin{proposition}[内点最优处的相切条件]\label{prop:b1:constrained-optimisation:tangency}
+\index{相切条件!必要性}
+设 $f$ 与 $g$ 具有连续偏导数，又设 $(x^*, y^*)$ 是
+$f$ 在 $g = b$ 约束下的\omterm{def:b1:constrained-optimisation:constrained-max}{约束极大值}，且不在
+区域边界上，并设该点处 $g_y \neq 0$ 且 $f_y \neq 0$。
+则\omterm{def:b1:constrained-optimisation:tangency}{相切条件}在 $(x^*, y^*)$ 处成立。
+\end{proposition}
+
+\begin{proof}
+在 $(x^*, y^*)$ 附近，约束是函数 $y(x)$ 的图像，其中
+$y' = -g_x/g_y$（由\cref{prop:b1:constrained-optimisation:level-slope}
+对 $g$ 应用得到）。函数 $h(x) = f(x, y(x))$ 在 $x^*$ 处取极大值，
+且为内点，故 $h'(x^*) = f_x + f_y y' = f_x - f_y g_x/g_y = 0$。两边除以
+$f_y \neq 0$，得 $f_x/f_y = g_x/g_y$。
+\end{proof}
+
+在\cref{ex:b1:constrained-optimisation:substitution}中，
+$(6, 3)$ 处等值线的斜率为 $-y/x = -1/2$，而约束
+$x + 2y = 12$ 的斜率为 $-1/2$，二者相切。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=13,
+  ymin=0, ymax=7, width=0.62\linewidth, height=0.44\linewidth, samples=120,
+  clip mode=individual]
+  \addplot[demand, domain=1.3:13] {9/x};
+  \addplot[demand, domain=2.6:13] {18/x};
+  \addplot[demand, domain=3.6:13] {25/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[guide] coordinates {(6,0) (6,3)};
+  \addplot[guide] coordinates {(0,3) (6,3)};
+  \addplot[only marks, mark=*, black] coordinates {(6,3)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.385) {$f = \sqrt{18}$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.923) {$f = 5$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,0.692) {$f = 3$};
+  \node[font=\footnotesize, anchor=west, text=omThm] at (axis cs:4.3,6.4) {约束 $x + 2y = 12$};
+\end{axis}
+\end{tikzpicture}
+
+{\small $f = x^{1/2}y^{1/2}$ 的等值线（蓝色）与约束
+$x + 2y = 12$（红色）。约束所能到达的最高等值线，
+$f = \sqrt{18}$，在 $(6, 3)$ 处与之相切；曲线 $f = 5$ 位于可达范围之外。}
+\end{omfigure}
+
+\section{拉格朗日方法}\label{sec:b1:constrained-optimisation:lagrange}
+
+\omterm{def:b1:constrained-optimisation:tangency}{相切条件}与约束是关于
+两个未知数的两个方程。拉格朗日方法把它们写成一种形式，
+可推广到多个变量、多个约束的情形，并且多给出一个数。
+
+\begin{definition}[拉格朗日函数]\label{def:b1:constrained-optimisation:lagrangian}
+\index{拉格朗日函数}
+对于问题 $\max f(x, y)$，约束为 $g(x, y) = b$，
+其\emph{拉格朗日函数}是三个变量的函数：
+\[
+\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda\bigl(g(x, y) - b\bigr),
+\]
+其中新变量 $\lambda$ 为拉格朗日乘数。
+\end{definition}
+
+\begin{theorem}[拉格朗日条件]\label{thm:b1:constrained-optimisation:lagrange}
+\index{拉格朗日条件}
+设 $f$ 与 $g$ 在开集上具有连续偏导数，并设
+$(x^*, y^*)$ 为 $f$ 在约束 $g = b$ 下的\omterm{def:b1:constrained-optimisation:constrained-max}{约束极大值}（或极小值），
+且在该点 $\nabla g \neq 0$。则存在数 $\lambda^*$，使得
+$(x^*, y^*, \lambda^*)$ 是 $\mathcal L$ 的临界点：
+\[
+f_x = \lambda g_x, \qquad f_y = \lambda g_y, \qquad g(x, y) = b .
+\]
+当有 $n$ 个变量与 $m < n$ 个约束时，结论同样成立，
+每个约束配一个乘数，当各约束的梯度
+线性无关时成立。
+\end{theorem}
+\admitted
+
+\begin{proposition}[拉格朗日条件与相切条件]\label{prop:b1:constrained-optimisation:equivalence}
+\index{拉格朗日条件!与相切条件}
+在满足 $f_y \neq 0$ 且 $g_y \neq 0$ 的点处，
+拉格朗日条件对某个 $\lambda$ 成立，当且仅当约束与\omterm{def:b1:constrained-optimisation:tangency}{相切条件}
+同时成立；此时 $\lambda = f_y/g_y = f_x/g_x$（后者需 $g_x \neq 0$）。
+\end{proposition}
+
+\begin{proof}
+若 $f_x = \lambda g_x$ 且 $f_y = \lambda g_y$，则 $\lambda = f_y/g_y \neq 0$
+且 $f_x/f_y = \lambda g_x/(\lambda g_y) = g_x/g_y$。反之，若
+$f_x/f_y = g_x/g_y$，令 $\lambda = f_y/g_y$：第二个条件
+由构造即成立，且 $f_x = f_y g_x/g_y = \lambda g_x$ 给出第一个条件。
+\end{proof}
+
+\begin{method}[用拉格朗日方法求解问题]\label{met:b1:constrained-optimisation:lagrange}
+\index{拉格朗日方法}
+\begin{enumerate}
+  \item 写出\omterm{def:b1:constrained-optimisation:lagrangian}{拉格朗日函数} $\mathcal L = f - \lambda(g - b)$。
+  \item 令其三个偏导数均为零。
+  \item 将前两个条件相除以消去 $\lambda$，得到
+    即\omterm{def:b1:constrained-optimisation:tangency}{相切条件}，它是 $x$ 与 $y$ 之间的一个关系。
+  \item 将该关系代入约束并解出，
+    再由前两个条件中任一式求出 $\lambda$。
+  \item 检验该点为极大值点：将其函数值与区域
+    边界上的值比较（见\cref{sec:b1:constrained-optimisation:corners}）。
+\end{enumerate}
+\end{method}
+
+对于\cref{ex:b1:constrained-optimisation:substitution}：$\tfrac12\sqrt{y/x}
+= \lambda$ 与 $\tfrac12\sqrt{x/y} = 2\lambda$。将第二式除以
+第一式，得 $x/y = 2$，故 $x = 2y$；约束给出 $4y = 12$，$y = 3$，
+$x = 6$，且 $\lambda = \tfrac12\sqrt{3/6} = 0.354$。同一点，
+无需解约束即可求得，并给出一个新的数 $\lambda$。
+
+\section{作为影子价格的乘数}\label{sec:b1:constrained-optimisation:shadow}
+
+\begin{definition}[价值函数]\label{def:b1:constrained-optimisation:value-function}
+\index{价值函数}
+称问题 $\max f$ 在 $g = b$ 下的\emph{价值函数}为
+以约束水平为自变量的最优可达值，
+即 $V(b) = f\bigl(x^*(b), y^*(b)\bigr)$，其中 $(x^*(b), y^*(b))$ 为
+该 $b$ 下的解。
+\end{definition}
+
+\begin{proposition}[乘数是价值函数的导数]\label{prop:b1:constrained-optimisation:shadow}
+\index{影子价格!作为导数}
+若解 $(x^*(b), y^*(b))$ 及其乘数 $\lambda^*(b)$ 满足
+拉格朗日条件，且 $x^*$、$y^*$ 关于 $b$ 可微，则
+\[
+V'(b) = \lambda^*(b).
+\]
+\end{proposition}
+
+\begin{proof}
+对 $V(b) = f(x^*(b), y^*(b))$ 求导：
+$V'(b) = f_x \,x^{*\prime} + f_y \,y^{*\prime}$。由拉格朗日条件，
+此式为 $\lambda^*(g_x x^{*\prime} + g_y y^{*\prime})$。括号部分是
+$g(x^*(b), y^*(b))$ 的导数，该函数对每个 $b$ 都等于 $b$，因此
+括号的值为 $1$。
+\end{proof}
+
+\begin{definition}[影子价格]\label{def:b1:constrained-optimisation:shadow-price}
+\index{影子价格}\index{拉格朗日乘数!作为影子价格}
+称约束的\emph{影子价格}为其在最优处的拉格朗日
+乘数 $\lambda^* = V'(b)$，即约束每放松一单位时，目标函数的
+最优可达值的增量。
+其单位为目标函数的单位
+除以约束的单位。
+\end{definition}
+
+在该例中，$x^* = b/2$，$y^* = b/4$，于是
+$V(b) = \sqrt{b^2/8} = b/(2\sqrt2)$，$V'(b) = 1/(2\sqrt 2) = 0.354$，即
+上文所求的 $\lambda$。将约束由 12 放松至 14，
+价值增加 $2 \times 0.354 = 0.71$，即由 $4.243$ 升至 $4.950$；
+此处的近似是精确的，因为 $V$ 关于 $b$ 为线性。一般地，$\lambda$
+给出一阶变化 $\Delta V \approx \lambda \Delta b$，这与任何
+导数的情形一样。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=15,
+  ymin=0, ymax=8, width=0.62\linewidth, height=0.44\linewidth, samples=120]
+  \addplot[demand, domain=2.6:15] {18/x};
+  \addplot[demand, shifted, domain=3.2:15] {24.5/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[supply, shifted, domain=0:14] {(14 - x)/2};
+  \addplot[only marks, mark=*, black] coordinates {(6,3) (7,3.5)};
+  \node[font=\footnotesize, anchor=north east] at (axis cs:6,3) {$V(12) = 4.243$};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:7.2,3.6) {$V(14) = 4.950$};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}：将约束由 $b = 12$ 放松至 $b = 14$
+（虚线）使最优点由 $(6, 3)$ 移至 $(7, 3.5)$，价值增加
+$\lambda^* \Delta b = 0.354 \times 2 = 0.71$。}
+\end{omfigure}
+
+单位使乘数具有经济含义。若 $f$ 是企业以 dalen 计的利润，
+$b$ 为土地的公顷数，则 $\lambda^*$ 的单位为 dalen 每公顷，即
+企业为多租一公顷土地所愿支付的最高金额，
+无论市场租金为多少。若 $f$ 为效用，$b$ 为收入，则 $\lambda^*$ 为
+每 dalen 的效用，即收入的边际效用。若约束为一项
+管制——如排放上限或配额——其\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}即
+该管制在边际上对遵守者所造成的成本。
+\Cref{ch:b1:comparative-statics}将该命题推广到
+\omterm{def:b1:constrained-optimisation:value-function}{价值函数}关于任一参数的导数。
+
+\section{角点与折点}\label{sec:b1:constrained-optimisation:corners}
+
+经济学中的数量不能为负，而许多约束是
+不等式：预算不必全部用完，田地不必全部
+种上作物。
+
+\begin{definition}[有效约束]\label{def:b1:constrained-optimisation:binding}
+\index{有效约束}
+若不等式约束 $g(x, y) \le b$ 在某解处取等号，即
+$g(x^*, y^*) = b$，则称该约束在此解处\emph{有效}；
+若严格成立，则称该约束为\emph{松弛}的。松弛约束的\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}为零：
+将其稍加放松，毫无影响。
+\end{definition}
+
+\begin{definition}[内点解与角点解]\label{def:b1:constrained-optimisation:corner}
+\index{角点解}\index{内点解}
+各数量均严格为正的解称为\emph{内点解}。
+若某一数量因非负约束\omterm{def:b1:constrained-optimisation:binding}{有效}而为零，则该解称为
+\emph{角点解}。
+\end{definition}
+
+在角点处，\omterm{def:b1:constrained-optimisation:tangency}{相切条件}不必成立，且通常并不成立。
+取 $f(x, y) = x + \ln y$，约束为 $x + y = m$，且 $x, y \ge 0$。
+拉格朗日方法给出 $1 = \lambda$ 与 $1/y = \lambda$，于是 $y = 1$，
+$x = m - 1$。当 $m < 1$ 时，这要求 $x$ 为负，
+这是不允许的。解为角点 $x = 0$，$y = m$：每一 dalen 都
+花在 $y$ 上，因为 $y$ 的最后一单位价值 $1/m > 1$，高于一单位 $x$。
+角点处的条件是不等式：未购买的商品，在边际上的价值
+低于它以所购商品表示的价格。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.6,
+  ymin=0, ymax=1.6, width=0.5\linewidth, height=0.42\linewidth, samples=100]
+  \addplot[demand, domain=0:1.6] {exp(ln(0.5) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.0) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.5) - x)};
+  \addplot[supply, domain=0:0.5] {0.5 - x};
+  \addplot[only marks, mark=*, black] coordinates {(0,0.5)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.08,0.7) {角点 $(0, 0.5)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small 角点：$x + \ln y$ 的水平曲线（蓝色）与约束
+$x + y = 0.5$（红色）。约束上满足 $x > 0$ 的每一点，都位于
+比角点 $(0, 0.5)$ 更低的水平曲线上。在那里，水平曲线比约束更平坦
+（斜率为 $-0.5$，约束的斜率为 $-1$），此处 $x$ 的一单位只值
+$y$ 的半个单位。}
+\end{omfigure}
+
+一阶条件只给出候选点，并不能确定极大值。
+水平曲线也可能从错误的一侧与约束相切，正如
+$x^2 + y^2$ 的水平曲线与一条直线相切那样：此处的切点是
+\omterm{def:b1:constrained-optimisation:constrained-max}{约束极小值}。两个变量时，一个充分条件是
+$f$ 的水平曲线凸向原点——即上水平集
+$\{f \ge c\}$ 为凸集，且约束为一条直线；
+一般的检验借助二阶导数的加边矩阵，见
+本系列数学书第二年的分册。在本书中，目标的选取使其
+上水平集为凸集，边界则需手工检验。
+
+回到学生的例子。若每周工作 $h$ 小时，周收入为
+$y = 15h + \max\bigl(0, 200 - 0.5\max(0, 15h - 100)\bigr)$。在
+$h = 100/15 = 6.67$ 小时以下，每多一小时增加 \dal{15}。自此直至
+补助金耗尽，即 $15h - 100 = 400$，亦即 $h = 33.33$，此间每多一小时增加
+$15 \times 0.5 = \num{7.5}$~dalen。之后又为 \dal{15}。两个拐点处的收入
+为 \dal{300} 和 \dal{500}。以学习时数 $60 - h$ 为横轴作图，
+约束是一条带两个拐点的直线。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={每周学习时数}, ylabel={每周收入（dalen）},
+  xmin=0, xmax=62, ymin=0, ymax=950, width=0.68\linewidth, height=0.44\linewidth]
+  \addplot[supply, domain=60-20/3:60] {200 + 15*(60 - x)};
+  \addplot[supply, domain=60-100/3:60-20/3] {250 + 7.5*(60 - x)};
+  \addplot[supply, domain=0:60-100/3] {15*(60 - x)};
+  \addplot[guide, domain=0:60] {900 - 15*x};
+  \addplot[only marks, mark=*, black] coordinates {(53.333,300) (26.667,500)};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:53.3,300) {300};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:26.7,510) {500};
+\end{axis}
+\end{tikzpicture}
+
+{\small 学生每周的约束（红色）：每小时 \dal{15}，一笔
+\dal{200} 的补助金，对超过 \dal{100} 的收入部分，按其一半扣回。
+在中段，每工作一小时的报酬为 \dal{7.5}。虚线表示
+没有补助金时的约束。}
+\end{omfigure}
+
+报酬随每多工作一小时而下降的拐点，会带来一个鲜明的预测。
+在第一个拐点，即补助金开始被扣回之处，每小时报酬
+由 \dal{15} 降至 \dal{7.5}。凡是每小时 \dal{15} 时愿意工作超过该拐点，
+而在每小时 \dal{7.5} 时不会达到该拐点的学生，都恰好停在那里：
+不同偏好的学生最终停在同一点。该模型
+预测会出现\emph{聚集}：恰好停在这种拐点上的人，多于
+附近的点。在第二个拐点，即补助金耗尽、每小时报酬
+重新升至 \dal{15}，预测恰好相反：没有人会停在那里。
+
+\begin{model}{约束条件下的优化者}
+\assumes 行为人清楚自己的目标与约束，并在约束上选取
+使目标值最高的那一点。
+\predicts 在内点最优处，行为人的权衡比率等于
+约束的权衡比率；松弛约束的\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}为零；
+边际报酬下降的拐点会吸引一批偏好各异的行为人。
+\tested 各国工作时数随工资下降的现象（与对数工资的相关系数为 $-0.53$，
+共 111 个国家）与之相符，但不构成检验：模型
+在此处并不预测符号。 % figdata: hours_wage_stats
+检验是看聚集：有自营收入的美国纳税人聚集于
+劳动所得税收抵免的第一个拐点（见记录框）。 % ledger: b1:saez2010-firstkink
+\breaks 当行为人不知道约束时：工资收入者在同一拐点处没有聚集，
+且对该抵免的反应，在对其规则的了解程度更高之处更大
+（Chetty、Friedman 与 Saez，2013）；% ledger: b1:saez2010-firstkink, b1:cfs2013-knowledge
+以及工作时数由雇主决定而非自行选择时。
+\end{model}
+
+\begin{record}[拐点处的聚集]
+美国的劳动所得税收抵免向低收入者给予一笔抵免额，其数额随收入
+增加，随后保持不变，再随后被收回：其规则有若干拐点。
+汇总 1995 年至 2004 年的纳税申报表，Saez（2010）发现，申报收入在
+第一个拐点处明显聚集，该处即抵免停止上升之处。
+据此推算，申报收入的弹性：有一个孩子的纳税人为 0.21，
+有两个或以上孩子者为 0.15。 % ledger: b1:saez2010-firstkink
+全部效应来自自营者，其弹性分别为 1.1 与
+0.8；仅有工资收入的纳税人，其弹性接近于零。 % ledger: b1:saez2010-firstkink
+在所得税开始征收的门槛处，聚集现象
+在 20 世纪 60 年代最为明显，弹性约为 0.2；而在
+规则中较高的拐点处则完全没有。 % ledger: b1:saez2010-bracket
+该预测在行为人能够调整申报数额的地方成立，
+在工作时数难以调整或规则不为人知的地方失效。自营者
+自行申报收入；工资收入者的收入则由雇主申报。
+\end{record}
+
+\section*{练习}\label{sec:b1:constrained-optimisation:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:read-chart}
+依据开篇图表背后的表格，在工资最低的十分之一国家中，
+工资中位数为每小时 \usd{2.20}，每年工作时数中位数为 2064；
+在工资最高的十分之一国家中，工资中位数为每小时 \usd{49.48}，每年工作时数中位数为 1504。 % figdata: hours_wage_tenths
+\begin{enumerate}
+  \item 工资相差多少倍？每年工作时数相差多少小时、相差百分之几？
+  \item 按每年 48 个工作周计算，这相当于每周少工作多少小时？
+  \item 这是否就是单个工人劳动供给的斜率？请用一句话说明理由。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:substitution}
+用代入法求 $xy$ 在约束 $2x + 3y = 24$，$x, y > 0$ 下的极大值，
+并检验所得解处的\omterm{def:b1:constrained-optimisation:tangency}{相切条件}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:level-slope}
+求 $f(x, y) = x^2 y$ 的水平曲线过点
+$(1, 2)$ 处的斜率。该水平曲线对应的水平值是多少？曲线方程是什么？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:binding}
+已知 $\max x^{1/2}y^{1/2}$ 在约束 $x + 2y \le 12$、$x \le 8$ 与
+$y \le 5$ 下的解为 $(6, 3)$。哪些约束是\omterm{def:b1:constrained-optimisation:binding}{有效}的，哪些约束的\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}
+为零？若第二个约束变为
+$x \le 4$，解会如何变化？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lagrange-log}
+用拉格朗日方法求 $\ln x + 2\ln y$ 在约束 $p_1 x + p_2 y = m$ 下的
+极大值。将 $x^*$、$y^*$ 与 $\lambda^*$ 表示为 $p_1$、$p_2$、$m$ 的函数，
+再代入 $p_1 = 1$、$p_2 = 2$、$m = 30$ 求值。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lambda-units}
+在\cref{exo:b1:constrained-optimisation:lagrange-log}中，取 $p_1 = 1$、
+$p_2 = 2$、$m = 30$：
+\begin{enumerate}
+  \item 给出 $\lambda^*$ 的单位，并用文字说明它度量什么；
+  \item 利用 $\lambda^*$ 预测当 $m$ 升至 40 时最大值的变化；
+  \item 计算最大值的精确变化，并解释两者之间的差距。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:corner}
+求 $x + \ln y$ 在约束 $x + y = 0.5$、$x, y \ge 0$ 下的极大值。证明
+用拉格朗日方法得到的点不可行，求出解，并
+计算该点处 $y$ 与 $x$ 的边际价值之比。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:student-kinks}
+对本章中的学生：
+\begin{enumerate}
+  \item 计算出现两个折点时的工作时数及此时的收入；
+  \item 计算在三段中各段每多工作一小时收入增加多少；
+  \item 计算工作 20 小时和 40 小时时的每周收入。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:withdrawal}
+补助的退出率由 0.5 升至 0.75，其他规则不变。
+对三名学生，预测工作时数的变化方向，并说明理由：
+一名工作了 5 小时，一名工作了 20 小时，一名工作了
+40 小时。其中哪一位可能恰好位于某个折点？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:equivalence}
+设 $f$ 与 $g$ 为光滑函数，$(x^*, y^*)$ 满足 $g = b$，且
+$g_x \neq 0$、$g_y \neq 0$、$f_y \neq 0$。
+\begin{enumerate}
+  \item 证明：若梯度 $\nabla f$ 与 $\nabla g$ 在 $(x^*, y^*)$ 处平行，则拉格朗日条件成立。
+  \item 证明：拉格朗日条件成立当且仅当 $f$ 的水平曲线与约束曲线有公共切线。
+  \item 给出一个在\omterm{def:b1:constrained-optimisation:constrained-max}{约束极小值}处拉格朗日条件成立的例子，并画图。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:dual}
+求成本 $x + 2y$ 的极小值，使之达到水平曲线 $x^{1/2}y^{1/2} = u_0$。
+\begin{enumerate}
+  \item 用拉格朗日方法求解；给出最小成本 $C(u_0)$ 与乘子 $\mu^*$。
+  \item 证明 $C'(u_0) = \mu^*$，并给出其单位。
+  \item 取 $u_0 = \sqrt{18}$，与\cref{ex:b1:constrained-optimisation:substitution}比较，并证明 $\mu^* = 1/\lambda^*$。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:falsify}
+有人把开篇图表当作证据，认为“当工资上涨时，工人
+工作得更少，因为收入效应压倒了替代效应。”
+\begin{enumerate}
+  \item 若该解读不成立，且每个工人的劳动供给曲线都向右上方倾斜，图表会是什么样子？
+  \item 除工资外，富国与穷国之间还有哪两点差异，可能导致图中下降的点云？
+  \item 关于同一批人在不同时期的数据，什么样的数据可以与该解读相矛盾？
+\end{enumerate}
+\end{exercise}
+
+\section{问题：一块田地的农场}\label{sec:b1:constrained-optimisation:problem}
+
+\begin{problem}[{周末问题——一公顷土地的影子地租}]\label{pb:b1:constrained-optimisation:farm}
+位于 Brenmoor 附近的一座农场（虚构）有一块 20 公顷的田地，要在
+种植 $x$ 公顷土豆时，当季利润为
+$2400\sqrt x$ dalen，种植 $y$ 公顷大麦时为 $1200\sqrt y$ dalen；
+平方根表明农场主会先种植最好的土地。农场主
+要最大化总利润 $\Pi(x, y) = 2400\sqrt x + 1200\sqrt y$，约束条件为
+$x + y = 20$、$x, y \ge 0$。
+
+\medskip\noindent\textbf{第一部分——代入法。}
+\begin{enumerate}
+  \item 将利润写成仅关于 $x$ 的函数。
+  \item 求使其导数为零的 $x$，以及对应的 $y$。
+  \item 利用二阶导数检验这是极大值。
+  \item 计算最大利润。
+  \item 与全部种植土豆、全部种植大麦的情形作比较。
+  \item 计算最优处每公顷土豆与每公顷大麦的边际利润。为什么二者必须相等？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——拉格朗日方法。}
+\begin{enumerate}[resume]
+  \item 写出\omterm{def:b1:constrained-optimisation:lagrangian}{拉格朗日函数}。
+  \item 写出三个条件。
+  \item 将前两个条件相除，得到\omterm{def:b1:constrained-optimisation:tangency}{相切条件}，并解出 $x/y$。
+  \item 求出 $x$、$y$ 与 $\lambda$。
+  \item 画出约束曲线，以及过最优点的 $\Pi$ 的水平曲线，并标出最优点。
+  \item 说明为什么此处拉格朗日方法与代入法必须给出同一点。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——土地的\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}。}
+\begin{enumerate}[resume]
+  \item 以 $L$ 公顷代替 20 公顷求解该问题，并证明\omterm{def:b1:constrained-optimisation:value-function}{价值函数}为 $V(L) = 6000\sqrt{L/5}$。
+  \item 计算 $V'(20)$，并与 $\lambda$ 比较。
+  \item 给出 $\lambda$ 的单位及其含义。
+  \item 一位邻居提出在本季以 \dal{250} 将一公顷土地租给农场。若农场以利润最大化为目标，是否应当接受？若报价为 \dal{350} 呢？
+  \item 计算第 21 公顷土地带来的精确增益 $V(21) - V(20)$，并与 $\lambda$ 比较。
+  \item 影子地租随田地规模增大而上升还是下降？请由 $V(L)$ 加以说明。
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——第二个约束。}
+土豆每公顷本季需要 500 立方米水，大麦需要
+100 立方米。农场的用水配额为 $W$ 立方米。
+\begin{enumerate}[resume]
+  \item 第二部分的方案用了多少水？当 $W = 9000$ 时，水的约束是否\omterm{def:b1:constrained-optimisation:binding}{有效}？此时它的\omterm{def:b1:constrained-optimisation:shadow-price}{影子价格}是多少？
+  \item 取 $W = 6000$。证明两个约束都\omterm{def:b1:constrained-optimisation:binding}{有效}，并由这两个约束求出 $x$ 与 $y$。
+  \item 计算利润，以及因用水配额而损失的利润。
+  \item 写出带两个乘子的\omterm{def:b1:constrained-optimisation:lagrangian}{拉格朗日函数}，$\lambda$ 对应土地，$\mu$ 对应水，并写出新方案处的条件。
+  \item 求 $\mu$ 与 $\lambda$。
+  \item 陈述本章的结论：水充足与水短缺时每公顷土地的影子地租，以及农场为多一立方米水愿意支付的价格。
+\end{enumerate}
+\end{problem}

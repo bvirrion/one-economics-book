@@ -1,0 +1,356 @@
+\chapter{Capital humain et rendements de l'éducation}\label{ch:b3:human-capital}
+
+Les personnes qui restent plus longtemps à l'école gagnent davantage, dans tous les pays et toutes les décennies
+pour lesquels on dispose de données. Savoir si la scolarité supplémentaire cause les gains supplémentaires est une autre question~:
+ceux qui restent plus longtemps peuvent être plus capables, mieux introduits ou plus patients, et un diplôme
+peut signaler une aptitude autant qu'il construit des compétences. Ce chapitre traite la scolarité comme un
+investissement, dérive l'équation de gains qui mesure son rendement, et suit
+les expériences naturelles --- lois sur l'âge de fin de scolarité, distance à l'université, de vrais
+jumeaux --- qui tentent de séparer la cause de la sélection.
+
+\begin{openingchart}{Rendement estimé d'une année de scolarité, par moindres carrés ordinaires (MCO)
+et par variables instrumentales (VI) fondées sur des caractéristiques du système scolaire, dix
+études (en pourcentage~; VI avec intervalles à 95~\%~; le premier modèle de chaque étude).}{Card
+(2000), NBER Working Paper 7769, Tableau~2}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.5\linewidth, xmin=-2, xmax=28,
+  ymin=0.3, ymax=10.7, xlabel={Pourcentage par année de scolarité},
+  ytick={1,...,10}, yticklabels={{Duflo (Indonésie)},{Maluccio (Philippines)},{Meghir-Palme (Suède)},{Lemieux-Card (Canada 1971)},{Harmon-Walker (Royaume-Uni)},{Conneely-Uusitalo (Finlande)},{Card (proximité d'une université)},{Kane-Rouse (femmes)},{Staiger-Stock (cohorte 1930-39)},{Angrist-Krueger (cohorte 1920-29)}},
+  y tick label style={font=\scriptsize}, legend pos=south east,
+  legend style={font=\footnotesize}]
+  \addplot[only marks, mark=square*, omThm, error bars/.cd, x dir=both, x explicit]
+    table[x=iv, y=pos, x error expr=1.96*\thisrow{iv_se}] {figdata/bachelor-3/24-human-capital/out/estimates.csv};
+  \addplot[only marks, mark=*, omDef] table[x=ols, y=pos] {figdata/bachelor-3/24-human-capital/out/estimates.csv};
+  \legend{VI, MCO}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: estimates_stats
+Dans neuf des dix études, l'estimation par VI est supérieure à l'estimation par MCO~; la médiane des
+estimations par VI est de 10.6~\% par an, celle des estimations par MCO de 7.2~\%. Si les estimations par MCO étaient
+gonflées par l'aptitude, les estimations par VI devraient être plus faibles. Elles ne le sont pas, et les
+intervalles sont larges. Interpréter cette régularité est l'objet du chapitre.
+
+\begin{recall}
+Le livre des années~10--12 a introduit le \omterm{def:b3:human-capital:human-capital}{capital humain}~; le livre~2 a construit le
+modèle de signal des diplômes, et la régression multiple avec biais de variable omise.
+Les \omterm{def:b3:instrumental-variables:instrument}{variables instrumentales} et l'\omterm{def:b3:instrumental-variables:late}{effet moyen local du traitement} sont traitées au chapitre~1,
+la régression par discontinuité est traitée au chapitre~4.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b3:human-capital:symbols}
+$S$ désigne le nombre d'années de scolarité~; $Y(S)$ le gain annuel avec $S$ années~; $\rho$ le coefficient de Mincer~;
+$A$ l'aptitude~; $X$ les années d'expérience.
+\end{notation}
+
+\section{La décision de scolarité}\label{sec:b3:human-capital:decision}
+
+\begin{definition}[Capital humain (modèle d'investissement)]\label{def:b3:human-capital:human-capital}
+\index{capital humain}
+Le \emph{capital humain} est le stock de compétences qui accroît la productivité d'une personne,
+constitué par un investissement --- scolarité, formation --- dont le coût provient surtout des gains
+auxquels on renonce pendant les études, et dont le rendement consiste en des gains plus élevés plus tard.
+\end{definition}
+
+\begin{definition}[Taux de rendement interne de l'éducation]\label{def:b3:human-capital:irr}
+\index{taux de rendement interne de l'éducation}
+Le \emph{taux de rendement interne} d'une année de scolarité est le taux d'actualisation auquel
+la valeur actuelle des gains supplémentaires qu'elle apporte égale la valeur actuelle
+de ses coûts.
+\end{definition}
+
+\begin{proposition}[La règle d'arrêt et le coefficient de Mincer]\label{prop:b3:human-capital:stopping}
+Supposons que la scolarité soit gratuite, qu'une personne ayant $S$ années de scolarité gagne $Y(S)$ chaque année à partir de $S$ pour
+toujours, et qu'elle actualise au taux $r$. Elle choisit $S$ tel que $Y'(S)/Y(S) = r$. Si des niveaux de $S$ différents
+sont également bien loties, alors $\ln Y(S+1) - \ln Y(S) = r$~: le coefficient $\rho$ de $\ln Y$ sur $S$ est le
+taux de rendement interne.
+\end{proposition}
+
+\begin{proof}
+La valeur actuelle est $\int_S^\infty Y(S)e^{-rt}\,dt = Y(S)e^{-rS}/r$. Son logarithme, $\ln Y(S) - rS - \ln r$, a pour dérivée
+$Y'(S)/Y(S) - r$, nulle à l'optimum. Si $S$ et $S + 1$ donnent la même valeur actuelle, $Y(S+1)e^{-r(S+1)} =
+Y(S)e^{-rS}$, donc $\ln Y(S+1) - \ln Y(S) = r$~; le taux d'actualisation qui égalise les deux flux --- le taux de
+rendement interne --- est la hausse logarithmique des gains.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=0.5cm, y=0.5cm]
+  \draw[econ axes] (0,0) -- (13,0) node[right, font=\scriptsize] {âge};
+  \draw[econ axes] (0,0) -- (0,7) node[above, font=\scriptsize] {gains};
+  \draw[curve] (2,3) -- (12.5,3) node[right, font=\scriptsize] {$Y(S)$};
+  \draw[curve, omDef] (3,4.2) -- (12.5,4.2) node[right, font=\scriptsize] {$Y(S+1)$};
+  \fill[omThm!35] (2,0) rectangle (3,3);
+  \fill[omDef!15] (3,3) rectangle (12.5,4.2);
+  \node[font=\scriptsize, align=center] at (2.5,-0.9) {coût};
+  \node[font=\scriptsize] at (7.7,3.6) {gain chaque année};
+  \draw[guide] (2,0) -- (2,3); \draw[guide] (3,0) -- (3,4.2);
+\end{tikzpicture}
+\par\smallskip{\small Une année de scolarité supplémentaire~: les gains $Y(S)$ auxquels on renonce pendant une année (le
+coût), et $Y(S+1) - Y(S)$ gagnés chaque année ensuite. Le rendement est le taux qui rend les
+deux de même valeur aujourd'hui.}
+\end{omfigure}
+
+\section{L'équation de gains}\label{sec:b3:human-capital:mincer}
+
+\begin{definition}[Équation de gains de Mincer]\label{def:b3:human-capital:mincer}
+\index{équation de gains de Mincer}
+L'\emph{équation de gains de Mincer} est la régression $\ln Y = a + \rho S + \beta_1X + \beta_2X^2 + u$ du logarithme des gains sur
+les années de scolarité et un terme quadratique en l'expérience.
+\end{definition}
+
+\begin{omchart}{Logarithme moyen des gains annuels selon les années de scolarité, hommes aux États-Unis
+échantillon de comparaison de la Current Population Survey, 1978, gains positifs~: moyennes
+brutes (en gris) et moyennes ajustées à l'expérience moyenne de l'échantillon, avec les termes
+d'expérience ajustés (points), comparables à l'ajustement de Mincer à l'expérience moyenne (droite).
+Les gains sont plafonnés à 25\,565 dollars, plafond qui touche 30~\% de
+l'échantillon.}{Dehejia--Wahba / données LaLonde (cps\_controls)~; notre régression}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.58\linewidth, height=0.38\linewidth, xmin=5.5,
+  xmax=18.5, ymin=9.1, ymax=10.1, xlabel={Années de scolarité},
+  ylabel={Logarithme moyen des gains}]
+  \addplot[only marks, mark=o, black!45, mark size=1.6pt] table[x=education, y=lw] {figdata/bachelor-3/24-human-capital/out/mincer_means.csv};
+  \addplot[only marks, mark=*, omDef] table[x=education, y=adj] {figdata/bachelor-3/24-human-capital/out/mincer_means.csv};
+  \addplot[omThm, thick, mark=none] table[x=education, y=lw] {figdata/bachelor-3/24-human-capital/out/mincer_fit.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: mincer_stats
+Sur 13\,820 hommes ayant des gains positifs, une année de scolarité va de pair avec un logarithme des gains
+supérieur de 0.063 (écart-type estimé\ 0.003) à expérience donnée, et les gains augmentent avec l'expérience
+à un rythme décroissant, avec un maximum vers 27 ans. Les moyennes brutes baissent de 6 à 10 ans
+de scolarité (de 9.39 à 9.19), parce que les hommes les moins scolarisés sont plus âgés et plus
+expérimentés~; à expérience moyenne constante, elles augmentent. Deux traits des données se détachent~: un
+saut à 12 ans, l'obtention du diplôme de fin de lycée, de 0.20 dans les moyennes ajustées, contre un
+saut médian de 0.01 ailleurs~; et le plafonnement des valeurs, qui aplatit les points du haut,
+sous la droite.
+
+\begin{model}{L'équation de gains de Mincer}
+\assumes La scolarité est un investissement à rendement constant~; les gains croissent avec
+l'expérience, car les travailleurs continuent d'investir dans leurs compétences, à un rythme décroissant.
+\predicts Le logarithme des gains croît linéairement avec les années de scolarité et de façon concave avec
+l'expérience.
+\tested La forme linéaire échoue à un test direct sur l'échantillon du graphique~: remplacer le
+seul terme de scolarité par une variable muette pour chaque année de scolarité améliore l'ajustement bien plus que
+ne le permettrait le hasard ($F = 5.8$, $p < 0.001$), surtout grâce au saut à 12 ans.
+% figdata: mincer_stats
+La taille du rendement moyen est bien mesurée~: sur 1\,120 estimations portant sur 139
+pays, il se situe autour de 9~\% et reste très stable d'une décennie à l'autre, plus élevé pour les femmes et dans
+les pays à faible revenu. % ledger: b3hc:pp
+\breaks Les années qui conduisent à un diplôme rapportent plus que les autres (un effet
+diplôme, le signal du volume de l'année 2)~; les rendements diffèrent d'une personne à l'autre~; et, dans de nombreuses
+économies riches, le rendement de l'enseignement supérieur a augmenté, ce qui rend la relation convexe.
+\end{model}
+
+\section{Biais d'aptitude et expériences naturelles}\label{sec:b3:human-capital:ability}
+
+\begin{definition}[Biais d'aptitude]\label{def:b3:human-capital:ability-bias}
+\index{biais d'aptitude}
+Le \emph{biais d'aptitude} est le biais de variable omise dans l'estimation par MCO du rendement
+de l'éducation, qui apparaît parce que l'aptitude augmente les gains et est corrélée
+à la scolarité.
+\end{definition}
+
+\begin{proposition}[Le signe du biais d'aptitude]\label{prop:b3:human-capital:bias}
+Si $\ln Y = a + \rho S + \gamma A + u$ avec $u$ non corrélé à $S$ et à $A$, la pente MCO de $\ln Y$ sur $S$ seul converge
+vers $\rho + \gamma\,\mathrm{cov}(S, A)/\mathrm{var}(S)$~: le biais est positif si l'aptitude augmente les gains ($\gamma > 0$) et si les plus aptes poursuivent leurs études plus longtemps.
+\end{proposition}
+
+\begin{proof}
+La pente MCO vaut $\mathrm{cov}(S, \ln Y)/\mathrm{var}(S) = [\rho\,\mathrm{var}(S) + \gamma\,\mathrm{cov}(S, A)]/\mathrm{var}(S)$, puisque $u$ est non corrélé
+à $S$.
+\end{proof}
+
+Deux forces agissent en sens inverse. La scolarité est déclarée avec erreur, ce qui tire
+l'estimation MCO vers zéro. Un instrument modifie la scolarité d'un groupe particulier --- ceux
+qui auraient quitté l'école à l'âge minimal, ou qui n'auraient pas poursuivi leurs études si l'établissement
+avait été éloigné ---, et si leur rendement est supérieur à la moyenne, la VI estime leur
+\emph{rendement local}, la LATE du chapitre 1.
+
+\begin{record}[Lois sur la scolarité obligatoire]
+La Grande-Bretagne a relevé son âge minimal de fin de scolarité en 1947 et en 1973. En utilisant les deux changements
+comme instruments de la scolarité des hommes, une étude ancienne trouve un rendement par VI de 15.3~\% contre
+un rendement par MCO de 6.1~\%. % ledger: b3hc:card.hw
+Une étude plus récente du changement de 1947 trouve aussi environ 15~\%~; en reprenant la même enquête, on obtient
+environ 3~\% en moyenne, rien pour les femmes et 4 à 7~\% pour les hommes, et un panel aux données de salaire
+plus fiables donne zéro pour les femmes et 3 à 4~\% pour les hommes. % ledger: b3hc:dh
+Une loi, une enquête et deux équipes ont donc donné des réponses écartées d'un facteur cinq.
+\end{record}
+
+\begin{measure}[Jumeaux]
+Les jumeaux identiques partagent leurs gènes et leur éducation familiale, de sorte qu'une différence de scolarité
+entre eux n'est pas une différence d'aptitude héritée. Une enquête auprès de jumeaux, qui interrogeait chacun
+sur sa propre scolarité et sur celle de son jumeau, ne trouve pas de \omterm{def:b3:human-capital:ability-bias}{biais d'aptitude} positif
+mais un biais vers le bas dû aux erreurs de déclaration~; une fois corrigé, une année de
+scolarité accroît les salaires de 16~\%. % ledger: b3hc:ak
+La différence première élimine l'aptitude commune et double le poids des erreurs de
+déclaration, ce qui explique l'importance de la correction.
+\end{measure}
+
+\section{Signal ou compétence}\label{sec:b3:human-capital:signal}
+
+Le modèle de signal du volume de l'année 2 prédit la même corrélation entre
+scolarité et salaire que le modèle d'investissement. Il s'en distingue par ce que rapportent les gains
+supplémentaires~: la compétence dans le premier cas, l'information sur le travailleur dans le second. Ses prédictions
+plus nettes sont le saut à l'obtention d'un diplôme, que les données de la CPS montrent à 12 ans, et des rendements
+qui baissent à mesure que les employeurs découvrent la productivité des salariés au travail. Pour la politique
+publique, la distinction compte à travers le rendement social~: une année de scolarité qui ne fait que
+trier les travailleurs accroît le rendement privé sans accroître la production.
+
+\section{Ressources scolaires}\label{sec:b3:human-capital:resources}
+
+\begin{definition}[Fonction de production de l'éducation]\label{def:b3:human-capital:education-production}
+\index{fonction de production de l'éducation}
+Une \emph{fonction de production de l'éducation} relie les résultats mesurés des élèves aux
+intrants scolaires --- taille des classes, enseignants, dépenses --- et aux caractéristiques propres
+des élèves et de leur famille.
+\end{definition}
+
+\begin{record}[Project STAR]
+Dans le Tennessee, 11\,600 élèves et leurs enseignants ont été affectés au hasard, à partir de 1985--86,
+à des classes réduites (13 à 17 élèves), à des classes ordinaires (22 à 25) ou à des classes ordinaires
+dotées d'un aide. Les résultats aux tests progressent d'environ 4 points de centile la première année
+passée dans une petite classe, et d'environ un point par an ensuite~; les aides changent peu de chose~; l'effet est plus
+grand pour les élèves issus de minorités et ceux qui bénéficient de repas gratuits. Environ 10~\% des élèves
+ont changé de type de classe, et l'analyse vérifie que cela n'explique pas le
+résultat. % ledger: b3hc:star
+\end{record}
+
+\section{Formation sur le tas}\label{sec:b3:human-capital:training}
+
+\begin{definition}[Formation générale et formation spécifique]\label{def:b3:human-capital:training}
+\index{formation générale}\index{formation spécifique}
+La \emph{formation générale} accroît la productivité d'un travailleur de façon identique dans de nombreuses
+entreprises~; la \emph{formation spécifique} ne l'accroît que dans l'entreprise qui la dispense.
+\end{definition}
+
+\begin{proposition}[Qui paie la formation]\label{prop:b3:human-capital:becker}
+Sur les marchés du travail concurrentiels, les travailleurs paient la \omterm{def:b3:human-capital:training}{formation générale}, par un salaire
+plus bas pendant leur formation~; les entreprises peuvent récupérer, et ainsi partager, le coût de la \omterm{def:b3:human-capital:training}{formation spécifique}.
+\end{proposition}
+
+\begin{proof}
+Après une \omterm{def:b3:human-capital:training}{formation générale}, la productivité d'un travailleur augmente de la même quantité dans toutes les
+entreprises, et la concurrence entre elles relève son salaire d'autant~: l'entreprise formatrice ne gagne rien après la
+formation, elle n'assure donc la formation que si le salaire pendant celle-ci baisse du montant de son coût. Après une
+\omterm{def:b3:human-capital:training}{formation spécifique}, les offres des autres entreprises restent inchangées, si bien que l'entreprise formatrice peut
+verser un salaire inférieur à la nouvelle productivité du travailleur et récupérer ses dépenses~; si elle payait la
+totalité, le travailleur pourrait quitter l'entreprise sans perte, et
+les deux se partagent donc le coût et le rendement.
+\end{proof}
+
+\section{Exercices}\label{sec:b3:human-capital:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:human-capital:1}
+Dans le graphique d'ouverture, quelle étude présente le plus grand écart entre VI et MCO, et laquelle est
+la seule dont l'estimation VI est inférieure à celle des MCO~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:human-capital:2}
+Une formation d'un an coûte 20\,000 dalens de revenu perdu et accroît les revenus de 1\,500 dalens
+par an pour toujours. Calculer son taux de rendement interne.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:human-capital:3}
+Un coefficient de Mincer vaut 0.11. Convertir ce coefficient en prime annuelle de revenu, exprimée en pourcentage.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:human-capital:4}
+Que montreraient des données de jumeaux si le \omterm{def:b3:human-capital:ability-bias}{biais d'aptitude} gonflait l'estimation MCO~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:human-capital:5}
+Estimer l'équation de Mincer dans l'échantillon de comparaison du CPS, puis ajouter des indicatrices pour
+les Noirs, les Hispaniques et les personnes mariées. Comment le coefficient de scolarité change-t-il, et pourquoi~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:human-capital:6}
+Chaque jumeau déclare sa scolarité avec une erreur indépendante. Expliquer pourquoi le biais vers
+zéro est plus grand dans la différence entre jumeaux que dans l'estimation MCO entre individus.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:human-capital:7}
+Les cohortes nées juste après une réforme de la scolarité obligatoire ont 0.3 année de scolarité de plus et
+un logarithme du revenu supérieur de 0.024 à celles nées juste avant. Calculer l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:human-capital:8}
+Qui paie le permis de conduire d'un chariot élévateur, et qui paie la formation au logiciel propre à une entreprise~? Utiliser
+la proposition.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:human-capital:9}
+Dans le cas du \omterm{def:b3:human-capital:human-capital}{capital humain} pur, que doit montrer une régression du revenu sur les années de
+scolarité et une indicatrice de diplôme~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:human-capital:10}
+Démontrer la proposition de Mincer, et montrer qu'un coût de scolarité $c$ par an modifie la condition
+d'égalité des valeurs en $\ln Y(S+1) - \ln Y(S) \approx r(1 + c/Y(S))$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:human-capital:11}
+Dans l'échantillon de comparaison du CPS, ajuster le logarithme du revenu sur l'âge et l'âge au carré pour
+quatre groupes de scolarité, puis déterminer l'âge du sommet de chacun. Pourquoi le plafonnement peut-il
+déplacer les sommets~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:human-capital:12}
+Expliquer, à l'aide de l'\omterm{def:b3:instrumental-variables:late}{effet moyen local du traitement}, comment les estimations VI peuvent dépasser
+les estimations MCO même lorsque le \omterm{def:b3:human-capital:ability-bias}{biais d'aptitude} est positif.
+\end{exercise}
+
+\section{Problème~: la dernière année de scolarité au Brenland}\label{sec:b3:human-capital:problem}
+
+\begin{problem}[{Problème du week-end --- la dernière année de scolarité au Brenland}]\label{pb:b3:human-capital:school}
+L'enquête du Brenland (\code{load("households")}) enregistre pour chaque chef de ménage ses années de scolarité et
+son revenu brut~; utiliser les chefs de ménage qui travaillent. Une réforme porte la scolarité minimale de 10 à
+11 ans pour les cohortes suivantes, et toute personne qui aurait quitté l'école plus tôt reste jusqu'à 11 ans~;
+les cohortes réformées gagnent 2.9 points de logarithme de plus. L'impôt sur le revenu est proportionnel~; un quart du rendement mesuré est
+un signal~; le coût public d'une année de scolarité représente 30~\% du revenu auquel l'élève renonce. % figdata: brenland_stats
+gagne, sur la durée de la vie active, ce que l'élève abandonne en salaire pendant ses études. % figdata: brenland_stats
+
+\medskip\noindent\textbf{Partie I --- le rendement par moindres carrés.}
+\begin{enumerate}
+\item Combien de chefs de ménage travaillent-ils, et quelle est leur scolarité moyenne~?
+\item Régresser le logarithme du revenu sur la scolarité. Donner la pente.
+\item Ajouter l'âge et l'âge au carré. Donner la pente et son écart-type estimé.
+\item Convertir la pente en prime exprimée en pourcentage.
+\item Dans quel sens le biais de variable omise lié à l'aptitude agit-il sur cette pente~?
+\item Pourquoi la régression utilise-t-elle le revenu plutôt que le salaire horaire, et
+qu'est-ce que cela change~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- la réforme comme variable instrumentale.}
+\begin{enumerate}[resume]
+\item Quelle part des travailleurs ont 10 années de scolarité ou moins~?
+\item Quelle est leur scolarité moyenne, et de combien d'années la réforme l'accroît-elle pour chacun~?
+\item Calculer la \omterm{def:b3:instrumental-variables:tsls}{première étape}~: la hausse de la scolarité moyenne.
+\item Calculer l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald} du rendement.
+\item Le comparer à l'estimation par moindres carrés.
+\item Énoncer la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} et une manière dont elle pourrait échouer.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- le rendement de qui~?}
+\begin{enumerate}[resume]
+\item Qui sont les \omterm{def:b3:instrumental-variables:compliance}{compliers}~?
+\item Pourquoi leur rendement pourrait-il différer de la moyenne~?
+\item Que suggérerait un rendement supérieur à celui des MCO à leur sujet~?
+\item Pourquoi la réforme ne peut-elle rien dire du rendement d'un diplôme universitaire~?
+\item Citer un dispositif qui le pourrait.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- rendements privé et social.}
+\begin{enumerate}[resume]
+\item Avec un impôt proportionnel et sans frais de scolarité, montrer que le rendement privé est égal à
+l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\item Retirer la part de signal~: quel rendement reflète la hausse de la production~?
+\item Ajouter le coût public au coût de l'année. Calculer le rendement social.
+\item Pourquoi les impôts n'entrent-ils pas dans le rendement social~?
+\item Une part de signal plus élevée rendrait-elle la réforme moins intéressante~?
+\item Qu'est-ce qui pourrait rendre le rendement social supérieur au rendement privé~?
+\item Comparer le rendement social à un taux d'actualisation de 3~\%.
+\item Énoncer le résultat~: les rendements privé et social de l'année supplémentaire, en pourcentage.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,800 @@
+\chapter{Model dan Data}\label{ch:b1:models-and-data}
+
+Pada suatu hari Jumat di pasar ikan Brenmoor, harga ikan kod lebih tinggi
+daripada hari Kamis, dan jumlah yang terjual lebih banyak. Pembaca yang pernah menggambar
+kurva permintaan tahu bahwa harga yang lebih tinggi seharusnya berarti penjualan yang lebih sedikit. Ada dua kemungkinan: entah
+permintaan ikan miring ke atas, atau kedua hari itu bukan dua titik pada satu
+kurva permintaan. Bab ini membahas cara membedakan kedua jawaban itu. Mula-mula
+bab ini menjelaskan apa itu model dalam buku ini --- sebuah peta dari variabel yang
+diambil sebagai diberikan ke variabel yang dijelaskannya --- dan pembukuan yang
+dipakai setiap bab berikutnya: \omterm{def:b1:models-and-data:stock-flow}{stok} dan \omterm{def:b1:models-and-data:stock-flow}{arus}, laju pertumbuhan, nilai riil dan nominal,
+serta notasi buku ini. Bab ini diakhiri dengan jebakan tertua dalam membaca
+data ekonomi: sebaran titik harga dan kuantitas bukanlah sebuah
+kurva.
+
+\begin{openingchart}{Pasar tenaga kerja sebagai satu harga dan satu kuantitas: perubahan tahunan
+perubahan jam kerja total terhadap perubahan tahunan kompensasi tenaga kerja
+per jam (dideflasi dengan deflator PDB), Amerika Serikat, 1981--2023, dalam persen.
+Setiap titik adalah satu tahun.}{Penn World Table 11.0; jam = jumlah orang bekerja $\times$
+rata-rata jam tahunan; kompensasi per jam = pangsa tenaga kerja $\times$ PDB riil pada
+harga nasional konstan $\div$ jam}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Perubahan kompensasi riil per jam (\%)},
+  ylabel={Perubahan jam kerja (\%)}, xmin=-3, xmax=8, ymin=-8, ymax=6,
+  height=0.55\linewidth]
+  \addplot table[x=dwage, y=dhours] {figdata/bachelor-1/01-models-and-data/out/labour_cloud.csv};
+  \node[font=\footnotesize, anchor=west] at (axis cs:1.5,-5.9) {2009};
+  \node[font=\footnotesize, anchor=east] at (axis cs:6.6,-6.7) {2020};
+  \node[font=\footnotesize, anchor=west] at (axis cs:-0.3,4.4) {2021};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Bagan ini memperlakukan pasar tenaga kerja Amerika sebagai satu pasar dengan satu harga,
+yaitu upah riil satu jam kerja, dan satu kuantitas, yaitu jam kerja yang dilakukan. Sebanyak
+43 titiknya tidak terletak pada sebuah kurva. Korelasinya sebesar $-0.42$ dan garis
+yang paling sesuai dengan titik-titik itu memiliki kemiringan $-0.53$: tahun ketika upah per jam
+naik satu persen lebih dari biasanya, rata-rata merupakan tahun ketika jam
+bertambah setengah persen lebih sedikit. % figdata: labour_cloud_stats
+Dibaca sebagai kurva permintaan tenaga kerja, itu berupa kemiringan menurun yang landai. Dibaca sebagai
+kurva penawaran, ia menyatakan bahwa orang bekerja lebih sedikit saat dibayar lebih tinggi. Kedua
+pembacaan ini keliru dengan cara yang sama: setiap titik merupakan titik temu antara
+kurva permintaan dan kurva penawaran pada satu tahun, dan kedua kurva itu bergeser setiap
+tahun. Titik 2020 menegaskan hal ini dengan jelas. Jam kerja turun 6.7 persen dan
+upah per jam naik 6.8 persen, % figdata: labour_cloud
+kenaikan terbesar dalam periode itu, pada tahun penurunan jam kerja paling tajam.
+\Cref{sec:b1:models-and-data:identification} memberikan model yang membaca
+sebaran semacam itu, dan apa yang diperlukan untuk memulihkan sebuah kurva darinya.
+
+\begin{recall}
+Model hanya menyimpan sedikit sebab yang penting bagi satu pertanyaan dan menyatakan apa
+yang akan membuktikannya keliru; fakta bukan pertimbangan nilai, dan korelasi bukan
+sebab. Laju pertumbuhan adalah perubahan relatif, dan kuantitas yang tumbuh pada
+laju konstan tumbuh dengan rasio yang sama. Indeks harga membandingkan biaya keranjang barang
+pada dua periode; nilai riil ialah nilai nominal dibagi suatu indeks
+harga. Logaritma mengubah hasil kali menjadi jumlah: $\ln(xy) = \ln x + \ln y$.
+\end{recall}
+
+\section{Variabel yang diberikan dan yang dijelaskan}\label{sec:b1:models-and-data:variables}
+
+Model dalam buku ini memakai kerangka yang telah dipakai seri ini sejak
+buku-buku sekolah: apa yang diasumsikan, apa yang diprediksi, di mana ia diuji, dan di mana
+ia gagal. Dengan kalkulus, dua unsur pertama dapat dibuat tepat. Sebuah
+model adalah himpunan persamaan. Sebagian variabelnya dijelaskan oleh model itu,
+yang lain diberikan dari luar, dan beberapa bilangan menetapkan bentuk
+persamaan-persamaannya.
+
+\begin{definition}[Variabel endogen dan eksogen, parameter]\label{def:b1:models-and-data:variables}
+\index{variabel endogen}\index{variabel eksogen}\index{parameter}
+Model adalah sistem persamaan $F(y, x; \theta) = 0$ yang, untuk setiap nilai
+dari $x$ dan $\theta$, memiliki solusi $y = g(x; \theta)$. Variabel $y$
+yang diselesaikan oleh model disebut \emph{variabel endogen}. Variabel $x$
+yang diambil sebagai masukan dari luar, dan yang berubah dari satu pengamatan ke
+berikutnya, disebut \emph{variabel eksogen}. Bilangan-bilangan $\theta$ yang menetapkan
+bentuk persamaan dan sama untuk setiap pengamatan disebut
+\emph{parameter}. Fungsi $g$ adalah prediksi model.
+\end{definition}
+
+Variabel yang sama dapat endogen dalam satu model dan eksogen dalam model lain.
+Dalam model pasar ikan, cuaca di laut bersifat eksogen: tidak ada yang di
+dalam pasar itu mengubahnya. Harga ikan bersifat endogen. Dalam model
+anggaran belanja bahan makanan sebuah rumah tangga, harga ikan bersifat eksogen, karena satu
+rumah tangga tidak dapat mengubahnya. Pilihan semacam ini merupakan bagian dari asumsi model,
+dan ia diuji seperti asumsi lainnya: jika ternyata cuaca bergantung pada
+pasar, model itu keliru.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \node[draw, thick, rounded corners, minimum width=38mm, minimum height=14mm,
+        align=center] (m) at (0,0) {model\\[1pt] $F(y, x; \theta) = 0$};
+  \node[align=center] (x) at (-4.6,0) {eksogen $x$\\(diberikan)};
+  \node[align=center] (y) at (4.6,0) {endogen $y$\\(dijelaskan)};
+  \node[align=center] (t) at (0,1.9) {parameter $\theta$\\(tetap)};
+  \draw[->, thick] (x) -- (m);
+  \draw[->, thick] (m) -- (y);
+  \draw[->, thick] (t) -- (m);
+\end{tikzpicture}
+
+{\small Model sebagai peta: \omterm{def:b1:models-and-data:variables}{variabel eksogen} dan \omterm{def:b1:models-and-data:variables}{parameter} masuk,
+\omterm{def:b1:models-and-data:variables}{variabel endogen} keluar, $y = g(x; \theta)$.}
+\end{omfigure}
+
+Model pasar adalah contoh pertama. Permintaan dan penawaran bersifat linear, dan
+masing-masing digeser oleh suatu suku yang tidak dijelaskan model:
+\begin{equation}\label{eq:b1:models-and-data:market}
+Q^d = a - b\,p + u^d, \qquad Q^s = c + d\,p + u^s, \qquad Q^d = Q^s = q,
+\end{equation}
+dengan $b > 0$ dan $d > 0$. \omterm{def:b1:models-and-data:variables}{Variabel endogennya} adalah $p$ dan $q$. Yang disebut
+\emph{guncangan} $u^d$ dan $u^s$ bersifat eksogen: keduanya mewakili segala hal yang
+menggerakkan permintaan atau penawaran pada suatu periode, seperti cuaca, festival,
+harga pakan atau perubahan selera. \omterm{def:b1:models-and-data:variables}{Parameternya} adalah $a$, $b$, $c$
+dan $d$.
+
+\begin{definition}[Ekuilibrium model]\label{def:b1:models-and-data:equilibrium}
+\index{ekuilibrium (model)}
+Sebuah \emph{ekuilibrium} dari suatu model adalah nilai \omterm{def:b1:models-and-data:variables}{variabel endogennya} pada
+saat seluruh persamaannya terpenuhi sekaligus, untuk nilai \omterm{def:b1:models-and-data:variables}{variabel eksogen}
+dan \omterm{def:b1:models-and-data:variables}{parameter} yang diberikan. Ketika model menggambarkan proses yang
+berulang, $y_{t+1} = h(y_t; x, \theta)$, ekuilibrium adalah titik tetap
+$y^* = h(y^*; x, \theta)$: begitu sampai di sana, model akan tetap di sana.
+\end{definition}
+
+\begin{proposition}[Ekuilibrium pasar linear]\label{prop:b1:models-and-data:linear}
+\index{model pasar!linear}
+Jika $b + d > 0$, model \eqref{eq:b1:models-and-data:market} memiliki tepat satu
+\omterm{def:b1:models-and-data:equilibrium}{ekuilibrium},
+\[
+p^* = \frac{a - c + u^d - u^s}{b + d}, \qquad
+q^* = \frac{ad + bc + d\,u^d + b\,u^s}{b + d}.
+\]
+\end{proposition}
+
+\begin{proof}
+Dengan menetapkan $Q^d = Q^s$ diperoleh $a - bp + u^d = c + dp + u^s$, persamaan linear
+dalam $p$ dengan koefisien $b + d \neq 0$, sehingga memiliki satu akar
+$p^*$. Kemudian $q^* = c + d p^* + u^s
+= \bigl[c(b + d) + d(a - c + u^d - u^s) + (b + d)u^s\bigr]/(b + d)$, yang
+disederhanakan menjadi ekspresi yang dinyatakan.
+\end{proof}
+
+Proposisi ini adalah prediksi model, $g$ dari
+\cref{def:b1:models-and-data:variables}. Turunannya adalah
+statika komparatif pasar, yang sudah dijumpai di buku-buku sekolah:
+$\partial p^*/\partial u^d = 1/(b + d) > 0$ dan
+$\partial q^*/\partial u^d = d/(b + d) > 0$, sehingga kenaikan permintaan menaikkan
+harga dan jumlah sekaligus, sedangkan $\partial p^*/\partial u^s < 0 <
+\partial q^*/\partial u^s$. \Cref{ch:b1:comparative-statics} membahas hal ini untuk
+model apa pun, linear maupun tidak.
+
+\begin{example}[Pasar ikan dalam angka]\label{ex:b1:models-and-data:fish}
+Di Brenmoor, dengan $p$ dalam dalen per kilogram dan $q$ dalam peti yang terjual per
+hari, ambil $Q^d = 180 - 10p + u^d$ dan $Q^s = 20 + 10p + u^s$ (angka
+rekaan). Pada hari tanpa guncangan, $p^* = 160/20 = 8$ dan
+$q^* = (180 \times 10 + 10 \times 20)/20 = 100$. Badai yang menahan 30
+peti pasokan di pelabuhan, $u^s = -30$, menaikkan harga menjadi
+$p^* = 190/20 = 9.5$ dan menurunkan jumlah menjadi
+$q^* = (2000 - 300)/20 = 85$. Festival yang mendatangkan 30 peti tambahan
+permintaan, $u^d = 30$, memberi $p^* = 9.5$ dan $q^* = 115$: harga lebih tinggi dan
+ikan yang terjual lebih banyak. Itulah hari Jumat di pasar.
+\end{example}
+
+\section{Stok, arus, tingkat dan laju}\label{sec:b1:models-and-data:stocks}
+
+\begin{definition}[Stok, arus]\label{def:b1:models-and-data:stock-flow}
+\index{stok}\index{arus}
+Suatu \emph{stok} adalah kuantitas yang diukur pada suatu tanggal: satuannya tidak
+memuat waktu (dalen, peti, mesin, orang). Suatu \emph{arus} adalah kuantitas
+yang diukur selama suatu periode: satuannya per satuan waktu (dalen per tahun,
+peti per hari). Stok hanya berubah melalui arus: selama suatu periode, perubahan
+stok sama dengan arus masuk dikurangi arus keluar.
+\end{definition}
+
+Kekayaan, modal suatu negara, uang yang beredar, utang publik,
+dan jumlah orang yang menganggur adalah \omterm{def:b1:models-and-data:stock-flow}{stok}. Pendapatan, investasi, PDB,
+defisit pemerintah, dan jumlah orang yang kehilangan pekerjaan setiap
+bulan adalah \omterm{def:b1:models-and-data:stock-flow}{arus}. Kesalahan klasik adalah membandingkan keduanya: utang sebesar
+\dal{236818} juta tidak ``lebih besar'' daripada PDB sebesar \dal{393264} juta dalam
+arti yang sama seperti satu PDB lebih besar dari PDB lainnya, % (Brenland 2025, accounts.csv: debt, gdp; invented)
+karena yang pertama adalah jumlah dan yang kedua adalah jumlah per tahun. Rasio
+keduanya, 60 persen dari PDB setahun, adalah bilangan yang memuat satuan waktu.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+  \fill[omDef!14] (0,0) rectangle (4,1.6);
+  \draw[very thick] (0,2.6) -- (0,0) -- (4,0) -- (4,2.6);
+  \draw[omDef, thick] (0,1.6) -- (4,1.6);
+  \node at (2,0.8) {stok $K_t$};
+  \draw[->, very thick, omThm] (-1.6,3.2) node[above, black] {arus masuk $I_t$}
+        to[out=0, in=100] (0.9,1.9);
+  \draw[->, very thick, omThm] (3.6,0.3) to[out=0, in=180] (5.6,-0.4)
+        node[right, black] {arus keluar $\delta K_t$};
+\end{tikzpicture}
+
+{\small \omterm{def:b1:models-and-data:stock-flow}{Stok} dan \omterm{def:b1:models-and-data:stock-flow}{arus}: \omterm{def:b1:models-and-data:stock-flow}{stok} modal $K_t$ adalah air dalam bak;
+investasi $I_t$ mengalir masuk, penyusutan $\delta K_t$ mengalir keluar, dan
+$K_{t+1} = (1 - \delta)K_t + I_t$.}
+\end{omfigure}
+
+Akumulasi modal adalah contoh yang paling sering dipakai dalam buku ini:
+\begin{equation}\label{eq:b1:models-and-data:accumulation}
+K_{t+1} = (1 - \delta)K_t + I_t ,
+\end{equation}
+dengan $\delta$ adalah pangsa \omterm{def:b1:models-and-data:stock-flow}{stok} modal yang aus dalam setahun.
+Jika investasi tetap pada $I$ selamanya, \omterm{def:b1:models-and-data:stock-flow}{stok} akan menetap ketika \omterm{def:b1:models-and-data:stock-flow}{arus} masuk sama dengan
+\omterm{def:b1:models-and-data:stock-flow}{arus} keluar, $\delta K^* = I$, sehingga $K^* = I/\delta$: sebuah \omterm{def:b1:models-and-data:equilibrium}{ekuilibrium} dalam arti
+\cref{def:b1:models-and-data:equilibrium}, yaitu titik tetap dari
+\eqref{eq:b1:models-and-data:accumulation}. Dengan $I = 30$ dan
+$\delta = 0.05$, $K^* = 600$, yaitu dua puluh tahun investasi. Model Solow
+pada \cref{ch:b1:solow-model} adalah persamaan ini dengan investasi yang dibuat
+endogen.
+
+Laju pertumbuhan mengubah tingkat menjadi laju. Buku-buku sekolah mengukurnya sebagai
+perubahan relatif dari satu tahun ke tahun berikutnya, $(x_{t+1} - x_t)/x_t$. Dengan
+kalkulus, objek yang lebih bersih adalah laju pada suatu saat.
+
+\begin{definition}[Tingkat pertumbuhan kontinu]\label{def:b1:models-and-data:growth-rate}
+\index{tingkat pertumbuhan kontinu}\index{laju pertumbuhan!kontinu}
+Suatu \emph{tingkat pertumbuhan kontinu} dari kuantitas positif yang terdiferensialkan
+$x(t)$ adalah
+\[
+g_x = \frac{\dot x}{x} = \frac{\dd \ln x}{\dd t}, \qquad \dot x = \frac{\dd x}{\dd t}.
+\]
+Di antara dua tanggal $t_0 < t_1$, rata-ratanya adalah
+$\bar g_x = \bigl[\ln x(t_1) - \ln x(t_0)\bigr]/(t_1 - t_0)$, dan kuantitas
+dengan tingkat pertumbuhan kontinu yang konstan $g$ adalah $x(t) = x(t_0)\,\eu^{g(t - t_0)}$.
+\end{definition}
+
+\begin{proposition}[Pertumbuhan hasil kali dan rasio]\label{prop:b1:models-and-data:product}
+\index{laju pertumbuhan!hasil kali}
+Untuk $x$ dan $z$ yang positif dan terdiferensialkan, serta konstanta sebarang $\alpha$,
+\[
+g_{xz} = g_x + g_z, \qquad g_{x/z} = g_x - g_z, \qquad g_{x^\alpha} = \alpha\, g_x .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln(xz) = \ln x + \ln z$, $\ln(x/z) = \ln x - \ln z$ dan
+$\ln x^\alpha = \alpha \ln x$; turunkan masing-masing terhadap $t$.
+\end{proof}
+
+Jadi output per pekerja $Y/L$ tumbuh pada laju pertumbuhan output dikurangi
+laju pertumbuhan jumlah pekerja, dan PDB nominal tumbuh pada laju pertumbuhan PDB riil ditambah
+laju pertumbuhan tingkat harga. Kaidah ini tepat untuk laju kontinu. Untuk
+laju tahunan, kaidah ini hanya pendekatan, dan besar galatnya perlu diketahui.
+
+\begin{proposition}[Laju tahunan dan laju kontinu]\label{prop:b1:models-and-data:log-approx}
+\index{laju pertumbuhan!tahunan dan kontinu}
+Kuantitas yang tumbuh dengan laju tahunan $g$, $x_{t+1} = (1 + g)x_t$, memiliki
+laju pertumbuhan kontinu $\ln(1 + g)$, dan untuk $|g| < 1$
+\[
+\ln(1 + g) = g - \frac{g^2}{2} + \frac{g^3}{3} - \dotsb ,
+\qquad 0 \le g - \ln(1 + g) \le \frac{g^2}{2} \text{ untuk } g \ge 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln x_{t+1} - \ln x_t = \ln(1 + g)$, jadi rata-rata laju kontinu selama
+setahun adalah $\ln(1 + g)$. Deret ini adalah ekspansi Taylor dari $\ln(1 + g)$
+di $0$. Untuk batas, $h(g) = g - \ln(1 + g)$ memiliki $h(0) = 0$ dan
+$h'(g) = g/(1 + g) \in [0, g]$ untuk $g \ge 0$; mengintegralkan dari $0$ memberikan
+$0 \le h(g) \le g^2/2$.
+\end{proof}
+
+Pada $g = 1\%$ kedua laju berbeda kurang dari $0.005$ poin
+($\ln 1.01 = 0.00995$); pada $5\%$ selisihnya $0.12$ poin ($\ln 1.05 = 0.0488$); pada
+pada $40\%$ selisihnya lebih dari enam poin ($\ln 1.40 = 0.336$). Untuk pertumbuhan
+ekonomi kaya, selisih itu tidak berarti. Untuk inflasi 40 persen, selisih itu
+menjadi penting, dan dibahas kembali pada \cref{sec:b1:models-and-data:real}.
+
+Sumbu logaritmik menggambar $\ln x$ terhadap waktu sambil memberi label pada sumbu
+dengan $x$ itu sendiri. Laju pertumbuhan konstan lalu menggambar garis lurus, dan
+kemiringan garis itu adalah laju pertumbuhan: garis naik dengan jarak yang sama
+setiap kali $x$ dikalikan dengan faktor yang sama.
+
+\begin{omchart}{PDB per orang, Inggris dan Jepang, 1870--2022, dalam dolar 2011
+menurut paritas daya beli, pada sumbu logaritmik. Setiap tanda sumbu bernilai sepuluh
+kali lipat dari tanda di bawahnya, sehingga garis yang lebih curam menunjukkan laju pertumbuhan lebih cepat.}{Maddison
+Project Database 2023; PDB per orang}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Tahun}, ylabel={Dolar per orang},
+  ymin=1000, ymax=60000, xmin=1870, xmax=2022, legend pos=north west]
+  \addplot table[x=year, y=GBR] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \addplot table[x=year, y=JPN] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \legend{Inggris, Jepang}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Perhatikan kemiringan garisnya. Dari 1950 sampai 1973 PDB per orang Jepang naik dari
+\usd{3062} menjadi \usd{18226}, dengan rata-rata laju pertumbuhan kontinu sebesar
+$\ln(18226/3062)/23 = 7.76\%$ per tahun, % figdata: gbr_jpn_growth
+yaitu bagian paling curam dari kedua garis. Dalam kurun waktu yang sama, Inggris
+tumbuh pada laju $2.39\%$. % figdata: gbr_jpn_growth
+Pada 2022 kedua nilai itu hanya berselisih kurang dari setengah persen, \usd{38406}
+dan \usd{38269}. % figdata: gbr_jpn
+Pada sumbu biasa, delapan puluh tahun pertama grafik akan tertekan
+di bagian bawah, dan kemiringannya sama sekali tidak dapat dibandingkan.
+
+\section{Riil dan nominal}\label{sec:b1:models-and-data:real}
+
+Nilai dalam uang, yaitu nilai nominal, mencampur dua hal: kuantitas dan
+harga yang dipakai untuk menilainya. Neraca nasional memisahkan keduanya dengan menilai
+barang tiap tahun menurut harga satu tahun dasar, yang menghasilkan PDB riil. Rasio
+keduanya adalah deflator PDB, yang sudah dikenal dari buku-buku sekolah:
+\[
+\text{deflator}_t = 100 \times \frac{\text{PDB nominal}_t}{\text{PDB riil}_t},
+\qquad
+\text{PDB riil}_t = \frac{\text{PDB nominal}_t}{\text{deflator}_t/100}.
+\]
+
+\begin{omchart}{PDB per orang di Amerika Serikat, 1960--2024, dalam dolar berjalan
+(nominal) dan dalam dolar 2020 (riil), pada sumbu logaritmik. Kedua
+garis berpotongan pada 2020, tahun dasar; jarak vertikal di antara keduanya adalah
+tingkat harga.}{Bank Dunia, World Development Indicators; PDB per kapita dalam
+berjalan dan konstan dalam satuan mata uang lokal}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Tahun}, ylabel={Dolar per orang},
+  ymin=1000, ymax=100000, xmin=1960, xmax=2024, legend pos=south east]
+  \addplot table[x=year, y=nominal] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \addplot table[x=year, y=real] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \legend{Nominal, Riil (dolar 2020)}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+PDB nominal per orang di Amerika Serikat adalah \usd{3000} pada 1960 dan
+\usd{86170} pada 2024, atau 28.7 kali lipat. % figdata: us_gdppc, us_gdppc_growth
+Dalam dolar 2020 angkanya naik dari \usd{20565} menjadi \usd{72395}, 3.52 kali
+lipat. % figdata: us_gdppc, us_gdppc_growth
+Selama 64 tahun, rata-rata laju pertumbuhan kontinu adalah $5.25\%$ per tahun
+untuk deret nominal, $1.97\%$ untuk deret riil, dan $3.28\%$ untuk
+deflator, dan $5.25 = 1.97 + 3.28$, % figdata: us_gdppc_growth
+sebagaimana harus berlaku menurut \cref{prop:b1:models-and-data:product}: PDB nominal adalah
+hasil kali PDB riil dan deflator.
+
+\begin{proposition}[Pertumbuhan riil]\label{prop:b1:models-and-data:real-growth}
+\index{pertumbuhan riil}
+Jika nilai nominal tumbuh dengan laju tahunan $g_N$ dan indeks harga dengan
+laju tahunan $\pi$, nilai riil tumbuh dengan laju tahunan
+\[
+g_R = \frac{1 + g_N}{1 + \pi} - 1 = \frac{g_N - \pi}{1 + \pi},
+\]
+dan laju kontinu saling menjumlah secara tepat: $\ln(1 + g_N) = \ln(1 + g_R) + \ln(1 + \pi)$.
+Aturan $g_R \approx g_N - \pi$ melebih-lebihkan $g_R$ sebesar $\pi\, g_R$, yaitu
+hasil kali kedua laju itu.
+\end{proposition}
+
+\begin{proof}
+Nilai riil adalah $R_t = N_t/P_t$, sehingga
+$R_{t+1}/R_t = (N_{t+1}/N_t)/(P_{t+1}/P_t) = (1 + g_N)/(1 + \pi)$.
+Dengan mengambil logaritma diperoleh pernyataan kedua. Untuk pernyataan ketiga, $1 + g_N =
+(1 + g_R)(1 + \pi) = 1 + g_R + \pi + g_R\pi$, sehingga
+$g_N - \pi = g_R + \pi g_R$.
+\end{proof}
+
+\begin{measure}[Nilai riil dan deflator]
+Kantor statistik tidak membagi PDB nominal dengan indeks harga yang dipilih
+di muka. Kantor ini menilai kuantitas setiap tahun, produk demi produk, pada
+harga tahun dasar (atau, dalam indeks berantai, pada harga tahun sebelumnya,
+dengan menghubungkan tahun-tahun itu), dan deflator adalah sisanya:
+nominal dibagi riil. Tahun dasar adalah pilihan. Dalam tabel Bank Dunia yang
+dipakai untuk grafik, deret riil Amerika dinyatakan dalam dolar 2020, sehingga
+nominal dan riil sama pada 2020 dan deflator di sana 100; nilainya
+14.59 pada 1960 dan 119.03 pada 2024. % figdata: us_gdppc
+Perubahan tahun dasar mengubah tingkat setiap bilangan riil dan hampir tidak
+mengubah laju \omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil}; rasiolah yang membawa
+informasi. Nilai riil dari negara-negara yang berbeda merupakan soal kedua yang terpisah
+yaitu mengonversinya ke satu mata uang, yang memerlukan harga barang yang sama di
+kedua tempat (\cref{ch:b1:national-accounts-in-depth}).
+\end{measure}
+
+\section{Notasi seri}\label{sec:b1:models-and-data:notation}
+
+Buku-buku seri ini yang memakai aljabar menggunakan satu notasi, yang diuraikan dalam
+\cref{tab:b1:models-and-data:notation}. Sebuah simbol mempertahankan maknanya di seluruh
+bab dan di seluruh buku. Jika sebuah huruf diperlukan dua kali --- $M$ untuk
+impor dan untuk uang, $u$ untuk utilitas, untuk pengangguran dan untuk guncangan ---
+konteks memisahkannya, dan sebuah subskrip atau superskrip ditambahkan di tempat
+keduanya bertemu dalam satu persamaan.
+
+\begin{table}[ht]
+\centering\small
+\caption{Notasi seri.}\label{tab:b1:models-and-data:notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}
+                >{\raggedright\arraybackslash}p{0.48\linewidth}
+                >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\toprule
+Simbol & Makna & Dipakai sejak \\
+\midrule
+$p$, $q$ & harga dan kuantitas satu barang ($P$ adalah tingkat harga) & bab ini \\
+$Q^d$, $Q^s$ & kuantitas yang diminta dan ditawarkan ($D$, $S$ menamai kurvanya) & bab ini \\
+$x_1$, $x_2$, $u(x_1, x_2)$ & kuantitas dan utilitas konsumen ($m$ pendapatan; $\lambda$ pengali Lagrange) & \cref{ch:b1:preferences-and-utility} \\
+$\varepsilon$ & sebuah elastisitas ($\varepsilon_d$, $\varepsilon_s$); suku galat adalah $u_i$ atau $e_t$, tidak pernah $\varepsilon$ & \cref{ch:b1:comparative-statics} \\
+$Y$ & output ($y = Y/L$; $Y^*$ atau $\bar Y$ output potensial) & \cref{ch:b1:national-accounts-in-depth} \\
+$C$, $I$, $G$, $X$, $M$, $NX$ & konsumsi, investasi, belanja pemerintah, ekspor, impor, ekspor neto ($T$ pajak neto, $S$ tabungan) & \cref{ch:b1:national-accounts-in-depth} \\
+$K$, $L$, $A$, $H$ & modal, tenaga kerja, produktivitas, modal manusia ($k = K/L$; $\delta$ penyusutan, $s$ tingkat tabungan, $n$ pertumbuhan populasi, $g$ pertumbuhan produktivitas) & bab ini \\
+$\alpha$ & pangsa modal, dalam $Y = AK^\alpha L^{1-\alpha}$ & \cref{ch:b1:technology} \\
+$w$, $W$ & upah riil, upah nominal ($r$ adalah tingkat sewa dalam masalah perusahaan) & \cref{ch:b1:cost-minimisation} \\
+$i$, $r$ & suku bunga nominal dan riil ($r \approx i - \pi^e$; $i^*$ suku bunga asing) & \cref{ch:b1:labour-supply-and-saving} \\
+$\pi$, $\pi^e$ & inflasi, inflasi yang diharapkan (laba adalah $\Pi$) & bab ini \\
+$u$, $u^n$ & tingkat pengangguran, tingkat alami & \cref{ch:b1:unemployment-flows} \\
+$M$ & penawaran uang ($M^s$ jika akan bertabrakan dengan impor) & \cref{ch:b1:money-and-inflation} \\
+$e$, $\varepsilon_r$ & nilai tukar nominal (mata uang domestik per satuan mata uang asing; kenaikan berarti pelemahan), nilai tukar riil & \cref{ch:b1:open-economy} \\
+$\beta$ & faktor diskonto (tahun 2--3); koefisien regresi adalah $\beta_0$, $\beta_1$, dengan topi untuk taksiran & \cref{ch:b1:simple-regression} \\
+$t$, $\tau$ & waktu, tarif pajak & bab ini \\
+$\mathrm{MC}$, $\mathrm{AC}$, $\mathrm{AVC}$, $\mathrm{MR}$, $\mathrm{TR}$, $\mathrm{TC}$, $\mathrm{FC}$ & ukuran biaya dan penerimaan, ditulis tegak & \cref{ch:b1:cost-minimisation} \\
+$\mathrm{CS}$, $\mathrm{PS}$, $\mathrm{DWL}$ & surplus konsumen, surplus produsen, beban mati & \cref{ch:b1:consumer-welfare} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dua konvensi dalam tabel ini berperan dalam bab-bab selanjutnya. Nilai tukar
+adalah harga mata uang asing, sehingga kenaikan $e$ berarti turunnya nilai
+mata uang domestik (\cref{ch:b1:open-economy}). Hubungan
+$r \approx i - \pi^e$, yaitu suku bunga riil sebagai suku bunga nominal dikurangi
+inflasi yang diharapkan, adalah \cref{prop:b1:models-and-data:real-growth} yang diterapkan
+pada pinjaman: pemberi pinjaman yang dibayar kembali $1 + i$ dalen saat harga telah naik
+sebesar $\pi$ memperoleh kembali $(1 + i)/(1 + \pi)$ dalam bentuk barang (\cref{ch:b1:labour-supply-and-saving}).
+
+\section{Ukuran harga dan kuantitas yang teramati}\label{sec:b1:models-and-data:identification}
+
+Kembali ke grafik pembuka. Setiap tahun, model pasar
+\eqref{eq:b1:models-and-data:market} menghasilkan satu titik $(p^*_t, q^*_t)$,
+yaitu pertemuan antara kurva permintaan dan kurva penawaran tahun itu. Jika hanya permintaan yang bergeser,
+setiap titik akan berada pada satu kurva penawaran yang sama dan awan titik itu akan menelusurinya.
+Jika hanya penawaran yang bergeser, awan titik itu akan menelusuri permintaan. Ketika keduanya bergeser,
+awan titik itu tidak menelusuri keduanya.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Kuantitas $q$}, ylabel={Harga $p$}, xmin=0, xmax=10,
+  ymin=0, ymax=10, width=0.62\linewidth, height=0.55\linewidth, grid=none,
+  clip=true]
+  \addplot[demand] table[x=qd1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, black] table[x=q, y=p]
+    {figdata/bachelor-1/01-models-and-data/out/cloud.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small Tiga puluh undian dari model pasar dengan $a = 10$, $b = 1$, $c = 2$,
+$d = 1$ dan guncangan dengan sebaran yang sama (disimulasikan). Tiga dari tiga puluh pasangan
+kurva digambar, permintaan berwarna biru, penawaran berwarna merah; titik-titiknya adalah tiga
+puluh \omterm{def:b1:models-and-data:equilibrium}{ekuilibrium}. Awan titik hampir tidak menunjukkan hubungan antara harga dan kuantitas:
+awan itu bukan kurva mana pun.}
+\end{omfigure}
+
+Seberapa lemah hubungan itu? Garis yang paling baik mencocokkan awan titik, dalam arti
+kuadrat terkecil, memiliki kemiringan
+\[
+\hat\beta = \frac{\sum_t (p_t - \bar p)(q_t - \bar q)}{\sum_t (p_t - \bar p)^2},
+\]
+dengan garis atas adalah rata-rata atas observasi
+(\cref{ch:b1:simple-regression} menurunkannya). Tulis
+$\tilde u^d_t = u^d_t - \bar u^d$ untuk simpangan guncangan dari
+rata-ratanya, dan
+\[
+S_d = \sum_t (\tilde u^d_t)^2, \qquad S_s = \sum_t (\tilde u^s_t)^2, \qquad
+S_{ds} = \sum_t \tilde u^d_t\, \tilde u^s_t .
+\]
+
+\begin{proposition}[Kemiringan awan]\label{prop:b1:models-and-data:cloud}
+\index{kurva permintaan statistik}
+Dalam model pasar \eqref{eq:b1:models-and-data:market}, jika kedua guncangan
+tidak berhubungan dalam arti bahwa $S_{ds} = 0$, kemiringan kuadrat terkecil dari $q$
+terhadap $p$ atas semua \omterm{def:b1:models-and-data:equilibrium}{ekuilibrium} adalah
+\[
+\hat\beta = w\,d - (1 - w)\,b, \qquad w = \frac{S_d}{S_d + S_s} \in [0, 1].
+\]
+Ini adalah rata-rata berbobot dari kemiringan penawaran $d$ dan kemiringan permintaan $-b$,
+dengan bobot berupa pangsa kedua guncangan dalam total variasi.
+\end{proposition}
+
+\begin{proof}
+Berdasarkan \cref{prop:b1:models-and-data:linear}, $p_t - \bar p = (\tilde u^d_t -
+\tilde u^s_t)/(b + d)$ dan $q_t - \bar q = (d\,\tilde u^d_t + b\,\tilde
+u^s_t)/(b + d)$. Kalikan dan jumlahkan:
+$\sum_t (p_t - \bar p)(q_t - \bar q) = (d S_d - b S_s + (b - d)S_{ds})/(b +
+d)^2$, dan $\sum_t (p_t - \bar p)^2 = (S_d + S_s - 2S_{ds})/(b + d)^2$. Dengan
+$S_{ds} = 0$, rasionya adalah $(d S_d - b S_s)/(S_d + S_s) = w d - (1 - w) b$.
+\end{proof}
+
+Pada gambar simulasi $b = d = 1$ dan kedua guncangan memiliki sebaran yang hampir sama,
+sehingga $w$ mendekati setengah dan kemiringan kuadrat terkecil dari $q$ terhadap $p$
+mendekati nol: rumus
+memberikan $-0.13$ dan garis regresi $-0.18$. % figdata: cloud_stats
+Selisih ini berasal dari suku $S_{ds}$: dalam tiga puluh kali pengambilan, kedua guncangan kebetulan bergerak bersama sedikit,
+dan rumus lengkap dari
+\cref{exo:b1:models-and-data:cross} memberikan $-0.18$ secara persis. % figdata: cloud_stats
+Proposisi ini menjawab pertanyaan pembuka. Kemiringan awan
+harga dan kuantitas memberitahumu seberapa besar guncangan permintaan
+relatif terhadap guncangan penawaran. Ia tidak memberitahumu kemiringan salah satu
+kurva.
+
+\begin{definition}[Masalah identifikasi]\label{def:b1:models-and-data:identification}
+\index{masalah identifikasi}\index{parameter teridentifikasi}
+Suatu \omterm{def:b1:models-and-data:variables}{parameter} model \emph{teridentifikasi} oleh suatu jenis data jika tidak ada dua
+nilai \omterm{def:b1:models-and-data:variables}{parameter} itu, bersama asumsi model, yang dapat menghasilkan
+data yang sama. Yang disebut \emph{masalah identifikasi} pasar adalah bahwa
+harga keseimbangan dan kuantitas yang teramati saja tidak mengidentifikasi kemiringan
+permintaan maupun kemiringan penawaran.
+\end{definition}
+
+Yang memecahkan kebuntuan itu adalah variabel yang menggerakkan satu kurva dan bukan
+yang lain.
+
+\begin{definition}[Pergeser]\label{def:b1:models-and-data:shifter}
+\index{pergeser}\index{pergeser permintaan}\index{pergeser penawaran}
+Suatu \emph{pergeser penawaran} adalah \omterm{def:b1:models-and-data:variables}{variabel eksogen} yang masuk ke persamaan
+penawaran dan tidak ke persamaan permintaan. Suatu \emph{pergeser permintaan} adalah
+\omterm{def:b1:models-and-data:variables}{variabel eksogen} yang masuk ke persamaan permintaan dan tidak ke persamaan
+penawaran.
+\end{definition}
+
+\begin{proposition}[Menelusuri kurva dengan pergeser]\label{prop:b1:models-and-data:trace}
+\index{pergeser!menelusuri kurva}
+Bagi observasi model pasar menjadi dua kelompok berdasarkan
+\omterm{def:b1:models-and-data:shifter}{pergeser penawaran} $z \in \{0, 1\}$: penawaran adalah $Q^s = c + dp - \gamma z + u^s$. Jika
+guncangan permintaan memiliki rata-rata yang sama di kedua kelompok, $\bar u^d_1 = \bar
+u^d_0$, dan rata-rata harganya berbeda, maka
+\[
+\frac{\bar q_1 - \bar q_0}{\bar p_1 - \bar p_0} = -b ,
+\]
+yaitu kemiringan permintaan. Secara simetris, \omterm{def:b1:models-and-data:shifter}{pergeser permintaan} menelusuri kurva penawaran.
+\end{proposition}
+
+\begin{proof}
+Setiap \omterm{def:b1:models-and-data:equilibrium}{ekuilibrium} terletak pada kurva permintaan periode itu: $q_t = a - b p_t +
+u^d_t$, karena $z$ tidak masuk ke permintaan. Rata-ratakan tiap kelompok: $\bar
+q_g = a - b \bar p_g + \bar u^d_g$ untuk $g = 0, 1$. Kurangkan kedua persamaan dan
+pakai $\bar u^d_1 = \bar u^d_0$: $\bar q_1 - \bar q_0 = -b(\bar p_1 - \bar
+p_0)$. Bagi dengan $\bar p_1 - \bar p_0 \neq 0$.
+\end{proof}
+
+Kedua asumsi itu penting. \omterm{def:b1:models-and-data:shifter}{Pergeser} harus tetap di luar persamaan permintaan,
+dan guncangan permintaan tidak boleh berbeda di antara kedua kelompok:
+badai tidak boleh lebih sering terjadi pada hari ketika pembeli lebih sedikit. Keduanya
+tidak dapat diperiksa hanya dari harga dan kuantitas. Keduanya adalah klaim tentang
+dunia, yang dipertahankan dengan pengetahuan tentang pasar. Gagasan ini, yakni variabel dari luar
+yang menggerakkan pasar sepanjang satu kurva, adalah instrumen di Buku~3,
+tempat ia memperoleh bentuk umumnya.
+
+\begin{model}{Model pasar dengan kurva yang bergeser}
+\assumes Permintaan linear $Q^d = a - bp + u^d_t$ dan penawaran $Q^s = c + dp +
+u^s_t$; harga menyeimbangkan pasar setiap periode; guncangan pada kedua
+kurva tidak berhubungan.
+\predicts Kemiringan kuadrat terkecil dari awan \omterm{def:b1:models-and-data:equilibrium}{ekuilibrium} adalah rata-rata berbobot
+dari kedua kemiringan, dengan bobot variasi guncangan; \omterm{def:b1:models-and-data:shifter}{pergeser penawaran}
+menelusuri permintaan, dan \omterm{def:b1:models-and-data:shifter}{pergeser permintaan} menelusuri penawaran.
+\tested Awan pasar tenaga kerja Amerika tahunan konsisten dengannya (korelasi
+$-0.42$ dan kemiringan $-0.53$, % figdata: labour_cloud_stats
+tanpa menunjukkan kurva mana pun), tetapi awan saja tidak dapat mengujinya. Pasar ikan Fulton
+mampu: garis regresi memiliki kemiringan $-0.54$, sedangkan hari berbadai di laut, sebuah
+\omterm{def:b1:models-and-data:shifter}{pergeser penawaran}, menelusuri kemiringan permintaan $-1.08$ (lihat kotak catatan
+di bawah). % ledger: b1:graddy-ols, b1:graddy-iv
+\breaks Ketika kedua guncangan bergerak bersama ($S_{ds} \neq 0$), seperti ketika satu
+peristiwa menggerakkan kedua kurva; ketika kuantitas ditetapkan sebelum harga
+diketahui, seperti untuk tanaman yang ditanam beberapa bulan sebelumnya; dan ketika harga yang diukur
+adalah rata-rata atas campuran barang atau pekerja yang berubah.
+\end{model}
+
+Kondisi terakhir di atas berlaku untuk grafik pembuka. Pada April 2020
+rata-rata upah per jam karyawan swasta Amerika naik sebesar \usd{1.34},
+menjadi \usd{30.01}, % ledger: b1:bls2020-ahe
+dan kantor statistik yang menerbitkannya menjelaskan bahwa kenaikan itu
+sebagian besar mencerminkan hilangnya pekerjaan di kalangan pekerja berupah lebih rendah. % ledger: b1:bls2020-ahe
+Upah per jam naik karena jam yang hilang adalah jam yang murah, bukan
+karena jam kerja seorang pekerja mana pun menjadi lebih mahal. Titik 2020 bukan titik
+dari kurva penawaran atau permintaan mana pun; ia adalah perubahan dalam komposisi pekerja.
+
+\begin{record}[Pasar ikan dibaca dua kali]
+Dari Desember 1991 hingga Mei 1992, penjualan harian seorang pedagang ikan whiting di
+pasar ikan Fulton di New York dicatat selama 111 hari pasar (Graddy
+1995). % ledger: b1:graddy-days
+Garis kuadrat terkecil melalui awan logaritma kuantitas dan logaritma harga
+memiliki kemiringan $-0.54$ (galat baku 0.18): apa yang disebut analisis awal atas
+garis regresi semacam itu (Working 1927) sebagai ``\omterm{prop:b1:models-and-data:cloud}{kurva permintaan statistik}.''
+% ledger: b1:graddy-ols, b1:working1927
+Cuaca buruk di laut adalah \omterm{def:b1:models-and-data:shifter}{pergeser penawaran}: ia membuat perahu tetap di pelabuhan dan tidak
+mengubah berapa banyak ikan whiting yang diinginkan seorang pedagang ikan pada pagi itu. Pada hari berbadai
+logaritma kuantitas lebih rendah 0.36 dan logaritma harga lebih tinggi 0.34, dan
+rasionya, sekitar $-0.36/0.34 = -1.06$ dengan efek yang dibulatkan ini, dan
+$-1.08$ (galat baku 0.46) dengan efek yang tidak dibulatkan, adalah kemiringan
+permintaan yang dipulihkan oleh \cref{prop:b1:models-and-data:trace} (Imbens 2014).
+% ledger: b1:graddy-iv
+Kedua angka itu berbeda dua kali lipat. Hanya angka kedua yang memiliki alasan untuk
+menjadi kurva permintaan, dan galat bakunya menunjukkan seberapa banyak data masih
+menyisakan ketidakpastian.
+\end{record}
+
+\section*{Latihan}\label{sec:b1:models-and-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:read-cloud}
+Pada grafik pembuka, 2009 memiliki jam kerja $-5.9\%$ dan upah per jam $+1.3\%$;
+2021 memiliki jam kerja $+4.4\%$ dan upah per jam $-0.4\%$. % figdata: labour_cloud
+\begin{enumerate}
+  \item Jika hanya satu kurva bergeser antara 2008 dan 2009, yang mana, dan ke arah mana?
+  \item Pertanyaan yang sama untuk 2020 ke 2021.
+  \item Berikan satu alasan dari bab ini mengapa jawaban 2009 tidak boleh diterima begitu saja.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:per-worker}
+Output tumbuh $3\%$ per tahun dan jumlah pekerja $1\%$ per tahun.
+\begin{enumerate}
+  \item Dengan laju kontinu, pada laju berapa output per pekerja tumbuh?
+  \item Dengan laju tahunan, hitung laju yang tepat $(1.03/1.01) - 1$ dan bandingkan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:brenland}
+PDB nominal Brenland adalah \dal{248438} juta pada 2015 dan \dal{393264}
+juta pada 2025; deflator PDB-nya, 2015 = 100, adalah 134.5 pada 2025
+(data rekaan, \code{accounts.csv}).
+\begin{enumerate}
+  \item Hitung PDB riil 2025, dalam juta dalen 2015.
+  \item Hitung rata-rata laju pertumbuhan kontinu PDB nominal, PDB riil, dan deflator selama 2015--2025.
+  \item Periksa bahwa yang pertama sama dengan jumlah dua yang lainnya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:stock-or-flow}
+Tentukan apakah masing-masing termasuk \omterm{def:b1:models-and-data:stock-flow}{stok} atau \omterm{def:b1:models-and-data:stock-flow}{arus}, dan sebutkan satuannya: (a) utang publik
+Brenland; (b) defisit pemerintah; (c) jumlah orang yang
+menganggur; (d) jumlah orang yang mendapat pekerjaan dalam sebulan; (e) saldo
+rekening tabungan rumah tangga; (f) tabungan rumah tangga; (g)
+ikan kod di gudang pendingin Brenmoor; (h) hasil tangkapan yang didaratkan di pelabuhan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:high-inflation}
+Dalam satu tahun ketika upah nominal naik $50\%$ dan harga naik $40\%$:
+\begin{enumerate}
+  \item hitung \omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil} upah yang tepat;
+  \item hitung aturan $g_N - \pi$ dan galat yang ditimbulkannya;
+  \item hitung selisih laju kontinu, $\ln 1.5 - \ln 1.4$, dan sebutkan manakah dari ketiga angka itu yang merupakan \omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil} tahunan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:doubling}
+\begin{enumerate}
+  \item Berapa lama waktu yang diperlukan suatu besaran yang tumbuh pada laju kontinu konstan $2\%$ untuk menjadi dua kali lipat?
+  \item Bagaimana dengan besaran yang tumbuh $2\%$ setiap tahun?
+  \item Bandingkan keduanya dengan aturan 70, $70/2$, dan jelaskan dari mana angka 70 berasal.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:slope-numbers}
+Dalam model pasar, ambil $b = 2$ dan $d = 1$, dan misalkan guncangan penawaran
+berfluktuasi tiga kali lebih besar daripada guncangan permintaan: $S_s = 3S_d$, dengan $S_{ds} =
+0$.
+\begin{enumerate}
+  \item Hitung bobot $w$ dan kemiringan kuadrat terkecil dari awan titik.
+  \item Apakah awan titik lebih dekat ke kurva permintaan atau ke kurva penawaran? Mengapa?
+  \item Prediksikan bagaimana kemiringan berubah jika guncangan penawaran menjadi lebih kecil.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:one-curve}
+Prediksikan tanda dan besar kemiringan awan titik, dari
+\cref{prop:b1:models-and-data:cloud} ketika (a) hanya permintaan yang bergeser dan (b)
+hanya penawaran yang bergeser. Untuk tiap kasus, sebutkan apa yang dilacak awan titik, dan
+pengamatan apa dalam pasar seperti itu yang akan menunjukkan bahwa prediksinya keliru.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:log-chart}
+Pada grafik logaritmik Inggris dan Jepang:
+\begin{enumerate}
+  \item Inggris naik dari \usd{11061} pada 1950 menjadi \usd{19168} pada 1973, dan dari \usd{19168} menjadi \usd{31946} pada 2000. % figdata: gbr_jpn_growth
+    Hitung laju pertumbuhan rata-rata tiap periode. Manakah yang lebih curam pada grafik?
+  \item Pada 1913 kedua negara masing-masing tercatat \usd{8212} dan \usd{2431}. % figdata: gbr_jpn_growth
+    Dengan faktor berapa Inggris unggul, dan bagaimana faktor itu tampak pada sumbu logaritmik?
+  \item Mengapa sumbu biasa akan membuat perbandingan pada pertanyaan 1 menyesatkan?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:cross}
+Hilangkan asumsi $S_{ds} = 0$ dalam \cref{prop:b1:models-and-data:cloud}.
+\begin{enumerate}
+  \item Turunkan kemiringan kuadrat terkecil awan titik dalam $b$, $d$, $S_d$, $S_s$, dan $S_{ds}$.
+  \item Ambil $b = 2$, $d = 1$, $S_d = 1$, $S_s = 3$, $S_{ds} = 1$ dan hitung kemiringannya.
+  \item Sebutkan suatu peristiwa yang akan menggeser kedua kurva ke arah yang sama pada hari yang sama, dan jelaskan bagaimana peristiwa itu membuat $S_{ds}$ positif.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:bad-shifter}
+Di Brenmoor, $Q^d = 180 - 10p + u^d$ dan $Q^s = 20 + 10p + u^s$. Badai
+menghilangkan 30 peti penawaran, dan membuat pembeli juga tetap di rumah, sehingga mengurangi 10
+peti permintaan.
+\begin{enumerate}
+  \item Hitung perubahan harga dan kuantitas yang ditimbulkan badai itu.
+  \item Hitung rasio kedua perubahan itu seperti yang dilakukan \cref{prop:b1:models-and-data:trace}, dan bandingkan dengan kemiringan permintaan.
+  \item Asumsi proposisi yang mana yang gagal? Data apa, selain harga dan kuantitas, yang akan mengungkapkan kegagalan itu?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:falsify}
+Seseorang mengklaim bahwa pasar tenaga kerja Amerika pada grafik pembuka hanya
+digerakkan oleh pergeseran permintaan tenaga kerja, sehingga awan titik melacak
+kurva penawaran yang tetap.
+\begin{enumerate}
+  \item Seperti apa awan titik jika klaim itu benar?
+  \item Sebutkan ciri grafik yang bertentangan dengan klaim itu, dan
+    satu titik yang paling jelas menentangnya.
+  \item Sekarang ambil klaim bahwa hanya penawaran yang bergeser. Seperti apa awan titik
+    itu, dan apa dalam grafik yang bertentangan dengannya?
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Pasar ikan Brenmoor}\label{sec:b1:models-and-data:problem}
+
+\begin{problem}[{Soal akhir pekan --- empat puluh hari di pasar ikan}]\label{pb:b1:models-and-data:fish}
+Pasar ikan Brenmoor (fiktif) menjual ikan kod per peti, dengan harga
+dalen per kilogram; satu peti berisi 10~kilogram. Selama empat puluh hari musim
+2025 pasar mencatat harian harga dan jumlah peti
+yang terjual. Pada sepuluh hari badai menahan sebagian armada di pelabuhan. Pada empat hari,
+sebuah akhir pekan festival yang berlangsung dalam dua bagian, kota dipenuhi pengunjung. Grafik
+memperlihatkan empat puluh hari dan tabel merinci jumlah untuk tiap jenis hari.
+
+\begin{omchart}{Empat puluh hari di pasar ikan Brenmoor: harga dan peti
+terjual menurut jenis hari (data fiktif).}{skrip bab dengan benih tetap; tidak ada data nyata}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Harga (dalen per kilogram)},
+  ylabel={Peti terjual}, xmin=7, xmax=10, ymin=75, ymax=120,
+  width=0.7\linewidth, height=0.48\linewidth, legend pos=south west]
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_calm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_storm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_fest.csv};
+  \legend{Hari biasa yang tenang, Hari badai, Hari festival}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={kind,days,sum_price,sum_crates},
+  columns/kind/.style={column name={Jenis hari}, column type={l}, string replace={Calm ordinary days}{Hari biasa yang tenang}, string replace={Festival days}{Hari festival}, string replace={Storm days}{Hari badai}},
+  columns/days/.style={column name={Hari}, column type={r}},
+  columns/sum_price/.style={column name={Jumlah harga}, column type={r}},
+  columns/sum_crates/.style={column name={Jumlah peti}, column type={r}},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule}]
+  {figdata/bachelor-1/01-models-and-data/out/fish_groups.csv}
+\end{center}
+
+Pertahankan harga hingga empat desimal dan jumlah peti hingga dua desimal saat menghitung rata-rata.
+
+\medskip\noindent\textbf{Bagian I --- Gudang pendingin.}
+Ikan kod yang tidak terjual dibawa ke gudang pendingin pasar, tempat $2\%$ dari \omterm{def:b1:models-and-data:stock-flow}{stok}
+rusak setiap hari. Misalkan $S_t$ menyatakan jumlah peti di gudang pada awal hari $t$, $C_t$
+jumlah peti yang didaratkan pada hari $t$ dan $Q_t$ jumlah peti yang terjual. Gudang
+pendingin berisi 50 peti pada awal hari 1. Kapal-kapal mendaratkan 110, 95, dan 120 peti
+pada hari 1 sampai 3, dan pasar menjual 99, 99, dan 80.
+\begin{enumerate}
+  \item Manakah di antara $S_t$, $C_t$, dan $Q_t$ yang \omterm{def:b1:models-and-data:stock-flow}{stok} dan mana yang \omterm{def:b1:models-and-data:stock-flow}{arus}? Sebutkan satuannya.
+  \item Tuliskan persamaan yang menghubungkan $S_t$ ke $S_{t+1}$.
+  \item Hitung $S_2$, $S_3$, dan $S_4$, hingga satu desimal.
+  \item Jika setiap hari didaratkan dua peti lebih banyak daripada yang terjual, pada tingkat berapa \omterm{def:b1:models-and-data:stock-flow}{stok} menetap?
+  \item Tunjukkan bahwa tingkat ini adalah kesetimbangan dalam arti \cref{def:b1:models-and-data:equilibrium}.
+  \item Mulai dari $S_1 = 50$, apakah \omterm{def:b1:models-and-data:stock-flow}{stok} naik atau turun menuju tingkat itu? Berikan alasan.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Riil dan nominal.}
+Pada empat puluh hari yang sama tahun 2024, harga rata-rata sebesar \dal{7.90} per
+kilogram (fiktif). Selama empat puluh hari tahun 2025, harganya \dal{8.50}, dibulatkan ke
+dua desimal. Indeks harga konsumen Brenland 140.0 pada 2024 dan 143.5 pada
+2025 (\code{accounts.csv}).
+\begin{enumerate}[resume]
+  \item Hitung kenaikan nominal harga ikan kod dalam persen, hingga satu desimal.
+  \item Hitung laju inflasi indeks harga konsumen.
+  \item Hitung kenaikan riil harga ikan kod, secara eksak dan dengan aturan hampiran.
+  \item Nyatakan harga 2025 dalam dalen tahun 2024.
+  \item Seorang nelayan berkata ``ikan kod 7.6~persen lebih mahal daripada tahun lalu.'' Apakah itu benar dalam nilai riil? Nyatakan pernyataan yang tepat.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Awan titik.}
+\begin{enumerate}[resume]
+  \item Hitung harga rata-rata dan rata-rata jumlah peti pada hari biasa yang tenang, pada hari badai, dan pada hari festival.
+  \item Kemiringan kuadrat terkecil jumlah peti terhadap harga selama seluruh empat puluh hari adalah $-5.32$. % figdata: fish_stats
+    Dengan menggunakan \cref{prop:b1:models-and-data:cloud}, jelaskan mengapa ini bukan kemiringan kurva permintaan ikan kod.
+  \item Bandingkan hari festival dengan hari tenang. Kurva mana yang bergeser karena festival, dan ke arah mana?
+  \item Hitung rasio selisih $(\bar q_{\text{festival}} - \bar q_{\text{tenang}})/(\bar p_{\text{festival}} - \bar p_{\text{tenang}})$. Kemiringan kurva mana yang diperkirakannya, dan di bawah asumsi apa?
+  \item Hitung penerimaan pasar dalam dalen pada hari tenang rata-rata dan pada hari badai rata-rata.
+  \item Jelaskan mengapa kedua penerimaan itu berdekatan, dengan memakai hasil yang akan kamu temukan di Bagian IV.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Memanfaatkan badai.}
+\begin{enumerate}[resume]
+  \item Jelaskan mengapa badai adalah \omterm{def:b1:models-and-data:shifter}{pergeser penawaran}, bukan \omterm{def:b1:models-and-data:shifter}{pergeser permintaan}, di pasar ini. Apa yang akan membuatnya menjadi keduanya?
+  \item Hitung rasio selisih antara hari badai dan hari tenang. Mengapa hari festival dikeluarkan?
+  \item Selama empat puluh hari, harga rata-rata sebesar \dal{8.4998} per kilogram dan penjualan rata-rata 98.25 peti. % figdata: fish_stats
+    Hitung elastisitas harga permintaan pada rata-rata ini yang diimplikasikan oleh kemiringan pada pertanyaan 19.
+  \item Apakah permintaan elastis atau inelastis pada rata-rata itu? Apa yang dilakukan badai kemudian terhadap total penerimaan nelayan?
+  \item Skrip yang membangkitkan empat puluh hari itu memakai kemiringan permintaan tepat $-10$ peti per dalen. Hitung elastisitas pada rata-rata dengan kemiringan itu, dan berikan satu alasan mengapa pertanyaan 19 tidak memulihkan $-10$ secara tepat.
+  \item Hari badai adalah hari ke-3, ke-7, ke-8, ke-14, ke-19, ke-22, ke-23, ke-29, ke-33, dan ke-38. Sebutkan satu cara asumsi pada \cref{prop:b1:models-and-data:trace} tetap bisa gagal dengan tanggal-tanggal itu.
+  \item Nyatakan hasil bab ini untuk pasar ini dalam satu kalimat: elastisitas permintaan ikan kod pada rata-rata yang dipulihkan dari hari badai, dan apa yang akan dikatakan awan polos sebagai gantinya.
+\end{enumerate}
+\end{problem}

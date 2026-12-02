@@ -1,0 +1,1055 @@
+\chapter{Variabel Instrumental}\label{ch:b3:instrumental-variables}
+
+Negara yang lebih banyak berdagang lebih kaya. Pada 2019, di antara 157 negara, garis
+kuadrat terkecil yang melalui logaritma output per pekerja dan
+logaritma pangsa perdagangan menyatakan bahwa perdagangan sepuluh persen lebih banyak
+disertai output sekitar delapan persen lebih banyak. % output: ex08_no_population (OLS 0.833)
+Tidak seorang pun dapat membaca kemiringan itu sebagai efek perdagangan. Negara kaya mampu membiayai
+pelabuhan, jalan, dan institusi yang membuat perdagangan murah, sehingga pendapatan dapat
+menyebabkan perdagangan sama kuatnya dengan sebaliknya, dan apa pun yang membuat suatu negara
+produktif juga dapat membuatnya terbuka. Buku~2 menemui jebakan yang sama dalam
+satu persamaan dan menyebutnya bias variabel dihilangkan. Bab ini membahas
+cara tertua untuk keluar darinya: mencari sesuatu yang menggerakkan sebab dan menyentuh
+hasil melalui saluran lain mana pun. Untuk perdagangan, sesuatu itu dapat berupa geografi.
+Suatu negara tidak dapat memilih jaraknya dari tetangganya, dan jarak,
+populasi, dan perbatasan bersama memprediksi sebagian besar siapa berdagang dengan siapa.
+
+\begin{openingchart}{Tahap pertama: pangsa perdagangan yang diprediksi regresi gravitasi
+dari geografi dan populasi saja (horizontal), terhadap
+pangsa perdagangan aktual dalam barang dan jasa (vertikal), 2019, 157 negara,
+keduanya dalam persen PDB, pada skala logaritmik. Garisnya adalah hasil kuadrat terkecil
+dari satu logaritma terhadap yang lain.}{Basis data gravitasi CEPII (arus BACI,
+jarak berbobot populasi, kontiguitas, populasi); Bank Dunia, World
+Development Indicators (NE.TRD.GNFS.ZS); Penn World Table 11.0 (cakupan
+negara); estimasi gravitasi kami}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, xlabel={Pangsa perdagangan yang diprediksi dari geografi (\% PDB, skala log)},
+  ylabel={Pangsa perdagangan aktual (\% PDB, skala log)}, xmin=1, xmax=1000, ymin=10, ymax=1000,
+  xtick={1,10,100,1000}, ytick={10,100,1000}, log ticks with fixed point,
+  height=0.6\linewidth]
+  \addplot table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage_line.csv};
+  \node[font=\footnotesize, anchor=east] at (axis cs:470,80) {Kongo};
+  \node[font=\footnotesize, anchor=west] at (axis cs:2.4,118) {Fiji};
+  \node[font=\footnotesize, anchor=west] at (axis cs:21,330) {Singapura};
+  \node[font=\footnotesize, anchor=north] at (axis cs:5.1,25) {Amerika Serikat};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Setiap titik adalah satu negara. Posisi horizontal bukan ukuran perdagangan:
+melainkan apa yang diprediksi oleh regresi yang hanya mengetahui jarak, perbatasan, dan populasi
+akan menjadi perdagangan negara itu. Posisi vertikal adalah perdagangan yang
+benar-benar dilakukan negara itu. Awan titik condong ke atas. Negara yang geografinya memprediksi
+perdagangan sepuluh persen lebih banyak, rata-rata, berdagang sekitar 2.4 persen lebih banyak
+% figdata: first_stage_stats (slope 0.235)
+(kemiringan 0.235, galat baku 0.058), dan statistik $F$ dari kemiringan itu adalah
+16.7. % figdata: first_stage_stats
+Awan titik ini lebar: Fiji, yang jauh dari semua negara, berdagang lebih banyak daripada
+yang diprediksi geografinya, dan Singapura serta Hong Kong berdagang jauh lebih banyak, karena mereka mengekspor ulang
+apa yang melewati pelabuhan mereka. Kongo adalah kutub ekstrem lainnya: ibu kotanya berhadapan
+Kinshasa di seberang sungai, sehingga pangsa yang diprediksi baginya sangat besar.
+% figdata: first_stage (COG 490, FJI 2.3, SGP 20, USA 5.1)
+Kemiringan ke atas itu adalah yang pertama dari dua hal yang dibutuhkan sebuah instrumen. Yang kedua
+tidak dapat dilihat pada grafik mana pun, dan sebagian besar bab ini membahasnya.
+
+\begin{recall}
+Buku~2 menulis regresi berganda $y = X\beta + u$, menyelesaikan
+persamaan normal, $\hat\beta = (X'X)^{-1}X'y$, dan membuktikan bahwa OLS
+konsisten ketika $\E[u \mid X] = 0$. Jika regresor yang penting tertinggal dalam galat
+galat $\plim \hat\beta_1 = \beta_1 + \gamma\,\Cov(x, a)/\Var(x)$:
+bias variabel dihilangkan. Juga didefinisikan hasil potensial $Y_i(1)$ dan
+$Y_i(0)$, efek perlakuan rata-rata, bias seleksi, eksperimen alamiah,
+galat pengukuran klasik dan bias atenuasinya, statistik $F$ dan
+galat baku robust terhadap heteroskedastisitas. Buku~1 mengajukan
+masalah identifikasi: awan harga dan kuantitas bukan sebuah kurva.
+\end{recall}
+
+\begin{notation}[Simbol dalam bab ini]\label{not:b3:instrumental-variables:symbols}
+Dalam bab ini $z$ adalah instrumen dan $Z$ matriks instrumen, $\ell$
+banyaknya kolom $Z$, dan $W$ matriks kontrol eksogen (bukan
+upah nominal). Koefisien \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} ditulis $\pi$, dan $\pi_c$, $\pi_d$
+adalah pangsa tipe kepatuhan: tidak satu pun dari mereka adalah inflasi. $D_i$ adalah
+perlakuan biner (dalam diagram, kurva $D$ tetap kurva permintaan); $s$ adalah jumlah tahun
+sekolah dan $a$ adalah kemampuan. Dalam contoh penawaran dan permintaan, $\alpha_0$,
+$\alpha_1$, $\gamma_0$, dan $\gamma_1$ adalah koefisien kurva-kurva itu, bukan pangsa modal.
+\end{notation}
+
+\section{Regresor endogen}\label{sec:b3:instrumental-variables:endogenous}
+
+Sepanjang subbab ini, model yang dipakai adalah regresi linear sederhana
+\begin{equation}\label{eq:b3:iv:model}
+  y_i = \beta_0 + \beta_1 x_i + u_i, \qquad i = 1, \dots, n,
+\end{equation}
+dengan pengamatan yang saling bebas dan berdistribusi identik. Koefisien $\beta_1$
+adalah efek kausal: perubahan $y$ yang akan ditimbulkan oleh perubahan satu satuan $x$
+dengan $u$ tetap. Pertanyaannya adalah apakah OLS memperoleh kembali nilai itu.
+
+\begin{definition}[Regresor endogen]\label{def:b3:instrumental-variables:endogenous}
+\index{regresor endogen}
+Dalam model~\eqref{eq:b3:iv:model}, regresor $x$ adalah \emph{regresor
+endogen} ketika $\Cov(x_i, u_i) \neq 0$, dan regresor eksogen ketika
+$\Cov(x_i, u_i) = 0$.
+\end{definition}
+
+Istilah ini dipinjam dari model-model Buku~1, tempat variabel endogen
+adalah variabel yang diselesaikan oleh model. Di sini maknanya lebih sempit: regresor
+yang berkorelasi dengan galat. Kedua makna itu bertemu pada yang pertama dari tiga
+kasus klasik.
+
+\begin{enumerate}
+\item \textbf{Simultanitas.} Dalam sebuah pasar, harga dan kuantitas keduanya
+diselesaikan oleh penawaran dan permintaan. Regresi kuantitas terhadap harga mencampur
+kedua kurva, yang merupakan masalah identifikasi Buku~1 dalam
+bentuk regresi. Pada akhir \cref{sec:b3:instrumental-variables:tsls}
+hal itu digambarkan.
+\item \textbf{Variabel yang dihilangkan.} Kemampuan pekerja menaikkan baik lama sekolahnya
+maupun upahnya. Jika kemampuan tidak diukur, ia berada dalam $u$, dan lama sekolah
+berkorelasi dengan $u$. Ini disebut bias kemampuan.
+\item \textbf{Galat pengukuran.} Jika lama sekolah dicatat dengan galat klasik,
+maka nilai tercatat berkorelasi dengan galat regresi pada
+nilai tercatat itu, dan OLS mengalami bias atenuasi ke arah nol.
+\end{enumerate}
+
+Pada setiap kasus, OLS konvergen ke angka yang salah. Dengan $\hat\beta_1 =
+\widehat{\Cov}(x, y)/\widehat{\Var}(x)$,
+\[
+  \plim \hat\beta_1^{\mathrm{OLS}} = \beta_1 + \frac{\Cov(x, u)}{\Var(x)},
+\]
+dan suku kedua adalah bias. Tidak ada banyaknya data yang menghilangkannya: sampel yang lebih besar
+hanya memperkirakan angka yang salah dengan lebih presisi.
+
+\subsection*{Kota simulasi}
+
+Dalam simulasi ini besarnya masalah terlihat ketika nilai sebenarnya diketahui. Dalam
+\cref{lst:b3:instrumental-variables:data}, kemampuan $a$ adalah peubah normal baku
+yang tidak pernah dilihat ekonom. Lama sekolah adalah dua belas tahun, ditambah satu
+tahun per simpangan baku kemampuan, ditambah $0.8$ tahun bagi orang yang
+dibesarkan di dekat perguruan tinggi, ditambah derau. Logaritma upah naik $0.08$ per tahun
+sekolah, yaitu imbal hasil sebenarnya, dan $0.10$ per simpangan baku kemampuan.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/schooling_data.py}{1}{12}{Kota simulasi. Kemampuan diacak, dipakai, lalu disembunyikan dari regresi.}\label{lst:b3:instrumental-variables:data}
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/ability_bias.py}{1}{16}{OLS pada kota simulasi, dan rumus variabel yang dihilangkan.}\label{lst:b3:instrumental-variables:ability}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/ability_bias.txt}{OLS melebih-lebihkan imbal hasil lebih dari setengah.}\label{out:b3:instrumental-variables:ability}
+
+Kemiringan OLS adalah 0.1259, sedangkan nilai sebenarnya 0.08. % output: ability_bias
+Rumus di Buku~2 memprediksi selisih ini. Varians lama sekolah
+adalah $0.8^2 \times 0.25 + 1 + 1 = 2.16$ dan kovariansnya dengan kemampuan adalah 1, sehingga
+limit OLS adalah $0.08 + 0.10/2.16 \approx 0.126$. Regresi dengan lebih banyak
+kontrol tidak akan membantu kecuali salah satunya adalah kemampuan itu sendiri. Yang membantu adalah
+peubah yang menggerakkan lama sekolah karena alasan yang sama sekali tidak berkaitan dengan
+kemampuan. Tumbuh di dekat perguruan tinggi adalah peubah seperti itu di kota ini,
+karena memang dirancang demikian.
+
+\section{Instrumen dan estimator Wald}\label{sec:b3:instrumental-variables:instrument}
+
+\begin{definition}[Variabel instrumental]\label{def:b3:instrumental-variables:instrument}
+\index{variabel instrumental}\index{kondisi relevansi}\index{restriksi eksklusi}
+Dalam model~\eqref{eq:b3:iv:model}, peubah $z$ disebut \emph{variabel
+instrumental} (instrumen) bagi $x$ jika memenuhi dua syarat:
+\begin{enumerate}
+\item \emph{kondisi relevansi}, $\Cov(z_i, x_i) \neq 0$;
+\item \emph{restriksi eksklusi}, $\Cov(z_i, u_i) = 0$: instrumen
+tidak berkorelasi dengan setiap penyebab lain dari $y$, sehingga ia memengaruhi $y$ hanya melalui
+$x$.
+\end{enumerate}
+\end{definition}
+
+Relevansi adalah pernyataan tentang dua peubah yang teramati dan dapat diperiksa;
+grafik pembuka memeriksanya untuk geografi. \omterm{def:b3:instrumental-variables:instrument}{Restriksi eksklusi} adalah
+pernyataan tentang $u$, yang tidak pernah teramati. Ia diargumentasikan, bukan diuji, dan
+setiap penerapan metode ini bergantung pada argumen itu. Argumen
+tersebut memiliki dua bagian. Instrumen harus sebaik penugasan acak,
+sehingga tidak berkorelasi dengan penyebab tak teramati; dan ia tidak boleh memiliki
+jalur sendiri menuju $y$.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  var/.style={draw, thick, circle, minimum size=10mm}]
+  \node[var] (z) at (0,0) {$z$};
+  \node[var] (x) at (3,0) {$x$};
+  \node[var] (y) at (6,0) {$y$};
+  \node[var, dashed] (u) at (4.5,2) {$u$};
+  \draw[->, thick] (z) -- node[below] {relevansi} (x);
+  \draw[->, thick] (x) -- node[below] {$\beta_1$} (y);
+  \draw[->, thick, dashed] (u) -- (x);
+  \draw[->, thick, dashed] (u) -- (y);
+  \draw[->, thick, omDebate, dotted] (z) to[bend right=40] node[below] {tanpa jalur langsung} (y);
+  \draw[omDebate, thick] (2.85,-1.25) -- (3.15,-0.95) (2.85,-0.95) -- (3.15,-1.25);
+  \draw[omDebate, thick, dotted] (z) -- node[above left] {tanpa tautan} (u);
+  \draw[omDebate, thick] (2.1,0.85) -- (2.4,1.15) (2.1,1.15) -- (2.4,0.85);
+\end{tikzpicture}
+\par\smallskip{\small Instrumen $z$ menggerakkan $x$; $u$ yang tak teramati menggerakkan
+baik $x$ maupun $y$. \omterm{def:b3:instrumental-variables:instrument}{Restriksi eksklusi} menghapus dua tautan bersilang: $z$
+tidak berhubungan dengan $u$, dan $z$ mencapai $y$ hanya melalui $x$.}
+\end{omfigure}
+
+\begin{proposition}[Konsistensi estimator variabel instrumental]\label{prop:b3:instrumental-variables:consistency}
+Misalkan $z$ adalah instrumen bagi $x$ dalam model~\eqref{eq:b3:iv:model}, dan misalkan
+\[
+  \hat\beta_1^{\mathrm{IV}} = \frac{\sum_i (z_i - \bar z)(y_i - \bar y)}{\sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Maka $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1$. Jika \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}
+tidak terpenuhi, $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1 + \Cov(z, u)/\Cov(z, x)$.
+\end{proposition}
+
+\begin{proof}
+Substitusikan $y_i - \bar y = \beta_1 (x_i - \bar x) + (u_i - \bar u)$ ke dalam
+pembilang:
+\[
+  \hat\beta_1^{\mathrm{IV}} = \beta_1 + \frac{\frac1n \sum_i (z_i - \bar z)(u_i - \bar u)}{\frac1n \sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Menurut hukum bilangan besar, kovarians sampel konvergen secara peluang ke
+$\Cov(z, u)$ dan $\Cov(z, x)$. Yang kedua tidak nol menurut relevansi, sehingga
+rasio konvergen ke $\Cov(z, u)/\Cov(z, x)$ (fungsi kontinu dari kedua
+limit). Rasio ini nol di bawah \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}.
+\end{proof}
+
+Kalimat kedua proposisi inilah yang perlu diingat. Kegagalan
+\omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}, $\Cov(z, u)$, dibagi dengan kekuatan
+\omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, $\Cov(z, x)$. Dengan instrumen kuat, pelanggaran kecil
+hanya menimbulkan kerugian kecil. Dengan \omterm{def:b3:instrumental-variables:weak}{instrumen lemah}, pelanggaran kecil yang sama
+diperbesar: \cref{sec:b3:instrumental-variables:weak} kembali membahasnya.
+
+Ketika instrumen mengambil dua nilai, seperti tawaran, lotere, atau tanggal lahir
+sebelum atau sesudah batas potong, estimatornya memiliki bentuk yang sederhana.
+
+\begin{definition}[Estimator Wald]\label{def:b3:instrumental-variables:wald}
+\index{estimator Wald}
+Ketika instrumen $z$ biner, \emph{estimator Wald} adalah rasio antara selisih rata-rata
+hasil terhadap selisih rata-rata regresor di antara
+kedua kelompok:
+\[
+  \hat\beta^{\mathrm{W}} = \frac{\bar y_1 - \bar y_0}{\bar x_1 - \bar x_0},
+\]
+dengan $\bar y_k$ dan $\bar x_k$ adalah rata-rata sampel di antara pengamatan
+dengan $z = k$.
+\end{definition}
+
+\begin{proposition}[Estimator Wald adalah estimator variabel instrumental]\label{prop:b3:instrumental-variables:wald}
+Dengan instrumen biner, $\hat\beta^{\mathrm{W}} = \hat\beta_1^{\mathrm{IV}}$.
+\end{proposition}
+
+\begin{proof}
+Misalkan $n_1$ pengamatan memiliki $z = 1$ dan $n_0$ memiliki $z = 0$, serta misalkan $f = n_1/n$,
+sehingga $\bar z = f$. Untuk sebarang peubah $\xi$,
+\[
+  \sum_i (z_i - \bar z)(\xi_i - \bar\xi) = \sum_i (z_i - f) \xi_i = (1 - f)\,n_1 \bar\xi_1 - f\, n_0 \bar\xi_0
+  = n f (1 - f)(\bar\xi_1 - \bar\xi_0),
+\]
+dengan memakai $\sum_i (z_i - f) = 0$, lalu $(1-f) n_1 = n f (1 - f)$ dan $f n_0 = n f
+(1 - f)$. Terapkan hal ini dengan $\xi = y$ dan $\xi = x$; faktor $nf(1-f)$ hilang
+dalam rasio.
+\end{proof}
+
+\begin{example}[Taksiran Wald untuk imbal hasil pendidikan, dari empat rata-rata]\label{ex:b3:instrumental-variables:ak}
+Di Amerika Serikat, anak biasanya harus mulai sekolah pada tahun kalender
+saat ia genap berusia enam tahun dan boleh berhenti sekolah pada ulang tahun keenam belas atau ketujuh belas.
+Anak yang lahir pada Januari karena itu mencapai usia berhenti sekolah dengan pendidikan sedikit lebih sedikit
+dibanding anak yang lahir pada Desember. Angrist dan Krueger (1991) menggunakan
+kuartal kelahiran sebagai instrumen untuk lama pendidikan. Rata-rata yang mereka terbitkan
+untuk 327\,509 laki-laki yang lahir 1930--1939, dari sensus 1980, adalah:
+% ledger: b3iv:ak91.panelB
+\begin{center}
+\begin{tabular}{lccc}
+  & Lahir pada kuartal 1 & Lahir pada kuartal 2--4 & Selisih (galat baku) \\ \hline
+  Log upah mingguan & 5.8916 & 5.9027 & $-0.01110$ (0.00274) \\
+  Lama pendidikan & 12.6881 & 12.7969 & $-0.1088$ (0.0132) \\ \hline
+\end{tabular}
+\end{center}
+Taksiran Wald adalah $(-0.01110)/(-0.1088) = 0.1020$: tambahan satu tahun
+pendidikan menaikkan upah mingguan sekitar sepuluh poin log. Penulis melaporkan
+taksiran itu dengan galat baku 0.0239, dibandingkan taksiran OLS 0.0709 (0.0003)
+dalam sampel yang sama. % ledger: b3iv:ak91.panelB
+Rasio ini hanya memakai kedua selisih itu. Setiap penyebab upah yang tidak teramati
+yang tersebar merata menurut tanggal lahir lenyap dari keduanya.
+\end{example}
+
+Taksiran \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental} lebih besar daripada OLS, bukan lebih kecil, meskipun
+bias kemampuan mendorong OLS naik. Ada dua penafsiran yang bersaing. Galat pengukuran
+pendidikan yang dilaporkan menarik OLS turun, dan instrumen itu juga mengoreksinya. Atau
+laki-laki yang digerakkan oleh undang-undang wajib sekolah, yang berhenti begitu boleh,
+memiliki imbal hasil lebih tinggi per tahun dibanding laki-laki rata-rata.
+\Cref{sec:b3:instrumental-variables:late} membuat penafsiran kedua tepat.
+
+\section{Kuadrat terkecil dua tahap}\label{sec:b3:instrumental-variables:tsls}
+
+Dalam kajian terapan jarang hanya ada satu instrumen tanpa kontrol. Tulis model dalam
+bentuk matriks,
+\begin{equation}\label{eq:b3:iv:matrix}
+  y = X\beta + u,
+\end{equation}
+dengan $X$ berukuran $n \times k$ dan memuat konstanta, kontrol eksogen, dan
+\omterm{def:b3:instrumental-variables:endogenous}{regresor endogen}. Misalkan $Z$ berukuran $n \times \ell$, memuat konstanta,
+kontrol eksogen yang sama (masing-masing menjadi instrumennya sendiri) dan instrumen yang dikeluarkan
+yaitu peubah yang muncul di $Z$ tetapi tidak di $X$. Syarat-syarat
+pada definisi menjadi $\E[Z'u] = 0$ (eksklusi dan eksogenitas dari
+kontrol) dan $\operatorname{rank} \E[Z'X] = k$ (relevansi), yang mensyaratkan
+$\ell \geq k$: paling sedikit ada instrumen yang dikeluarkan sebanyak
+\omterm{def:b3:instrumental-variables:endogenous}{regresor endogen}. Dengan $\ell = k$ model teridentifikasi tepat; dengan $\ell > k$ model
+teridentifikasi berlebih. Misalkan $P_Z = Z(Z'Z)^{-1}Z'$, matriks yang memproyeksikan pada
+kolom-kolom $Z$; matriks ini simetris dan idempoten, $P_Z' = P_Z = P_Z^2$.
+
+\begin{definition}[Tahap pertama, bentuk tereduksi, kuadrat terkecil dua tahap]\label{def:b3:instrumental-variables:tsls}
+\index{tahap pertama}\index{bentuk tereduksi}\index{kuadrat terkecil dua tahap}
+Dalam model~\eqref{eq:b3:iv:matrix} dengan instrumen $Z$:
+\begin{enumerate}
+\item \emph{tahap pertama} adalah regresi setiap \omterm{def:b3:instrumental-variables:endogenous}{regresor endogen} pada
+seluruh kolom $Z$; nilai hasil estimasinya adalah $\hat X = P_Z X$ (kolom eksogen
+dari $X$ adalah nilai hasil estimasinya sendiri);
+\item \emph{bentuk tereduksi} adalah regresi $y$ pada seluruh kolom
+$Z$;
+\item estimator \emph{kuadrat terkecil dua tahap} (2SLS) adalah
+\[
+  \hat\beta^{\mathrm{2SLS}} = (X' P_Z X)^{-1} X' P_Z y .
+\]
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Apa yang dilakukan kuadrat terkecil dua tahap]\label{prop:b3:instrumental-variables:tsls}
+\begin{enumerate}
+\item $\hat\beta^{\mathrm{2SLS}}$ adalah koefisien OLS dari $y$ pada
+nilai hasil estimasi \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} $\hat X$.
+\item Jika $\ell = k$ dan $Z'X$ invertibel, $\hat\beta^{\mathrm{2SLS}} =
+(Z'X)^{-1} Z'y$; dengan satu regresor dan konstanta, ini adalah estimator pada
+\cref{prop:b3:instrumental-variables:consistency}.
+\item Jika $\E[Z'u] = 0$ dan syarat rank berlaku, $\hat\beta^{\mathrm{2SLS}}$
+adalah konsisten.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) OLS dari $y$ pada $\hat X$ adalah $(\hat X'\hat X)^{-1}\hat X' y$. Karena $P_Z$
+simetris dan idempoten, $\hat X'\hat X = X'P_Z'P_Z X = X'P_Z X$ dan $\hat X' y =
+X'P_Z y$.
+(2) Dengan $\ell = k$, $Z'X$ berbentuk persegi dan invertibel, sehingga
+$X'P_Z X = X'Z(Z'Z)^{-1}Z'X$ memiliki invers $(Z'X)^{-1}(Z'Z)(X'Z)^{-1}$.
+Kalikan dengan $X'P_Z y = X'Z(Z'Z)^{-1}Z'y$: faktor $(X'Z)^{-1}X'Z$ dan
+$(Z'Z)(Z'Z)^{-1}$ saling hilang dan menyisakan $(Z'X)^{-1}Z'y$. Dengan $Z = [\mathbf 1, z]$
+dan $X = [\mathbf 1, x]$, menyelesaikan dua persamaan $Z'(y - Xb) = 0$ memberikan
+rasio kovarians.
+(3) Substitusikan $y = X\beta + u$:
+\[
+  \hat\beta^{\mathrm{2SLS}} - \beta = \Bigl[\tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'X}{n}\Bigr]^{-1}
+  \tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'u}{n}.
+\]
+Setiap momen sampel konvergen ke harapannya; $Z'u/n \to \E[z_i u_i] = 0$,
+dan matriks dalam kurung konvergen ke limit yang invertibel menurut syarat
+rank. Hasil kalinya konvergen ke nol.
+\end{proof}
+
+Nama itu berasal dari bagian (1): regresi setiap \omterm{def:b3:instrumental-variables:endogenous}{regresor endogen} pada
+instrumen, lalu regresi $y$ pada nilai hasil estimasi. Jika dijalankan
+secara harfiah, langkah kedua memberikan koefisien yang benar tetapi galat
+baku yang keliru, karena residualnya adalah $y - \hat X\hat\beta$, sedangkan galat model adalah $y -
+X\beta$, dengan regresor yang sebenarnya. Di bawah homoskedastisitas, variansnya
+ditaksir dengan
+\[
+  \widehat{\Var}\bigl(\hat\beta^{\mathrm{2SLS}}\bigr) = \hat\sigma^2 (\hat X'\hat X)^{-1},
+  \qquad \hat\sigma^2 = \frac{1}{n - k}\sum_i \bigl(y_i - x_i'\hat\beta^{\mathrm{2SLS}}\bigr)^2,
+\]
+dan versi yang robust terhadap heteroskedastisitas menggantikan $\hat\sigma^2 \hat X'\hat X$
+dengan $\sum_i \hat u_i^2 \hat x_i \hat x_i'$ di dalam sandwich pada
+buku tahun kedua. Penduga ini asimtotik normal dengan varians ini.
+\admitted
+Bukti mengikuti bukti OLS pada buku tahun kedua, dengan $\hat X$ menggantikan
+$X$; teks ekonometrika tingkat pascasarjana memberikannya dengan syarat tertentu
+pada momen $Z$.
+
+\Cref{lst:b3:instrumental-variables:tsls} menghitung semuanya secara manual pada
+kota simulasi, dengan perguruan tinggi di dekatnya sebagai instrumen.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/tsls_by_hand.py}{1}{32}{Rasio Wald, \omterm{def:b3:instrumental-variables:tsls}{kuadrat terkecil dua tahap} dalam bentuk matriks, dua galat baku, dan $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}.}\label{lst:b3:instrumental-variables:tsls}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/tsls_by_hand.txt}{Instrumen menghilangkan bias kemampuan; tahap kedua yang naif salah menyatakan galat baku.}\label{out:b3:instrumental-variables:tsls}
+
+Keempat rata-rata kelompok memberikan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} sebesar 0.7811 tahun dan
+\omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} sebesar 0.0610 poin log. Rasionya, 0.0781, juga merupakan
+kemiringan 2SLS pada setiap digit yang tercetak, sebagaimana \cref{prop:b3:instrumental-variables:tsls} menyatakan harus demikian; nilai itu
+berada dalam satu galat baku (0.0081) dari 0.08 yang benar, sedangkan OLS memberikan 0.1259.
+% output: tsls_by_hand, ability_bias
+Galat baku naif, 0.0091, meleset sekitar seperdelapan. % output: tsls_by_hand
+Pada data nyata selisihnya dapat ke arah mana pun dan jauh lebih besar; tidak ada makalah terapan
+yang melaporkannya, dan tidak seorang pembaca pun semestinya menghitung 2SLS dalam dua langkah harfiah.
+
+\subsection*{Lebih banyak instrumen daripada regresor}
+
+Ketika $\ell > k$, setiap himpunan bagian dari $k$ instrumen memberikan taksiran
+tepat teridentifikasi sendiri, dan 2SLS menggabungkannya dengan membobot setiap
+instrumen menurut seberapa besar bagian regresor yang diprediksinya. Jika semua
+instrumen valid, taksiran-taksiran itu hanya berbeda karena galat sampling. Uji identifikasi berlebih (uji Sargan) menanyakan
+apakah memang demikian: uji ini meregresikan residual 2SLS pada $Z$ dan membandingkan $n R^2$
+dengan distribusi $\chi^2_{\ell - k}$. Uji ini dapat menolak sebuah himpunan
+instrumen yang saling berbeda hasilnya. Uji ini tidak pernah dapat menerima \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}: jika
+semua instrumen memiliki pelanggaran yang sama, mereka akan sepakat pada angka yang keliru yang sama.
+Uji ini juga mengasumsikan bahwa setiap instrumen menaksir efek yang sama, yang
+akan dihapus oleh \cref{sec:b3:instrumental-variables:late}.
+
+\subsection*{Simultanitas dalam penawaran dan permintaan}
+
+Penggunaan instrumen yang paling tua ada pada pasar di buku tahun pertama. Sebuah kurva
+permintaan $q = \alpha_0 - \alpha_1 p + u^d$ dan kurva penawaran $q = \gamma_0 +
+\gamma_1 p + \delta h + u^s$, dengan $h$ adalah cuaca di wilayah penanaman,
+diselesaikan bersama untuk harga dan kuantitas. Keduanya bergantung pada kedua
+galat, sehingga harga adalah \omterm{def:b3:instrumental-variables:endogenous}{regresor endogen} pada kedua persamaan. Cuaca
+menggeser kurva penawaran dan, sebagai cuaca, tidak menggeser yang lain. Cuaca itu
+dikeluarkan dari persamaan permintaan, dan ia relevan terhadap harga. Ekuilibrium
+yang dihasilkannya bergeser sepanjang kurva permintaan yang tetap, dan rasio Wald dari
+perubahan kuantitas terhadap perubahan harga, antara musim baik dan musim buruk, adalah kemiringan permintaan,
+$-\alpha_1$. Pergeseran penawaran mengidentifikasi permintaan; pergeseran permintaan akan
+mengidentifikasi penawaran.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.9]
+  \draw[econ axes] (0,5.2) node[above] {$p$} |- (7,0) node[right] {$q$};
+  \draw[demand] (0.6,4.8) -- (6.4,0.6) node[right] {$D$};
+  \draw[supply] (0.6,0.6) -- (5.4,4.8) node[above] {$S$ (musim buruk)};
+  \draw[supply, shifted] (1.9,0.3) -- (6.6,4.4) node[right] {$S'$ (musim baik)};
+  \coordinate (A) at (3.226,2.898);
+  \coordinate (B) at (4.129,2.244);
+  \node[eqpoint] at (A) {};
+  \node[eqpoint] at (B) {};
+  \draw[guide] (A) -- (A |- 0,0) node[below] {$q_0$};
+  \draw[guide] (B) -- (B |- 0,0) node[below] {$q_1$};
+  \draw[guide] (A) -- (A -| 0,0) node[left] {$p_0$};
+  \draw[guide] (B) -- (B -| 0,0) node[left] {$p_1$};
+  \draw[phase arrow] (3.45,2.62) -- (3.98,2.25);
+\end{tikzpicture}
+\par\smallskip{\small Cuaca menggeser penawaran dari $S$ ke $S'$ dan membiarkan
+permintaan tetap, sehingga kedua ekuilibrium berada pada kurva permintaan. Rasio
+$(q_1 - q_0)/(p_1 - p_0)$ adalah kemiringannya; regresi $q$ pada $p$ dalam
+musim ketika kedua kurva bergeser tidak akan menghasilkan kurva mana pun.}
+\end{omfigure}
+
+\section{Instrumen lemah}\label{sec:b3:instrumental-variables:weak}
+
+\Cref{prop:b3:instrumental-variables:consistency} adalah pernyataan tentang
+limit. Dalam sampel berhingga, penyebut dari penduga IV, kovarians sampel
+dari $z$ dan $x$, juga mengandung derau. Ketika nilai sebenarnya kecil,
+derau itu mendominasi.
+
+\begin{definition}[Instrumen lemah]\label{def:b3:instrumental-variables:weak}
+\index{instrumen lemah}
+Instrumen disebut \emph{instrumen lemah} ketika \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} menjelaskan \omterm{def:b3:instrumental-variables:endogenous}{regresor
+endogen} sedemikian kecil sehingga distribusi sampling dari penduga 2SLS jauh dari
+hampiran normalnya. Dalam praktik, instrumen disebut lemah ketika statistik $F$
+dari instrumen yang dikeluarkan pada \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} kecil; \emph{bagaimana ia diukur}
+di bawah memberikan ambang batasnya.
+\end{definition}
+
+Mekanisme ini terlihat pada kasus tepat teridentifikasi. Tuliskan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}
+sebagai $x = \pi z + v$, dengan galat $v$ berkorelasi dengan $u$ (korelasi itulah
+yang membuat $x$ endogen). Taksiran IV dikurangi nilai sebenarnya adalah
+$\widehat{\Cov}(z, u) / (\pi \widehat{\Var}(z) + \widehat{\Cov}(z, v))$. Ketika
+$\pi$ kecil, suku $\pi\widehat{\Var}(z)$ tidak lagi besar di samping
+derau $\widehat{\Cov}(z, v)$, dan derau di pembilang serta derau di
+penyebut berkorelasi, karena $u$ dan $v$ berkorelasi. Rasio itu kemudian condong
+ke $\Cov(u, v)/\Var(v)$, yang merupakan bias OLS. \omterm{def:b3:instrumental-variables:weak}{Instrumen lemah} tidak sekadar menambah
+derau: ia menarik taksiran kembali ke bias yang justru hendak dihilangkannya,
+dan galat baku biasanya tidak memberi peringatan tentang hal itu.
+\admitted
+Pernyataan yang tepat memakai teori asimtotik ketika $\pi$ mengecil seiring $n$
+(Staiger dan Stock 1997), di luar buku ini; simulasi di bawah menunjukkan
+hasilnya.
+
+\Cref{lst:b3:instrumental-variables:weak} menetapkan efek sebenarnya sama dengan nol,
+korelasi $u$ dan $v$ sebesar 0.8, dan $n = 200$, lalu memilih $\pi$ sehingga
+$F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} yang diharapkan adalah 2, 10, atau 50. Eksperimen diulang 2\,000
+kali untuk masing-masing.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/weak_iv.py}{1}{27}{2\,000 sampel pada setiap kekuatan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}.}\label{lst:b3:instrumental-variables:weak}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/weak_iv.txt}{Dengan $F$ sekitar 2, median taksiran berada sepertiga jalan menuju OLS, dan uji 5~\% menolak nilai yang benar dua kali lebih sering daripada yang diklaimnya.}\label{out:b3:instrumental-variables:weak}
+
+Pada $F$ sebesar 2, median taksiran 2SLS adalah 0.266, sekitar sepertiga jalan dari
+nilai sebenarnya, yaitu nol, menuju rata-rata OLS, 0.796; uji 5~\% menolak nilai yang
+benar pada 10.7~\% sampel. Pada $F$ sebesar 50, median adalah 0.004 dan tingkat
+penolakan 4.5~\%. % output: weak_iv
+Dengan satu instrumen, median hanya bergeser ketika instrumen sangat lemah.
+Penyebaran adalah kerusakan yang lebih besar: grafik di bawah menunjukkan seberapa lebar
+distribusi itu menjadi.
+
+\begin{omchart}{Distribusi sampling taksiran 2SLS ketika efek sebenarnya
+nol, untuk tiga kekuatan tahap pertama (4\,000 sampel simulasi, masing-masing
+200 observasi; kepadatan taksiran dalam bin 0.05). Taksiran OLS dari sampel
+yang sama berpusat di sekitar 0.77.}{data simulasi, skrip berbenih bab ini}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={taksiran 2SLS (nilai sebenarnya 0)}, ylabel={Kepadatan},
+  xmin=-1, xmax=1.5, ymin=0, ymax=3.2, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  height=0.5\linewidth]
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f2] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f10] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f50] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \legend{$F \approx 2$, $F \approx 10$, $F \approx 50$}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Pada $F \approx 50$, taksiran berkumpul rapat di sekitar nol. Pada $F \approx 2$,
+taksiran menyebar ke seluruh jendela dan bahkan melampauinya, dengan gumpalan di antara nol dan
+nilai OLS; 27~\% di antaranya jatuh di luar jendela sama sekali (dibandingkan 6~\% pada
+$F \approx 10$), karena penyebut bisa mendekati nol. Kekhawatiran yang paling praktis menyangkut uji. Grafik kedua
+menjalankan eksperimen pada sebelas kekuatan dan mencatat seberapa sering uji dengan
+berukuran nominal 5~\% menolak nilai yang benar.
+
+\begin{omchart}{Ukuran uji $t$ 5~\% nominal atas nilai yang benar setelah
+2SLS, terhadap $F$ tahap pertama yang diharapkan (4\,000 sampel simulasi pada setiap
+dari sebelas kekuatan; sumbu horizontal berskala logaritmik). Garis putus-putus adalah
+5~\%.}{data simulasi, skrip berbenih bab ini}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omrecord, xlabel={$F$ tahap pertama yang diharapkan (skala log)},
+  ylabel={Porsi uji yang menolak nilai benar (\%)}, xmin=1, xmax=100, ymin=0, ymax=16,
+  xtick={1,2,5,10,20,50,100}, log ticks with fixed point, height=0.45\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=F, y expr=100*\thisrow{reject}] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_size.csv};
+  \addplot[guide, thick, domain=1:100, samples=2] {5};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Tingkat penolakan adalah 13.9~\% pada $F = 1.5$ dan 7.0~\% pada $F = 10$, dan
+baru mencapai 5~\% nominal hanya ketika $F$ bernilai beberapa puluh.
+% figdata: weak_iv_size
+Seberapa cepat ia turun bergantung pada korelasi antara $u$ dan $v$, yaitu
+0.8 di sini; dengan korelasi yang lebih kecil, uji menjadi kurang terdistorsi. Pembaca
+tidak dapat mengetahui korelasi itu dari data nyata, sehingga ambang berikut ditetapkan untuk
+kasus terburuk.
+
+\begin{measure}[Statistik $F$ tahap pertama]
+Statistik $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} menguji bahwa koefisien instrumen yang dikeluarkan semuanya nol
+pada \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}; dengan satu instrumen, statistik itu sama dengan kuadrat statistik $t$
+koefisien tersebut. Ada tiga ambang yang digunakan.
+\begin{itemize}
+\item \textbf{Aturan praktis.} Staiger dan Stock (1997) mengusulkan agar instrumen disebut lemah
+ketika $F < 10$. % ledger: b3iv:sy.rule
+\item \textbf{Nilai kritis.} Stock dan Yogo (2005) menyusun tabel $F$ yang dibutuhkan
+agar ukuran sebenarnya uji 5~\% nominal berada pada tingkat yang dipilih atau di bawahnya. Dengan
+satu \omterm{def:b3:instrumental-variables:endogenous}{regresor endogen} dan satu instrumen, ukuran paling besar 10~\% membutuhkan
+$F > 16.38$; paling besar 15~\%, $F > 8.96$; paling besar 20~\%, $F > 6.66$; paling besar 25~\%, $F > 5.53$. % ledger: b3iv:sy.crit
+\item \textbf{Prosedur $tF$.} Lee, McCrary, Moreira, dan Porter (2022)
+menunjukkan bahwa nilai 1.96 yang biasa hanya valid pada 5~\% ketika $F > 104.7$, dan
+bahwa peneliti yang tetap memakai 10 sebagai ambang harus menggunakan 3.43 sebagai pengganti 1.96.
+% ledger: b3iv:lmmp22.tf
+\end{itemize}
+Dengan galat heteroskedastik atau terkelompok, $F$ itu sendiri harus robust; $F$ klasik
+dapat melebih-lebihkan kekuatan. $F$ yang berada di atas setiap ambang tidak membuat
+instrumen menjadi valid. Ia hanya menyatakan bahwa \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}
+bukan masalahnya.
+\end{measure}
+
+\begin{record}[Kuartal kelahiran, diperiksa ulang]
+Angrist dan Krueger (1991) juga menjalankan regresi dengan banyak instrumen: kuartal
+kelahiran dikalikan dengan tahun kelahiran, dan dengan negara bagian kelahiran, hingga
+180 instrumen yang dikeluarkan. Bound, Jaeger, dan Baker (1995)
+memeriksanya kembali. Dengan 28 instrumen dan kontrol usia dalam tahun,
+$F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} sebesar 1.613 dan taksiran IV 0.060 (0.029), dekat dengan
+taksiran OLS sebesar 0.063; dengan tiga variabel dummy kuartal saja, $F$ sebesar 13.486
+dan taksiran 0.142 (0.033). % ledger: b3iv:bjb95.t1
+Mereka kemudian mengganti kuartal kelahiran yang sebenarnya dengan undian acak, sebanyak 500 kali.
+Dengan instrumen yang secara konstruksi tidak membawa informasi apa pun, rata-rata taksiran
+adalah 0.061 dan rata-rata galat baku yang dilaporkan 0.039, taksiran yang tampak
+wajar, padahal sebenarnya merupakan bias OLS yang menyamar. % ledger: b3iv:bjb95.t3
+Pelajaran itu kini menjadi bagian dari setiap makalah terapan: laporkan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, dan
+tambahkan instrumen hanya ketika setiap instrumen menambah kekuatan.
+\end{record}
+
+\section{Efek perlakuan rata-rata lokal}\label{sec:b3:instrumental-variables:late}
+
+Model pada \cref{sec:b3:instrumental-variables:endogenous} memberi setiap orang
+$\beta_1$ yang sama. Kebanyakan perlakuan tidak bekerja seperti itu: satu tahun
+kuliah memberi imbalan lebih besar bagi sebagian orang daripada bagi yang lain, dan orang yang
+mengharapkan imbal hasil tinggi lebih mungkin melanjutkan. Dengan efek yang tidak seragam, apa
+yang diestimasi oleh instrumen? Jawabannya memakai hasil potensial dari buku tahun kedua, untuk
+perlakuan biner $D_i$ (melanjutkan kuliah) dan instrumen biner $Z_i$
+(tawaran). Setiap orang memiliki dua hasil potensial, $Y_i(1)$ dan $Y_i(0)$, dan dua
+perlakuan potensial: $D_i(1)$, apakah ia akan melanjutkan jika ditawari, dan $D_i(0)$,
+apakah ia akan melanjutkan jika tidak ditawari. Perlakuan yang teramati adalah $D_i = D_i(Z_i)$ dan
+hasil yang teramati adalah $Y_i = Y_i(D_i)$.
+
+\begin{definition}[Tipe kepatuhan dan monotonisitas]\label{def:b3:instrumental-variables:compliance}
+\index{complier}\index{always-taker}\index{never-taker}\index{defier}\index{monotonisitas}
+Dengan instrumen biner dan perlakuan biner, setiap orang memiliki salah satu dari empat
+tipe, yang ditentukan oleh pasangan $(D_i(0), D_i(1))$:
+\begin{itemize}
+\item seorang \emph{complier} memiliki $D_i(0) = 0$ dan $D_i(1) = 1$: diperlakukan jika dan hanya
+jika ditawari;
+\item seorang \emph{always-taker} memiliki $D_i(0) = D_i(1) = 1$;
+\item seorang \emph{never-taker} memiliki $D_i(0) = D_i(1) = 0$;
+\item seorang \emph{defier} memiliki $D_i(0) = 1$ dan $D_i(1) = 0$: diperlakukan jika dan hanya
+jika tidak ditawari.
+\end{itemize}
+Instrumen memenuhi \emph{monotonisitas} apabila tidak ada defier:
+$D_i(1) \geq D_i(0)$ untuk setiap $i$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  cell/.style={draw, thick, minimum width=34mm, minimum height=12mm, align=center}]
+  \node[cell, fill=omDef!10] at (0,0) {never-taker};
+  \node[cell, fill=omThm!14] at (3.4,0) {complier};
+  \node[cell, fill=omDebate!12] at (0,-1.2) {defier\\(dikecualikan)};
+  \node[cell, fill=omMeth!12] at (3.4,-1.2) {always-taker};
+  \node at (0,0.95) {$D_i(1) = 0$};
+  \node at (3.4,0.95) {$D_i(1) = 1$};
+  \node[anchor=east] at (-1.8,0) {$D_i(0) = 0$};
+  \node[anchor=east] at (-1.8,-1.2) {$D_i(0) = 1$};
+\end{tikzpicture}
+\par\smallskip{\small Empat tipe kepatuhan. Kolom: diperlakukan jika ditawari?
+Baris: diperlakukan jika tidak ditawari? \omterm{def:b3:instrumental-variables:compliance}{Monotonisitas} mengosongkan sel kiri bawah.}
+\end{omfigure}
+
+Data yang teramati tidak pernah mengungkapkan tipe seseorang: orang yang diperlakukan tanpa
+tawaran adalah \omterm{def:b3:instrumental-variables:compliance}{always-taker}, orang yang tidak diperlakukan meski ditawari adalah \omterm{def:b3:instrumental-variables:compliance}{never-taker}, tetapi
+orang yang diperlakukan dan ditawari bisa jadi \omterm{def:b3:instrumental-variables:compliance}{complier} atau \omterm{def:b3:instrumental-variables:compliance}{always-taker}. Pangsa
+tiap tipe tetap teridentifikasi.
+
+\begin{theorem}[Teorema efek perlakuan rata-rata lokal]\label{thm:b3:instrumental-variables:late}
+Misalkan
+\begin{enumerate}
+\item (independensi) $Z_i$ independen terhadap $(Y_i(1), Y_i(0), D_i(1), D_i(0))$;
+\item (eksklusi) instrumen memengaruhi hasil hanya melalui
+perlakuan, yang sudah diasumsikan oleh notasi $Y_i(d)$ tanpa $z$ di dalamnya;
+\item (relevansi) $\E[D_i \mid Z_i = 1] \neq \E[D_i \mid Z_i = 0]$;
+\item (\omterm{def:b3:instrumental-variables:compliance}{monotonisitas}) $D_i(1) \geq D_i(0)$ untuk setiap $i$.
+\end{enumerate}
+Maka
+\[
+  \frac{\E[Y_i \mid Z_i = 1] - \E[Y_i \mid Z_i = 0]}{\E[D_i \mid Z_i = 1] - \E[D_i \mid Z_i = 0]}
+  = \E\bigl[Y_i(1) - Y_i(0) \,\big|\, D_i(1) > D_i(0)\bigr],
+\]
+dan penyebutnya adalah pangsa \omterm{def:b3:instrumental-variables:compliance}{complier}.
+\end{theorem}
+
+\begin{proof}
+Berdasarkan eksklusi, $Y_i = Y_i(0) + D_i\,(Y_i(1) - Y_i(0))$ dengan $D_i = D_i(Z_i)$. Berdasarkan
+independensi,
+\[
+  \E[Y_i \mid Z_i = 1] = \E\bigl[Y_i(0) + D_i(1)(Y_i(1) - Y_i(0))\bigr],
+  \qquad
+  \E[Y_i \mid Z_i = 0] = \E\bigl[Y_i(0) + D_i(0)(Y_i(1) - Y_i(0))\bigr],
+\]
+sehingga pembilangnya adalah $\E\bigl[(D_i(1) - D_i(0))(Y_i(1) - Y_i(0))\bigr]$. Selisih
+$D_i(1) - D_i(0)$ bernilai 1 untuk \omterm{def:b3:instrumental-variables:compliance}{complier}, $-1$ untuk \omterm{def:b3:instrumental-variables:compliance}{defier}, dan 0 untuk
+lainnya. \omterm{def:b3:instrumental-variables:compliance}{Monotonisitas} meniadakan \omterm{def:b3:instrumental-variables:compliance}{defier}, sehingga pembilangnya sama dengan
+$\P(\text{complier})\,\E[Y_i(1) - Y_i(0) \mid \text{complier}]$. Dengan
+argumen yang sama, penyebutnya adalah $\E[D_i(1) - D_i(0)] = \P(\text{complier})$, yang
+tidak nol karena relevansi. Bagi.
+\end{proof}
+
+\begin{definition}[Efek perlakuan rata-rata lokal]\label{def:b3:instrumental-variables:late}
+\index{efek perlakuan rata-rata lokal}
+Yang disebut \emph{efek perlakuan rata-rata lokal} (LATE) dari instrumen biner adalah
+efek perlakuan rata-rata di antara para \omterm{def:b3:instrumental-variables:compliance}{complier}, $\E[Y_i(1) - Y_i(0) \mid D_i(1)
+> D_i(0)]$.
+\end{definition}
+
+\begin{corollary}[Pangsa tiap tipe]\label{cor:b3:instrumental-variables:shares}
+Dengan asumsi pada \cref{thm:b3:instrumental-variables:late}, pangsa
+\omterm{def:b3:instrumental-variables:compliance}{always-taker} adalah $\E[D_i \mid Z_i = 0]$, pangsa \omterm{def:b3:instrumental-variables:compliance}{never-taker} adalah
+$1 - \E[D_i \mid Z_i = 1]$, dan pangsa \omterm{def:b3:instrumental-variables:compliance}{complier} sama dengan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}.
+\end{corollary}
+
+\begin{proof}
+Jika tidak ada \omterm{def:b3:instrumental-variables:compliance}{defier}, orang yang diperlakukan tanpa tawaran tepat adalah
+\omterm{def:b3:instrumental-variables:compliance}{always-taker}, dan berdasarkan independensi, pangsa mereka dalam kelompok $Z_i = 0$ sama dengan
+pangsa mereka dalam populasi. Demikian pula, orang yang tidak diperlakukan meski ditawari adalah
+tepat \omterm{def:b3:instrumental-variables:compliance}{never-taker}. Ketiga pangsa itu berjumlah satu.
+\end{proof}
+
+\begin{model}{Efek perlakuan rata-rata lokal}
+\assumes Instrumen yang ditetapkan seolah acak, yang menggerakkan perlakuan
+hanya ke satu arah dan menyentuh hasil hanya melalui perlakuan itu; efek boleh
+berbeda antarindividu.
+\predicts Rasio Wald sama dengan rata-rata efek di antara para \omterm{def:b3:instrumental-variables:compliance}{complier}. Dua instrumen yang sah
+yang menggerakkan orang berbeda dapat memberi taksiran berbeda, yang sama-sama
+benar. \omterm{def:b3:instrumental-variables:tsls}{Tahap pertama} mengukur pangsa \omterm{def:b3:instrumental-variables:compliance}{complier}.
+\tested Dalam simulasi dengan efek yang diketahui, misalnya
+\cref{lst:b3:instrumental-variables:late}, dan dalam studi lotere dan studi penawaran acak,
+tempat independensi berlaku karena rancangan: di sana pangsa tiap tipe dan
+karakteristik para \omterm{def:b3:instrumental-variables:compliance}{complier} dapat dihitung dan dibandingkan antarlokasi
+dan antartahun.
+\breaks Bila sebagian orang melakukan kebalikan dari yang didorong instrumen
+(para \omterm{def:b3:instrumental-variables:compliance}{defier}), rasio mencampur efek dengan tanda berlawanan dan dapat berada di luar
+rentang efek setiap orang. Bila pertanyaan kebijakan menyangkut orang yang
+bukan \omterm{def:b3:instrumental-variables:compliance}{complier}, LATE tidak menjawabnya.
+\end{model}
+
+\Cref{lst:b3:instrumental-variables:late} membangun populasi dengan 20~\%
+\omterm{def:b3:instrumental-variables:compliance}{always-taker} dengan keuntungan dari perlakuan sebesar 0.30, 30~\% \omterm{def:b3:instrumental-variables:compliance}{complier} dengan keuntungan
+sebesar 0.15, dan 50~\% \omterm{def:b3:instrumental-variables:compliance}{never-taker} dengan keuntungan sebesar 0.02. \omterm{def:b3:instrumental-variables:compliance}{Always-taker} juga
+bermula dari hasil tanpa perlakuan yang lebih tinggi.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/late_sim.py}{1}{22}{Keuntungan yang tidak sama dan tiga tipe kepatuhan; tawaran diberikan secara acak.}\label{lst:b3:instrumental-variables:late}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/late_sim.txt}{Rasio Wald memulihkan keuntungan \omterm{def:b3:instrumental-variables:compliance}{complier}, bukan keuntungan rata-rata.}\label{out:b3:instrumental-variables:late}
+
+Pangsa yang diperlakukan adalah 0.499 dengan tawaran dan 0.198 tanpa tawaran, maka \omterm{def:b3:instrumental-variables:tsls}{tahap pertama},
+0.301, adalah pangsa \omterm{def:b3:instrumental-variables:compliance}{complier}, dan pangsa yang diperlakukan tanpa tawaran adalah
+pangsa \omterm{def:b3:instrumental-variables:compliance}{always-taker}. Taksiran Wald, 0.143, berada dalam galat sampling dari
+rata-rata keuntungan \omterm{def:b3:instrumental-variables:compliance}{complier}, 0.150; rata-rata keuntungan seluruh orang adalah 0.115, dan
+perbandingan naif antara yang diperlakukan dan yang tidak, 0.351, menambahkan keunggulan awal \omterm{def:b3:instrumental-variables:compliance}{always-taker}
+ke keuntungan mereka yang lebih besar. % output: late_sim
+Tak ada dalam data yang membedakan 0.143 dari efek rata-rata:
+asumsilah yang membedakannya.
+
+Teorema ini mengubah cara taksiran Wald pada
+\cref{ex:b3:instrumental-variables:ak} dibaca. \omterm{def:b3:instrumental-variables:compliance}{Complier-nya} adalah laki-laki yang
+batas usia putus sekolah menahan mereka di bangku sekolah beberapa bulan lebih lama, yaitu laki-laki yang
+akan berhenti pada kesempatan pertama. Imbal hasil per tahun sekolah mereka, sekitar sepuluh persen,
+belum tentu berlaku bagi laki-laki yang memilih antara kuliah dan bekerja.
+Instrumen menjawab pertanyaan yang diajukan kepadanya, tentang orang-orang yang digerakkannya.
+
+\section{Instrumen yang diperiksa}\label{sec:b3:instrumental-variables:examined}
+
+Setiap instrumen dalam ekonomi terapan pernah diserang pada
+\omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusinya}, dan serangan-serangan itu mengikuti beberapa pola. Metode berikut
+merangkumnya.
+
+\begin{method}[Memeriksa sebuah instrumen]\label{met:b3:instrumental-variables:examine}
+\begin{enumerate}
+\item Laporkan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, tandanya, besarnya, dan $F$ robust-nya, lalu
+bandingkan $F$ dengan ambang batas di \emph{bagaimana ia diukur}.
+\item Laporkan \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}. Jika instrumen tidak berpengaruh pada
+hasil, taksiran IV bernilai nol atau tidak terdefinisi, apa pun yang ditunjukkan regresinya.
+\item Nyatakan cerita di balik \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}: mengapa instrumen itu
+sama baiknya dengan acak, dan mengapa ia tidak punya jalur sendiri ke hasil. Daftarkan
+saluran lain dan katakan data mana yang bisa menyingkirkan masing-masing.
+\item Uji apa yang dapat diuji: keseimbangan instrumen pada karakteristik
+yang telah ditetapkan sebelumnya, dan hasil plasebo yang tidak dapat dipengaruhi perlakuan, tetapi
+saluran lain akan memengaruhinya.
+\item Katakan siapa \omterm{def:b3:instrumental-variables:compliance}{complier-nya}, dan apakah pertanyaan kebijakan menyangkut
+mereka.
+\end{enumerate}
+\end{method}
+
+\subsection*{Geografi dan perdagangan}
+
+Grafik pembuka adalah \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} dari rancangan yang diajukan Frankel dan Romer
+(1999). \Cref{lst:b3:instrumental-variables:geography} membangun ulang grafik itu untuk 2019 dan
+menjalankannya. Regresi gravitasi, atas 29\,083 pasangan negara yang
+benar-benar berdagang, menemukan elastisitas jarak sebesar $-1.40$ dan koefisien
+kontiguitas sebesar 0.96. % figdata: first_stage_stats
+Regresi 2SLS dari log output per pekerja terhadap log pangsa perdagangan mengendalikan
+log populasi di kedua tahap, karena negara besar berdagang lebih sedikit dengan
+negara lain semata-mata karena ukuran, dan ukuran dapat memengaruhi produktivitas secara langsung.
+
+\omcodes{code/bachelor-3/01-instrumental-variables/listings/geography_iv.py}{1-20,21-37}{Instrumen geografis, 2019: kecocokan gravitasi (baris 1--20), lalu dua regresi (baris 21--37).}\label{lst:b3:instrumental-variables:geography}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/geography_iv.txt}{Galat baku robust dalam kurung; 157 negara.}\label{out:b3:instrumental-variables:geography}
+
+Dengan kontrol populasi, $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} sebesar 35.4, di atas setiap
+ambang batas kecuali ambang $tF$. OLS memberikan elastisitas sebesar 0.866 (0.149) dan 2SLS
+memberikan 0.428 (0.382). % output: geography_iv
+Taksiran titik itu berkurang separuh, dan interval 95~\%-nya, dari sekitar $-0.32$ hingga
+$1.18$, memuat nol dan nilai OLS. Dengan data ini, geografi tidak dapat
+menunjukkan apakah perdagangan menaikkan output per pekerja. Itu adalah hasil, bukan kegagalan:
+ia menunjukkan seberapa jauh instrumen itu mampu dan tidak mampu menopang.
+
+\begin{debate}[Apakah perdagangan menaikkan pendapatan?]
+\begin{itemize}
+\item Frankel dan Romer (1999) menaksir, dengan geografi sebagai instrumen untuk
+perdagangan pada 1985, efek perdagangan terhadap pendapatan setidaknya sama besar dengan OLS, meskipun
+kurang presisi. % ledger: b3iv:fr
+\emph{Tingkat~3 pada skala bukti menurut
+\cref{ch:b3:credible-empirical-work}}: korelasi dengan kontrol dan sebuah
+mekanisme yang masuk akal, karena \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} masih diperdebatkan.
+\item Rodríguez dan Rodrik (2000) berpendapat bahwa ukuran keterbukaan dan
+metode dalam literatur ini membuat temuannya terbuka pada tafsir lain,
+dan menemukan sedikit bukti bahwa kebijakan perdagangan terbuka berkaitan dengan
+pertumbuhan; keraguan yang sama berlaku pada geografi, yang dapat memengaruhi pendapatan lewat
+iklim, penyakit, dan institusi selain perdagangan. \emph{Tingkat~3}. % ledger: b3iv:rr
+\item Estimasi ulang dalam bab ini dengan data 2019 menghasilkan taksiran titik
+yang positif, tetapi tidak dapat dibedakan dari nol. \emph{Tingkat~3}.
+\item Rancangan yang dibangun atas perubahan dari waktu ke waktu menjawab pertanyaan yang lebih sempit. Feyrer
+(2021) memanfaatkan penutupan Terusan Suez dari 1967 hingga 1975, yang memperpanjang
+rute laut sebagian negara dan tidak negara lain, dan Donaldson (2018) memanfaatkan kedatangan
+rel kereta api di distrik-distrik India kolonial; keduanya menemukan bahwa biaya perdagangan yang lebih rendah
+menaikkan pendapatan (lihat \cref{ch:b3:difference-in-differences} untuk alat-alatnya). % ledger: b3iv:feyrer, b3iv:donaldson
+\emph{Tingkat~2} untuk episode yang mereka teliti, yang bukan
+pertanyaan lintas negara.
+\end{itemize}
+\end{debate}
+
+\begin{record}[Curah hujan, pertumbuhan, dan konflik]
+Miguel, Satyanath, dan Sergenti (2004) memakai curah hujan sebagai instrumen untuk
+pertumbuhan ekonomi di 41 negara Afrika selama 1981--1999, dengan berargumen bahwa hujan
+menggerakkan output pertanian dan menyentuh konflik sipil semata-mata lewat pendapatan. Mereka menemukan
+bahwa guncangan pertumbuhan negatif sebesar lima poin persentase menaikkan kemungkinan
+konflik pada tahun berikutnya sekitar separuh. % ledger: b3iv:mss04.conflict
+Rancangan itu kemudian diperiksa pada kedua syaratnya. Pada relevansi, Miguel
+dan Satyanath (2011) melaporkan bahwa \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, yakni efek curah hujan terhadap
+pertumbuhan, lebih lemah pada tahun-tahun setelah 2000. % ledger: b3iv:ms2011
+Pada \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi}, Sarsons (2015) meneliti
+distrik India di hilir bendungan, tempat curah hujan menggerakkan pendapatan pertanian jauh
+lebih kecil, dan menemukan bahwa kerusuhan merespons curah hujan di sana sama kuatnya dengan di tempat lain:
+hujan mencapai konflik lewat saluran lain selain pendapatan. % ledger: b3iv:sarsons
+Hari hujan
+juga membuat orang tetap di dalam rumah.
+\end{record}
+
+Kedua catatan itu memiliki pola yang sama. Sebuah rancangan diajukan dengan cerita yang masuk akal,
+\omterm{def:b3:instrumental-variables:tsls}{tahap pertama} diukur, dan kajian berikutnya menemukan salah satu dari dua hal: bahwa \omterm{def:b3:instrumental-variables:tsls}{tahap
+pertama} lebih lemah daripada tampaknya atau ada saluran yang terlewat dari cerita. Tidak satu pun
+dari keduanya menggugurkan metode itu. Keduanya justru metode yang bekerja, di depan umum.
+
+\section{Latihan}\label{sec:b3:instrumental-variables:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:1}
+Baca bagan pembuka beserta tabelnya.
+\begin{enumerate}
+\item Kemiringan garis ini 0.235. Jelaskan dalam satu kalimat apa artinya bagi
+dua negara yang pangsa perdagangan prediksinya berbeda 20~\%.
+\item Pangsa prediksi Fiji 2.3~\% dan pangsa aktualnya 111~\%; untuk Amerika
+Serikat 5.1~\% dan 26~\%. Manakah dari keduanya yang lebih jauh dari garis, dalam
+logaritma?
+\item Apakah kekuatan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} ini mengatakan sesuatu tentang apakah
+geografi memengaruhi output per pekerja hanya melalui perdagangan? Jelaskan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:2}
+Angrist dan Krueger (1991) juga melaporkan rata-rata untuk 247\,199 laki-laki yang lahir 1920--1929,
+dari sensus 1970: log upah mingguan 5.1484 untuk laki-laki yang lahir pada
+kuartal pertama dan 5.1574 untuk yang lain, selisih $-0.00898$; jumlah tahun
+pendidikan 11.3996 dan 11.5252, selisih $-0.1256$.
+% ledger: b3iv:ak91.panelA
+\begin{enumerate}
+\item Hitung taksiran Wald imbal hasil satu tahun pendidikan dari dua
+selisih yang tercetak.
+\item Dalam sampel yang sama, taksiran OLS 0.0801. Apakah taksiran Wald
+lebih tinggi atau lebih rendah darinya, dan bagaimana hal itu dibandingkan dengan sampel 1980 pada
+\cref{ex:b3:instrumental-variables:ak}?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:3}
+Dalam suatu populasi, $\ln w = \beta_0 + 0.06\, s + 0.12\, a + u$, dengan $s$
+menyatakan pendidikan, $a$ kemampuan tak teramati, dan $u$ tak berkorelasi dengan keduanya. Kemiringan
+regresi $a$ pada $s$ sebesar 0.25.
+\begin{enumerate}
+\item Hitung limit probabilitas kemiringan OLS $\ln w$ terhadap $s$.
+\item Dalam persen, seberapa besar OLS melebih-lebihkan imbal hasilnya?
+\item Berapa nilai limitnya jika kemampuan meningkatkan pendidikan, tetapi tidak upah?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:4}
+Sebuah studi menggunakan jarak dari rumah masa kecil seseorang ke perguruan
+tinggi terdekat sebagai \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental} untuk jumlah tahun pendidikannya.
+\begin{enumerate}
+\item Nyatakan \omterm{def:b3:instrumental-variables:instrument}{kondisi relevansi} dan \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} untuk
+instrumen ini dengan kata-kata.
+\item Berikan dua saluran tempat jarak ke perguruan tinggi dapat memengaruhi
+upah orang dewasa selain lewat pendidikan.
+\item Untuk salah satunya, sebutkan data yang akan menunjukkan bahwa saluran itu
+bekerja.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:5}
+Dalam sampel dengan $n = 1\,000$, momen sampel instrumen $z$, regresor
+$x$, dan hasil $y$: $\widehat{\Var}(z) = 0.25$,
+$\widehat{\Cov}(z, x) = 0.40$ dan $\widehat{\Cov}(z, y) = 0.06$.
+\begin{enumerate}
+\item Hitung kemiringan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, kemiringan \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}, dan
+taksiran IV.
+\item Residual $y_i - \hat\beta_0 - \hat\beta_1 x_i$ memiliki varians
+$\hat\sigma^2 = 0.36$. Di bawah homoskedastisitas, galat baku kemiringan IV yaitu
+kemiringan adalah $\sqrt{\hat\sigma^2 \widehat{\Var}(z) / (n\, \widehat{\Cov}(z,
+x)^2)}$. Hitung galat baku itu dan interval kepercayaan 95~\%.
+\item Tunjukkan bahwa rumus di (2) merupakan entri $(2,2)$ dari $\hat\sigma^2(\hat
+X'\hat X)^{-1}$ jika $\hat X = [\mathbf 1, \hat x]$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:6}
+Pada \cref{ex:b3:instrumental-variables:ak}, IV (0.1020) melebihi OLS (0.0709).
+\begin{enumerate}
+\item Misalkan pendidikan yang tercatat sama dengan pendidikan sebenarnya ditambah
+galat pengukuran klasik yang variansnya 10~\% dari varians pendidikan tercatat, dan tidak ada
+bias kemampuan. Ke nilai berapa OLS konvergen jika imbal hasil sebenarnya $\beta$? Ke
+nilai berapa IV dengan instrumen valid konvergen?
+\item Bias kemampuan saja akan membuat OLS melebihi IV. Gabungkan (1) dengan
+bias kemampuan sebesar $+0.01$: untuk nilai $\beta$ berapa OLS turun di bawah IV?
+\item Berikan alasan ketiga, yang bukan soal bias, mengapa taksiran IV yang valid dapat melebihi
+OLS.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:7}
+Sebuah lembaga amal menawarkan les privat gratis melalui lotere kepada separuh
+pendaftar di sebuah sekolah Brenland. Di antara siswa yang ditawari, 62~\% mengambil tawaran itu; di antara yang tidak ditawari,
+14~\% menemukan pengajar les di tempat lain. Pangsa yang lulus ujian akhir
+0.53 di antara siswa yang ditawari dan 0.47 di antara yang lain.
+\begin{enumerate}
+\item Hitung \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}, dan taksiran Wald, lalu
+nyatakan apa yang diukur oleh taksiran Wald.
+\item Hitung pangsa \omterm{def:b3:instrumental-variables:compliance}{always-taker}, \omterm{def:b3:instrumental-variables:compliance}{never-taker}, dan \omterm{def:b3:instrumental-variables:compliance}{complier}.
+\item Asumsi apa yang membuat pangsa \omterm{def:b3:instrumental-variables:compliance}{complier} di (2) benar? Berikan
+contoh seorang siswa yang akan melanggarnya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:8}
+Jalankan \cref{lst:b3:instrumental-variables:geography} tanpa
+kontrol populasi: hapus $\log$ populasi dari $X$ maupun $Z$.
+\begin{enumerate}
+\item Laporkan $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, elastisitas OLS dan 2SLS beserta
+galat baku robust.
+\item $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} turun sekitar separuh. Hitung korelasi log
+populasi dengan log pangsa bentukan dan dengan log pangsa aktual, lalu
+jelaskan mengapa mengontrol populasi memperkuat \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}.
+\item Tanpa kontrol itu, apakah \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} lebih atau kurang
+masuk akal? Jelaskan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:9}
+Dalam desain curah hujan pada kotak \emph{Tercatat secara resmi}, curah hujan pada tahun $t$
+menjadi instrumen bagi pertumbuhan pada tahun $t$, dan hasilnya adalah konflik pada tahun $t+1$.
+\begin{enumerate}
+\item Usulkan sebuah hasil plasebo, yaitu variabel yang tidak seharusnya
+diprediksi oleh curah hujan pada tahun $t$ jika \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} berlaku.
+\item Distrik-distrik Sarsons yang berada di hilir bendungan memiliki \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} yang lebih lemah. Jika
+\omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} berlaku, bagaimana seharusnya \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} di distrik-distrik tersebut,
+dibandingkan dengan distrik lainnya? Apa yang ia temukan, dan apa
+implikasinya?
+\item Misalkan curah hujan memengaruhi konflik secara langsung dengan koefisien $c$ pada
+\omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}, dan \omterm{def:b3:instrumental-variables:tsls}{tahap pertamanya} adalah $\pi$. Tuliskan limit probabilitas dari
+taksiran IV, lalu jelaskan apa yang terjadi pada bias ketika $\pi$ turun.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:10}
+Sesuaikan \cref{lst:b3:instrumental-variables:weak} untuk satu kekuatan saja, yaitu
+$F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} yang diharapkan sebesar 5, dengan 4\,000 sampel.
+\begin{enumerate}
+\item Laporkan $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} rata-rata, median taksiran 2SLS, rata-rata
+taksiran OLS, dan tingkat penolakan nilai sebenarnya pada 5~\%.
+\item Berapa pangsa sampel yang memiliki $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} di atas 10? Laporkan
+median taksiran 2SLS di antara sampel-sampel itu dan di antara sampel lainnya. Suatu literatur
+yang hanya menerbitkan studi dengan $F > 10$ melakukan seleksi berdasarkan \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}:
+jelaskan arah ke mana seleksi itu menggeser taksiran yang diterbitkan.
+\item Bandingkan tingkat penolakan dengan nilai kritis Stock--Yogo dalam
+kotak \emph{bagaimana ia diukur}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:11}
+Dalam model~\eqref{eq:b3:iv:matrix}, misalkan $X = [W, x]$ dan $Z = [W, z]$, dengan $W$
+memuat konstanta dan kontrol eksogen, serta $x$ dan $z$ masing-masing
+berupa satu kolom.
+\begin{enumerate}
+\item Tunjukkan bahwa koefisien 2SLS pada $x$ sama dengan rasio koefisien
+tereduksi pada $z$ terhadap koefisien \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} pada $z$. (Petunjuk:
+gunakan bagian (1) pada \cref{prop:b3:instrumental-variables:tsls}, tulis
+nilai hasil estimasi \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} sebagai $\hat x = W a + \hat\pi z$, dan terapkan
+teorema Frisch--Waugh--Lovell dari Buku~2.)
+\item Simpulkan bahwa taksiran 2SLS bernilai nol setiap kali koefisien
+\omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} bernilai nol, apa pun \omterm{def:b3:instrumental-variables:tsls}{tahap pertamanya}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:12}
+Hilangkan \omterm{def:b3:instrumental-variables:compliance}{monotonisitas} dari \cref{thm:b3:instrumental-variables:late}, dan pertahankan
+ketiga asumsi lainnya.
+\begin{enumerate}
+\item Tunjukkan bahwa rasio Wald sama dengan $(\pi_c \Delta_c - \pi_d
+\Delta_d)/(\pi_c - \pi_d)$, dengan $\pi_c$ dan $\pi_d$ adalah pangsa
+\omterm{def:b3:instrumental-variables:compliance}{complier} dan \omterm{def:b3:instrumental-variables:compliance}{defier}, serta $\Delta_c$ dan $\Delta_d$ adalah rata-rata efek mereka.
+\item Dengan $\pi_c = 0.3$, $\Delta_c = 0.1$, $\pi_d = 0.2$ dan $\Delta_d = 0.5$,
+hitung rasio Wald. Setiap orang memiliki efek positif: berikan komentar.
+\item Berikan suatu situasi ketika \omterm{def:b3:instrumental-variables:compliance}{defier} masuk akal.
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Lotere perguruan tinggi Brenland}\label{sec:b3:instrumental-variables:problem}
+
+\begin{problem}[{Soal akhir pekan --- lotere perguruan tinggi Brenland}]\label{pb:b3:instrumental-variables:lottery}
+Brenland (fiktif) membuka perguruan tinggi baru pada 2010 dengan jumlah pelamar
+lebih banyak daripada jumlah tempat, dan membagikan tempat itu melalui lotere. Sepuluh tahun kemudian sebuah survei
+mengikuti seluruh 4\,000 pelamar: 2\,000 yang memenangkan tempat dan 2\,000
+yang tidak. Sebagian yang kalah kemudian mendaftar melalui daftar tunggu atau jalur
+lain; sebagian pemenang tidak pernah mengambil tempatnya. Pendapatan pada usia tiga puluh tahun
+dinyatakan dalam logaritma dalen per tahun.
+
+\begin{center}
+\begin{tabular}{lccccc}
+  & & & \multicolumn{3}{c}{Rata-rata log pendapatan} \\
+  & Pelamar & Terdaftar & semua & terdaftar & tidak terdaftar \\ \hline
+  Pemenang lotere & 2\,000 & 1\,400 & 10.095 & 10.2214 & 9.80 \\
+  Yang kalah lotere & 2\,000 & 400 & 9.995 & 10.40 & 9.89375 \\ \hline
+\end{tabular}
+\end{center}
+Simpangan baku log pendapatan adalah 0.60 di dalam setiap kelompok lotere.
+
+\medskip\noindent\textbf{Bagian I --- perbandingan naif.}
+\begin{enumerate}
+\item Hitung pangsa yang terdaftar di antara seluruh pelamar, serta rata-rata log
+pendapatan seluruh yang terdaftar dan seluruh yang tidak terdaftar.
+\item Hitung selisih naif rata-rata log pendapatan antara yang terdaftar dan
+pelamar yang tidak terdaftar.
+\item Sebutkan dua alasan mengapa selisih ini belum tentu efek perguruan tinggi.
+\item Apakah regresi log pendapatan terhadap status terdaftar dan nilai sekolah
+para pelamar akan menghilangkan bias? Jelaskan dalam dua kalimat.
+\item Prospektus perguruan tinggi itu mengutip selisih naif sebagai
+keuntungan dari belajar di sana. Ubahlah selisih itu menjadi persentase kenaikan pendapatan.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- lotere sebagai instrumen.}
+\begin{enumerate}[resume]
+\item Nyatakan \omterm{def:b3:instrumental-variables:instrument}{kondisi relevansi} dan \omterm{def:b3:instrumental-variables:instrument}{restriksi eksklusi} untuk
+lotere, dan jelaskan mengapa lotere membuat independensi menjadi kredibel.
+\item Hitung \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} dan \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}.
+\item Hitung taksiran Wald.
+\item Galat baku \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} adalah
+$\sqrt{0.7 \times 0.3 / 2000 + 0.2 \times 0.8 / 2000}$. Hitung galat baku itu dan
+$F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}. Apakah \omterm{def:b3:instrumental-variables:weak}{instrumen lemah}?
+\item Hitung galat baku \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} dari simpangan baku
+log pendapatan di dalam kelompok.
+\item Jika \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} ditaksir dengan presisi, galat baku dari
+taksiran Wald kira-kira sama dengan galat baku \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} dibagi
+\omterm{def:b3:instrumental-variables:tsls}{tahap pertama}. Hitung nilainya.
+\item Berikan interval kepercayaan 95~\% untuk taksiran Wald.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- siapa saja complier itu.}
+\begin{enumerate}[resume]
+\item Dengan mengasumsikan \omterm{def:b3:instrumental-variables:compliance}{monotonisitas}, hitung pangsa \omterm{def:b3:instrumental-variables:compliance}{always-taker}, \omterm{def:b3:instrumental-variables:compliance}{never-taker}
+dan \omterm{def:b3:instrumental-variables:compliance}{complier}.
+\item Berapa rata-rata log pendapatan \omterm{def:b3:instrumental-variables:compliance}{always-taker}? Dan \omterm{def:b3:instrumental-variables:compliance}{never-taker}?
+\item Pemenang yang terdaftar adalah campuran \omterm{def:b3:instrumental-variables:compliance}{always-taker} dan \omterm{def:b3:instrumental-variables:compliance}{complier}. Gunakan
+pangsa pada Pertanyaan~13 untuk menunjukkan bahwa rata-rata \omterm{def:b3:instrumental-variables:compliance}{complier} untuk $Y(1)$ adalah
+$(0.7 \times 10.2214 - 0.2 \times 10.40)/0.5$, dan hitung nilainya.
+\item Dengan cara yang sama, hitung rata-rata \omterm{def:b3:instrumental-variables:compliance}{complier} untuk $Y(0)$ dari
+yang kalah dan pemenang yang tidak terdaftar.
+\item Periksa bahwa selisih jawaban pada Pertanyaan~15 dan~16 sama dengan
+taksiran Wald.
+\item Bandingkan rata-rata \omterm{def:b3:instrumental-variables:compliance}{complier} untuk $Y(0)$ dengan rata-rata \omterm{def:b3:instrumental-variables:compliance}{never-taker}, dan
+rata-rata \omterm{def:b3:instrumental-variables:compliance}{complier} untuk $Y(1)$ dengan rata-rata \omterm{def:b3:instrumental-variables:compliance}{always-taker}. Apa yang dikatakan kedua
+perbandingan itu tentang siapa yang mendaftar, dan tentang perbandingan naif pada Bagian I?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- kampus kedua.}
+\begin{enumerate}[resume]
+\item Sebuah kampus yang lebih kecil menyelenggarakan lotere sendiri di antara 1\,200 pelamar, 600
+pemenang dan 600 yang kalah. Dari pemenang, 26~\% terdaftar; dari yang kalah, 20~\%.
+Hitung \omterm{def:b3:instrumental-variables:tsls}{tahap pertama} dan galat baku
+$\sqrt{0.26 \times 0.74/600 + 0.2 \times 0.8/600}$, serta $F$ \omterm{def:b3:instrumental-variables:tsls}{tahap pertamanya}.
+\item \omterm{def:b3:instrumental-variables:tsls}{Bentuk tereduksi} di kampus kedua adalah 0.02. Hitung taksiran Wald-nya.
+\item Dengan simpangan baku di dalam kelompok yang sama, yaitu 0.60, hitung
+galat baku \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi} dan, dengan pendekatan pada Pertanyaan~11,
+galat baku taksiran Wald.
+\item Apakah taksiran kampus kedua berbeda secara statistik dari taksiran
+kampus pertama? Hitung galat baku dari selisih itu, dengan memperlakukan keduanya sebagai
+independen.
+\item Berdasarkan ambang \emph{bagaimana ia diukur}, bagaimana kamu menggambarkan
+instrumen kedua? Haruskah sebuah studi menggabungkan kedua lotere sebagai dua instrumen dalam
+satu regresi 2SLS?
+\item Meskipun kedua lotere kuat, mengapa LATE keduanya mungkin berbeda? Nyatakan
+efek perguruan tinggi yang ditaksir soal ini, beserta interval 95~\%-nya,
+dan untuk siapa efek itu berlaku.
+\end{enumerate}
+\end{problem}

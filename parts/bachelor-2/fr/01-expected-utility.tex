@@ -1,0 +1,882 @@
+\chapter{Utilité espérée}\label{ch:b2:expected-utility}
+
+On propose à un groupe de personnes un choix entre \num{2400} avec certitude et un pari qui rapporte \num{2500} avec
+une probabilité de $0.33$, \num{2400} avec une probabilité de $0.66$ et rien avec une probabilité de $0.01$. La plupart prennent
+le \num{2400} certain. On propose ensuite aux mêmes personnes un second choix~: \num{2500} avec une probabilité de $0.33$, ou
+\num{2400} avec une probabilité de $0.34$. La plupart prennent le \num{2500}. Chacun de ces choix paraît raisonnable pris isolément.
+Pris ensemble, ils mettent en défaut la théorie du choix en situation de risque que l'économie utilise partout ailleurs, de
+l'assurance aux retraites et à la valorisation des actions, et ce chapitre montre pourquoi. Le graphique ci-dessous donne
+les réponses des personnes interrogées par Kahneman et Tversky (1979), qui ont posé les deux questions avec
+des gains en livres israéliennes (le revenu mensuel net d'une famille médiane valait alors environ \num{3000} livres),
+% ledger: b2:kt1979-income
+et deux autres questions construites de la même façon.
+
+\begin{openingchart}{Les paires d'Allais. Pourcentage de répondants choisissant l'option la moins risquée dans chacune
+  de deux paires de questions~: d'abord avec un gain certain, puis avec les deux options réduites de moitié. L'utilité espérée
+  dit que chaque répondant fait deux fois le même choix, de sorte que les deux barres d'une paire doivent
+  avoir la même hauteur.}{Kahneman et Tversky (1979), problèmes 1--4~; 72 répondants pour la première paire, 95 pour la seconde}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=16pt, ymin=0, ymax=100, xmin=0.5, xmax=2.5,
+    xtick={1,2}, xticklabels={{Problèmes 1 et 2}, {Problèmes 3 et 4}},
+    ylabel={Pourcentage de répondants}, legend pos=north east, grid=none, ymajorgrids,
+    nodes near coords, every node near coord/.append style={font=\footnotesize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=certain]
+    {figdata/bachelor-2/01-expected-utility/out/allais.csv};
+  \addplot[fill=omThm!45, draw=omThm] table[x=pos, y=scaled]
+    {figdata/bachelor-2/01-expected-utility/out/allais.csv};
+  \legend{Avec le gain certain, Gains réduits}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Dans la première paire, 82~\% prennent les \num{2400} certains, mais seulement 17~\% prennent
+% figdata: allais (certain 82, scaled 17); ledger: b2:kt1979-p1, b2:kt1979-p2
+l'option correspondante une fois les deux perspectives réduites de moitié. Dans la seconde paire, les chiffres sont de 80~\% et 35~\%.
+% figdata: allais (certain 80, scaled 35); ledger: b2:kt1979-p3, b2:kt1979-p4
+L'écart mesure l'ampleur de l'échec~: au moins 65~\% des répondants de la première paire, et
+% figdata: allais (gap 65, 45)
+45~\% dans la seconde, ont fait une paire de choix qu'aucun maximisateur d'utilité espérée ne fait. Le
+chapitre construit d'abord la théorie, sous la forme d'un théorème à quatre axiomes, puis mesure les attitudes au risque à l'aide de celle-ci,
+et se termine par les lieux où elle est testée et ceux où elle se trouve en défaut.
+
+\begin{recall}
+Des livres précédents~: un pari se décrit par ses gains et leurs probabilités~; sa valeur espérée
+est la moyenne des gains pondérée par leurs probabilités~; une personne qui préfère la valeur espérée
+en montant certain au pari lui-même est averse au risque~; le montant certain qu'elle valorise
+autant que le pari est son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain}. Des mathématiques~: espérance, variance, fonctions concaves et
+inégalité de Jensen, formule de Taylor au second ordre.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:expected-utility:symbols}
+Les sommes d'argent sont $z$, les gains $z_1 < z_2 < \dots < z_n$. Une \omterm{def:b2:expected-utility:lottery}{loterie} est $\ell = (\ell_1, \dots,
+\ell_n)$, et $\ell'$, $\ell''$ en désignent d'autres~; $\theta \in [0,1]$ est un poids de mélange. La \omterm{def:b2:expected-utility:risk-premium}{prime de risque} est
+$\rho$, un coefficient d'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} $a$ ou $\gamma$, et les coefficients d'Arrow--Pratt sont
+$\mathcal{A}(z)$ et $\mathcal{R}(z)$. Un sinistre survient avec la probabilité $\mu$~; un montant de
+couverture d'assurance est $\chi$, acheté au prix $\psi$ par unité de couverture. (Dans cette série, $p$ est un prix, $w$ un salaire, $\pi$ l'inflation,
+$\alpha$ une part du capital, $P$ le niveau des prix et $C$ la consommation, si bien qu'aucun d'eux n'est utilisé ici.)
+\end{notation}
+
+\section{Loteries}\label{sec:b2:expected-utility:lotteries}
+
+Les objets de choix ne sont pas des biens mais des distributions de probabilité sur des issues. On fixe un ensemble fini de
+gains $Z = \{z_1, \dots, z_n\}$~: des sommes d'argent, ou n'importe quelles issues.
+
+\begin{definition}[Loterie]\label{def:b2:expected-utility:lottery}
+Une \emph{loterie}\index{loterie} sur les gains $z_1, \dots, z_n$ est un vecteur $\ell = (\ell_1, \dots,
+\ell_n)$ avec $\ell_i \ge 0$ et $\sum_i \ell_i = 1$, où $\ell_i$ est la probabilité de gagner
+$z_i$. L'ensemble des loteries est le simplexe $\Delta = \{\ell \in \mathbb{R}^n : \ell_i \ge 0, \sum_i
+\ell_i = 1\}$. La \emph{loterie dégénérée} $\delta_i$ donne $z_i$ avec certitude. Lorsque les gains sont
+des sommes d'argent, $\mathbb{E}[\ell] = \sum_i \ell_i z_i$ est la valeur espérée de la loterie.
+\end{definition}
+
+\begin{definition}[Loterie composée]\label{def:b2:expected-utility:compound-lottery}
+Une \emph{loterie composée}\index{loterie composée} donne la \omterm{def:b2:expected-utility:lottery}{loterie} $\ell^{(k)}$ avec la probabilité
+$\theta_k$, $k = 1, \dots, K$ ($\theta_k \ge 0$, $\sum_k \theta_k = 1$)~: un premier tirage désigne une \omterm{def:b2:expected-utility:lottery}{loterie},
+puis un second tirage désigne le gain. Sa \emph{\omterm{def:b2:expected-utility:lottery}{loterie} réduite} est $\sum_k \theta_k \ell^{(k)}$, qui
+donne $z_i$ avec la probabilité totale $\sum_k \theta_k \ell^{(k)}_i$. Le mélange $\theta\ell +
+(1-\theta)\ell'$ est la \omterm{def:b2:expected-utility:lottery}{loterie} réduite de la \omterm{def:b2:expected-utility:lottery}{loterie} composée qui donne $\ell$ avec la probabilité
+$\theta$ et $\ell'$ sinon.
+\end{definition}
+
+Tout au long du chapitre, une personne ne se soucie que de la \omterm{def:b2:expected-utility:lottery}{loterie} réduite~: deux \omterm{def:b2:expected-utility:compound-lottery}{loteries composées}
+ayant la même \omterm{def:b2:expected-utility:lottery}{loterie} réduite sont le même objet de choix. Il s'agit d'une hypothèse, non d'un théorème, et elle fait partie
+de ce que les observations testent.
+
+\begin{example}[Les loteries d'Allais]\label{ex:b2:expected-utility:allais-lotteries}
+Prenons les gains $z_1 = 0$, $z_2 = \num{2400}$, $z_3 = \num{2500}$. Les quatre options de la
+première paire du graphique introductif sont
+\[
+\ell^{A} = (0.01, 0.66, 0.33),\quad \ell^{B} = (0, 1, 0),\quad
+\ell^{C} = (0.67, 0, 0.33),\quad \ell^{D} = (0.66, 0.34, 0).
+\]
+Soit $\ell^{*} = (\tfrac{1}{34}, 0, \tfrac{33}{34})$, qui rapporte \num{2500} avec la probabilité $33/34$.
+On a alors
+\[
+\ell^{A} = 0.34\,\ell^{*} + 0.66\,\delta_2,\quad \ell^{B} = 0.34\,\delta_2 + 0.66\,\delta_2,\quad
+\ell^{C} = 0.34\,\ell^{*} + 0.66\,\delta_1,\quad \ell^{D} = 0.34\,\delta_2 + 0.66\,\delta_1 .
+\]
+Vérifions la première~: $0.34 \times \tfrac{1}{34} = 0.01$ sur $0$, $0.66$ sur \num{2400}, $0.34 \times
+\tfrac{33}{34} = 0.33$ sur \num{2500}. Chaque paire mélange les mêmes deux \omterm{def:b2:expected-utility:lottery}{loteries}, $\ell^{*}$ et le
+\num{2400} certain, avec une conséquence commune~: \num{2400} avec la probabilité $0.66$ dans la première paire, rien
+avec la probabilité $0.66$ dans la seconde.
+\end{example}
+
+Avec trois gains, une \omterm{def:b2:expected-utility:lottery}{loterie} est déterminée par deux nombres, $\ell_1$ et $\ell_3$, puisque $\ell_2 = 1 - \ell_1
+- \ell_3$. Le \emph{triangle des probabilités} porte $\ell_1$ (la chance du pire gain) en abscisse et
+$\ell_3$ (la chance du meilleur) en ordonnée. Ses sommets sont les trois gains certains~: $\delta_2$ à l'origine,
+$\delta_1$ en $(1, 0)$, $\delta_3$ en $(0, 1)$. Se déplacer vers le haut ou vers la gauche reporte la probabilité vers de meilleurs
+gains. La figure placée après la \cref{prop:b2:expected-utility:parallel} représente les \omterm{def:b2:expected-utility:lottery}{loteries} d'Allais dans ce triangle.
+
+\section{Le théorème de l'utilité espérée}\label{sec:b2:expected-utility:theorem}
+
+Une personne possède une relation de préférence $\succsim$ sur $\Delta$~: $\ell \succsim \ell'$ se lit «~$\ell$ est
+au moins aussi bonne que $\ell'$~»~; $\succ$ et $\sim$ en sont la partie stricte et l'indifférence, comme pour
+les paniers de biens du livre~1. Quatre axiomes sont imposés.
+
+\begin{enumerate}
+  \item \textbf{Complétude~:} pour tous $\ell, \ell'$, $\ell \succsim \ell'$ ou $\ell' \succsim \ell$.
+  \item \textbf{Transitivité~:} $\ell \succsim \ell'$ et $\ell' \succsim \ell''$ impliquent $\ell \succsim
+        \ell''$.
+  \item \textbf{Continuité~:} pour tous $\ell, \ell', \ell''$, les ensembles $\{\theta \in [0,1] : \theta\ell +
+        (1-\theta)\ell' \succsim \ell''\}$ et $\{\theta \in [0,1] : \ell'' \succsim \theta\ell +
+        (1-\theta)\ell'\}$ sont fermés.
+  \item \textbf{Indépendance}, définie ci-après.
+\end{enumerate}
+
+\begin{definition}[Axiome d'indépendance]\label{def:b2:expected-utility:independence-axiom}
+La préférence $\succsim$ satisfait l'\emph{axiome d'indépendance}\index{axiome d'indépendance} si, pour
+toutes les \omterm{def:b2:expected-utility:lottery}{loteries} $\ell, \ell', \ell''$ et tout $\theta \in (0, 1]$,
+\[
+\ell \succsim \ell' \iff \theta\ell + (1-\theta)\ell'' \succsim \theta\ell' + (1-\theta)\ell'' .
+\]
+Mélanger les deux \omterm{def:b2:expected-utility:lottery}{loteries} avec une troisième, dans la même proportion, laisse le classement inchangé.
+\end{definition}
+
+Comme l'axiome est une équivalence, il vaut aussi pour $\succ$ et pour $\sim$. Sa logique est celle de
+la \omterm{def:b2:expected-utility:compound-lottery}{loterie composée}~: avec la probabilité $1-\theta$, la personne obtient $\ell''$ quoi qu'elle ait choisi, si bien que
+seule la branche où $\ell$ et $\ell'$ diffèrent doit compter. La continuité exclut les goûts lexicographiques, comme
+le fait de préférer toute \omterm{def:b2:expected-utility:lottery}{loterie} offrant une probabilité de mort plus faible, quelle que soit la différence, quoi
+qu'elle offre par ailleurs.
+
+\begin{definition}[Représentation par l'utilité espérée]\label{def:b2:expected-utility:eu-representation}
+Une préférence $\succsim$ sur $\Delta$ admet une \emph{représentation par
+l'utilité espérée}\index{représentation par l'utilité espérée} s'il existe une fonction $u : Z \to \mathbb{R}$,
+l'\emph{utilité de la richesse} (ou fonction d'utilité de Bernoulli), telle que
+\[
+\ell \succsim \ell' \iff U(\ell) \ge U(\ell'), \qquad U(\ell) = \sum_{i=1}^{n} \ell_i\,u(z_i) .
+\]
+$U$ est l'\emph{utilité espérée} de la \omterm{def:b2:expected-utility:lottery}{loterie}. Pour un montant aléatoire $\tilde z$, on écrit $U =
+\mathbb{E}[u(\tilde z)]$.
+\end{definition}
+
+$U$ est linéaire en les probabilités~: $U(\theta\ell + (1-\theta)\ell') = \theta U(\ell) + (1-\theta)
+U(\ell')$. Cette propriété est tout le contenu de la théorie, et le théorème affirme que les quatre
+axiomes sont exactement ce qu'il faut pour l'obtenir.
+
+\begin{theorem}[Théorème de l'utilité espérée (von Neumann--Morgenstern)]\label{thm:b2:expected-utility:vnm}
+\index{théorème de l'utilité espérée}
+Une relation de préférence sur les \omterm{def:b2:expected-utility:lottery}{loteries} portant sur un nombre fini de gains est complète, transitive, continue
+et satisfait l'indépendance si et seulement si elle admet une \omterm{def:b2:expected-utility:eu-representation}{représentation par l'utilité espérée}.
+\end{theorem}
+
+\begin{proof}
+\emph{Si.} Soit $U(\ell) = \sum_i \ell_i u(z_i)$ représentant $\succsim$. La complétude et la transitivité
+valent parce que $\ge$ sur les nombres les possède. Comme $U(\theta\ell + (1-\theta)\ell')$ est une fonction affine
+de $\theta$, les ensembles de continuité sont de la forme $\{\theta : \text{une fonction affine de }\theta
+\ge \text{une constante}\}$, qui sont des intervalles fermés. Pour l'indépendance,
+$U(\theta\ell + (1-\theta)\ell'') - U(\theta\ell' + (1-\theta)\ell'') = \theta\,(U(\ell) - U(\ell'))$,
+qui a le signe de $U(\ell) - U(\ell')$ lorsque $\theta > 0$.
+
+\emph{Seulement si.} Six étapes.
+
+\emph{Étape 1~: une meilleure et une pire \omterm{def:b2:expected-utility:lottery}{loterie}.} Les $n$ gains certains sont classés par la complétude et
+la transitivité~; soit $\bar\delta$ un meilleur et $\underline\delta$ un pire d'entre eux. On montre $\bar\delta
+\succsim \ell \succsim \underline\delta$ pour toute $\ell$, par récurrence sur le nombre de gains de
+probabilité strictement positive. Un seul gain~: $\ell$ est un gain certain. Sinon, avec par exemple $\ell_1 \in (0,1)$, écrivons
+$\ell = \ell_1 \delta_1 + (1-\ell_1)\ell^{(1)}$, où $\ell^{(1)}$ est $\ell$ conditionnellement à ne pas
+gagner $z_1$ et comporte moins de gains, de sorte que $\bar\delta \succsim \ell^{(1)}$. L'indépendance appliquée deux fois
+donne
+\[
+\ell = \ell_1\delta_1 + (1-\ell_1)\ell^{(1)} \precsim \ell_1\bar\delta + (1-\ell_1)\ell^{(1)} \precsim
+\ell_1\bar\delta + (1-\ell_1)\bar\delta = \bar\delta ,
+\]
+la première étape ayant pour partie commune $\ell^{(1)}$, la seconde $\bar\delta$. L'autre
+inégalité relève du même raisonnement. Si $\bar\delta \sim \underline\delta$, toutes les \omterm{def:b2:expected-utility:lottery}{loteries} sont indifférentes
+entre elles et une fonction $u$ constante représente $\succsim$~; supposons désormais $\bar\delta \succ
+\underline\delta$.
+
+\emph{Étape 2~: davantage de poids sur le meilleur gain est préférable.} Posons $m(\theta) = \theta\bar\delta +
+(1-\theta)\underline\delta$. Si $1 \ge \theta > \theta' \ge 0$, alors $m(\theta) \succ m(\theta')$.
+En effet, avec $\beta = (\theta - \theta')/(1 - \theta') \in (0, 1]$, $m(\theta) = \beta\bar\delta +
+(1-\beta) m(\theta')$. L'indépendance (forme stricte, partie commune $\bar\delta$) donne $\bar\delta =
+\theta'\bar\delta + (1-\theta')\bar\delta \succ m(\theta')$, puis (partie commune $m(\theta')$)
+$m(\theta) = \beta\bar\delta + (1-\beta)m(\theta') \succ \beta m(\theta') + (1-\beta) m(\theta') =
+m(\theta')$.
+
+\emph{Étape 3~: toute \omterm{def:b2:expected-utility:lottery}{loterie} possède un poids d'étalonnage.} Fixons $\ell$. Les ensembles $S^{+} = \{\theta :
+m(\theta) \succsim \ell\}$ et $S^{-} = \{\theta : \ell \succsim m(\theta)\}$ sont fermés
+par la continuité, $1 \in S^{+}$ et $0 \in S^{-}$ par l'étape 1, et $S^{+} \cup S^{-} = [0,1]$ par
+la complétude. Un intervalle est connexe, donc deux ensembles fermés non vides qui le recouvrent se rencontrent~: il existe
+$\theta_\ell$ tel que $\ell \sim m(\theta_\ell)$. Il est unique par l'étape 2.
+
+\emph{Étape 4~: le poids représente la préférence.} Posons $U(\ell) = \theta_\ell$. Par transitivité,
+$\ell \succsim \ell' \iff m(\theta_\ell) \succsim m(\theta_{\ell'})$, et par l'étape 2 et la complétude
+cela équivaut à $\theta_\ell \ge \theta_{\ell'}$.
+
+\emph{Étape 5~: $U$ est linéaire.} Puisque $\ell \sim m(\theta_\ell)$ et $\ell' \sim m(\theta_{\ell'})$,
+l'indépendance sous sa forme d'indifférence, utilisée une fois pour chaque \omterm{def:b2:expected-utility:lottery}{loterie}, donne
+\[
+\theta\ell + (1-\theta)\ell' \sim \theta\, m(\theta_\ell) + (1-\theta)\ell' \sim \theta\, m(\theta_\ell)
++ (1-\theta)\, m(\theta_{\ell'}) = m\bigl(\theta\theta_\ell + (1-\theta)\theta_{\ell'}\bigr).
+\]
+Par l'unicité de l'étape 3, $U(\theta\ell + (1-\theta)\ell') = \theta U(\ell) + (1-\theta)U(\ell')$.
+
+\emph{Étape 6~: la forme par l'utilité espérée.} Toute \omterm{def:b2:expected-utility:lottery}{loterie} est un mélange de gains certains, $\ell = \sum_i
+\ell_i\delta_i$. En appliquant l'étape 5 de manière répétée (récurrence sur $n$), on obtient $U(\ell) = \sum_i \ell_i
+U(\delta_i)$. Posons $u(z_i) = U(\delta_i)$.
+\end{proof}
+
+La démonstration montre aussi comment mesurer $u$~: $u(z_i)$ est la probabilité $\theta$ du meilleur gain pour laquelle
+la personne est indifférente entre $z_i$ certain et la \omterm{def:b2:expected-utility:lottery}{loterie} $m(\theta)$. Une fonction d'utilité de
+la richesse est une suite de telles réponses.
+
+\begin{proposition}[Unicité à une transformation affine positive près]\label{prop:b2:expected-utility:affine}
+Si $u$ donne une \omterm{def:b2:expected-utility:eu-representation}{représentation par l'utilité espérée} de $\succsim$, alors $v$ en donne une également si et seulement si
+$v = \kappa_0 + \kappa_1 u$ pour certains nombres $\kappa_0$ et $\kappa_1 > 0$.
+\end{proposition}
+
+\begin{proof}
+Si $v = \kappa_0 + \kappa_1 u$, alors $\sum_i \ell_i v(z_i) = \kappa_0 + \kappa_1 \sum_i \ell_i u(z_i)$,
+fonction croissante de $U(\ell)$, de sorte que $v$ classe les \omterm{def:b2:expected-utility:lottery}{loteries} comme le fait $u$. Réciproquement, supposons que les deux
+représentent $\succsim$ et que $\bar\delta \succ \underline\delta$ (sinon les deux sont constantes et
+$\kappa_1 = 1$, $\kappa_0 = v - u$ conviennent). Notons $\bar u, \underline u, \bar v, \underline v$ les
+utilités du meilleur et du pire gain. Pour chaque gain, $\delta_i \sim m(\theta_i)$ pour un unique
+$\theta_i$, et les deux représentations doivent attribuer la même valeur aux deux \omterm{def:b2:expected-utility:lottery}{loteries}~:
+\[
+u(z_i) = \theta_i\bar u + (1-\theta_i)\underline u, \qquad v(z_i) = \theta_i\bar v +
+(1-\theta_i)\underline v .
+\]
+En éliminant $\theta_i = (u(z_i) - \underline u)/(\bar u - \underline u)$, on obtient $v(z_i) = \underline v +
+\kappa_1 (u(z_i) - \underline u)$ avec $\kappa_1 = (\bar v - \underline v)/(\bar u - \underline u) >
+0$.
+\end{proof}
+
+Ainsi, les unités et le zéro de $u$ ne signifient rien~; seuls les rapports d'écarts d'utilité ont un sens. On peut
+toujours fixer $u$ du pire gain à $0$ et $u$ du meilleur à $1$. Une affirmation du type «~elle est
+deux fois plus heureuse avec \num{2500} qu'avec \num{1000}~» n'a aucun contenu dans cette théorie~; «~le passage
+de \num{1000} à \num{2500} vaut trois fois le passage de $0$ à \num{1000}~» en a un.
+
+\begin{proposition}[Courbes d'indifférence parallèles et droites]\label{prop:b2:expected-utility:parallel}
+Sous l'utilité espérée, avec trois gains $z_1 < z_2 < z_3$ et $u(z_1) < u(z_2) < u(z_3)$, les
+courbes d'indifférence dans le triangle des probabilités sont des droites parallèles de pente
+\[
+\frac{\dd\ell_3}{\dd\ell_1} = \frac{u(z_2) - u(z_1)}{u(z_3) - u(z_2)} > 0,
+\]
+et l'utilité croît vers le haut et vers la gauche.
+\end{proposition}
+
+\begin{proof}
+Avec $\ell_2 = 1 - \ell_1 - \ell_3$, $U = u(z_2) - \ell_1\,(u(z_2) - u(z_1)) + \ell_3\,(u(z_3) -
+u(z_2))$, fonction affine de $(\ell_1, \ell_3)$. Ses ensembles de niveau sont des droites parallèles, et en écrivant
+$\dd U = 0$, on obtient la pente. $U$ décroît avec $\ell_1$ et croît avec $\ell_3$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=6.2]
+  \draw[econ axes, <->] (0,1.08) node[left]{$\ell_3$} -- (0,0) -- (1.08,0) node[below]{$\ell_1$};
+  \draw[thick] (1,0) -- (0,1);
+  \node[below left] at (0,0) {$\delta_2$};
+  \node[below] at (1,0) {$\delta_1$};
+  \node[left] at (0,1) {$\delta_3$};
+  \foreach \c in {0.08,0.36,0.64,0.92} {
+    \draw[guide] ({max(0,-\c/2)},{\c+2*max(0,-\c/2)}) -- ({(1-\c)/3},{\c+2*(1-\c)/3});
+  }
+  \draw[guide] (0.16,0) -- ({0.16+0.28},{0.56});
+  \draw[guide] (0.44,0) -- ({0.44+0.187},{0.373});
+  \node[eqpoint, label={[font=\footnotesize]above right:$\ell^{B}$}] (B) at (0,0) {};
+  \node[eqpoint, label={[font=\footnotesize]left:$\ell^{A}$}] (A) at (0.01,0.33) {};
+  \node[eqpoint, label={[font=\footnotesize]below:$\ell^{D}$}] (D) at (0.66,0) {};
+  \node[eqpoint, label={[font=\footnotesize]right:$\ell^{C}$}] (C) at (0.67,0.33) {};
+  \draw[omExo, very thick] (B) -- (A);
+  \draw[omExo, very thick] (D) -- (C);
+  \node[font=\footnotesize, align=left, anchor=west] at (0.52,0.78)
+    {pointillés~: droites d'indifférence\\d'une même utilité de la richesse,\\utilité croissant vers le haut et vers la gauche};
+\end{tikzpicture}
+
+{\small Le triangle des probabilités, avec $z_1 = 0$, $z_2 = \num{2400}$, $z_3 = \num{2500}$. Les segments
+allant de $\ell^{B}$ à $\ell^{A}$ et de $\ell^{D}$ à $\ell^{C}$ sont parallèles (tous deux correspondent au vecteur
+$(0.01, 0.33)$). Avec des courbes d'indifférence parallèles et droites, $\ell^{A}$ se situe du côté préférable de la
+droite passant par $\ell^{B}$ exactement lorsque $\ell^{C}$ se situe du côté préférable de la droite passant par
+$\ell^{D}$~: les deux choix doivent aller dans le même sens.}
+\end{omfigure}
+
+\section{Attitudes face au risque}\label{sec:b2:expected-utility:attitudes}
+
+Désormais, les gains sont des montants d'argent et $u$ est croissante et continue. Le théorème s'étend
+aux \omterm{def:b2:expected-utility:lottery}{loteries} à une infinité de résultats (distributions d'un montant aléatoire $\tilde z$ sur un
+intervalle) sous une condition de continuité supplémentaire, que nous admettons~: $U = \mathbb{E}[u(\tilde z)]$.
+
+\begin{definition}[Aversion au risque]\label{def:b2:expected-utility:risk-aversion}
+Une personne dont l'utilité de la richesse est $u$ présente une \emph{aversion au risque}\index{aversion au risque} (elle est
+averse au risque) si, pour toute \omterm{def:b2:expected-utility:lottery}{loterie}, elle préfère faiblement son espérance certaine à la \omterm{def:b2:expected-utility:lottery}{loterie} elle-même~:
+$u(\mathbb{E}[\tilde z]) \ge \mathbb{E}[u(\tilde z)]$. Elle est \emph{neutre au risque} si cette relation vaut toujours
+avec égalité, et \emph{amatrice de risque} si l'inégalité va toujours dans l'autre sens.
+\end{definition}
+
+\begin{proposition}[L'aversion au risque équivaut à la concavité]\label{prop:b2:expected-utility:concave}
+Une personne est averse au risque si et seulement si son utilité de la richesse est concave~; elle est neutre au risque si et seulement si
+celle-ci est affine.
+\end{proposition}
+
+\begin{proof}
+Si $u$ est concave, l'inégalité de Jensen donne $\mathbb{E}[u(\tilde z)] \le u(\mathbb{E}[\tilde z])$
+pour toute distribution. Réciproquement, pour deux montants $z, z'$ et $\theta \in [0,1]$, la \omterm{def:b2:expected-utility:lottery}{loterie} donnant
+$z$ avec probabilité $\theta$ et $z'$ sinon a pour espérance $\theta z + (1-\theta) z'$, si bien que l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque}
+s'écrit $u(\theta z + (1-\theta) z') \ge \theta u(z) + (1-\theta) u(z')$~: c'est la définition
+de la concavité. Pour le cas affine, il suffit d'appliquer les deux inégalités.
+\end{proof}
+
+\begin{definition}[Équivalent certain]\label{def:b2:expected-utility:certainty-equivalent}
+L'\emph{équivalent certain}\index{équivalent certain} $c(\tilde z)$ d'un montant aléatoire est le montant certain ayant la même
+utilité espérée~: $u(c(\tilde z)) = \mathbb{E}[u(\tilde z)]$.
+\end{definition}
+
+Il existe et il est unique lorsque $u$ est continue et croissante (par le théorème des valeurs intermédiaires, il
+se situe entre le plus petit et le plus grand gain), et il ne change pas lorsque $u$ est remplacée par
+$\kappa_0 + \kappa_1 u$~: il se mesure en monnaie, et non en utiles.
+
+\begin{definition}[Prime de risque]\label{def:b2:expected-utility:risk-premium}
+La \emph{prime de risque}\index{prime de risque} d'un montant aléatoire est $\rho(\tilde z) = \mathbb{E}[\tilde z]
+- c(\tilde z)$~: il s'agit du montant d'espérance que la personne accepterait de sacrifier pour remplacer la \omterm{def:b2:expected-utility:lottery}{loterie} par un
+paiement certain.
+\end{definition}
+
+\begin{proposition}[Prime et attitude face au risque]\label{prop:b2:expected-utility:premium-sign}
+Une personne est averse au risque si et seulement si toutes ses \omterm{def:b2:expected-utility:risk-premium}{primes de risque} sont positives ou nulles, et neutre au risque si
+et seulement si chacune d'elles est nulle.
+\end{proposition}
+
+\begin{proof}
+$u$ est croissante, donc $c(\tilde z) \le \mathbb{E}[\tilde z] \iff u(c(\tilde z)) \le
+u(\mathbb{E}[\tilde z]) \iff \mathbb{E}[u(\tilde z)] \le u(\mathbb{E}[\tilde z])$.
+\end{proof}
+
+\begin{example}[Une utilité en racine carrée]\label{ex:b2:expected-utility:sqrt}
+Soit $u(z) = \sqrt z$, et soit $\tilde z$ égal à \num{36} ou \num{196} avec la probabilité $\tfrac12$ chacun. Son
+espérance vaut $116$~; son utilité espérée vaut $\tfrac12(6 + 14) = 10$~; son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} vaut
+$c = 10^2 = 100$~; sa \omterm{def:b2:expected-utility:risk-premium}{prime de risque} vaut $116 - 100 = 16$.
+La figure ci-dessous la représente~: l'utilité espérée se situe sur la corde, sous la courbe,
+et l'\omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} se lit à l'abscisse où la courbe atteint cette hauteur.
+\end{example}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.46\linewidth, xmin=0, xmax=225, ymin=0,
+    ymax=16, xlabel={Montant $z$}, ylabel={$u(z) = \sqrt{z}$}, grid=none,
+    xtick={36,100,116,196}, ytick={6,10,14}, axis lines=left]
+  \addplot[curve, domain=0:225, samples=120] {sqrt(x)};
+  \draw[omThm, thick] (axis cs:36,6) -- (axis cs:196,14);
+  \draw[guide] (axis cs:36,0) -- (axis cs:36,6);
+  \draw[guide] (axis cs:196,0) -- (axis cs:196,14);
+  \draw[guide] (axis cs:116,0) -- (axis cs:116,{sqrt(116)});
+  \draw[guide] (axis cs:0,10) -- (axis cs:116,10);
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,10);
+  \node[eqpoint] at (axis cs:116,10) {};
+  \node[eqpoint] at (axis cs:100,10) {};
+  \node[eqpoint] at (axis cs:116,{sqrt(116)}) {};
+  \draw[omDef, very thick, <->] (axis cs:100,2.2) -- node[above, font=\footnotesize]{$\rho = 16$}
+    (axis cs:116,2.2);
+  \node[font=\footnotesize, anchor=north west] at (axis cs:118,9.8) {$\mathbb{E}[u] = 10$};
+  \node[font=\footnotesize, anchor=south east] at (axis cs:114,{sqrt(116)+0.2})
+    {$u(\mathbb{E}[\tilde z])$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Une utilité concave de la monnaie. La \omterm{def:b2:expected-utility:lottery}{loterie} verse \num{36} ou \num{196}~; son utilité espérée, $10$,
+se situe sur la corde au-dessus de la moyenne $116$. La courbe atteint $10$ en $z = 100$, l'\omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain},
+si bien que la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} vaut $116 - 100 = 16$.}
+\end{omfigure}
+
+Certaines \omterm{def:b2:expected-utility:lottery}{loteries} sont classées par toute personne qui préfère plus d'argent à moins, quelle que soit son attitude
+face au risque.
+
+\begin{definition}[Dominance stochastique d'ordre un]\label{def:b2:expected-utility:fosd}
+Soit $F_\ell(z) = \sum_{i : z_i \le z} \ell_i$ la fonction de répartition d'une \omterm{def:b2:expected-utility:lottery}{loterie} $\ell$ sur
+des montants d'argent. $\ell$ présente une
+\emph{dominance stochastique d'ordre un}\index{dominance stochastique d'ordre un} sur $\ell'$ (il domine $\ell'$ au premier ordre) si $F_\ell(z) \le F_{\ell'}(z)$ pour tout
+$z$~: pour chaque montant, $\ell$ a au plus la probabilité de $\ell'$ de verser ce montant ou moins.
+\end{definition}
+
+\begin{proposition}[Dominance et utilité croissante]\label{prop:b2:expected-utility:fosd}
+$\ell$ domine au premier ordre $\ell'$ si et seulement si $\sum_i \ell_i u(z_i) \ge \sum_i \ell'_i u(z_i)$
+pour toute fonction croissante $u$.
+\end{proposition}
+
+\begin{proof}
+Plaçons les deux \omterm{def:b2:expected-utility:lottery}{loteries} sur les mêmes lots $z_1 < \dots < z_n$ et notons $F, F'$ leurs fonctions
+de répartition. En sommant par parties, avec $F(z_n) = F'(z_n) = 1$,
+\[
+\sum_i (\ell_i - \ell'_i)\,u(z_i) = \sum_{i=1}^{n-1} \bigl(F'(z_i) - F(z_i)\bigr)\bigl(u(z_{i+1}) -
+u(z_i)\bigr).
+\]
+Si $F \le F'$ et si $u$ est croissante, chaque terme est $\ge 0$. Réciproquement, la fonction croissante $u(z)
+= 1$ pour $z > z_k$ et $0$ sinon donne $\sum_i (\ell_i - \ell'_i)u(z_i) = F'(z_k) - F(z_k)$, qui
+doit alors être $\ge 0$ pour chaque $k$.
+\end{proof}
+
+Dans les paires d'Allais, aucune option ne domine l'autre~: $\ell^{A}$ est plus probable que $\ell^{B}$ de verser
+$0$ ($F_A(0) = 0.01 > 0 = F_B(0)$), mais moins probable de verser \num{2400} ou moins ($0.67 < 1$). La théorie
+des attitudes face au risque est nécessaire précisément là où la dominance ne dit rien.
+
+\section{Mesurer l'aversion au risque}\label{sec:b2:expected-utility:arrow-pratt}
+
+La concavité dit si une personne est averse au risque~; elle ne dit pas dans quelle mesure. La courbure $u''$ n'est pas
+une mesure, car elle change lorsque $u$ est multipliée par une constante. Diviser par $u'$ élimine l'échelle.
+
+\begin{definition}[Coefficient d'aversion absolue au risque]\label{def:b2:expected-utility:ara}
+Pour un $u$ deux fois dérivable et croissant, le \emph{coefficient d'aversion absolue
+au risque}\index{coefficient d'aversion absolue au risque} au patrimoine $z$ vaut $\mathcal{A}(z) =
+-u''(z)/u'(z)$, mesuré par unité de monnaie.
+\end{definition}
+
+\begin{definition}[Coefficient d'aversion relative au risque]\label{def:b2:expected-utility:rra}
+Le \emph{coefficient d'aversion relative au risque}\index{coefficient d'aversion relative au risque} vaut
+$\mathcal{R}(z) = z\,\mathcal{A}(z) = -z\,u''(z)/u'(z)$, un nombre pur.
+\end{definition}
+
+Ces deux coefficients sont inchangés par $u \mapsto \kappa_0 + \kappa_1 u$, comme doit le faire une mesure construite sur la
+\cref{prop:b2:expected-utility:affine}. Le résultat suivant précise ce qu'ils mesurent.
+
+\begin{proposition}[Approximation pour un petit risque]\label{prop:b2:expected-utility:small-risk}
+Soit une personne de patrimoine $z$ faisant face à un petit risque $\tilde\varepsilon$ d'espérance $0$ et de variance
+$\sigma^2$. À l'ordre deux en la taille du risque, sa \omterm{def:b2:expected-utility:risk-premium}{prime de risque} vaut
+\[
+\rho \approx \tfrac12\,\mathcal{A}(z)\,\sigma^2 .
+\]
+Pour un risque proportionnel au patrimoine, $z(1 + \tilde\varepsilon)$, la prime rapportée au patrimoine vaut
+$\rho/z \approx \tfrac12\,\mathcal{R}(z)\,\sigma^2$.
+\end{proposition}
+
+\begin{proof}
+La prime vérifie $u(z - \rho) = \mathbb{E}[u(z + \tilde\varepsilon)]$. À gauche, à l'ordre un
+en $\rho$, $u(z - \rho) \approx u(z) - \rho\,u'(z)$. À droite, à l'ordre deux,
+$\mathbb{E}[u(z + \tilde\varepsilon)] \approx u(z) + \mathbb{E}[\tilde\varepsilon]\,u'(z) +
+\tfrac12\mathbb{E}[\tilde\varepsilon^2]\,u''(z) = u(z) + \tfrac12\sigma^2 u''(z)$. En égalant, on obtient $\rho
+\approx -\tfrac12\sigma^2 u''(z)/u'(z)$. (La prime est de l'ordre de $\sigma^2$, donc le terme
+$\rho^2 u''$ négligé à gauche est d'ordre supérieur.) Pour le risque proportionnel, la variance vaut
+$z^2\sigma^2$, d'où $\rho \approx \tfrac12\mathcal{A}(z) z^2\sigma^2$ et $\rho/z \approx
+\tfrac12\mathcal{R}(z)\sigma^2$.
+\end{proof}
+
+La prime est proportionnelle à la variance, et non à l'écart-type. Une personne dont l'utilité est deux fois
+dérivable est donc presque neutre au risque face aux très petits risques~: diviser un risque par deux divise
+sa prime par quatre. C'est ce qu'on appelle l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} d'ordre deux, et elle revient dans la
+dernière section.
+
+Deux familles de fonctions d'utilité fixent l'un des coefficients.
+
+\begin{definition}[Aversion absolue au risque constante]\label{def:b2:expected-utility:cara}
+Une fonction d'utilité de la richesse présente une \emph{aversion absolue au risque constante}\index{aversion absolue au risque constante}
+(CARA) de coefficient $a > 0$ si $u(z) = -e^{-az}/a$~; alors $\mathcal{A}(z) = a$ pour tout $z$.
+\end{definition}
+
+\begin{definition}[Aversion relative au risque constante]\label{def:b2:expected-utility:crra}
+Une fonction d'utilité de la richesse présente une \emph{aversion relative au risque constante}\index{aversion relative au risque constante}
+(CRRA) de coefficient $\gamma > 0$ si
+\[
+u(z) = \frac{z^{1-\gamma}}{1-\gamma} \quad (\gamma \ne 1), \qquad u(z) = \ln z \quad (\gamma = 1),
+\]
+pour $z > 0$~; alors $\mathcal{R}(z) = \gamma$ et $\mathcal{A}(z) = \gamma / z$.
+\end{definition}
+
+Le logarithme est le cas limite~: $(z^{1-\gamma} - 1)/(1-\gamma)$, qui ne diffère de l'utilité CRRA
+que par une constante et un facteur, tend vers $\ln z$ lorsque $\gamma \to 1$. Pour $\gamma > 1$, l'utilité est
+négative et majorée par $0$, un fait qui compte plus loin.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.7\linewidth, height=0.46\linewidth, xmin=0.2, xmax=3, ymin=-3,
+    ymax=2.2, xlabel={Richesse $z$ (en unités d'une richesse de référence)}, ylabel={$u(z)$}, grid=none,
+    legend pos=south east]
+  \addplot[omDef, thick, domain=0.2:3, samples=80] {(x^0.5 - 1)/0.5};
+  \addplot[omThm, thick, domain=0.2:3, samples=80] {ln(x)};
+  \addplot[omMeth, thick, domain=0.2:3, samples=80] {(x^(-1) - 1)/(-1)};
+  \addplot[omProp, thick, domain=0.2:3, samples=80] {(x^(-4) - 1)/(-4)};
+  \legend{$\gamma = 0.5$, $\gamma = 1$, $\gamma = 2$, $\gamma = 5$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:expected-utility:crra}{Aversion relative au risque constante}, $u(z) = (z^{1-\gamma} - 1)/(1-\gamma)$, normalisée de sorte que
+chaque courbe passe par $(1, 0)$ avec une pente égale à $1$. Plus $\gamma$ est élevé, plus l'utilité marginale
+décroît vite et plus la courbe est plate au-dessus de la richesse de référence.}
+\end{omfigure}
+
+\begin{proposition}[Ce qui reste constant]\label{prop:b2:expected-utility:cara-crra}
+\begin{enumerate}
+  \item Sous CARA, la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} d'un risque ajouté $\tilde\varepsilon$ ne dépend pas de la richesse~:
+        $c(z + \tilde\varepsilon) = z + c(\tilde\varepsilon)$, exactement.
+  \item Sous CRRA, la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} d'un risque proportionnel est proportionnelle à la richesse~: $c(z(1 +
+        \tilde\varepsilon)) = z\,c(1 + \tilde\varepsilon)$, exactement.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) $u(z + x) = -e^{-az}e^{-ax}/a = e^{-az}u(x)$~: ajouter $z$ multiplie toute utilité par le même
+nombre positif, ce qui ne modifie pas le classement~; l'\omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} de $z + \tilde\varepsilon$
+est donc $z$ plus celui de $\tilde\varepsilon$. (2) Pour $\gamma \ne 1$, $u(zx) = z^{1-\gamma}u(x)$~;
+pour $\gamma = 1$, $\ln(zx) = \ln z + \ln x$. Dans les deux cas, multiplier la richesse par $z$ est une
+transformation affine croissante de $u$ et ne modifie pas le classement.
+\end{proof}
+
+\begin{example}[La prime lorsque la richesse augmente]\label{ex:b2:expected-utility:wealth}
+Soit une personne qui fait face à un gain ou une perte de \usd{5000}, avec une probabilité 50--50. Avec CRRA $\gamma = 2$, $u(z) = -1/z$ et
+\[
+\mathbb{E}[u] = -\tfrac12\Bigl(\frac{1}{z - h} + \frac{1}{z + h}\Bigr) = -\frac{z}{z^2 - h^2}, \qquad
+c = \frac{z^2 - h^2}{z}, \qquad \rho = \frac{h^2}{z},
+\]
+avec $h = \num{5000}$~: \usd{1250} à une richesse de \usd{20000}, \usd{500} à \usd{50000}. Avec CARA et $a =
+\num{0.0001}$ par dollar (l'aversion absolue au risque du CRRA $\gamma = 2$ à \usd{20000}), $\rho = \ln\cosh(ah)/a = \ln\cosh(0.5)/\num{0.0001} \approx \usd{1201}$ à toute richesse
+(l'\cref{exo:b2:expected-utility:8} établit la formule).
+La figure ci-dessous trace les deux. Sous CARA, un ménage disposant de \usd{1000000} et un
+ménage disposant de \usd{15000} paient la même prime pour se débarrasser du même risque~; la partie IV du problème du week-end transforme cette
+différence entre les deux familles en un test.
+\end{example}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.7\linewidth, height=0.44\linewidth, xmin=10000, xmax=60000, ymin=0,
+    ymax=2600, xlabel={Richesse $z$ (dollars)}, ylabel={Prime de risque $\rho$ (dollars)}, grid=none,
+    legend pos=north east, xtick={10000,20000,30000,40000,50000,60000}]
+  \addplot[omDef, thick, domain=10000:60000, samples=100] {25e6/x};
+  \addplot[omThm, thick, dashed, domain=10000:60000, samples=2] {ln(cosh(0.5))/0.0001};
+  \legend{CRRA $\gamma = 2$, CARA $a = \num{0.0001}$}
+  \draw[guide] (axis cs:20000,0) -- (axis cs:20000,1250);
+\end{axis}
+\end{tikzpicture}
+
+{\small La \omterm{def:b2:expected-utility:risk-premium}{prime de risque} d'un gain ou d'une perte de \usd{5000} avec probabilité 50--50. Sous CRRA avec $\gamma = 2$, elle vaut
+$h^2/z$ et baisse lorsque la richesse augmente~; sous CARA, elle est la même à toute richesse. Les deux utilités ont
+la même aversion absolue au risque à \usd{20000} (ligne pointillée), où leurs primes sont presque identiques.}
+\end{omfigure}
+
+Les coefficients permettent aussi de comparer deux personnes.
+
+\begin{proposition}[Comparaison de l'aversion au risque (Pratt)]\label{prop:b2:expected-utility:pratt}
+Soient $u$ et $v$ deux utilités de la richesse deux fois dérivables et croissantes. Les énoncés suivants sont équivalents~:
+\begin{enumerate}
+  \item $\mathcal{A}_u(z) \ge \mathcal{A}_v(z)$ pour tout $z$~;
+  \item $u = \varphi \circ v$ pour une fonction $\varphi$ croissante et concave~;
+  \item pour toute richesse et tout risque, la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} sous $u$ est au moins égale à celle sous $v$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1)$\iff$(2). Puisque $v$ est croissante, $\varphi = u \circ v^{-1}$ existe, est croissante et deux fois
+dérivable, et $u = \varphi(v)$. En dérivant deux fois, $u' = \varphi'(v)v'$ et $u'' =
+\varphi''(v)v'^2 + \varphi'(v)v''$, d'où
+\[
+\mathcal{A}_u = -\frac{u''}{u'} = \mathcal{A}_v - \frac{\varphi''(v)}{\varphi'(v)}\,v' ,
+\]
+et $\mathcal{A}_u \ge \mathcal{A}_v$ partout si et seulement si $\varphi'' \le 0$. (2)$\Rightarrow$(3).
+Par Jensen, $u(c_u) = \mathbb{E}[\varphi(v(\tilde z))] \le \varphi(\mathbb{E}[v(\tilde z)]) =
+\varphi(v(c_v)) = u(c_v)$, donc $c_u \le c_v$ et $\rho_u \ge \rho_v$. (3)$\Rightarrow$(1). Appliquer (3) aux
+petits risques~: par la \cref{prop:b2:expected-utility:small-risk}, $\tfrac12\mathcal{A}_u(z)\sigma^2 \ge
+\tfrac12\mathcal{A}_v(z)\sigma^2$ à des termes d'ordre supérieur près, ce qui donne (1) lorsque $\sigma \to 0$.
+\end{proof}
+
+\section{Où le modèle est testé, et où il casse}\label{sec:b2:expected-utility:tests}
+
+\begin{model}{Utilité espérée}
+\assumes Une personne classe les \omterm{def:b2:expected-utility:lottery}{loteries} selon une relation de préférence complète, transitive et continue qui satisfait
+l'indépendance, et ne se soucie que de la \omterm{def:b2:expected-utility:lottery}{loterie} réduite sur les issues finales.
+\predicts Les choix sont linéaires en probabilités~: des droites d'indifférence parallèles dans le triangle~;
+le même choix dans les deux questions d'une paire d'Allais~; des \omterm{def:b2:expected-utility:risk-premium}{primes de risque} qui se réduisent comme la variance pour
+de petits risques~; une assurance complète lorsqu'elle est vendue à son coût espéré.
+\tested Dans les choix de laboratoire entre paris, où la plupart des répondants le violent dans les paires
+d'Allais (Kahneman et Tversky 1979)~; dans l'assurance habitation et contre les inondations, où les choix de franchise impliquent
+une \omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} invraisemblablement élevée (Sydnor 2010~; Collier et al.\ 2018).
+\breaks Près de la certitude (l'effet de certitude des paires d'Allais), et pour les petits enjeux, où la
+courbure nécessaire pour expliquer les choix implique des choix absurdes sur des enjeux plus élevés.
+\end{model}
+
+\subsection{Les paires d'Allais}
+
+\begin{proposition}[Conséquence commune]\label{prop:b2:expected-utility:common-consequence}
+Sous l'utilité espérée, $\ell^{A} \succ \ell^{B}$ si et seulement si $\ell^{C} \succ \ell^{D}$ dans les
+\omterm{def:b2:expected-utility:lottery}{loteries} de l'\cref{ex:b2:expected-utility:allais-lotteries}.
+\end{proposition}
+
+\begin{proof}
+Directement~: $U(\ell^{A}) - U(\ell^{B}) = 0.01\,u(0) + 0.66\,u(\num{2400}) + 0.33\,u(\num{2500}) -
+u(\num{2400}) = 0.01\,u(0) - 0.34\,u(\num{2400}) + 0.33\,u(\num{2500})$, et $U(\ell^{C}) - U(\ell^{D})
+= 0.67\,u(0) + 0.33\,u(\num{2500}) - 0.66\,u(0) - 0.34\,u(\num{2400})$ est le même nombre. Ou par
+indépendance~: les deux paires mélangent $\ell^{*}$ contre $\delta_2$ avec un poids de $0.34$.
+\end{proof}
+
+\begin{proposition}[Rapport commun]\label{prop:b2:expected-utility:common-ratio}
+Soit $\ell^{A'}$ qui verse \num{4000} avec une probabilité de $0.8$, $\ell^{B'}$ qui verse \num{3000} avec certitude,
+$\ell^{C'}$ qui verse \num{4000} avec une probabilité de $0.2$ et $\ell^{D'}$ qui verse \num{3000} avec une probabilité
+$0.25$ (sinon rien). Sous l'utilité espérée, $\ell^{A'} \succ \ell^{B'} \iff \ell^{C'} \succ
+\ell^{D'}$.
+\end{proposition}
+
+\begin{proof}
+$\ell^{C'} = 0.25\,\ell^{A'} + 0.75\,\delta_0$ et $\ell^{D'} = 0.25\,\ell^{B'} + 0.75\,\delta_0$, où
+$\delta_0$ ne verse rien~; appliquer l'indépendance avec $\theta = 0.25$.
+\end{proof}
+
+\begin{record}[Les paires d'Allais]
+Les paires sont des variantes d'un contre-exemple proposé par Allais (1953). Kahneman et Tversky (1979)
+les ont posées avec des gains modérés. Dans la paire à conséquence commune (problèmes 1 et 2, 72 répondants),
+82~\% ont choisi $\ell^{B}$, la somme certaine de \num{2400}, et 83~\% ont choisi $\ell^{C}$.
+% ledger: b2:kt1979-p1, b2:kt1979-p2
+Dans la paire à rapport commun (problèmes 3 et 4, 95 répondants), 80~\% ont choisi la somme certaine de \num{3000} et
+65~\% ont choisi le \num{4000} avec une probabilité de $0.2$.
+% ledger: b2:kt1979-p3, b2:kt1979-p4
+Les deux configurations majoritaires contredisent la \cref{prop:b2:expected-utility:common-consequence} et
+la \cref{prop:b2:expected-utility:common-ratio}. Ce que disent les données~: les gens accordent bien plus de valeur au passage
+d'une probabilité de $0.99$ à la certitude qu'au passage de $0.33$ à $0.34$~; la théorie, linéaire en
+probabilités, donne aux deux passages de $0.01$ le même poids. Kahneman et Tversky ont appelé cela
+l'effet de certitude. Les choix étaient hypothétiques, une limite que les auteurs discutent~: la méthode suppose que les gens savent
+comment ils choisiraient.
+\end{record}
+
+Dans le triangle, les choix majoritaires disent que la droite d'indifférence passant par $\ell^{B}$ est plus pentue que
+le segment allant de $\ell^{B}$ à $\ell^{A}$ (pente $33$), tandis que la droite passant par $\ell^{D}$ est plus plate
+que le segment parallèle allant de $\ell^{D}$ à $\ell^{C}$. Des courbes d'indifférence qui sont plus pentues sur
+la gauche du triangle que sur sa droite sont dites \emph{en éventail}~; l'\cref{exo:b2:expected-utility:11}
+traite la géométrie. Le chapitre~\ref{ch:b2:behavioural-evidence} reprend les modèles construits pour
+rendre compte de ce motif et leurs propres tests.
+
+\subsection{Petits enjeux}
+
+Refuser un pile ou face qui fait perdre \usd{100} ou gagner \usd{110}~? Beaucoup de gens le font, et cela semble une
+prudence légère. L'utilité espérée en fait une affirmation forte.
+
+\begin{proposition}[Une borne de calibrage]\label{prop:b2:expected-utility:calibration}
+Soit $u$ croissante, concave et dérivable. Si une personne refuse le pari à 50--50 qui fait perdre
+\usd{100} ou gagner \usd{110} à chaque niveau de richesse, alors pour tout $z$,
+\[
+u'(z + 210) \le \tfrac{10}{11}\,u'(z), \qquad\text{d'où}\qquad u'(z + 210k) \le
+\bigl(\tfrac{10}{11}\bigr)^{k} u'(z) \quad (k = 1, 2, \dots),
+\]
+et elle refuse tout pari à 50--50 qui fait perdre \usd{2400}, quel que soit le gain.
+\end{proposition}
+
+\begin{proof}
+Refuser le pari à la richesse $x$ signifie $\tfrac12 u(x - 100) + \tfrac12 u(x + 110) \le u(x)$,
+soit $u(x + 110) - u(x) \le u(x) - u(x - 100)$. Par concavité, la pente d'une corde est comprise entre les
+dérivées à ses extrémités~: $u(x + 110) - u(x) \ge 110\,u'(x + 110)$ et $u(x) - u(x - 100) \le
+100\,u'(x - 100)$. Donc $110\,u'(x + 110) \le 100\,u'(x - 100)$~; poser $x = z + 100$. Itérer pour la
+seconde inégalité. Pour le gain $G$, découper $[z, z + G]$ en morceaux de longueur $210$~; sur le $k$-ième morceau
+($k = 0, 1, \dots$) la pente est au plus $u'(z + 210k)$, donc
+\[
+u(z + G) - u(z) \le \sum_{k \ge 0} 210\,\bigl(\tfrac{10}{11}\bigr)^{k} u'(z) = 210 \times 11\,u'(z) =
+\num{2310}\,u'(z).
+\]
+Pour la perte, la concavité donne $u(z) - u(z - \num{2400}) \ge \num{2400}\,u'(z)$. Alors $\tfrac12 u(z -
+\num{2400}) + \tfrac12 u(z + G) - u(z) \le \tfrac12(\num{2310} - \num{2400})\,u'(z) < 0$.
+\end{proof}
+
+La borne dit que chaque \usd{210} de richesse supplémentaire réduit la valeur d'un dollar marginal d'au moins un
+dixième. Sur \usd{21000} ($k = 100$), le facteur vaut $(10/11)^{100} \approx \num{7.3e-5}$~: un dollar à
+% code: exercises/solutions.py ex_calibration
+la richesse la plus élevée vaut moins d'un treize-millième de dollar à la richesse la plus basse. Personne
+n'a une utilité marginale de la monnaie qui se comporte ainsi sur une étendue de \usd{21000}. Le résultat de calibrage de
+Rabin (2000) affine la borne de la même façon~; sa conclusion est que, sous l'utilité espérée,
+l'aversion aux petits paris ne peut pas provenir de la courbure de l'utilité de la richesse.
+% ledger: b2:rabin2000
+
+\begin{example}[La courbure requise]\label{ex:b2:expected-utility:rabin-gamma}
+Avec une utilité CRRA et une richesse de \usd{100000}, le coefficient qui rend le pari \usd{100}/\usd{110}
+indifférent est $\gamma \approx 91$ (l'approximation pour petits risques, gain moyen $5$ contre $\tfrac12
+\tfrac{\gamma}{z}\,105^2$, donne le même $91$). Une telle personne refuse un pari à 50--50 qui fait perdre
+% code: exercises/solutions.py ex_rabin_gamma
+\usd{769} quel que soit le gain~: avec $\gamma > 1$, l'utilité est majorée par $0$, donc elle le rejette dès que
+$\tfrac12 u(z - L) < u(z)$, soit $L > z\bigl(1 - 2^{-1/(\gamma - 1)}\bigr)$. Avec
+$\gamma = 2$ en revanche, la prime du pile ou face à la même richesse vaut environ $\tfrac12 \times
+(2/\num{100000}) \times 105^2 \approx \usd{0.11}$, très en dessous de son gain moyen de \usd{5}~: elle l'accepte.
+\end{example}
+
+\begin{measure}[Mesurer l'aversion au risque à partir des franchises d'assurance]
+Une franchise est la part d'un sinistre que le ménage paie lui-même. Une franchise plus basse coûte une
+prime plus élevée. Supposons qu'un ménage verse une prime supplémentaire $\nu$ pour abaisser sa franchise de $d_h$ à
+$d_\ell$, et il déclare un sinistre une année avec la probabilité $\mu$. L'économie espérée est $\mu(d_h -
+d_\ell)$, et le rapport $\nu / (\mu(d_h - d_\ell))$ est le chargement~: ce que coûte chaque dollar
+d'économie espérée. Sous CARA, le choix du ménage encadre $a$~: il n'a choisi la franchise basse que si
+\[
+e^{a\,\nu}\bigl(1 - \mu + \mu e^{a d_\ell}\bigr) \le 1 - \mu + \mu e^{a d_h} ,
+\]
+ce qui fixe une borne inférieure sur $a$, et un \omterm{def:b2:expected-utility:rra}{coefficient d'aversion relative au risque} en découle dès qu'une
+richesse est choisie. Le taux de sinistres provient des registres de l'assureur pour des logements semblables. Sydnor (2010), à partir des
+registres d'un grand assureur habitation américain, constate que la plupart des clients choisissent des franchises basses à des primes très
+supérieures à leur valeur espérée, ce qu'un modèle standard d'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} n'explique qu'avec des
+coefficients invraisemblablement élevés.
+% ledger: b2:sydnor2010
+Collier et al.\ (2018) ont étudié les choix d'assurance contre les inondations de plus de \num{100000} ménages américains~: plus de 94
+% ledger: b2:cskm2018-households, b2:cskm2018-lowdeduct
+~\% en ont choisi une parmi les deux plus basses des six franchises, la prime médiane valait 2.7 fois le montant espéré
+% ledger: b2:cskm2018-load
+des indemnisations, et les choix de franchise impliquent un coefficient médian d'aversion relative au risque de 108.
+% ledger: b2:cskm2018-rra
+\end{measure}
+
+Les deux types de données vont dans le même sens. Un coefficient proche de $100$ explique une franchise basse ou
+un pile ou face refusé, et prédit des refus absurdes de paris plus importants~; un coefficient de $2$ prédit
+que le pile ou face est accepté et qu'une franchise basse à un chargement de $2.7$ n'est pas achetée. Une seule
+fonction d'utilité de la richesse finale ne peut pas faire les deux. Les autres modèles qui s'accordent avec les enjeux modérés (pertes pesées plus lourdement que les gains, mesurées à partir
+d'un point de référence, et probabilités pondérées de façon non linéaire) sont présentés avec leurs données
+au \cref{ch:b2:behavioural-evidence}.
+
+\begin{remark}[Ce qui est conservé]\label{rem:b2:expected-utility:kept}
+Pour les décisions dont les enjeux représentent une part notable de la richesse (assurance d'un logement ou d'une récolte, épargne
+pour la retraite, choix d'un portefeuille), l'utilité espérée avec un coefficient modéré reste le
+modèle des trois chapitres suivants, car il donne des prédictions nettes que les données peuvent vérifier~: une
+assurance complète à prix équitable, une prime qui diminue avec la richesse sous une aversion absolue au risque décroissante,
+une part de portefeuille qui croît avec le rendement excédentaire. Lorsque ses prédictions échouent, l'échec est
+consigné avec le modèle.
+\end{remark}
+
+\section{Exercices}\label{sec:b2:expected-utility:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:1}
+Lire le graphique d'ouverture. Dans chaque paire, un répondant qui respecte l'utilité espérée choisit soit l'option la moins
+risquée deux fois ou l'option la plus risquée deux fois. Quel est le pourcentage minimal de répondants qui
+ont violé l'utilité espérée dans la première paire~? Dans la deuxième~? Pourquoi ne s'agit-il que d'une borne inférieure~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:2}
+Une \omterm{def:b2:expected-utility:compound-lottery}{loterie composée} donne, avec la probabilité $\tfrac12$ chacune, la \omterm{def:b2:expected-utility:lottery}{loterie} $\ell$ (0 avec la probabilité $0.2$,
+\num{100} avec la probabilité $0.8$) ou la \omterm{def:b2:expected-utility:lottery}{loterie} $\ell'$ (0 avec la probabilité $0.6$, \num{100} avec
+la probabilité $0.4$). Déterminer la \omterm{def:b2:expected-utility:lottery}{loterie} réduite et sa valeur espérée. Avec $u(z) = \sqrt z$, calculer son
+utilité espérée et son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:3}
+Avec $u(z) = \ln z$, une \omterm{def:b2:expected-utility:lottery}{loterie} verse \num{50} ou \num{200} avec la probabilité $\tfrac12$ chacune. Calculer
+sa valeur espérée, son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} et sa \omterm{def:b2:expected-utility:risk-premium}{prime de risque}. Comparer la prime à l'approximation pour petits
+risques au voisinage de la moyenne.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:4}
+Calculer $\mathcal{A}(z)$ et $\mathcal{R}(z)$ pour $u(z) = -e^{-0.002z}$, $\sqrt z$, $\ln z$ et $-1/z$,
+ainsi que leurs valeurs en $z = \num{1000}$. Lesquelles sont CARA, lesquelles CRRA~? Laquelle présente une
+aversion absolue au risque qui diminue avec la richesse~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:5}
+Dans les problèmes 1 et 2, normaliser $u(0) = 0$ et $u(\num{2400}) = 1$ (pourquoi cela est-il permis~?). Déterminer
+l'ensemble des valeurs de $u(\num{2500})$ pour lesquelles une personne qui maximise l'utilité espérée choisit $\ell^{B}$ dans le problème 1,
+et l'ensemble pour lequel elle choisit $\ell^{C}$ dans le problème 2. Faire de même pour les problèmes 3 et 4 avec $u(0)
+= 0$, $u(\num{4000}) = 1$. Quelle paire de choix observés réfuterait l'utilité espérée pour un même
+répondant~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:6}
+La \omterm{def:b2:expected-utility:lottery}{loterie} $\ell$ verse 0, \num{50} ou \num{100} avec les probabilités $0.2$, $0.3$, $0.5$~; $\ell'$ les
+verse avec les probabilités $0.3$, $0.3$, $0.4$~; $\ell''$ avec les probabilités $0.1$, $0.6$, $0.3$. Parmi ces
+\omterm{def:b2:expected-utility:lottery}{loteries}, lesquelles dominent lesquelles au sens de la \omterm{def:b2:expected-utility:fosd}{dominance stochastique d'ordre un}~? Pour chaque paire non ordonnée, trouver
+une fonction d'utilité croissante qui préfère chacune des deux \omterm{def:b2:expected-utility:lottery}{loteries} (essayer $u(z) = z$ et $u(z) = \sqrt z$).
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:7}
+Un ménage à utilité CRRA, $\gamma = 3$, et une richesse de \usd{50000} fait face à un gain ou une perte de
+\usd{5000} à égalité. Prédire sa \omterm{def:b2:expected-utility:risk-premium}{prime de risque} par l'approximation pour petits risques, puis la calculer exactement. De
+combien, approximativement, la prime varie-t-elle si sa richesse double, et pourquoi~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:8}
+Montrer que sous CARA de coefficient $a$, la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} d'un gain ou d'une perte de $h$ à égalité vaut
+$\ln\cosh(ah)/a$ quelle que soit la richesse. L'évaluer pour $a = \num{0.0005}$ par dollar et $h = \usd{1000}$,
+et comparer avec l'approximation pour petits risques.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:9}
+Un ménage verse \usd{54} par an pour abaisser la franchise de son assurance habitation de \usd{2000} à \usd{1000}~;
+il déclare un sinistre une année avec la probabilité $0.02$. Calculer l'économie espérée et le chargement, et comparer
+ce chargement à la médiane de l'encadré de mesure. À l'aide de l'inégalité de l'encadré, trouver le plus petit
+coefficient CARA qui explique le choix, et le \omterm{def:b2:expected-utility:rra}{coefficient d'aversion relative au risque} à une richesse de
+\usd{200000}. L'ordre de grandeur est-il celui de l'encadré~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:10}
+Généraliser la \cref{prop:b2:expected-utility:calibration}~: une personne dont l'utilité est croissante, concave et
+dérivable $u$ refuse, à toute richesse, le pari à égalité qui fait perdre $l$ ou gagner $g$, avec $0
+< l < g$. Démontrer que $u'(z + l + g) \le (l/g)\,u'(z)$, et qu'elle refuse tout pari à égalité qui
+fait perdre plus de $(l + g)\,g/(g - l)$, quel que soit le gain. Vérifier la borne \num{2310} pour $l = 100$, $g =
+110$, et dire quelle observation montrerait que l'aversion d'une personne pour le petit pari ne provient pas
+de la courbure d'une fonction d'utilité de la richesse.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:11}
+Dans le triangle des probabilités aux lots $z_1 < z_2 < z_3$, montrer qu'une personne d'utilité $u = \varphi
+\circ v$, $\varphi$ croissante et concave, a des droites d'indifférence au moins aussi pentues que celles d'une
+personne d'utilité $v$. Montrer que les choix modaux des problèmes 1 et 2 exigent une droite d'indifférence
+passant par $\ell^{B}$ plus pentue que $33$ et une passant par $\ell^{D}$ plus plate que $33$. Quel schéma de
+choix, sur de nombreux couples de \omterm{def:b2:expected-utility:lottery}{loteries} placées dans le triangle, montrerait que les droites divergent
+plutôt que d'être parallèles~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:12}
+Dans une liste de dix lignes, un répondant choisit dans chaque ligne entre une \omterm{def:b2:expected-utility:lottery}{loterie} plus sûre (\dal{20} ou
+\dal{16}) et une plus risquée (\dal{38} ou \dal{1})~; dans la ligne $k$, le meilleur lot de chacune est assorti
+d'une probabilité $k/10$. Démontrer que tout maximisateur d'utilité espérée à utilité croissante bascule au
+plus une fois, de la \omterm{def:b2:expected-utility:lottery}{loterie} la plus sûre vers la plus risquée, à mesure que $k$ augmente. Un répondant prend la \omterm{def:b2:expected-utility:lottery}{loterie} la plus sûre
+dans les lignes 1 à 6 et la plus risquée dans les lignes 7 à 10~: avec une utilité CRRA du lot, quel intervalle de
+$\gamma$ est compatible avec ses choix (résoudre numériquement)~? Que révélerait un répondant qui alterne
+sans cesse d'une \omterm{def:b2:expected-utility:lottery}{loterie} à l'autre~?
+\end{exercise}
+
+\section{Problème~: la récolte d'un agriculteur céréalier du Brenland}\label{sec:b2:expected-utility:problem}
+
+\begin{problem}[{Problème du week-end --- un agriculteur du Brenland, économie fictive, dont le revenu dépend
+de la pluie~: la récolte comme loterie, le choix de la semence, une offre d'assurance sécheresse, et ce que
+son épargne modifie}]
+\label{pb:b2:expected-utility:1}
+Le revenu de l'agriculteur est de \dal{60000} après une bonne récolte, qui survient avec une probabilité $0.7$, et
+\dal{20000} après une sécheresse, avec une probabilité $0.3$. Elle n'a aucun autre revenu et cherche à maximiser
+l'espérance d'utilité $\mathbb{E}[\ln \tilde z]$ de son revenu $\tilde z$. Les montants sont en dalens~; arrondir
+au dalen le plus proche.
+
+\medskip
+\noindent\textbf{Partie I --- La récolte comme loterie.}
+\begin{enumerate}
+  \item Calculer l'espérance et l'écart-type de son revenu.
+  \item Calculer son utilité espérée.
+  \item Calculer l'\omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} de la récolte.
+  \item Calculer sa \omterm{def:b2:expected-utility:risk-premium}{prime de risque}.
+  \item Calculer l'approximation pour petit risque de la prime au revenu moyen. Pourquoi est-elle si éloignée de la valeur exacte~?
+  \item Un voisin ayant la même récolte a $u(z) = \sqrt z$. Calculer son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} et sa \omterm{def:b2:expected-utility:risk-premium}{prime de
+        risque}, et expliquer le classement grâce à la \cref{prop:b2:expected-utility:pratt}.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Choisir une semence.}
+La semence habituelle de l'agriculteur est celle ci-dessus (appelons-la T). Une semence plus robuste S rapporte \dal{55000} lors d'une bonne
+année et \dal{30000} en cas de sécheresse.
+\begin{enumerate}[resume]
+  \item Calculer le revenu moyen avec S. Quelle semence un agriculteur neutre au risque choisirait-il~?
+  \item L'une des deux semences domine-t-elle l'autre au sens de la \omterm{def:b2:expected-utility:fosd}{dominance stochastique d'ordre un}~?
+  \item Calculer son utilité espérée et son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain} avec S. Quelle semence choisit-elle~?
+  \item Pour quel coefficient CRRA $\gamma$ un agriculteur est-il indifférent entre S et T (résoudre
+        numériquement)~? Quelle semence choisissent les agriculteurs plus averses au risque~?
+  \item Une semence V rapporte \dal{61000} et \dal{20000}. Sans calcul, classer V et T pour tout agriculteur
+        qui préfère un revenu plus élevé à un revenu plus faible.
+  \item Elle plante la moitié de ses terres avec T et l'autre moitié avec S. Calculer son revenu dans chaque état, son
+        utilité espérée et son \omterm{def:b2:expected-utility:certainty-equivalent}{équivalent certain}. Comparer avec le fait de tout planter en S, puis expliquer.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Une offre d'assurance sécheresse.}
+Elle plante T. Un assureur propose de verser \dal{40000} en cas de sécheresse, moyennant une prime payée chaque année.
+\begin{enumerate}[resume]
+  \item Calculer la prime égale au versement espéré (la prime équitable) et son revenu dans chaque état
+        si elle achète à cette prime. Achète-t-elle~?
+  \item Calculer la prime maximale qu'elle est prête à payer pour cette couverture.
+  \item Le chargement est le rapport entre la prime et le versement espéré, moins un. Calculer le chargement maximal
+        qu'elle accepte.
+  \item L'assureur vend désormais tout montant de couverture $\chi$ (dalens versés en cas de sécheresse) à un prix $\psi$ par
+        dalen de couverture. Écrire son revenu dans chaque état et montrer que sa couverture optimale est $\chi^{*} =
+        (\num{18000} - \num{32000}\,\psi)/(\psi (1-\psi))$, tant que cette valeur reste comprise entre $0$ et \num{40000}.
+  \item Calculer $\chi^{*}$ au prix équitable $\psi  = 0.3$, et expliquer le résultat.
+  \item Calculer $\chi^{*}$ pour un chargement de 20~\% ($\psi  = 0.36$).
+  \item Au-dessus de quel prix n'achète-t-elle aucune couverture~? Exprimer ce prix sous forme de chargement, et expliquer pourquoi il est
+        plus élevé que la réponse à la question 15.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Épargne, et un test.}
+\begin{enumerate}[resume]
+  \item Un second agriculteur a une utilité CARA de coefficient $a$ qui lui donne la même \omterm{def:b2:expected-utility:risk-premium}{prime de risque}
+        pour la récolte que le premier. Calculer $a$ numériquement, et le comparer à $\mathcal{A}$ de
+        $\ln z$ au revenu moyen.
+  \item Les deux agriculteurs détiennent désormais \dal{30000} d'épargne, versée dans les deux états. Calculer la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} de la
+        récolte pour chacun.
+  \item Calculer, pour chacun, la prime maximale et le chargement maximal qu'il accepte pour la couverture de la partie
+        III.
+  \item Un assureur propose la couverture avec un chargement de 30~\% aux agriculteurs avec ou sans épargne.
+        Que prédit chaque modèle quant à ceux qui achètent~? Quelles données sur le taux de souscription rejetteraient chacun~?
+  \item Énoncer le résultat~: la \omterm{def:b2:expected-utility:risk-premium}{prime de risque} de la récolte, et le chargement maximal que l'agriculteur accepte pour
+        une couverture complète contre la sécheresse, sans épargne et avec \dal{30000} d'épargne.
+\end{enumerate}
+\end{problem}

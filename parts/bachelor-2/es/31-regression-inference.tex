@@ -1,0 +1,377 @@
+\chapter{Inferencia en la regresión}\label{ch:b2:regression-inference}
+
+Un coeficiente de regresión es una estimación; su error estándar indica cuánto podría alejarse de lo que estima. Los
+errores estándar que se muestran por defecto descansan sobre supuestos acerca de los errores que los datos reales a menudo incumplen: que todos tienen la misma
+varianza y que son independientes entre sí. Este capítulo enuncia esos supuestos, muestra por qué los mínimos cuadrados son
+el mejor estimador lineal cuando se cumplen y construye los errores estándar que siguen siendo válidos cuando no se cumplen. El gráfico
+muestra cuánto puede cambiar la respuesta.
+
+\begin{openingchart}{Error estándar robusto a heterocedasticidad dividido entre el error estándar clásico, para cada
+  coeficiente de una regresión de visitas ambulatorias a un médico sobre variables del plan de seguro y de salud; 20\,190
+  años-persona.}{Experimento RAND de seguro de salud, conjunto de datos randhie de statsmodels; cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{constante},{log coaseguro},{plan con franquicia},{log incentivo},{log gasto máximo},{limitación física},{enfermedades crónicas},{buena salud},{feria de salud},{mala salud}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={Robusto / clásico},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+Para la mayoría de los coeficientes, los dos errores estándar difieren entre sí en menos de un 10 por ciento. En cuatro casos no ocurre así: el error estándar
+robusto es 1.55 veces el clásico para la mala salud autopercibida, 1.29 veces para el número de enfermedades crónicas,
+1.25 veces para una limitación física y 1.18 veces para una salud regular. La fórmula clásica supone que las visitas de cada persona son igualmente
+impredecibles; los enfermos son mucho menos predecibles que los sanos.
+
+\begin{recall}
+Del volumen del primer año: estimadores, estimadores insesgados y consistentes, errores estándar, intervalos de confianza, las distribuciones $t$ y
+$F$, contrastes y valores $p$, y el teorema central del límite. Del \cref{ch:b2:multiple-regression}: la
+forma matricial, las \omterm{def:b2:multiple-regression:normal-equations}{ecuaciones normales} y el \omterm{def:b2:multiple-regression:fwl}{teorema de Frisch--Waugh--Lovell}.
+\end{recall}
+
+\section{El teorema de Gauss--Markov}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[Supuestos de Gauss--Markov]\label{def:b2:regression-inference:gm-assumptions}
+Los \emph{supuestos de Gauss--Markov}\index{supuestos de Gauss--Markov} para $y = X\beta + u$ son: $X$ tiene rango de columna completo;
+$E[u \mid X] = 0$; y $\operatorname{Var}(u \mid X) = \sigma^2I$, de modo que los errores no están correlacionados entre sí y
+todos tienen la misma varianza.
+\end{definition}
+
+\begin{definition}[Homocedasticidad]\label{def:b2:regression-inference:homoskedasticity}
+Los errores son \emph{homocedásticos}\index{homocedasticidad} si su varianza condicionada a los regresores es la misma para cada
+observación, $\operatorname{Var}(u_i \mid X) = \sigma^2$; son \emph{heterocedásticos}\index{heterocedasticidad} si esta
+varía entre observaciones.
+\end{definition}
+
+Bajo los dos primeros supuestos, $\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ es insesgado. Bajo el tercero,
+$\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$, y $\sigma^2$ se
+estima mediante $s^2 = e'e/(n - k)$. Estos son los errores estándar clásicos.
+
+\begin{definition}[Mejor estimador lineal insesgado]\label{def:b2:regression-inference:blue}
+Un estimador de $\beta$ es el \emph{mejor estimador lineal insesgado}\index{mejor estimador lineal insesgado} si es lineal
+en $y$, insesgado y tiene una matriz de varianzas no mayor, en el sentido de las matrices semidefinidas positivas, que la de cualquier
+otro estimador lineal insesgado.
+\end{definition}
+
+\begin{theorem}[Gauss--Markov]\label{thm:b2:regression-inference:gauss-markov}
+Bajo los \omterm{def:b2:regression-inference:gm-assumptions}{supuestos de Gauss--Markov}, el estimador de mínimos cuadrados es el \omterm{def:b2:regression-inference:blue}{mejor estimador lineal insesgado} de $\beta$.
+\end{theorem}
+
+\begin{proof}
+Sea $\tilde\beta = Cy$ lineal, y escríbase $C = (X'X)^{-1}X' + D$. Entonces $E[\tilde\beta \mid X] = \beta + DX\beta$, de modo que
+la insesgadez para todo $\beta$ exige $DX = 0$. Luego $\tilde\beta - \beta = Cu$, y
+$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$, ya que $DX = 0$. La diferencia respecto de la varianza de mínimos cuadrados es
+$\sigma^2DD'$, que es semidefinida positiva.
+\end{proof}
+
+El listado compara los mínimos cuadrados con otro estimador lineal insesgado de una pendiente: la diferencia entre las medias
+de los resultados de las mitades superior e inferior del regresor, dividida entre la diferencia de sus medias de regresor.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{Mínimos cuadrados y el estimador por agrupamiento
+de una pendiente, sobre 20\,000 muestras simuladas.}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{Ambos están centrados en la pendiente verdadera 0.5;
+los mínimos cuadrados tienen la varianza menor, como afirma el teorema.}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+Las varianzas son 0.01145 y 0.01508 en la simulación, frente a 0.01141 y 0.01521 según las fórmulas. El teorema no dice
+nada sobre estimadores sesgados o no lineales, y nada en absoluto una vez que los errores son \omterm{def:b2:regression-inference:homoskedasticity}{heterocedásticos}.
+
+\section{Errores normales: $t$ y $F$}\label{sec:b2:regression-inference:tf}
+
+Si, además, los errores son normales condicionados a $X$, entonces $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ tiene una distribución $t$
+con $n - k$ grados de libertad, y los intervalos de confianza y los contrastes sobre un coeficiente se obtienen como en el volumen del primer año.
+Varias restricciones a la vez requieren otro estadístico.
+
+\begin{definition}[Hipótesis conjunta]\label{def:b2:regression-inference:joint-hypothesis}
+Una \emph{hipótesis conjunta}\index{hipótesis conjunta} es un conjunto de $q \geq 2$ restricciones sobre los coeficientes contrastadas en conjunto,
+como $\beta_2 = \beta_3 = \beta_4 = 0$.
+\end{definition}
+
+\begin{definition}[Estadístico F]\label{def:b2:regression-inference:f-statistic}
+El \emph{estadístico F}\index{estadístico F} para $q$ restricciones lineales es $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$, donde $\mathit{SSR}_r$ y $\mathit{SSR}_u$ son las sumas de cuadrados de los residuos de las
+regresiones con y sin las restricciones. Bajo los supuestos clásicos con errores normales, tiene una
+distribución $F(q, n - k)$ cuando se cumplen las restricciones.
+\end{definition}
+
+El estadístico $F$ pregunta si imponer las restricciones aumenta la suma de cuadrados de los residuos más de lo que cabría esperar por azar. El
+listado lo aplica al Experimento RAND de seguro de salud, en el que las familias fueron asignadas al azar a planes de seguro
+que les hacían pagar proporciones distintas de sus facturas médicas.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{Visitas al médico sobre variables del plan y de salud;
+el contraste conjunto de las tres variables ficticias de salud, a mano y con statsmodels.}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{Coeficiente, error estándar clásico y $t$
+estadístico de cada término; el estadístico $F$ del contraste conjunto.}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+Cada unidad de logaritmo del coaseguro se asocia con 0.17 visitas menos, manteniendo fijas las demás variables del plan y de salud ($t = -8.41$).
+Las variables ficticias de salud, medidas frente a la salud excelente, tienen estadísticos $t$ de $-0.73$, $1.81$ y $5.53$; conjuntamente
+aumentan la suma de cuadrados de los residuos en 667.9 y dan $F = 11.78$, muy por encima del valor crítico al 5 por ciento de 2.605. Ambos
+cálculos usaron la varianza clásica. La sección siguiente pregunta si fue correcto hacerlo.
+
+\section{Varianzas de error desiguales}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{Desviación típica de los residuos en veinte grupos iguales de años-persona ordenados según el número ajustado de
+  visitas, frente al valor ajustado medio de cada grupo.}{Experimento RAND de seguro de salud, conjunto de datos randhie de statsmodels; cálculo
+  propio}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={Visitas ajustadas medias}, ylabel={Desv. típica de los residuos}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+Entre los años-persona con menos visitas predichas, los residuos tienen una desviación típica de 2.44; entre los que
+tienen más, 8.20. Los errores son \omterm{def:b2:regression-inference:homoskedasticity}{heterocedásticos} y la fórmula clásica de la varianza no se aplica. Los mínimos cuadrados siguen siendo
+insesgados, pero su varianza es ahora
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+con $x_i'$ la fila $i$-ésima de $X$ y $\sigma_i^2 = \operatorname{Var}(u_i \mid X)$ (ejercicio 11). Su forma le da el
+nombre de sándwich.
+
+\begin{definition}[Error estándar robusto a heterocedasticidad]\label{def:b2:regression-inference:robust-se}
+Un \emph{error estándar robusto a heterocedasticidad}\index{error estándar robusto a heterocedasticidad} es la raíz cuadrada de un
+elemento diagonal de \eqref{eq:b2:regression-inference:sandwich} en el que cada $\sigma_i^2$ se sustituye por el residuo al cuadrado
+$e_i^2$ (HC0), a menudo multiplicado por $n/(n - k)$ (HC1).
+\end{definition}
+
+Cada $e_i^2$ es una estimación deficiente de su $\sigma_i^2$, pero la suma central promedia muchas observaciones, y en
+muestras grandes la varianza robusta es consistente cualquiera que sea la forma de la \omterm{def:b2:regression-inference:homoskedasticity}{heterocedasticidad}.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{El sándwich a mano, frente a
+statsmodels.}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{Errores estándar clásico, HC0 y HC1; con
+20\,190 observaciones, HC0 y HC1 difieren solo en la cuarta cifra decimal.}\label{out:b2:regression-inference:robust}
+
+¿Qué le sucede a un contraste cuando se usa un error estándar incorrecto? El listado siguiente simula muestras en las que la pendiente verdadera es
+cero y la dispersión del error crece con el regresor, y cuenta con qué frecuencia rechaza un contraste nominal del 5 por ciento.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{La tasa de rechazo de una hipótesis nula verdadera, con
+errores estándar clásicos y robustos.}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{El contraste clásico rechaza una hipótesis nula verdadera en una cuarta
+parte de las veces; el contraste robusto, cerca del 5 por ciento nominal.}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+El contraste clásico rechaza en el 25.4 por ciento de las muestras, cinco veces más a menudo de lo que afirma; el contraste robusto, en el 5.7 por ciento.
+Con una \omterm{def:b2:regression-inference:joint-hypothesis}{hipótesis conjunta}, la versión robusta del estadístico $F$ usa la matriz de varianzas robusta; con los datos de RAND, el
+contraste de las variables ficticias de salud baja de 11.78 a 5.40, aún por encima del valor crítico (ejercicio 6).
+
+\section{Errores por conglomerados}\label{sec:b2:regression-inference:cluster}
+
+Las observaciones suelen venir en grupos: alumnos de una clase, trabajadores de una empresa, familias de un municipio, la misma persona en varios
+años. Todo lo que comparte el grupo (un profesor, un directivo, un shock local) introduce un componente común en los errores de sus
+miembros. Si el regresor también es compartido dentro del grupo, la muestra contiene bastante menos información independiente que su
+tamaño sugiere.
+
+Supóngase que hay $G$ grupos de $m$ miembros, el regresor $x$ es el mismo para cada miembro de un grupo, y los errores
+tienen varianza $\sigma^2$ y correlación $\rho$ entre miembros del mismo grupo. Entonces (ejercicio 12)
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[Factor de Moulton]\label{def:b2:regression-inference:moulton}
+El \emph{factor de Moulton}\index{factor de Moulton} es la razón entre el error estándar verdadero de un coeficiente y su
+versión clásica cuando los errores están correlacionados dentro de los grupos; para grupos de igual tamaño $m$, un regresor constante dentro de cada grupo y una
+correlación de los errores $\rho$, es $\sqrt{1 + (m - 1)\rho}$.
+\end{definition}
+
+Con grupos de 20 y una correlación de solo 0.2, el factor es 2.19: los errores estándar clásicos son menos de la mitad de lo que
+deberían ser.
+
+\begin{definition}[Error estándar robusto por conglomerados]\label{def:b2:regression-inference:cluster-se}
+Un \emph{error estándar robusto por conglomerados}\index{error estándar robusto por conglomerados} sustituye la parte central del sándwich por
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$, sumando primero dentro de cada grupo, de modo que los
+errores pueden estar correlacionados de cualquier forma dentro de los grupos, pero son independientes entre grupos.
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{Cincuenta grupos de veinte: errores estándar clásicos,
+robustos y robustos por conglomerados frente a la dispersión verdadera del estimador.}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{Solo el \omterm{def:b2:regression-inference:cluster-se}{error estándar robusto por conglomerados} está cerca
+de la desviación típica verdadera del estimador.}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+En 500 muestras, la pendiente tiene una desviación típica de 0.0696. Los errores estándar clásicos promedian 0.0323, y los
+robustos, 0.0322: la robustez a varianzas desiguales no hace nada frente a la correlación dentro de los grupos. El
+\omterm{def:b2:regression-inference:cluster-se}{error estándar robusto por conglomerados} promedia 0.0684, 2.115 veces el clásico, cerca del \omterm{def:b2:regression-inference:moulton}{factor de Moulton} de 2.191.
+Los \omterm{def:b2:regression-inference:cluster-se}{errores estándar robustos por conglomerados} necesitan muchos conglomerados: su término central es un promedio sobre grupos, y con pocos grupos es
+en sí mismo muy ruidoso y, con frecuencia, demasiado pequeño (el problema de fin de semana tiene tres).
+
+Los datos de RAND de este capítulo son un caso así. El experimento asignó planes de seguro a familias, no a personas, y
+mantuvo a cada familia en su plan durante varios años, de modo que las variables del plan son las mismas para todos los miembros y todos los años de una
+familia, y los errores de una persona están correlacionados entre años. Los errores estándar de los coeficientes del plan deberían entonces
+agruparse por familia; los clásicos y los robustos impresos arriba son probablemente demasiado pequeños. El archivo usado aquí tiene
+ningún identificador de familia ni de persona, por lo que la agrupación por conglomerados no puede hacerse con él.
+
+\section{Resultados para muestras grandes}\label{sec:b2:regression-inference:asymptotic}
+
+Sin errores normales, las distribuciones $t$ y $F$ no son exactas. Las muestras grandes dan aproximaciones que no requieren
+normalidad ni \omterm{def:b2:regression-inference:homoskedasticity}{homocedasticidad}.
+
+\begin{definition}[Normalidad asintótica]\label{def:b2:regression-inference:asymptotic-normality}
+Un estimador $\hat\theta$ es \emph{asintóticamente normal}\index{normalidad asintótica} si $\sqrt n(\hat\theta - \theta)$
+converge en distribución a una distribución normal de media cero cuando $n \to \infty$.
+\end{definition}
+
+\begin{theorem}[Distribución en muestras grandes de los mínimos cuadrados]\label{thm:b2:regression-inference:asymptotic}
+Si las observaciones $(y_i, x_i)$ son independientes e idénticamente distribuidas, $E[x_iu_i] = 0$, $Q = E[x_ix_i']$ es
+invertible y los momentos relevantes son finitos, entonces $\hat\beta$ es consistente y $\sqrt n(\hat\beta - \beta)$ converge
+en distribución a $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$.
+\end{theorem}
+\admitted
+
+La varianza del teorema es, de nuevo, el sándwich; su versión muestral es la matriz de varianzas robusta. Así, los estadísticos $t$
+construidos con errores estándar robustos son aproximadamente normales estándar en muestras grandes, por lo que el contraste robusto del
+listado rechazó cerca del 5 por ciento de las veces.
+
+\section{El bootstrap}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[Bootstrap]\label{def:b2:regression-inference:bootstrap}
+El \emph{bootstrap}\index{bootstrap} estima la distribución muestral de un estadístico recalculándolo sobre muchas muestras
+extraídas con reemplazo de los datos, tratando la muestra como si fuera la población.
+\end{definition}
+
+Para hacer \omterm{def:b2:regression-inference:bootstrap}{bootstrap} de un coeficiente de regresión, extráiganse $n$ observaciones (filas) con reemplazo, estímese la regresión, guárdese
+el coeficiente y repítase mil veces o más; la desviación típica de los coeficientes guardados es un error estándar.
+Extraer filas mantiene juntos los regresores y el error de cada observación, por lo que el resultado es robusto a la \omterm{def:b2:regression-inference:homoskedasticity}{heterocedasticidad}; en
+datos agrupados hay que extraer grupos enteros. El \omterm{def:b2:regression-inference:bootstrap}{bootstrap} es útil para estadísticos sin una fórmula sencilla de varianza. No
+corrige un mal diseño: extraer de una muestra que tiene tres conglomerados sigue dando tres conglomerados.
+
+\begin{model}{El modelo lineal clásico}
+\assumes Los supuestos de Gauss-Markov y, para distribuciones $t$ y $F$ exactas, errores normales.
+\predicts Los mínimos cuadrados son el \omterm{def:b2:regression-inference:blue}{mejor estimador lineal insesgado}; los errores estándar clásicos y los contrastes $t$ y $F$ tienen sus
+propiedades enunciadas en cualquier tamaño muestral.
+\tested La dispersión de los residuos frente a los valores ajustados, y la comparación de los errores estándar clásicos con los robustos y
+por conglomerados: en los datos de RAND la dispersión de los residuos aumenta más de tres veces a lo largo de los valores ajustados.
+\breaks La \omterm{def:b2:regression-inference:homoskedasticity}{heterocedasticidad} hace que los errores estándar clásicos sean incorrectos en cualquier sentido (25.4 por ciento de rechazos en la
+simulación); la correlación dentro de los grupos los hace demasiado pequeños en un \omterm{def:b2:regression-inference:moulton}{factor de Moulton}; los errores estándar robustos y
+por conglomerados los corrigen en muestras grandes y con muchos conglomerados, no con pocos.
+\end{model}
+
+\section{Ejercicios}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+Léase el gráfico inicial. ¿Para qué coeficientes el error estándar robusto es mayor que el clásico en más de un 20
+por ciento? ¿Para cuáles es menor?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+En la regresión del listado \texttt{t\_and\_f.py}, interprétese el coeficiente de \texttt{physlm} y su estadístico $t$,
+con errores estándar clásicos y con robustos.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+Un contraste al 5 por ciento rechaza una hipótesis nula verdadera en el 25.4 por ciento de las muestras simuladas. ¿Qué significa eso para un
+investigador que informa de un coeficiente «significativo» con errores estándar clásicos en datos de este tipo?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+Los alumnos se agrupan en clases de 25, y la correlación de los errores dentro de una clase es 0.1. Un regresor es el mismo para cada
+alumno de una clase. Calcúlese el \omterm{def:b2:regression-inference:moulton}{factor de Moulton} e indíquese cuántos alumnos independientes equivalen a la muestra por clase.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+Con la salida del listado, calcúlese a mano el estadístico $F$ de las variables ficticias de salud a partir de las dos sumas de cuadrados de los residuos.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} Con los datos de RAND, contrástese conjuntamente que las tres variables ficticias de salud son cero y, por separado, que las cuatro
+variables del plan son cero, con matrices de varianzas clásicas y robustas.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+En el listado de Gauss-Markov, úsense los cuartos inferior y superior de $x$ en lugar de las mitades. Predígase y después calcúlese la
+varianza del estimador por agrupación. ¿Supera a los mínimos cuadrados?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+Modifíquese el listado de tamaño para que los errores sean \omterm{def:b2:regression-inference:homoskedasticity}{homocedásticos}. Predígase y después calcúlense las dos tasas de rechazo.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+En el listado de conglomerados, ¿cuál sería el \omterm{def:b2:regression-inference:moulton}{factor de Moulton} si los errores no estuvieran correlacionados dentro de los grupos? ¿Y si el regresor
+variara dentro de los grupos y no estuviera correlacionado entre los miembros de un grupo?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+Demuéstrese que el estimador de mínimos cuadrados de $\beta_1$ en $y_i = \beta_0 + \beta_1x_i + u_i$ es una función lineal de los $y_i$
+con pesos que suman cero y cumplen $\sum_iw_ix_i = 1$, y demuéstrese directamente que cualquier otro conjunto de tales pesos da una
+varianza mayor bajo \omterm{def:b2:regression-inference:homoskedasticity}{homocedasticidad}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+Derívese \eqref{eq:b2:regression-inference:sandwich} a partir de $\hat\beta - \beta = (X'X)^{-1}X'u$, y muéstrese que se reduce a
+$\sigma^2(X'X)^{-1}$ bajo \omterm{def:b2:regression-inference:homoskedasticity}{homocedasticidad}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+Derívese \eqref{eq:b2:regression-inference:moulton}.
+\end{exercise}
+
+\section{Problema: censo de empresas de Brenland}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{Problema de fin de semana --- censo de empresas de Brenland: una función de producción logarítmica, errores estándar robustos y
+por conglomerados, intervalos de confianza, el contraste de rendimientos constantes y tres conglomerados}]
+\label{pb:b2:regression-inference:1}
+El censo de Brenland de 2025 abarca 500 empresas en tres sectores: 51 en agricultura, 123 en manufacturas y 326 en servicios. Sea
+$y$ el logaritmo de la producción, $l$ el logaritmo de los trabajadores y $k$ el logaritmo del capital, y estímese $y = \beta_0 + \beta_ll + \beta_kk + u$.
+
+\medskip
+\noindent\textbf{Parte I --- Una función de producción logarítmica.}
+\begin{enumerate}
+  \item ¿A qué función de producción corresponde la regresión?
+  \item ¿Qué miden $\beta_l$ y $\beta_k$?
+  \item Obténganse las estimaciones y $R^2$.
+  \item ¿Qué mide $\beta_l + \beta_k$?
+  \item ¿Por qué las empresas con un error $u$ elevado también podrían contratar más trabajadores, y qué efecto tendría eso sobre $\hat\beta_l$?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Intervalos robustos y por conglomerados.}
+\begin{enumerate}[resume]
+  \item Obténgase el error estándar clásico de $\hat\beta_k$.
+  \item Obténgase el \omterm{def:b2:regression-inference:robust-se}{error estándar robusto a heterocedasticidad} y un intervalo del 95 por ciento.
+  \item Obténgase el error estándar agrupado por sector.
+  \item Con tres conglomerados, ¿qué valor crítico debe usar el intervalo?
+  \item Obténgase el intervalo del 95 por ciento agrupado por conglomerados.
+  \item Compárense los tres errores estándar. ¿Cuál es el menor, y debería eso tranquilizar?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- El contraste de rendimientos constantes.}
+\begin{enumerate}[resume]
+  \item Escríbase la hipótesis de rendimientos constantes como una restricción.
+  \item Escríbase la regresión restringida.
+  \item Obténganse las dos sumas de cuadrados de los residuos.
+  \item Calcúlese el estadístico $F$.
+  \item Compárese con el valor crítico del 5 por ciento de $F(1, 497)$, 3.86.
+  \item Obténgase la versión robusta del contraste.
+  \item Enúnciese el veredicto.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Qué cambia con tres conglomerados.}
+\begin{enumerate}[resume]
+  \item ¿Por qué es poco fiable una varianza robusta por conglomerados obtenida con tres conglomerados?
+  \item ¿Cuántos grados de libertad tiene un contraste $t$ con tres conglomerados?
+  \item ¿Por qué el error estándar agrupado puede ser aquí menor que el robusto?
+  \item ¿Qué podría sustituir a la agrupación por sector con tan pocos sectores?
+  \item Si el censo tuviera 300 aldeas, cada una con unas pocas empresas, ¿ayudaría agrupar por aldea?
+  \item ¿Resuelve el \omterm{def:b2:regression-inference:bootstrap}{bootstrap} el problema de tres conglomerados?
+  \item Enúnciese el resultado: la elasticidad del capital con intervalos robustos y agrupados, y el veredicto sobre los rendimientos constantes.
+\end{enumerate}
+\end{problem}

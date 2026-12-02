@@ -1,0 +1,601 @@
+\chapter{Trabajo empírico creíble}\label{ch:b3:credible-empirical-work}
+
+Los primeros cinco capítulos construyeron diseños que pueden identificar un efecto causal:
+\omterm{def:b3:instrumental-variables:instrument}{variables instrumentales}, paneles, diferencias en diferencias, discontinuidades. Un diseño es
+una promesa sobre un solo estudio. La economía, como cualquier campo empírico, aprende de
+muchos estudios, y lo que aprende depende de qué estudios se llevan a cabo, qué
+análisis se informan y qué resultados se publican. Si se publican los resultados significativos
+y los demás no, el registro publicado puede ser erróneo incluso cuando
+cada estudio que contiene es honesto. Este capítulo mide cuán grande es ese problema
+en la economía, muestra las herramientas que lo detectan y las prácticas que lo limitan,
+y termina con la escala con la que este volumen gradúa la evidencia a partir de aquí.
+
+\begin{openingchart}{Simulado: los estadísticos $z$ absolutos de 6\,000
+estudios, cada uno con su propio efecto verdadero y tamaño muestral (barras claras), y de los
+2\,663 que se publican (barras oscuras) cuando todo estudio con $|z| > 1.96$ se
+publica y los demás uno de cada cuatro. Intervalos de anchura 0.245, de modo que 1.96 es
+un borde de intervalo.}{Simulado por los autores (semilla 1996)}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.42\linewidth, xmin=0, xmax=5.9,
+  ymin=0, ymax=800, xlabel={Estadístico $z$ absoluto}, ylabel={Estudios por intervalo},
+  xtick={0,1,1.96,3,4,5}, xticklabels={0,1,1.96,3,4,5}, legend pos=north east]
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!20, draw=omDef!50]
+    table[x=z, y=all] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!75, draw=omDef]
+    table[x=z, y=published] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \draw[guide] (axis cs:1.96,0) -- (axis cs:1.96,800);
+  \legend{todos los estudios, publicados}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Las barras claras descienden suavemente: la mayoría de los estudios son pequeños, y la mayoría de los efectos verdaderos son
+modestos, y los estadísticos $z$ cercanos a cero son los más frecuentes. Las barras oscuras no lo hacen.
+Por debajo de 1.96 son una cuarta parte de las claras; por encima de ese valor son
+todas ellas, y el registro publicado presenta un precipicio exactamente donde un contraste de
+significación traza su línea. En la simulación, el 27~\% de todos los estudios son significativos, y
+el 61~\% de los publicados. % figdata: filter_meta
+Las colecciones reales de estadísticos de contraste publicados tienen este aspecto. En unos 50\,000
+contrastes publicados en tres revistas de economía de primer nivel, Brodeur y coautores hallan
+que la distribución de los valores $p$ tiene forma de camello de dos jorobas, con los valores $p$
+entre 0.25 y 0.10 ausentes. % ledger: b3ce:blsz.camel
+El resto del capítulo se pregunta qué hace un filtro de este tipo con las estimaciones, cómo detectarlo
+y qué hacer al respecto.
+
+\begin{recall}
+El volumen de primer año definió los contrastes, los valores $p$ y la potencia de un contraste, y
+mostró qué ocurre cuando se realizan muchos contrastes a la vez. El volumen de segundo año nombró
+la \emph{búsqueda de especificación}: probar varias especificaciones e informar de las
+que funcionan. Los capítulos~\ref{ch:b3:instrumental-variables}
+a~\ref{ch:b3:regression-discontinuity} aportaron los diseños cuyos resultados se gradúan
+al final de este capítulo.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b3:credible-empirical-work:symbols}
+$\beta$ es un efecto verdadero y $\hat\beta$ una estimación del mismo, con error estándar
+$s$; $z = \hat\beta/s$; $c = 1.96$ es el valor crítico. $\phi$ y $\Phi$ son la
+función de densidad y la función de distribución normal estándar, y $\lambda(a) =
+\phi(a)/(1 - \Phi(a))$. En el \omterm{def:b3:credible-empirical-work:meta-analysis}{metaanálisis}, el estudio $i$ informa $\hat\beta_i$ con
+error estándar $s_i$, y $\tau^2$ es la varianza de los efectos verdaderos entre
+estudios (no un tipo impositivo).
+\end{notation}
+
+\section{Cómo se publican los resultados}\label{sec:b3:credible-empirical-work:publication}
+
+Un estudio se diseña, se realiza, se analiza y se redacta; después decide una revista. En
+cada paso, un resultado significativo tiene una ventaja: los investigadores tienen más probabilidades de
+redactarlo, los evaluadores de encontrarlo interesante y los editores de
+aceptarlo. Nada de esto requiere deshonestidad.
+
+\begin{definition}[Sesgo de publicación]\label{def:b3:credible-empirical-work:publication-bias}
+\index{sesgo de publicación}
+\emph{Sesgo de publicación} es la diferencia entre la estimación media publicada de un
+efecto y el efecto mismo, que se produce cuando la publicación de un resultado
+depende de su signo, de su tamaño o de su significación estadística.
+\end{definition}
+
+\begin{proposition}[El filtro de significación infla las estimaciones publicadas]\label{prop:b3:credible-empirical-work:filter}
+Sea $\hat\beta \sim N(\beta, s^2)$ con $\beta > 0$, y supóngase que la estimación se publica
+solo si $\hat\beta/s > c$. Escríbase $a = c - \beta/s$. Entonces la
+probabilidad de publicación es la potencia $1 - \Phi(a)$, y
+\[
+  \E[\hat\beta \mid \text{publicada}] = \beta + s\,\lambda(a) > \beta .
+\]
+\end{proposition}
+
+\begin{proof}
+Escríbase $\hat\beta = \beta + s u$ con $u \sim N(0, 1)$. La estimación se publica
+cuando $u > a$, lo que tiene probabilidad $1 - \Phi(a)$. Entonces $\E[\hat\beta \mid u > a]
+= \beta + s\,\E[u \mid u > a]$, y
+\[
+  \E[u \mid u > a] = \frac{1}{1 - \Phi(a)} \int_a^\infty u\,\phi(u)\, du
+  = \frac{\bigl[-\phi(u)\bigr]_a^\infty}{1 - \Phi(a)} = \frac{\phi(a)}{1 - \Phi(a)},
+\]
+usando $\phi'(u) = -u\phi(u)$. Como $\phi(a) > 0$, el término es positivo.
+\end{proof}
+
+El tamaño del sesgo es $s\,\lambda(a)$: crece con el error estándar, de modo que los
+estudios más pequeños son los más exagerados, y es mayor cuando la potencia es baja.
+
+\begin{model}{El filtro de significación}
+\assumes Los estudios estiman un efecto sin sesgo; un estudio se publica si su
+estimación es significativa, y en otro caso con una probabilidad menor.
+\predicts Un montón de estadísticos de contraste publicados justo por encima del valor crítico
+y un hueco justo por debajo; estimaciones publicadas mayores que el efecto verdadero, en
+mayor medida en los estudios pequeños; estimaciones que aumentan con sus errores estándar a lo largo de una
+literatura.
+\tested Las colecciones de estadísticos de contraste publicados en economía muestran el hueco por debajo
+del valor crítico; en 159 literaturas, la mayoría de los efectos informados son mayores
+que los de los estudios con potencia adecuada de la misma literatura.
+\breaks No es la única razón del montón: la búsqueda de especificación lo produce
+también dentro de los estudios, y ambos son difíciles de distinguir en las cifras publicadas.
+Cuando se buscan resultados nulos --- una \omterm{def:b3:credible-empirical-work:replication}{replicación}, una política de la que se afirma que no
+funciona --- el filtro puede actuar en sentido contrario.
+\end{model}
+
+\section{Búsqueda de especificación y el jardín de senderos que se bifurcan}\label{sec:b3:credible-empirical-work:forking}
+
+Incluso antes de que una revista decida, el análisis ya ha tomado decisiones. ¿Qué variable de resultado?
+¿Qué variables de control? ¿Qué muestra? ¿Qué hacer con los valores atípicos? Cada decisión suele ser
+defendible, y un investigador que las toma después de ver los datos puede, sin
+pretenderlo, seguir el camino que da el resultado más claro.
+
+\begin{proposition}[Muchos contrastes independientes]\label{prop:b3:credible-empirical-work:many}
+Si se realizan $k$ contrastes independientes al nivel del 5~\% y cada hipótesis nula es
+verdadera, la probabilidad de que al menos uno sea significativo es $1 - 0.95^k$.
+\end{proposition}
+
+\begin{proof}
+Cada contraste no es significativo con probabilidad 0.95; por independencia, los $k$ no son
+significativos con probabilidad $0.95^k$; al menos uno es significativo con la
+probabilidad complementaria.
+\end{proof}
+
+Para $k = 16$ la fórmula da 0.56. Los caminos de un mismo análisis no son
+independientes --- usan los mismos datos --- así que la cifra real es menor, pero
+está muy por encima del 5~\%. El diagrama muestra dieciséis caminos para una pregunta sencilla, y
+el \cref{lst:b3:credible-empirical-work:forking} los recorre con datos en los que el
+tratamiento no tiene efecto alguno.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.24cm, font=\scriptsize]
+  \node[anchor=east] (r) at (0,0) {datos};
+  \foreach \i/\lab in {0/resultado, 1/controles, 2/muestra, 3/extremos}
+    \node[font=\scriptsize\itshape] at (1.6*\i+1.3, 9.6) {\lab};
+  \foreach \a in {-1,1} {
+    \draw (0,0) -- (1.6,4*\a);
+    \foreach \b in {-1,1} {
+      \draw (1.6,4*\a) -- (3.2,4*\a+2*\b);
+      \foreach \c in {-1,1} {
+        \draw (3.2,4*\a+2*\b) -- (4.8,4*\a+2*\b+\c);
+        \foreach \d in {-1,1} {
+          \draw (4.8,4*\a+2*\b+\c) -- (6.4,4*\a+2*\b+\c+0.5*\d);
+          \fill[omDef] (6.4,4*\a+2*\b+\c+0.5*\d) circle (1.2pt);
+  }}}}
+  \node[anchor=west, align=left] at (6.7,0) {16 caminos:\\$2 \times 2 \times 2 \times 2$};
+\end{tikzpicture}
+\par\smallskip{\small Cuatro decisiones binarias --- cuál de dos resultados usar, si controlar por edad y escolaridad,
+si excluir a las personas mayores de 50 años, si recortar
+los valores atípicos --- dan lugar a dieciséis análisis de los mismos datos.}
+\end{omfigure}
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/forking_paths.py}{1}{40}{Dieciséis análisis defendibles de datos en los que el tratamiento no tiene efecto alguno.}\label{lst:b3:credible-empirical-work:forking}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/forking_paths.txt}{Un conjunto de datos, y luego mil.}\label{out:b3:credible-empirical-work:forking}
+
+En el primer conjunto de datos ningún camino es significativo. Sobre mil conjuntos de datos, el
+primer camino --- el que un investigador podría haber anotado de antemano --- es
+significativo el 6.4~\% de las veces, cerca del 5~\% que promete; al menos uno de los
+dieciséis caminos es significativo el 21.4~\% de las veces. % output: forking_paths
+Un investigador que informa del mejor camino convierte un contraste del 5~\% en uno del 21~\%.
+
+\section{Potencia baja y estimaciones exageradas}\label{sec:b3:credible-empirical-work:power}
+
+\begin{definition}[Ratio de exageración; error de signo]\label{def:b3:credible-empirical-work:exaggeration}
+\index{ratio de exageración}\index{error de signo}
+Para un efecto verdadero $\beta \ne 0$ y un diseño con un error estándar dado, la
+\emph{ratio de exageración} (o error de tipo M) es el valor absoluto esperado de una
+estimación estadísticamente significativa dividido entre $|\beta|$. Un \emph{error de signo} (o
+error de tipo S) es una estimación estadísticamente significativa cuyo signo es opuesto al de
+$\beta$ (Gelman y Carlin, 2014).
+\end{definition}
+
+Según la \cref{prop:b3:credible-empirical-work:filter}, la \omterm{def:b3:credible-empirical-work:exaggeration}{ratio de exageración} es
+$1 + (s/\beta)\lambda(c - \beta/s)$, al despreciar la pequeña probabilidad de una estimación significativa
+de signo contrario. Solo depende de la potencia. El gráfico la representa.
+
+\begin{omchart}{Ratio de exageración de las estimaciones significativas frente a la potencia
+del estudio (aproximación normal, contraste al 5~\%, bilateral; se ignora una cola).}{Nuestro
+cálculo a partir de la fórmula de
+la \cref{prop:b3:credible-empirical-work:filter}}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=0, xmax=1,
+  ymin=0, ymax=6, xlabel={Potencia}, ylabel={Ratio de exageración},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=power, y=ratio] {figdata/bachelor-3/06-credible-empirical-work/out/exaggeration.csv};
+  \draw[guide] (axis cs:0,1) -- (axis cs:1,1);
+  \draw[guide] (axis cs:0.18,0) -- (axis cs:0.18,6);
+  \node[font=\scriptsize, anchor=south west] at (axis cs:0.19,4.6) {potencia 0.18: razón 2.4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Con una potencia de 0.8, el objetivo convencional, las estimaciones significativas salen un 12~\% demasiado
+grandes de media; con 0.5, un 41~\%; con 0.2, un 125~\%. % figdata: exaggeration
+El \cref{lst:b3:credible-empirical-work:filter} comprueba la fórmula mediante simulación, para
+un tratamiento cuyo efecto verdadero es una décima de desviación típica y ensayos de
+de 50 a 1\,600 personas por brazo.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/significance_filter.py}{1}{18}{El filtro de significación mediante simulación, frente a la fórmula (\texttt{filtered\_mean} en la biblioteca del capítulo).}\label{lst:b3:credible-empirical-work:filter}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/significance_filter.txt}{Los ensayos pequeños publican estimaciones grandes.}\label{out:b3:credible-empirical-work:filter}
+
+Un ensayo con 50 personas por brazo tiene una potencia de 0.072 y, cuando es significativo, informa de
+de media un efecto 4.85 veces el verdadero; con 1\,600 por brazo, potencia 0.81 y una
+razón de 1.12. % output: significance_filter
+La simulación y la fórmula coinciden con una diferencia inferior a 0.04. Con 50 por brazo, aparecen \omterm{def:b3:credible-empirical-work:exaggeration}{errores de signo}
+también: una estimación negativa significativa tiene probabilidad 0.007, frente a 0.072 para una
+positiva significativa, de modo que aproximadamente uno de cada once resultados significativos tiene el signo
+equivocado.
+
+\begin{measure}[Potencia en economía]
+Ioannidis, Stanley y Doucouliagos recopilaron 64\,076 estimaciones de más de
+6\,700 estudios en 159 literaturas empíricas de economía. Estiman el efecto verdadero de cada
+literatura mediante el promedio de sus estudios con potencia adecuada, y
+la potencia de cada estudio frente a él. La mediana de la potencia es del 18~\% o menos, y en la mitad de
+las literaturas casi el 90~\% de los resultados tienen potencia insuficiente. Casi el 80~\% de los
+efectos informados están exagerados, por lo general en un factor de dos, y un tercio por
+un factor de cuatro o más. % ledger: b3ce:isd.power
+Con una potencia de 0.18, la fórmula anterior da una \omterm{def:b3:credible-empirical-work:exaggeration}{ratio de exageración} de 2.4 para un
+resultado significativo: los dos métodos coinciden en magnitud.
+\end{measure}
+
+\section{El registro de replicación en economía}\label{sec:b3:credible-empirical-work:replication}
+
+\begin{definition}[Reproducción; replicación]\label{def:b3:credible-empirical-work:replication}
+\index{reproducción}\index{replicación}
+Una \emph{reproducción} obtiene de nuevo los resultados publicados de un estudio a partir de los mismos
+datos, usando el código de los autores o una reescritura independiente de este. Una
+\emph{replicación} repite el diseño del estudio con datos nuevos --- una muestra nueva de
+la misma población, o un experimento nuevo --- y comprueba si el resultado se mantiene.
+\end{definition}
+
+Una \omterm{def:b3:credible-empirical-work:replication}{reproducción} fallida significa un error o un paso omitido; una \omterm{def:b3:credible-empirical-work:replication}{replicación} fallida
+puede significar que el primer resultado fuera un falso positivo, que estuviera exagerado
+por el filtro, o que el efecto difiera entre contextos.
+
+\begin{record}[Reproducción de artículos publicados a partir de su código]
+Chang y Li intentaron reproducir 67 artículos publicados en 13 revistas de economía,
+usando los archivos de datos y de código que los autores habían facilitado. Sin contactar con los
+autores, reprodujeron el resultado cualitativo clave de 22 artículos (33~\%).
+Al dejar fuera 6 artículos con datos confidenciales y 2 que necesitaban un programa que no tenían,
+reprodujeron 29 de 59 (49~\%) con la ayuda de los autores.
+% ledger: b3ce:cl.replicate
+La mayoría de los fallos se debieron a archivos ausentes o a código que no se ejecutaba, y no a resultados
+erróneos; pero un resultado que no puede volver a ejecutarse no puede comprobarse.
+\end{record}
+
+\begin{record}[Replicación de experimentos de economía]
+Camerer y coautores repitieron 18 experimentos de laboratorio publicados en dos
+revistas de economía de primer nivel entre 2011 y 2014, cada uno con participantes suficientes
+para tener una potencia de al menos 90~\% frente al efecto original. Once (61~\%)
+encontraron un efecto significativo en la dirección original. En promedio, el efecto de la \omterm{def:b3:credible-empirical-work:replication}{replicación}
+fue el 65.9~\% del original. % ledger: b2:camerer2016
+Ambas cifras son lo que produce una literatura con exageración moderada: la mayoría
+de los efectos son reales, y la mayoría más pequeños que lo informado al principio.
+\end{record}
+
+\section{Preregistro y planes de análisis previos}\label{sec:b3:credible-empirical-work:preregistration}
+
+\begin{definition}[Preregistro; plan de análisis previo]\label{def:b3:credible-empirical-work:pre-registration}
+\index{preregistro}\index{plan de análisis previo}
+\emph{Preregistro} registra un estudio en un registro público y fechado antes de que se recojan
+o se consulten sus datos, con su diseño y sus hipótesis principales. Un
+\emph{plan de análisis previo} es un documento, registrado del mismo modo, que fija de antemano
+las variables de resultado, la muestra, las especificaciones y los contrastes del
+análisis principal del estudio.
+\end{definition}
+
+El registro ataca el filtro: un estudio registrado que nunca se publica queda
+visible como ausente. Un \omterm{def:b3:credible-empirical-work:pre-registration}{plan de análisis previo} ataca los caminos bifurcados: el primer
+camino de la \cref{out:b3:credible-empirical-work:forking}, elegido de antemano, mantiene
+su tasa de error del 5~\%. La American Economic Association decidió en abril de 2012
+crear un registro de experimentos aleatorizados en economía y en las demás
+ciencias sociales. % ledger: b3ce:aea.registry
+Los límites son reales. Los planes encajan con los experimentos, cuyos datos no existen antes
+del estudio; buena parte de la economía usa datos que ya existen, en los que nadie puede
+comprobar que el plan fue anterior. Y un plan que lo fija todo no deja espacio
+para lo que enseñan los datos; la respuesta habitual es informar primero del análisis planificado
+y etiquetar como exploratorio todo lo demás.
+
+\section{Metaanálisis y gráficos de embudo}\label{sec:b3:credible-empirical-work:meta}
+
+\begin{definition}[Metaanálisis; gráfico de embudo]\label{def:b3:credible-empirical-work:meta-analysis}
+\index{metaanálisis}\index{gráfico de embudo}
+Un \emph{metaanálisis} combina las estimaciones de muchos estudios del mismo efecto
+en una sola. Su media de \emph{efecto fijo} pondera cada estimación por su precisión,
+$\bar\beta = \sum_i w_i\hat\beta_i / \sum_i w_i$ con $w_i = 1/s_i^2$, y tiene
+error estándar $1/\sqrt{\sum_i w_i}$; una media de \emph{efectos aleatorios} suma la
+varianza $\tau^2$ de los efectos verdaderos entre estudios a cada $s_i^2$. Un \emph{gráfico de
+embudo} dibuja cada estimación frente a su precisión $1/s_i$.
+\end{definition}
+
+Sin selección, el embudo es simétrico: los estudios precisos se agrupan cerca del
+efecto verdadero en la parte superior, mientras que los imprecisos se dispersan de forma amplia y uniforme en la inferior.
+Con el filtro, falta la parte inferior izquierda --- los estudios pequeños con estimaciones pequeñas o
+negativas no se publicaron --- y el embudo se inclina.
+
+\begin{omchart}{Gráfico de embudo de una literatura simulada: 400 estudios de un efecto verdadero
+de 0.1 (todos los puntos), de los cuales 138 se publican (puntos oscuros) cuando los resultados significativos
+positivos se publican siempre y los demás una de cada diez veces.}{Simulado
+por los autores (semilla 400), las extracciones de
+la \cref{lst:b3:credible-empirical-work:funnel}}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.75\linewidth, height=0.42\linewidth, xmin=-0.6, xmax=0.8,
+  ymin=0, ymax=34, xlabel={Estimación}, ylabel={Precisión $1/s$}, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[only marks, mark=o, mark size=1.4pt, draw=omDef!45,
+    restrict expr to domain={\thisrow{published}}{0:0}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, fill=omDef, draw=omDef,
+    restrict expr to domain={\thisrow{published}}{1:1}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \draw[guide] (axis cs:0.1,0) -- (axis cs:0.1,34);
+  \legend{no publicado, publicado}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{definition}[Test del efecto de precisión (FAT--PET)]\label{def:b3:credible-empirical-work:fat-pet}
+\index{test del efecto de precisión}\index{FAT--PET}
+La regresión \emph{FAT--PET} es la regresión de mínimos cuadrados ponderados de las
+estimaciones sobre sus errores estándar, con ponderaciones $1/s_i^2$:
+$\hat\beta_i = \beta_0 + \beta_1 s_i + e_i$. El test de asimetría del embudo (FAT)
+contrasta $\beta_1 = 0$; el \emph{test del efecto de precisión} (PET) contrasta $\beta_0 = 0$,
+y $\hat\beta_0$, la estimación predicha de un estudio sin error de muestreo, es
+la estimación del efecto corregida por selección.
+\end{definition}
+
+\begin{proposition}[Sin selección, FAT--PET no encuentra asimetría]\label{prop:b3:credible-empirical-work:fatpet}
+Al dividir la regresión \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET} entre $s_i$ se obtiene la regresión ordinaria $t_i =
+\beta_1 + \beta_0 (1/s_i) + v_i$ del estadístico $t$ de cada estudio sobre su precisión,
+con $v_i = e_i/s_i$. Si las estimaciones no están seleccionadas, $\hat\beta_i = \beta + s_i
+u_i$ con $u_i \sim N(0, 1)$ independiente de $s_i$, entonces esta regresión tiene
+ordenada en el origen $\beta_1 = 0$ y pendiente $\beta_0 = \beta$.
+\end{proposition}
+
+\begin{proof}
+Los mínimos cuadrados ponderados con pesos $1/s_i^2$ minimizan $\sum_i (\hat\beta_i -
+\beta_0 - \beta_1 s_i)^2/s_i^2 = \sum_i (t_i - \beta_0/s_i - \beta_1)^2$, que equivale a
+los mínimos cuadrados ordinarios de $t_i$ sobre una constante y $1/s_i$. Sin selección,
+$t_i = \beta (1/s_i) + u_i$, un modelo lineal en $1/s_i$ con ordenada en el origen 0, pendiente
+$\beta$ y un error $u_i$ de media cero independiente del regresor; los mínimos cuadrados ordinarios
+lo estiman sin sesgo.
+\end{proof}
+
+Bajo el filtro, los estudios imprecisos solo se publican con estimaciones grandes,
+así que las estimaciones aumentan con $s_i$ y $\hat\beta_1 > 0$. PET extrapola la recta hasta
+$s = 0$, donde ningún filtro puede actuar.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/funnel.py}{1}{19}{\omterm{def:b3:credible-empirical-work:meta-analysis}{Metaanálisis} de la literatura simulada, antes y después del filtro.}\label{lst:b3:credible-empirical-work:funnel}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/funnel.txt}{El filtro, visto y corregido.}\label{out:b3:credible-empirical-work:funnel}
+
+Con los 400 estudios, todos los métodos encuentran alrededor de 0.1 y la pendiente FAT no es
+significativa. Entre los 138 publicados, la media simple es 0.145, la
+media ponderada por precisión 0.127, y la pendiente FAT 0.762 se encuentra a casi cuatro errores
+estándar de cero; PET da 0.091, cerca del valor verdadero. % output: funnel
+PET es un modelo, no una cura: supone que el sesgo es lineal en el
+error estándar, y con pocos estudios pequeños, o cuando los efectos reales difieren según el tamaño
+del estudio (estudios pequeños de los emplazamientos más prometedores), puede inducir a error. La
+literatura sobre el salario mínimo del \cref{ch:b3:minimum-wage} es un caso real.
+
+\section{Lectura de una tabla de resultados}\label{sec:b3:credible-empirical-work:table}
+
+La mayoría de los resultados empíricos llegan a los lectores en forma de tabla. La \cref{lst:b3:credible-empirical-work:table}
+muestra una, a partir del experimento de formación laboral del
+\cref{ch:b3:difference-in-differences}.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/reading_table.py}{1}{18}{Tres regresiones anidadas, impresas como tabla de revista.}\label{lst:b3:credible-empirical-work:table}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/reading_table.txt}{Tabla de resultados: ganancias en 1978, miles de dólares.}\label{out:b3:credible-empirical-work:table}
+
+Léase en este orden. Las columnas son modelos; las filas son coeficientes, cada
+uno con su error estándar entre paréntesis debajo (aquí robustos, cosa que la
+tabla no indica --- una buena tabla sí lo hace). Los asteriscos marcan valores $p$ inferiores a 0.10
+(*), 0.05 (**) y 0.01 (***). $N$ es el número de observaciones. Los controles no
+mostrados aparecen en el código; una tabla de revista los recoge en una nota. Después, obsérvese
+lo que ocultan los asteriscos. El coeficiente de la oferta de formación baja de 1.794 a 1.651
+y su error estándar de 0.671 a 0.647: la estimación apenas cambia,
+pero la columna (3) tiene dos asteriscos donde las demás tienen tres, porque su
+estadístico $t$, $1.651/0.647 = 2.55$, queda justo por debajo de 2.58. % output: reading_table
+Los asteriscos trazan líneas sobre una medida continua de evidencia. Léanse el
+coeficiente y su error estándar; el intervalo
+$1.651 \pm 1.96 \times 0.647$, de 0.38 a 2.92 miles de dólares, dice más que
+cualquier número de asteriscos.
+
+\section{La escala de evidencia de este volumen}\label{sec:b3:credible-empirical-work:scale}
+
+\begin{definition}[Escala de evidencia]\label{def:b3:credible-empirical-work:evidence-scale}
+\index{escala de evidencia}
+La \emph{escala de evidencia} de este volumen gradúa la evidencia a favor de una afirmación causal:
+\begin{enumerate}
+\item varios experimentos aleatorizados o naturales que coinciden;
+\item un diseño sólido (un ensayo aleatorizado, un experimento natural convincente), o
+varios que discrepan en magnitud;
+\item correlaciones con controles y un mecanismo plausible;
+\item una teoría que todavía no tiene un contraste basado en un diseño.
+\end{enumerate}
+\end{definition}
+
+\begin{measure}[Uso de la escala de evidencia]
+Cada recuadro \texttt{debate} de este volumen etiqueta con un grado cada estudio que cita.
+Un grado pertenece a una afirmación, no a un artículo: un ensayo aleatorizado da grado 2 para
+el efecto en su contexto, y solo la coincidencia entre contextos da grado 1.
+El \omterm{def:b3:credible-empirical-work:pre-registration}{preregistro}, una muestra grande y un análisis reproducido hacen un grado
+fiable; un montón de estudios pequeños significativos, un embudo asimétrico o una
+\omterm{def:b3:credible-empirical-work:replication}{replicación} fallida lo rebajan. Ningún grado convierte una afirmación positiva en una política;
+eso requiere valores que la evidencia no aporta.
+\end{measure}
+
+\section{Ejercicios}\label{sec:b3:credible-empirical-work:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:1}
+En la \cref{out:b3:credible-empirical-work:table}, ¿cuál es el número que corresponde al
+error estándar del coeficiente de formación en la columna (2)? Indíquese su estadístico $t$ y el
+intervalo aproximado del 95~\%. ¿Qué debería indicar la tabla para que se supiera
+cómo se calcularon los errores estándar?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:2}
+Calcúlese $1 - 0.95^k$ para $k = 5$ y $k = 20$. ¿Por qué la cifra para dieciséis
+caminos correlacionados en la \cref{out:b3:credible-empirical-work:forking} es menor que la
+de la fórmula?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:3}
+El diseño de un estudio da un error estándar de 0.02 para un efecto cuyo valor verdadero
+es 0.05. ¿Cuál es su potencia al 5~\% (ignórese la cola equivocada)?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:4}
+¿Cómo sería el \omterm{def:b3:credible-empirical-work:meta-analysis}{gráfico de embudo} de una literatura insesgada? Indíquese una razón,
+distinta del \omterm{def:b3:credible-empirical-work:publication-bias}{sesgo de publicación}, por la que un embudo podría ser asimétrico.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:5}
+Calcúlese el \omterm{def:b3:credible-empirical-work:exaggeration}{ratio de exageración} de una estimación significativa con una potencia de 0.2,
+usando la aproximación normal: hállese $\beta/s$, después $a$ y $\lambda(a)$, con
+$\Phi^{-1}(0.8) = 0.8416$ y $\phi(0.8416) = 0.2800$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:6}
+Doce estudios informan estimaciones del mismo efecto, con errores estándar (entre
+paréntesis) de 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.15, 0.18, 0.20 y
+0.25, y estimaciones 0.05, 0.07, 0.06, 0.11, 0.13, 0.17, 0.21, 0.26, 0.31, 0.38, 0.42 y
+0.53, en el mismo orden.
+\begin{enumerate}
+\item Calcúlense la media simple y la media de varianza inversa.
+\item Aplíquese \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET}. ¿Qué concluye sobre el efecto?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:7}
+¿Cómo cambiaría, con un \omterm{def:b3:credible-empirical-work:pre-registration}{plan de análisis previo}, el resultado
+del \cref{lst:b3:credible-empirical-work:forking}? ¿Qué no cambiaría?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:8}
+Tres estudios estiman el mismo efecto: 0.20 (e.e.\ 0.10), 0.10 (0.05) y 0.40
+(0.20). Calcúlese la media de efecto fijo y su error estándar. ¿Qué estudio
+domina y por qué?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:9}
+Una \omterm{def:b3:credible-empirical-work:replication}{replicación} con potencia suficiente de un experimento publicado encuentra un efecto de un tercio
+del tamaño del original, no significativo. Enumérese qué muestra esto y qué no muestra
+sobre el estudio original.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:10}
+Bajo las condiciones de la \cref{prop:b3:credible-empirical-work:filter}, la
+\omterm{def:b3:credible-empirical-work:exaggeration}{ratio de exageración} es $1 + (s/\beta)\lambda(c - \beta/s)$.
+\begin{enumerate}
+\item Calcúlese en $\beta/s = 1$ y en $\beta/s = 3$.
+\item Demuéstrese que tiende a 1 cuando crece $\beta/s$.
+\item Supóngase ahora que se publican las estimaciones cuando $|\hat\beta/s| > 1.96$,
+de cualquier signo. Con $\beta/s = 1$, calcúlese la probabilidad de publicación y la
+participación de las estimaciones publicadas que son \omterm{def:b3:credible-empirical-work:exaggeration}{errores de signo}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:11}
+Ocho estudios informan 0.12 (0.05), 0.05 (0.04), 0.30 (0.10), 0.18 (0.06), $-0.02$
+(0.05), 0.22 (0.08), 0.09 (0.03) y 0.15 (0.07).
+\begin{enumerate}
+\item Calcúlese la media de efecto fijo y el estadístico de Cochran, $Q = \sum_i w_i (\hat\beta_i -
+\bar\beta)^2$.
+\item Estímese la varianza entre estudios por DerSimonian y Laird, $\hat\tau^2 =
+\max\{0, (Q - (k - 1))/(\sum w_i - \sum w_i^2/\sum w_i)\}$, y la
+media de efectos aleatorios con pesos $1/(s_i^2 + \hat\tau^2)$. ¿Por qué es mayor su
+error estándar?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:12}
+Elíjanse tres afirmaciones publicadas de capítulos anteriores de este volumen --- una
+de un experimento aleatorizado, otra de un experimento natural y otra de
+correlaciones --- y califíquese cada una en la \omterm{def:b3:credible-empirical-work:evidence-scale}{escala de evidencia}. Defiéndase cada calificación, y
+dígase qué nuevo estudio la elevaría.
+\end{exercise}
+
+\section{Problema: veinte estudios de un programa de formación}\label{sec:b3:credible-empirical-work:problem}
+
+\begin{problem}[{Problema de fin de semana --- veinte estudios de un programa de formación}]\label{pb:b3:credible-empirical-work:twenty}
+Brenland (ficticio) gestiona un programa de formación profesional, y se han publicado veinte
+evaluaciones aleatorizadas del mismo. Cada una informa del efecto sobre los
+ingresos de los participantes un año después, en porcentaje, con su error estándar, y el número de
+participantes en cada grupo. % figdata: studies
+Un resumen de la literatura y un gran ensayo preregistrado con 20\,000
+participantes por grupo, publicado más tarde, figuran en la segunda tabla.
+% figdata: studies_summary
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, skip rows between index={10}{20},
+  columns/study/.style={column name={Estudio}, string type},
+  columns/n/.style={column name={$n$ por grupo}, int detect},
+  columns/est/.style={column name={Efecto (\%)}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={e.e.}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+\qquad
+\pgfplotstabletypeset[col sep=comma, skip rows between index={0}{10},
+  columns/study/.style={column name={Estudio}, string type},
+  columns/n/.style={column name={$n$ por grupo}, int detect},
+  columns/est/.style={column name={Efecto (\%)}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={e.e.}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/stat/.style={column name={Estadístico}, string type, column type=l, string replace={FAT (slope on s.e.)}{FAT (pendiente sobre el e.e.)}, string replace={PET (effect at s.e. 0)}{PET (efecto con e.e. nulo)}, string replace={inverse-variance mean}{media ponderada por la inversa de la varianza}, string replace={pre-registered trial}{ensayo preregistrado}, string replace={share significant}{proporción significativa}, string replace={simple mean}{media simple}},
+  columns/est/.style={column name={Estimación}, fixed, precision=2, zerofill},
+  columns/se/.style={column name={e.e.}, fixed, precision=2, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies_summary.csv}
+\end{center}
+
+\medskip\noindent\textbf{Parte I --- el promedio ingenuo.}
+\begin{enumerate}
+\item ¿Cuántos de los veinte estudios son significativos al 5~\% ($z > 1.96$)? Compruébese
+la participación en la tabla resumen.
+\item La media simple es 6.52~\%. ¿Qué supone promediar las estimaciones con pesos
+iguales sobre los estudios?
+\item Calcúlense los pesos de varianza inversa de los estudios S16 y S04 y su
+razón.
+\item ¿Por qué la media de varianza inversa, 3.78~\%, es menor que la media simple?
+\item Dése el intervalo al 95~\% de la media de varianza inversa.
+\item Si el efecto verdadero fuera 3.78~\%, ¿qué potencia tendría un estudio del tamaño de S04?
+¿Qué sugiere eso sobre cómo llegó S04 a publicarse?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- gráfico de embudo y FAT--PET.}
+\begin{enumerate}[resume]
+\item Dibújese el \omterm{def:b3:credible-empirical-work:meta-analysis}{gráfico de embudo} de los veinte estudios y dígase qué aspecto tendría
+sin selección.
+\item ¿Entre los ocho estudios con errores estándar superiores a 5, cuántas estimaciones
+están por encima de 3.78 y cuántas por debajo? ¿Qué muestra eso?
+\item Interprétese la pendiente FAT, 1.26 (e.e.\ 0.48), y su estadístico $t$.
+\item Interprétese la estimación PET, 0.93 (e.e.\ 1.23).
+\item ¿Por qué se lee PET como el efecto de un estudio sin error de muestreo?
+\item Si el efecto verdadero es 2~\%, calcúlese la potencia de un estudio con un error
+estándar de 8 y el tamaño medio de sus estimaciones significativas. Compárese con S02
+y S04.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- un ensayo preregistrado.}
+\begin{enumerate}[resume]
+\item Dése el intervalo al 95~\% del ensayo.
+\item ¿Es el ensayo compatible con la media de varianza inversa? Calcúlese la $z$
+de su diferencia, tratando ambos como independientes.
+\item ¿Es compatible con PET?
+\item ¿Cuál era la potencia del ensayo frente a un efecto verdadero de 2~\%?
+\item ¿Por qué importa su \omterm{def:b3:credible-empirical-work:pre-registration}{preregistro} para la forma en que se lee su resultado?
+\item ¿Demuestra la estimación del ensayo que PET tenía razón?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- la estimación corregida y su calificación.}
+\begin{enumerate}[resume]
+\item Combínese la estimación PET con la del ensayo mediante ponderación por varianza inversa.
+Dése la estimación combinada y su error estándar.
+\item ¿Por qué debe leerse esta combinación con cautela?
+\item Califíquese la evidencia de un efecto positivo en la escala de
+la \cref{def:b3:credible-empirical-work:evidence-scale}, antes y después del ensayo.
+\item Un participante ganaría 20\,000~dalens al año sin formación. Calcúlese
+la ganancia anual al 6.52~\% y al 2.0~\%.
+\item ¿En qué se equivoca un lector que solo conoce la media simple, y en cuánto?
+\item Enúnciense los resultados: el efecto del programa corregido por sesgo y su
+calificación.
+\end{enumerate}
+\end{problem}

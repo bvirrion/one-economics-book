@@ -1,0 +1,625 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-01. Data and models; statements of fact
+% and of value; correlation and cause. Every number about a real country comes from
+% figdata/grade-10/01-economic-models/ (Maddison Project Database 2023, WDI); Brenland is invented.
+\chapter{经济模型}\label{ch:g10:economic-models}
+
+设想 1929 年有一位职员，手里有一把尺子、一张印有十的幂次刻度的纸，还有六十
+年的数据。职员受托猜测一个普通美国人和一个普通阿根廷人
+在 2022 年的收入，这一年距 1929 年已九十三年。他做了最简单的事：
+逐年标出自 1870 年以来的人均收入，把尺子压在这些点上，再把线延长。
+1929 年，这并不是一个愚蠢的赌注。当时阿根廷是世界上较富裕的国家之一，
+人均收入约为美国的 58\,\%，而且在此前的六十年里，
+增长得略快一些。
+% figdata: trend_points (ARG 6961 / USA 11954 = 0.582, 1929); trend_fit (rates 1.64 and 1.53 % a year)
+
+开篇图展示了职员两条线的实际走势。就美国而言，2022 年的观测值
+比直线高出约 17\,\%，按图的刻度看两者相近。就阿根廷而言，
+2022 年的观测值略多于直线数值的一半。同一方法、同样的年份，
+却得到两种截然不同的结果。本章讨论的正是这一方法：什么是\omterm{def:g10:economic-models:model}{经济模型}，
+如何表述，如何用当时已观测的数据加以检验，
+以及模型在何处失效。本章最后提出开篇图引出却未回答的问题：
+当两个量共同变动时，如何判断其中一个是否导致了另一个？
+% figdata: trend_fit (USA pct 117: observed / line = 1.17; ARG pct 56)
+
+\begin{openingchart}{美国与阿根廷的人均收入，1870--2022 年（实线），
+以及依据各国 1870--1929 年数据点拟合并延伸至 2022 年的恒定增长线（虚线），
+采用十的幂次刻度。该线是最接近 1870--1929 年各数据点的直线；
+绘制时未使用 1929 年之后的任何数据。Maddison 数据库没有
+阿根廷 1871--1874 年的估计值。}{Maddison Project Database 2023；按购买力平价计算、以 2011 年美元计的人均国内生产总值}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.94\linewidth, height=7.4cm, xmin=1865, xmax=2028,
+  ymin=1000, ymax=100000, xlabel={年份}, ylabel={人均美元（2011 年价格）},
+  xtick={1870,1890,...,2010}, legend pos=north west]
+\addplot[omDef, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_usa.csv};
+\addlegendentry{美国，观测值}
+\addplot[omThm, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_arg.csv};
+\addlegendentry{阿根廷，观测值}
+\addplot[omDef, thick, dashed] table[x=year, y=usa] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{美国，1870--1929 年的直线}
+\addplot[omThm, thick, dashed] table[x=year, y=arg] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{阿根廷，1870--1929 年的直线}
+\draw[black!55, line width=0.6pt] (axis cs:1929.5,1000) -- (axis cs:1929.5,100000);
+\node[font=\footnotesize, anchor=south east, text=black!70] at (axis cs:1928,1150) {用于拟合的年份};
+\node[font=\footnotesize, anchor=south west, text=black!70] at (axis cs:1931,1150) {用于检验的年份};
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+六至九年级分册中，一个量的\emph{增长率}是其一年内的变化量占起始值的
+百分比；每年以相同增长率增长，即\emph{复合增长}，
+使该量每年乘以同一个因子 $1+g$。在
+\emph{十的幂次刻度}上，坐标轴每一格乘以十，因此以固定增长率的复合增长在图上画成
+一条直线。该分册还用四个部分介绍了小型模型，并指出
+各国之间的\emph{相关}尚不等于因果。
+\end{recall}
+
+\section{什么是模型}\label{sec:g10:economic-models:what}
+
+一张街道地图几乎略去了城市的一切：房屋的颜色、行人，
+天气和树木的高度。正因如此，地图才有用。若按实际大小画出一张包含各种细节的地图，
+它会与城市一样大，无助于找到车站。\omterm{def:g10:economic-models:model}{经济模型}也是如此：
+它保留少数几个量，说明它们之间如何联系，并有意撇开其余部分。
+撇开什么是一种选择，而这一选择必须说明。
+
+\begin{definition}[经济模型]\label{def:g10:economic-models:model}
+称\emph{经济模型}\index{经济模型}为对经济某一部分的简化描述，
+建立在所述假设之上，由此可推出关于可观测量的
+预测。
+\end{definition}
+
+职员的尺子就是一个模型。记 $y_t$ 为起始年后 $t$ 年的人均收入，
+$y_0$ 为起始年的取值，$g$ 为增长率，以小数表示（$g =
+0.02$ 对应每年 2\,\%）。假设 $g$ 每年相同，于是每年
+收入乘以 $1+g$，经过 $t$ 年后
+\begin{equation}\label{eq:g10:economic-models:growth}
+  y_t = y_0\,(1+g)^t .
+\end{equation}
+模型将 $y_0$ 和 $g$ 视为给定，不说明它们从何而来。它解释 $y_t$，
+对每一个 $t$ 都成立。经济学家为这两种角色命名。
+
+\begin{definition}[内生变量与外生变量]\label{def:g10:economic-models:endogenous}
+称\emph{内生变量}\index{内生变量}为这样一个量：其取值由模型
+解释，即在其他量已知时由模型的方程给出。称
+\emph{外生变量}\index{外生变量}为模型从外部给定的量：模型使用其取值，
+但不对其加以解释。
+\end{definition}
+\phantomsection\label{def:g10:economic-models:exogenous}
+
+在\eqref{eq:g10:economic-models:growth}中，$y_t$ 是\omterm{def:g10:economic-models:endogenous}{内生变量}；$y_0$、$g$ 和年数
+$t$ 均为\omterm{def:g10:economic-models:endogenous}{外生变量}。同一个量在不同模型中可以扮演任一种角色。一个关于
+一国储蓄与投资的模型（十二年级学习）将试图解释
+这里被视为给定的增长率 $g$。没有任何模型能解释一切；每个模型都
+在它所解释的量与从外部取得的量之间划出一条界线，好的模型把界线
+划在外部量已知或可以测量的地方。
+
+\begin{example}[Brenland 的一家面包房]\label{ex:g10:economic-models:bakery}
+Brenland 是本系列用于练习的虚构经济体，其货币为 dalen。Brenland 的一家
+面包房每天卖出 $q$ 个面包，每个售价 $p$ dalen，其每日收入为 $R =
+p\,q$ dalen。在这个小模型中，$R$ 为\omterm{def:g10:economic-models:endogenous}{内生变量}，$p$ 和 $q$ 为\omterm{def:g10:economic-models:endogenous}{外生变量}。同一面包房的更大模型
+可以加入价格越高、卖出的面包越少这一点；此时 $q$ 成为
+\omterm{def:g10:economic-models:endogenous}{内生变量}，由 $p$ 解释，而只有 $p$（以及其他影响购买者人数的因素）为
+\omterm{def:g10:economic-models:endogenous}{外生变量}。
+\end{example}
+
+模型还需要一个日常说话中常被省略的条件。“面包价格上涨意味着
+卖出面包减少”在以下情形下并不成立：同一周内，一场热浪使面包房的竞争对手关门，或
+一个假日把游客带进城里，面包销量同时因多种原因而变动。
+这句话的意思是，只有价格发生了变化。
+
+\begin{definition}[其他条件不变]\label{def:g10:economic-models:other-things-equal}
+称预测在\emph{其他条件不变}\index{其他条件不变}下成立，当它描述
+某一\omterm{def:g10:economic-models:endogenous}{外生变量}变动所产生的效应，且模型中其余每一个\omterm{def:g10:economic-models:endogenous}{外生变量}
+都保持其取值不变。
+\end{definition}
+
+“\omterm{def:g10:economic-models:other-things-equal}{其他条件不变}”并不是逃避检验的办法。它告诉检验者应当寻找什么：
+一种情形是只有一个变量发生了变化而其他变量没有变化，或者
+一种办法是把其他变量的变化考虑在内。本书的大部分内容，以及大学各卷的全部计量经济学，
+都在于找到这样的情形。
+
+\section{四点框架}\label{sec:g10:economic-models:frame}
+
+本书中每个模型都概括在一个包含四个字段的方框中，字段顺序始终相同。
+六至九年级分册用的也是同样的方框；本节说明每个字段必须包含什么。
+
+\begin{itemize}
+\item \textbf{假设。}假设条件须表述得能够检验现实案例是否与之相符，
+  例如“每年的增长率都相同”可以检验；“经济运行正常”
+  则无法检验。
+\item \textbf{预测。}一个可观测的量、一个方向，并在可能时给出大小。“人均收入
+  将会更高”是较弱的预测；“2022 年人均收入将约为
+  \usd{50000}”是较强的预测，因为许多观测都会与之相矛盾。
+\item \textbf{检验。}指将预测与\emph{未}用于
+  构建模型的数据加以比较。用 1870--1929 年拟合的直线，总是贴近这些年份的数据点；
+  这正是按 1870--1929 年数据画出的方式，因此并不能证明什么。检验的关键在于这条直线
+  对 1930--2022 年的表述，且须在人们看到这些年份之前作出。
+\item \textbf{失效。}指现实中某一假设不成立、预测也随之失效的情形。
+  一个模型若从未被说明会在何处失效，便尚未经过检验。
+\end{itemize}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, node distance=4mm and 9mm,
+  box/.style={draw=omModel!75!black, fill=omModel!6, rounded corners=1.5mm, minimum width=31mm,
+    minimum height=15mm, align=center, text width=29mm, font=\small}]
+\node[box] (a) {\textbf{假设}\\[1pt] 模型视为真的内容};
+\node[box, right=of a] (p) {\textbf{预测}\\[1pt] 一个量、一个方向、一个大小};
+\node[box, below=of p] (t) {\textbf{检验}\\[1pt] 对照未用于构建它的数据};
+\node[box, below=of a] (b) {\textbf{失效}\\[1pt] 假设不成立之处};
+\draw[->, thick, omModel!75!black] (a) -- (p);
+\draw[->, thick, omModel!75!black] (p) -- (t);
+\draw[->, thick, omModel!75!black] (t) -- (b);
+\draw[->, thick, omModel!75!black, dashed] (b) -- node[left, font=\footnotesize, align=right]
+  {修改 \\假设} (a);
+\end{tikzpicture}
+
+{\small 四点框架。模型由其假设陈述，
+凭其在未用于构建它的数据上的预测接受判断，并以其失效之处为人所知；失效会促使建模者回到
+假设。}
+\end{omfigure}
+
+要手工拟合职员的那条线，只需两个点：拟合期内
+的第一年和最后一年。若收入从 $y_0$ 变为 $y_T$，历时 $T$ 年且增长率恒定，则 $y_T = y_0(1+g)^T$，
+于是 $(1+g)^T = y_T/y_0$，而 $1+g$ 是这样一个数：
+自乘 $T$ 次后恰好得到比值 $y_T/y_0$。用计算器可以把它算作幂 $(y_T/y_0)^{1/T}$。
+
+\begin{method}[由两点作恒定增长预测]\label{met:g10:economic-models:two-points}
+要用 $y_0$ 与 $y_T$ 两个值（二者相隔 $T$ 年）拟合恒定增长模型，并将其向末年之后外推 $s$
+年：
+\begin{enumerate}
+\item 计算比值 $y_T / y_0$；
+\item 计算年因子 $1 + g = (y_T/y_0)^{1/T}$，并求增长率 $g$；
+\item 推算：$y_{T+s} = y_T\,(1+g)^s$。
+\end{enumerate}
+\end{method}
+
+\begin{example}[美国，以 1870 年和 1929 年数据拟合]\label{ex:g10:economic-models:us}
+% figdata: trend_points (USA 4803, 11954, 58488)
+美国人均收入在 1870 年为 \usd{4803}，在 1929 年为 \usd{11954}，
+两者相隔 59 年（按 2011 年美元计）。
+\begin{enumerate}
+\item 比值为 $11954 / 4803 \approx 2.489$。
+\item 年因子为 $2.489^{1/59} \approx 1.0156$，即年增长率约为 1.56\,\%。
+\item 自 1929 年到 2022 年共 93 年，因此 2022 年的预测值为 $11954 \times 1.0156^{93}
+  \approx 11954 \times 4.219 \approx \usd{50434}$.
+\end{enumerate}
+2022 年观测到的值为 \usd{58488}，因此观测值是预测值的 $58488 / 50434 \approx 1.16$
+倍，即高出 16\,\%。开篇图中计算机所画的直线使用了全部六十
+个 1870--1929 年的数据点，而非两个，结果为 17\,\%。
+% figdata: trend_fit (USA pct 117)
+\end{example}
+
+\begin{measure}[趋势线如何在十的幂次刻度上画出]
+\emph{趋势线}在十的幂次刻度上用一条直线概括一段年份，
+  也就是一个恒定增长率。手工画法是穿过这段年份的首末两点，
+如\cref{met:g10:economic-models:two-points}所示。这只用了六十个数中的两个，而
+若其中任一年份不寻常（如战争、歉收），直线便会随之倾斜。计算机则改为
+选取一条与所有数据点整体上尽可能接近的直线；以开篇图中的美国为例，
+它给出的年增长率为 1.53\,\%，而非两点法的 1.56\,\%；对加拿大，则为 2.01\,\%，而非 1.87\,\%，足以使一个近乎完美的预测变成偏差 13\,\%。
+有两条规则比方法本身更重要：其一，说明直线拟合所用的年份；其二，
+判断它的好坏只能依据其他年份。
+% figdata: trend_fit (USA rate 1.53); trend_misses (CAN 2.01, pct 87); trend_points (CAN two-point 1.87)
+\end{measure}
+
+现在可以把职员那把尺的模型放入它的方框中。
+
+\begin{model}{人均收入的恒定增长}
+\assumes 人均收入每年都以相同的年增长率 $g$ 增长；过去一段时期的增长率
+  将延续到未来。
+\predicts 在十的幂次刻度上，人均收入呈一条直线；
+  由 1870 年和 1929 年的数值，可得之后每一年的数值，例如美国的 \usd{50434}，
+  即 2022 年的值。
+\tested 对 21 个拥有长期麦迪森数据序列的国家，用 1870--1929 年拟合的直线，预测值与观测值相差在 25\,\% 以内的有
+  四国（以 2022 年的观测值计）：加拿大、智利、美国和
+  瑞士。
+\breaks 经历战争与萧条时（如 20 世纪 30 年代的美国）、长期停滞时
+  （1930 年之后的阿根廷），以及快速追赶时（一国增长远快于以往）
+  （1950 年之后的西欧：多数国家最终远高于其直线）。
+\end{model}
+% figdata: trend_misses (CAN 87, CHL 88, USA 117, CHE 122; 21 countries)
+
+\begin{omchart}{1870--1929 年直线所漏掉的情况：2022 年观测到的人均收入，占
+以 1870--1929 年数据拟合的恒定增长直线所预测的 2022 年数值的百分比。100\,\%
+即表示预测完全准确。只纳入数据库中 1870--1929 年 60 年里至少有 50 年
+有数据的国家。}{Maddison Project Database 2023；人均国内生产总值（2011 年美元，购买力平价）}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, width=0.82\linewidth, height=10.5cm, xmin=0, xmax=1050,
+  ymin=0.3, ymax=21.7, y dir=reverse, ytick=data, grid=none, xmajorgrids,
+  yticklabels={{阿根廷},{加拿大},{智利},{美国},{瑞士},{瑞典},{丹麦},{法国},{新西兰},{英国},{比利时},{荷兰},{德国},{芬兰},{意大利},{乌拉圭},{澳大利亚},{挪威},{西班牙},{葡萄牙},{巴西}},
+  xlabel={2022 年观测值占直线预测值的 \%}, bar width=2.6mm,
+  y tick label style={font=\footnotesize}, xtick={0,100,200,...,1000},
+  nodes near coords, nodes near coords style={font=\scriptsize}, point meta=x]
+\addplot[fill=omDef!55, draw=omDef!80!black] table[x=pct, y=pos] {figdata/grade-10/01-economic-models/out/trend_misses.csv};
+\draw[omThm!85!black, thick] (axis cs:100,0.3) -- (axis cs:100,21.7);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+偏离情况图与开篇的图一样有启发性。占比接近 100\,\% 的四个国家
+并非始终以相同速度增长：美国人均收入
+在 1929 年至 1933 年间下降了三分之一（$8048 / 11954 \approx 0.67$）。它们随后又回到了各自的直线附近。其他国家多数并非如此：二十一国中有十六国
+的终值超过其直线预测值的一倍半，另有一个国家
+阿根廷，约为其预测值的一半。
+% figdata: obs_usa (1929 11954, 1933 8048: a fall of 33 %); trend_misses (16 at >= 153 %; ARG 56)
+四年间下降了三分之一，随后又回到直线附近，这正是恒增长模型
+无法描述、也不试图描述的情形。
+
+\begin{record}[一次成立的预测与一次失败的预测]
+% figdata: trend_points (ARG 6961 and USA 11954 in 1929; 18292 and 58488 in 2022)
+1929 年，阿根廷人均收入为 \usd{6961}，美国为 \usd{11954}：
+阿根廷的水平相当于美国的 58\,\%。两国此前每年的增长率都略高于
+1.5\,\%，自 1870 年起算。恒增长模型预测，两国的比例将大致保持
+不变。2022 年，阿根廷人均收入为 \usd{18292}，美国的
+为 \usd{58488}：阿根廷相当于美国水平的 31\,\%。模型对其中一国成立，
+对另一国失效。记录能说明的是\emph{失效}这一点，以及\emph{何时}失效：
+阿根廷曲线在 20 世纪 30 年代偏离直线，此后再未回到直线上。它并未说明
+\emph{原因}。延伸直线的模型完全不含原因，因此它无法告诉我们
+阿根廷发生了什么变化；这一问题需要另一类模型，涉及制度、
+投资与政策，将在十二年级学到。
+\end{record}
+
+恒增长模型给出一个有用的性质，后续各章在
+比较两个国家时经常用到。
+
+\begin{proposition}[两条恒增长路径的比值]\label{prop:g10:economic-models:ratio}
+若一国人均收入以恒定增长率 $g_1$ 增长，另一国以 $g_2$ 增长，则
+第一国收入与第二国收入之比每年乘以 $(1+g_1)/(1+g_2)$。
+当 $g_1 = g_2$ 时该比值不变，$g_1 > g_2$ 时上升，$g_1 < g_2$ 时下降。
+\end{proposition}
+\begin{proof}
+经过 $t$ 年，两国收入分别为 $a(1+g_1)^t$ 和 $b(1+g_2)^t$，其中 $a$ 与 $b$ 为
+初始值。二者之比为
+\[
+  \frac{a(1+g_1)^t}{b(1+g_2)^t} = \frac{a}{b}\left(\frac{1+g_1}{1+g_2}\right)^{t},
+\]
+因此每过一年，该比值乘以 $(1+g_1)/(1+g_2)$。当 $g_1 = g_2$ 时，该因子等于 1，
+当 $g_1 > g_2$ 时大于 1，当 $g_1 < g_2$ 时小于 1。
+\end{proof}
+
+依据开篇图中的直线，美国的增长率为 1.53\,\%，阿根廷为 1.64\,\%，于是
+该因子为 $1.0153/1.0164 \approx 0.9989$：模型预测阿根廷将极缓慢地
+赶上美国。实际上它却落后了，这正使阿根廷的直线成为一次明确的
+失败，而不是小小的偏差。
+% figdata: trend_fit (rates 1.53 and 1.64)
+
+\section{事实与价值}\label{sec:g10:economic-models:facts-values}
+
+“阿根廷人均收入在 1929 年后增长慢于加拿大”和“阿根廷本应增长得更快”
+都是关于阿根廷的语句，但属于不同的类型。
+前者可以对照记录加以检验；后者则不能，因为它说的是什么更好，
+而记录只说明已经发生了什么。
+
+\begin{definition}[实证表述与规范表述]\label{def:g10:economic-models:positive}
+称陈述事物是什么、曾经是什么或将会是什么的语句为\emph{实证表述}\index{实证表述}。
+原则上，观察至少能够证明其真或假。称陈述事物应当怎样、何者更好或更差的语句为\emph{规范表述}\index{规范表述}，
+它依赖价值判断，
+单凭观察无法作出定论。
+\end{definition}
+\phantomsection\label{def:g10:economic-models:normative}
+
+三点说明使这一区分保持有用。
+\begin{itemize}
+\item \omterm{def:g10:economic-models:positive}{实证表述}也可能是错误的。“公交票价上涨 10\,\% 会使乘客人数减半”
+  是一个\omterm{def:g10:economic-models:positive}{实证表述}，而且很可能是错误的；其类别由
+  数据能否对其作出判定所决定。
+\item 关于政策的\omterm{def:g10:economic-models:positive}{实证表述}依然是\omterm{def:g10:economic-models:positive}{实证表述}。“对 Brenland 每升汽油征收 1~dalen 的税”
+  会使 Brenland 的汽油销量下降约 3\,\%”，这是一项预测。至于这项税
+  是否值得以这一降幅为代价，则属于规范问题。
+\item 词语可能在不明说的情况下隐含判断。“价格过高”“合理的工资”和
+  “过高的利润”各自都包含一个规范判断，它隐藏在看似
+  描述的表述之中。去掉判断之后，它们便可以检验：“价格上涨 8\,\%，而
+  工资上涨 3\,\%”。
+\end{itemize}
+
+\begin{remark}[本书如何处理价值判断]\label{rem:g10:economic-models:values}
+本书陈述模型并加以检验：其中的语句都是\omterm{def:g10:economic-models:positive}{实证表述}。若某项选择取决于
+价值判断——对一个群体的收益与对另一个群体的损失相比值多少——本书会说明
+每种选择的作用、影响谁以及影响多大，并把权衡留给读者。实证经济学
+不替任何人作出此类选择，只是使人们的选择更有根据。
+\end{remark}
+
+\section{相关与因果}\label{sec:g10:economic-models:cause}
+
+下图将一个关于农业的事实与一个问题并排放在一起。农民在每公顷土地上施用更多化肥的国家
+每公顷收获的谷物也更多。
+在每公顷化肥施用量不足 \qty{10}{kg} 的十六个国家中，中位数国家的
+每公顷谷物单产约为 \qty{920}{kg}；在施用量为 \qty{100}{kg} 或以上的五十六个国家中，
+约为 \qty{4900}{kg}，是前者的五倍以上。
+% figdata: yield_groups (n 16, 57, 56; median 920, 2250, 4900)
+
+\begin{omchart}{谷物单产与化肥施用量的关系，共 129 个国家，谷物种植面积至少为 100\,000 公顷，
+2018--2020 年平均值，两轴均为十的幂次刻度。化肥用量以每公顷可耕地所含
+养分的千克数计。}{世界银行，World Development Indicators（数据来自粮农组织）：谷物单产与化肥消费量}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log basis x=10, log basis y=10, log ticks with fixed point,
+  xtickten={0,...,3}, ytickten={2,...,5}, width=0.82\linewidth, height=7cm, xmin=1, xmax=1000,
+  ymin=300, ymax=20000, xlabel={化肥（千克/公顷）}, ylabel={谷物单产（千克/公顷）}]
+\addplot[omDef, only marks, mark=*, mark size=1.3pt, fill opacity=0.7]
+  table[x=fert, y=yld] {figdata/grade-10/01-economic-models/out/yield_fert.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+点从左至右呈上升趋势：两个量相关。这是否意味着
+化肥\emph{导致}了单产更高，而且影响有多大？
+
+\begin{definition}[因果效应]\label{def:g10:economic-models:causal-effect}
+一个变量变化对另一个变量的\emph{因果效应}\index{因果效应}，是
+在\omterm{def:g10:economic-models:other-things-equal}{其他条件不变}时，第一个变量的变化所引起的第二个变量的变化。
+\end{definition}
+
+相关是我们看到的现象；\omterm{def:g10:economic-models:causal-effect}{因果效应}是我们想要知道的，因为只有\omterm{def:g10:economic-models:causal-effect}{因果效应}
+才能说明，如果有人改变第一个变量，会发生什么。散点图无法给出它，原因有
+两点。
+
+第一个原因是第三个变量。总体而言，大量使用化肥的国家
+更富裕：其农民还拥有拖拉机、灌溉设施、更好的种子、通往市场的道路，以及
+农学家的建议。这些因素中的每一个都会单独提高单产。散点云的上升，
+有一部分——也许是大部分，也许很少——来自这些其他差异，
+它们与化肥的使用量同向变动。
+
+\begin{definition}[混淆因素]\label{def:g10:economic-models:confounder}
+两个变量之间联系的\emph{混淆因素}\index{混淆因素}，是一个
+同时影响这两个变量的第三个变量。即使两者之间并无任何一方导致另一方，它也会
+使两者之间产生相关性，并使真实的\omterm{def:g10:economic-models:causal-effect}{因果效应}看起来比实际更大或更小。
+\end{definition}
+
+第二个原因是，因果关系可能是反向的。在土层深厚、降雨可靠的地方，
+一袋化肥可以数倍地收回成本，因此农民会购买更多化肥。于是，高
+单产引起了高化肥使用量，而不是相反。
+
+\begin{definition}[反向因果]\label{def:g10:economic-models:reverse}
+当被看作结果的变量，
+至少部分地导致了被看作原因的变量时，即存在\emph{反向因果}\index{反向因果}。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, v/.style={draw, rounded corners=1mm, minimum width=20mm, minimum
+  height=7mm, font=\small, fill=white}, c/.style={->, very thick, omDef!80!black},
+  k/.style={<->, thick, dashed, black!55}]
+\begin{scope}
+\node[v] (f1) at (0,0) {化肥}; \node[v] (y1) at (3.2,0) {单产};
+\draw[c] (f1) -- (y1);
+\node[font=\small\bfseries] at (1.6,-1.2) {(a) 原因};
+\end{scope}
+\begin{scope}[xshift=6.4cm]
+\node[v] (z2) at (1.6,1.5) {农场财富}; \node[v] (f2) at (0,0) {化肥}; \node[v] (y2) at (3.2,0) {单产};
+\draw[c] (z2) -- (f2); \draw[c] (z2) -- (y2); \draw[k] (f2) -- (y2);
+\node[font=\small\bfseries] at (1.6,-1.2) {(b) 混淆因素};
+\end{scope}
+\begin{scope}[yshift=-3.0cm, xshift=1.6cm]
+\node[v] (f3) at (0,0) {化肥}; \node[v] (y3) at (3.2,0) {单产}; \node[v] (s3) at (6.4,0) {优质土壤};
+\draw[c] (y3) -- (f3); \draw[c] (s3) -- (y3);
+\node[font=\small\bfseries] at (3.2,-1.2) {(c) 反向因果};
+\end{scope}
+\end{tikzpicture}
+
+{\small 得到相同相关性的三种方式。实线箭头表示\omterm{def:g10:economic-models:causal-effect}{因果效应}；虚线在
+(b)中表示没有直接原因的相关性。散点图无法区分这三种情况；在
+实际中三者可能同时起作用。}
+\end{omfigure}
+
+那么，\omterm{def:g10:economic-models:causal-effect}{因果效应}如何衡量？农学家的答案比经济学还要古老：取一块
+田地，将其分成若干地块，让机会决定哪些地块施用化肥。
+
+\begin{definition}[随机实验]\label{def:g10:economic-models:randomised-experiment}
+\emph{随机实验}\index{随机实验}是一种比较，其中由机会——
+抽签、硬币或随机数表——决定哪些单位（地块、人、企业、学校）
+接受处理，哪些不接受。接受处理的单位构成\emph{处理组}，
+其余单位构成\emph{对照组}。
+\end{definition}
+
+\begin{proposition}[抽签的价值]\label{prop:g10:economic-models:lottery}
+在单位数量众多的\omterm{def:g10:economic-models:randomised-experiment}{随机实验}中，处理组与对照组平均而言，
+只在处理上有所不同。处理组的平均结果与对照组的平均结果之差，
+便估计了处理的平均\omterm{def:g10:economic-models:causal-effect}{因果效应}，并且
+随着单位数量增加，该估计会越来越接近这一效应。
+\end{proposition}
+\admitted
+
+该命题在大学教材中借助概率论工具证明。这一想法可以
+不借助这些工具而看出。当硬币来决定时，土壤质量、农民的技艺和地块坡度
+都不能影响谁接受处理，因此它们最终大致以相同方式分布在两组之中，
+地块越多，两组越接近。化肥只施用于其中一组，
+而不施用于另一组。\omterm{def:g10:economic-models:confounder}{混淆因素}便无从作用，\omterm{def:g10:economic-models:reverse}{反向因果}也被排除：
+单产不能决定谁获得化肥，因为决定的是硬币。这类田间试验
+在化肥和许多其他农业措施上都有，十一年级的一章即用到其中一例。
+
+\omterm{def:g10:economic-models:randomised-experiment}{随机实验}并非总能实施：无法通过抽签决定哪些国家
+能获得稳固的产权。六至九年级分册曾介绍过\emph{自然实验}，其中
+历史或自然（而非研究者）把一个群体一分为二，朝鲜半岛的分裂即是一例。
+自然实验的可靠性只取决于一个假设：没有这一处理，两部分
+将以相同方式变化。这一假设无法直接检验，因为对每一部分，
+两条路径中只能观察到一条。可以检验的是分开之前的时期：若
+两部分在分开之前已经在相互背离，则该假设存疑。
+
+\begin{remark}[恒定增长模型为何能避开这些问题]\label{rem:g10:economic-models:no-cause}
+开篇图中的模型作预测时并不声称任何原因：它说“若过去的增长率
+持续下去，则\ldots”，而不说明增长率为何是这一水平。这使它易于检验
+却无法用于决策，因为它不能说明一个国家若采取不同做法
+会有什么变化。后续各章的模型都是因果性的：它们说明当价格、税收
+或技术变化时，数量会如何变化（\omterm{def:g10:economic-models:other-things-equal}{其他条件不变}）。它们更难
+检验，而“四点框架”正是本书保证其可靠性的方法。
+\end{remark}
+
+\section{练习}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:1}
+阅读开篇图。美国与阿根廷的人均收入在 1929 年
+及 2022 年大约是多少？观测曲线在哪个国家更接近其趋势线？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:2}
+判断下列每一条表述是\omterm{def:g10:economic-models:positive}{实证表述}还是\omterm{def:g10:economic-models:positive}{规范表述}。
+\begin{enumerate}
+\item 2022 年，加拿大的人均收入高于智利。
+\item Brenland 应当在铁路上投入更多资金。
+\item 若公交票价免费，乘车人次将翻一番。
+\item 最低工资对雇主不公平。
+\item 阿根廷的人均收入在 1929 年之后的增长比之前更慢。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:3}
+在模型 $y_t = y_0\,(1+g)^t$ 中，哪些变量是\omterm{def:g10:economic-models:endogenous}{内生变量}，哪些是\omterm{def:g10:economic-models:endogenous}{外生变量}？
+在\cref{ex:g10:economic-models:bakery}的面包店模型 $R = p\,q$ 中，哪个变量是\omterm{def:g10:economic-models:endogenous}{内生变量}？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:4}
+读一读偏差图。有多少个国家的实际值落在其直线预测值的
+75\,\% 至 125\,\% 之间？哪个国家远低于其直线，哪个国家远高于其直线？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:5}
+“冰淇淋价格上涨时，售出的冰淇淋数量会减少。”七月，Brenland 的冰淇淋价格
+上涨，且售出的冰淇淋比五月还多。这是否与该表述相矛盾？
+回答中请使用\emph{\omterm{def:g10:economic-models:other-things-equal}{其他条件不变}}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:6}
+某国人均收入为 \usd{20000}，并以每年 2\,\% 的恒定速度增长。求该国
+10 年后和 35 年后的人均收入。大致需要多少年才能翻一番？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:7}
+% figdata: trend_points (CAN 2702, 8074, 45530)
+加拿大的人均收入在 1870 年为 \usd{2702}，1929 年为 \usd{8074}。用
+\cref{met:g10:economic-models:two-points}求 1870--1929 年的增长率（以百分数表示，保留两位小数），
+以及 2022 年的预测值。2022 年的观测值为 \usd{45530}。
+预测误差为百分之多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:8}
+两个国家的初始人均收入相同。一国每年增长 2\,\%，另一国每年增长 1\,\%。
+用\cref{prop:g10:economic-models:ratio}预测 70 年后两国收入的比值。
+开篇图中，两条直线的年增长率分别为 1.53\,\%（美国）和 1.64\,\%（阿根廷）。
+模型在从 1929 年到 2022 年的 93 年间，使阿根廷与美国收入之比
+放大了多少倍？1929 年该比值为 0.582，模型对 2022 年的比值预测为多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:9}
+读一读化肥与单产的散点图。每公顷使用 \qty{100}{kg} 或以上化肥的国家，单产中位数
+是每公顷使用不足 \qty{10}{kg} 化肥的国家的多少倍？
+请说明为什么这一倍数并非化肥对单产的\omterm{def:g10:economic-models:causal-effect}{因果效应}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:10}
+跨国来看，每百人拥有的手机数与出生时预期寿命
+呈正相关。请指出一个\omterm{def:g10:economic-models:confounder}{混淆因素}，并用两句话说明它如何造成这种相关。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:11}
+在广告上投入更多的企业，销售额也更大。请说明因果关系至少部分地
+可能从销售额指向广告，即\omterm{def:g10:economic-models:reverse}{反向因果}。然后指出一项观察结果，
+能够表明广告对销售额存在\omterm{def:g10:economic-models:causal-effect}{因果效应}。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:12}
+给出两项观察结果，每项都可以在单个国家的数据中找到，且各自与人均收入的
+恒定增长模型相矛盾。对每一项，请说明它违背了
+该模型的哪一条假设。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:13}
+Brenland 的一个农业管理部门想知道，每公顷施用 \qty{50}{kg} 化肥
+能使玉米单产提高多少。它可以使用 200 个农场。请描述一项\omterm{def:g10:economic-models:randomised-experiment}{随机实验}：
+如何选出处理组农场、测量什么指标，以及用哪个数字估计效应。请解释为什么
+让农民自愿申请化肥会得出误导性的答案，以及这种偏差
+最可能朝哪个方向出现。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:14}
+% figdata: trend_fit (pred2022 50167 and 32520; act2022 58488 and 18292); trend_points (1929)
+开篇图中电脑拟合的直线预测 2022 年美国的值为 \usd{50167}，阿根廷的值为
+\usd{32520}，观测值分别为 \usd{58488} 和 \usd{18292}。1929 年的值分别为
+\usd{11954} 和 \usd{6961}。计算 1929 年美国与阿根廷收入之比、
+直线预测的 2022 年之比，以及 2022 年观测到的之比。两国中哪一国的预测
+对比值的误差贡献更大？请说明为什么这一观察结果与模型相矛盾，
+尽管两国都在增长。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:15}
+2019 年，一场洪水毁坏了 Brenland 某河谷东半部的收成，
+西半部则未受影响。研究者比较东、西两侧农户家庭 2020 年的收入，
+以衡量洪水的效应。要使这一比较衡量洪水的\omterm{def:g10:economic-models:causal-effect}{因果效应}，研究者须作何假设？
+2019 年之前的哪些数据会使这一假设更可信，
+哪些数据会对其提出质疑？
+\end{exercise}
+
+\section{问题：Brenland 的趋势}
+
+\begin{problem}[{周末问题——2007 年做出、2025 年评判的预测}]
+\label{pb:g10:economic-models:1}
+% figdata: brenland_gdppc (2000 24675, 2007 27027, 2009 25840, 2010 26170, 2014 27905,
+% 2019 29997, 2020 28371, 2025 31470; Brenland is invented, code/shared/country)
+2007 年底，Brenland 的一位经济学家被要求预测 2025 年的人均实际国内生产总值。
+统计局以 2015 年 dalen 计的人均值发布该序列。其中的部分数值，包括
+之后才公布的数值，如下：
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+年份 & 2000 & 2007 & 2009 & 2010 & 2014 & 2019 & 2020 & 2025 \\
+\midrule
+每人 dalen 数 & 24\,675 & 27\,027 & 25\,840 & 26\,170 & 27\,905 & 29\,997 & 28\,371 & 31\,470 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent 该经济学家使用恒定增长模型，其参数由 2000 年和 2007 年的数据
+按\cref{met:g10:economic-models:two-points}拟合。增长率保留到百分数的两位小数，
+逐年因子保留到四位小数。
+
+\medskip
+\noindent\textbf{第一部分——数据。}
+\begin{enumerate}
+\item 从 2000 年到 2007 年，实际人均国内生产总值上升了百分之几？
+\item 从 2007 年到 2009 年，它变化了百分之几？
+\item 从 2019 年到 2020 年，它变化了百分之几？
+\item 在该经济学家的模型中，2025 年的实际人均国内生产总值是\omterm{def:g10:economic-models:endogenous}{内生
+  变量}还是\omterm{def:g10:economic-models:endogenous}{外生变量}？增长率呢？
+\item “Brenland 在 2008 年之后增长得太慢。”这一表述是\omterm{def:g10:economic-models:positive}{实证表述}还是\omterm{def:g10:economic-models:positive}{规范表述}？请将其
+  改写为一个可由表格检验的\omterm{def:g10:economic-models:positive}{实证表述}。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——拟合增长率。}
+\begin{enumerate}[resume]
+\item 计算 2007 年与 2000 年之比，以及 2000--2007 年的年增长率 $g$。
+\item 检验拟合效果：从 2000 年的数值出发，模型给出的 2007 年数值是多少？
+\item 按此增长率，实际人均国内生产总值大约需要多少年才能翻一番？
+\item 该模型对 2007 年之后的年份作了什么假设？请举出一个事件，一旦发生，
+  就会打破这一假设。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——预测。}
+\begin{enumerate}[resume]
+\item 模型对 2009 年的预测值是多少？2009 年的观测值
+  比此预测值低百分之几？
+\item 模型对 2025 年的预测值是多少？
+\item 计算 2025 年的预测误差：观测值减去预测值，并以
+  占预测值的百分比表示。
+\item 2025 年预测值与观测值之间的差距，大致相当于按增长率
+  $g$ 增长多少年？比较 $(1+g)^6$ 与预测值与观测值之比。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——哪里出了问题。}
+\begin{enumerate}[resume]
+\item 由两个端点值计算 2010--2019 年的增长率，并将其与 $g$ 比较。
+\item 假设该经济学家从 2009 年的观测值重新开始预测，保持
+  增长率 $g$ 不变，那么 2025 年的预测值会是多少，误差又会是多少？
+\item 比较第 12 题和第 15 题的误差。模型的哪一个假设失效得更严重：增长率
+  保持不变，还是没有任何事件打断增长路径？
+\item 2020 年的下降之后出现了复苏。仅凭一年的收入下降，
+  本身是否与模型相矛盾？需要怎样的多年格局才会构成矛盾？
+\item 第二位经济学家在 2014 年进行预测，用 2000 年和 2014 年的数据拟合该模型。计算增长率和
+  2025 年的预测值及其误差。
+\item 2014 年的预测偏差比 2007 年的小。这是否说明其方法更好？
+  请说明理由。
+\item 用一句话陈述本题结论：2007 年预测在 2025 年的预测误差
+  以百分数表示，以及其中大部分归因于哪一事件。
+\end{enumerate}
+\end{problem}

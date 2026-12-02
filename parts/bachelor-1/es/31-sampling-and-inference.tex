@@ -1,0 +1,484 @@
+\chapter{Muestreo e inferencia}\label{ch:b1:sampling-and-inference}
+
+La tasa de desempleo de Estados Unidos se estima cada mes a partir de una encuesta a unos
+60\,000 hogares. % ledger: b1:bls-cps-design
+Con una tasa en torno al $6\%$, la oficina estadística ofrece un \omterm{def:b1:sampling-and-inference:confidence-interval}{intervalo de confianza} del $90\%$ de unos
+$\pm 0.3$ puntos para el cambio de un mes al siguiente. % ledger: b1:bls-se-change
+Un aumento de $0.1$ puntos, presentado como noticia, no puede distinguirse del ruido de
+extraer una muestra distinta. Este capítulo trata de lo que una muestra puede decir
+sobre una \omterm{def:b1:sampling-and-inference:population}{población}: \omterm{def:b1:sampling-and-inference:estimator}{estimadores} y sus errores, \omterm{def:b1:sampling-and-inference:confidence-interval}{intervalos de confianza},
+contrastes, y cómo se diseñan y ponderan las encuestas.
+
+\begin{openingchart}{Tasa de desempleo, de 15 a 74 años, por ciento de la población activa,
+trimestral, 2010--2026: desestacionalizada (fina) y tendencia-ciclo (gruesa),
+Alemania (izquierda) y Estonia (derecha).}{Eurostat, une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={Año}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={Porcentaje}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Ambas series son estimaciones de encuesta. La tasa desestacionalizada de Alemania se mantiene
+dentro de una desviación típica de $0.07$ puntos respecto de su tendencia; la de Estonia oscila
+en torno a ella con una desviación típica de $0.51$ puntos, y se desplaza $0.72$ puntos
+de un trimestre al siguiente de media, frente a $0.13$ en Alemania. % figdata: noise
+Parte de la diferencia se debe a que el mercado de trabajo de Estonia se mueve más; parte, a que la
+encuesta de un país pequeño muestrea a muchas menos personas, y sus estimaciones son
+más ruidosas.
+
+\begin{recall}
+Las distribuciones muestrales, las leyes normal y $t$ de Student y el teorema central
+del límite están en el \cref{ch:b1:random-variables-for-econometrics}; las \omterm{def:b1:describing-data:conditional-mean}{medias condicionales}, en el
+\cref{ch:b1:describing-data}. La encuesta de desempleo y sus definiciones se estudiaron
+en el instituto.
+\end{recall}
+
+\section{Población y muestra}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[Parámetro poblacional]\label{def:b1:sampling-and-inference:population}
+\index{parámetro poblacional}
+Una \emph{población}, en estadística, es el conjunto de unidades sobre las que se formula una
+pregunta; un \emph{parámetro poblacional} es un número que la describe,
+como su media $\mu$ o su tasa de desempleo. Es fijo y desconocido. (Los parámetros de un
+modelo, en el \cref{ch:b1:models-and-data}, son un uso distinto de la palabra.)
+\end{definition}
+
+\begin{definition}[Estimador, insesgado, consistente]\label{def:b1:sampling-and-inference:estimator}
+\index{estimador}\index{estimador insesgado}\index{estimador consistente}
+Un \emph{estimador} es una regla que convierte una muestra en una conjetura sobre un parámetro $\theta$;
+el número que da en una muestra concreta es una estimación. Un estimador $\hat\theta_n$ es
+\emph{insesgado} cuando $\E[\hat\theta_n] = \theta$, y \emph{consistente} cuando, para todo $\varepsilon > 0$,
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$ cuando crece el tamaño muestral $n$.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {Parámetro\\ poblacional $\theta$};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {Muestra\\ $x_1, \dots, x_n$};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {Estimación\\ $\hat\theta$};
+  \draw[->, thick] (pop) -- node[above]{extracción} (s);
+  \draw[->, thick] (s) -- node[above]{regla} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{inferencia: ¿a qué distancia de $\theta$?} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{Estimadores: sesgo, varianza, consistencia}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[La media muestral]\label{prop:b1:sampling-and-inference:mean}
+Para extracciones independientes con media $\mu$ y varianza $\sigma^2$, la media muestral $\bar X_n$ es
+insesgada y consistente para $\mu$.
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$. Su varianza es $\sigma^2/n$ (\cref{ch:b1:random-variables-for-econometrics}),
+así que, por la desigualdad de Chebyshev, $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$.
+\end{proof}
+
+\begin{proposition}[Dividir entre $n - 1$]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ es un \omterm{def:b1:sampling-and-inference:estimator}{estimador insesgado} de $\sigma^2$.
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$. Tomando esperanzas,
+$n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$.
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{Dividir entre $n$
+o entre $n - 1$, con muestras de 5.}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{Dividir entre $n$
+subestima en el factor $4/5$.}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[Error cuadrático medio]\label{def:b1:sampling-and-inference:mse}
+\index{error cuadrático medio}
+El \emph{error cuadrático medio} de un \omterm{def:b1:sampling-and-inference:estimator}{estimador} es $\E[(\hat\theta - \theta)^2] = \text{sesgo}^2 + \Var(\hat\theta)$.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{Un \omterm{def:b1:sampling-and-inference:estimator}{estimador insesgado}
+y uno contraído.}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{Contraer reduce la
+dispersión en una quinta parte, pero añade un sesgo de 4\,297 dólares (de 1982, la unidad de
+todas las rentas de este capítulo).}\label{out:b1:sampling-and-inference:bias-variance}
+
+Desplazar la media hacia cero intercambia sesgo por varianza. Aquí el intercambio es
+malo --- la raíz del \omterm{def:b1:sampling-and-inference:mse}{error cuadrático medio} sube de 4\,917 a 5\,825 dólares ---
+porque la media está lejos de cero; para un parámetro cercano al punto de
+contracción, puede ser bueno. Varios \omterm{def:b1:sampling-and-inference:estimator}{estimadores} de los volúmenes posteriores hacen
+este intercambio deliberadamente.
+
+\section{El error estándar y los intervalos de confianza}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[Error estándar]\label{def:b1:sampling-and-inference:standard-error}
+\index{error estándar}
+El \emph{error estándar} de un \omterm{def:b1:sampling-and-inference:estimator}{estimador} es la desviación típica de su
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{distribución muestral}; para la media muestral es $\sigma/\sqrt n$, estimado por
+$\widehat{\mathrm{se}} = s/\sqrt n$.
+\end{definition}
+
+\begin{definition}[Intervalo de confianza]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{intervalo de confianza}
+Un \emph{intervalo de confianza} al nivel $1 - \alpha$ es un intervalo calculado a partir de la
+muestra que contiene el parámetro en una proporción $1 - \alpha$ de las muestras repetidas. Para una
+media, $\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$, con $t_{n-1,\,1-\alpha/2}$ cercano a $1.96$ para $\alpha = 0.05$ y $n$ grande.
+\end{definition}
+
+El nivel describe el procedimiento, no un intervalo concreto: una vez calculado, un
+intervalo contiene el parámetro o no lo contiene.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{Media de las rentas del
+grupo de control, con un intervalo al 95\%.}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{Desde 3\,885 hasta 5\,224
+dólares.}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{Cien intervalos
+de cien muestras de 30 hombres.}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{Diez de los cien
+fallan.}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Muestra}, ylabel={Intervalo (dólares de 1982)}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small Cien intervalos del $95\%$ para la renta media, cada uno formado por 30 hombres extraídos
+de la muestra PSID; la media poblacional aparece en trazos. Los diez en rojo
+no la contienen.}
+\end{omfigure}
+
+Diez fallos de cien son más que cinco, pero cien intervalos son una muestra
+pequeña de intervalos: de más de 20\,000 de ellos, el $94.3\%$ contiene la media.
+% figdata: coverage_stats
+El déficit respecto del $95\%$ es real y procede de la \omterm{def:b1:describing-data:skewness}{asimetría} de las rentas:
+con 30 observaciones, el intervalo basado en $t$ solo es aproximadamente correcto.
+
+\section{Contrastes}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[Hipótesis nula, alternativa y estadístico de contraste]\label{def:b1:sampling-and-inference:test}
+\index{hipótesis nula}\index{hipótesis alternativa}\index{estadístico de contraste}
+Un contraste confronta una \emph{hipótesis nula} $H_0$ (por ejemplo, $\mu_1 - \mu_0 = 0$) con una
+\emph{hipótesis alternativa} $H_1$ (por ejemplo, $\mu_1 - \mu_0 \ne 0$). Un \emph{estadístico de contraste} es una función
+de la muestra cuya distribución bajo $H_0$ es conocida, al menos de forma aproximada,
+como $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$.
+\end{definition}
+
+\begin{definition}[Nivel de significación, valor $p$]\label{def:b1:sampling-and-inference:p-value}
+\index{nivel de significación}\index{valor p}
+Un contraste rechaza $H_0$ cuando el estadístico cae en una región de rechazo. El
+\emph{nivel de significación}, o \emph{tamaño}, es la probabilidad de rechazar $H_0$ cuando es
+verdadera. El \emph{valor $p$} es la probabilidad, calculada bajo $H_0$, de un estadístico al menos tan
+extremo como el observado; un contraste de nivel $\alpha$ rechaza cuando $p < \alpha$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Estadístico de contraste bajo $H_0$}, ylabel={Densidad}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Un contraste bilateral al $5\%$: las regiones de rechazo más allá de $\pm 1.96$
+(sombreadas) y el estadístico del experimento de formación laboral.}
+\end{omfigure}
+
+\begin{record}[Qué no es un valor $p$]
+En 2016 la Asociación Estadounidense de Estadística publicó seis principios sobre
+los valores $p$ (Wasserstein y Lazar 2016). Dos de ellos: un valor $p$ no
+mide la probabilidad de que la hipótesis estudiada sea verdadera, ni la
+probabilidad de que los datos hayan sido producidos solo por el azar; y tampoco
+mide el tamaño de un efecto ni la importancia de un resultado. % ledger: b1:asa2016
+Un valor $p$ de $0.008$ indica que datos tan alejados de $H_0$ serían raros si $H_0$ fuera cierta
+--- no que $H_0$ tenga una probabilidad de $0.8\%$ de ser verdadera.
+\end{record}
+
+\begin{model}{La comparación aleatorizada}
+\index{comparación aleatorizada}
+\assumes Las personas son asignadas a un programa o a un grupo de control al
+azar, y la asignación de una persona no afecta al resultado de otra.
+\predicts La diferencia de medias de los resultados estima el efecto
+medio del programa sin sesgo, con el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de una diferencia de
+dos medias.
+\tested Dos comprobaciones del experimento de formación laboral. Las rentas previas al
+programa, que la asignación no puede haber cambiado, son parecidas en los dos
+grupos ($p = 0.98$ en 1974 y $0.39$ en 1975, la \cref{out:b1:sampling-and-inference:effect}), como predice la
+asignación aleatoria. Y LaLonde (1986) usó la estimación experimental como
+referencia que muchos procedimientos no experimentales no lograron reproducir (registro
+abajo). % ledger: b1:lalonde1986
+\breaks Personas que abandonan el estudio antes de medir el resultado, de forma
+relacionada con el tratamiento; muestras tan pequeñas que el intervalo es demasiado amplio
+para decir nada; y efectos que no se trasladan a otras personas,
+lugares o escalas, lo que el segundo año de universidad aborda en
+causalidad y experimentos.
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{La estimación del experimento,
+su \omterm{def:b1:sampling-and-inference:standard-error}{error estándar}, $t$ y valor $p$, y las rentas de los
+dos grupos antes del programa.}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{Una diferencia de
+1\,794 dólares, $t = 2.67$, $p = 0.008$; antes del programa, ninguna diferencia.}\label{out:b1:sampling-and-inference:effect}
+
+El \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de una diferencia de dos medias independientes es
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$, con $s_1$ y $s_0$ las desviaciones típicas y $n_1$ y $n_0$ los tamaños de
+los dos grupos. Permite que cada grupo conserve su propia varianza, y el contraste construido
+sobre él es el \emph{contraste de Welch}. La forma agrupada, que supone una única
+varianza común, sería errónea aquí: la desviación típica de las rentas de los hombres tratados en 1978 es
+de 7\,867 dólares, la de los controles, de 5\,484. El listado ofrece
+dos valores $p$ para el mismo $t$. El primero usa la distribución normal, como hace el
+intervalo con su $1.96$; el de Welch usa una $t$ de Student con una corrección de grados de libertad.
+Con grupos de 185 y 260 coinciden: $0.0075$ y $0.0079$.
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[El experimento de formación laboral]
+Un programa de formación laboral en Estados Unidos asignó
+a los solicitantes, al azar, a la formación o a un grupo de control. El experimento
+ofrece una estimación que no necesita un modelo de quién decide formarse. LaLonde
+(1986) sustituyó los controles experimentales por muestras de comparación procedentes de
+dos grandes encuestas --- las muestras PSID y CPS de \cref{ch:b1:describing-data} --- y halló
+que muchos de los procedimientos econométricos en uso no reproducían el
+resultado experimental. % ledger: b1:lalonde1986
+Dehejia y Wahba (1999) volvieron a examinar las muestras con otros métodos.
+% ledger: b1:dehejia1999
+La lección: con quién se compara a quién importa más que la fórmula.
+\end{record}
+
+\begin{definition}[Potencia de un contraste]\label{def:b1:sampling-and-inference:power}
+\index{potencia (de un contraste)}
+La \emph{potencia} de un contraste frente a una alternativa es la probabilidad de que rechace
+$H_0$ cuando esa alternativa es verdadera.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{\omterm{def:b1:sampling-and-inference:power}{Potencia} para detectar un efecto
+de 1\,000 dólares con los tamaños de grupo del experimento.}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{Menos de una probabilidad
+entre dos.}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Efecto verdadero (dólares de 1982)}, ylabel={Potencia}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:sampling-and-inference:power}{Potencia} de un contraste bilateral del $5\%$ de una diferencia en la renta media, con
+la desviación típica del grupo de control y dos grupos iguales, para 100, 445 (el
+tamaño del experimento) y 2\,000 personas: un efecto de 1\,000 dólares se detecta
+con probabilidad $0.15$, $0.49$ y $0.98$. % figdata: power
+}
+\end{omfigure}
+
+\section{Muchos contrastes a la vez}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[Tasa de error familiar]\label{def:b1:sampling-and-inference:fwer}
+\index{tasa de error familiar}\index{corrección de Bonferroni}
+La \emph{tasa de error familiar} de un conjunto de contrastes es la probabilidad de que al
+menos uno de ellos rechace una \omterm{def:b1:sampling-and-inference:test}{hipótesis nula} verdadera. Contrastar cada una de $m$
+hipótesis al nivel $\alpha/m$ (la corrección de Bonferroni) la mantiene como máximo en $\alpha$.
+\end{definition}
+
+La cota se deduce de $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$. Con 20 contrastes independientes al $5\%$
+y todas las nulas verdaderas, la probabilidad de al menos un rechazo es $1 - 0.95^{20} = 64\%$.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{Veinte contrastes donde
+no hay nada.}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{Una diferencia ``significativa''
+entre dos mitades aleatorias de los mismos hombres.}\label{out:b1:sampling-and-inference:many}
+
+La semilla, 7, se eligió para mostrar un sorteo típico, con el único rechazo que
+veinte contrastes al $5\%$ dan de media; de las semillas de 0 a 99, 40 no dan
+ningún rechazo, 38 uno y 22 dos o más.
+Un estudio que realiza veinte comparaciones y comunica la que tiene $p = 0.04$ no ha
+demostrado nada. El tercer año de universidad vuelve sobre la búsqueda
+de especificaciones y sobre cómo el trabajo creíble protege frente a ella.
+
+\section{Diseño muestral y ponderaciones}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[Muestra estratificada, ponderación muestral, efecto de diseño]\label{def:b1:sampling-and-inference:weights}
+\index{muestra estratificada}\index{ponderación muestral}\index{efecto de diseño}
+Una \emph{muestra estratificada} divide la \omterm{def:b1:sampling-and-inference:population}{población} en grupos (estratos) y
+extrae una \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestra aleatoria} separada en cada uno. La \emph{ponderación muestral} de una unidad es el
+inverso de su probabilidad de ser extraída: el número de unidades de la \omterm{def:b1:sampling-and-inference:population}{población} que representa. El
+\emph{efecto de diseño} es la varianza de una estimación bajo el diseño dividida entre
+su varianza bajo un \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestreo aleatorio} simple del mismo
+tamaño.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{Propietarios sobremuestreados,
+luego ponderados a la baja.}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{Sin ponderar, la muestra
+sobrestima la renta en 1\,555 dalens; ponderada, se queda a 98 dalens.}\label{out:b1:sampling-and-inference:weights}
+
+Los propietarios son un tercio de los hogares pero la mitad de la muestra, y tienen rentas
+más altas, así que la media sin ponderar es demasiado alta. Las ponderaciones desiguales cuestan
+precisión: el \omterm{def:b1:sampling-and-inference:weights}{efecto de diseño} de $1.135$ hace que 300 hogares valgan lo mismo que 264 extraídos
+al azar. (La fórmula $1 + \mathrm{CV}^2$ de las ponderaciones es la aproximación de Kish para
+la ponderación por sí sola; la estratificación, en cambio, suele reducir la varianza.)
+
+\begin{measure}[La encuesta mensual de desempleo]
+Una encuesta de \omterm{def:b1:sampling-and-inference:population}{población} activa pregunta a una muestra de hogares por el
+trabajo y la búsqueda de empleo de cada miembro en una semana de referencia y clasifica a cada persona como
+ocupada, desempleada o fuera de la \omterm{def:b1:sampling-and-inference:population}{población} activa. La tasa es el número ponderado de desempleados
+dividido entre la \omterm{def:b1:sampling-and-inference:population}{población} activa ponderada. Un intervalo del $90\%$ abarca unos
+$1.6$ \omterm{def:b1:sampling-and-inference:standard-error}{errores estándar} a cada lado; para el cambio mensual de Estados Unidos, es de unos
+$\pm 0.3$ puntos con una tasa en torno al $6\%$. % ledger: b1:bls-se-change
+Los hogares permanecen en la muestra durante varios meses, de modo que las muestras sucesivas
+se solapan, lo que hace que el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de un cambio sea menor que el de
+dos muestras independientes.
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{Encuesta mensual simulada y
+el cambio entre dos meses.}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{Un cambio de
+$0.10$ puntos cuando nada había cambiado.}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{Ejercicios}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+Una muestra de 400 tiene una desviación típica de 9\,000. Calcúlese el
+\omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de su media.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+A partir de la \cref{out:b1:sampling-and-inference:effect}, indíquense el efecto estimado, su \omterm{def:b1:sampling-and-inference:standard-error}{error
+estándar} y el valor $p$ de la prueba de Welch.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+Una prueba da $p = 0.03$. ¿Qué afirmación es correcta? (a) $H_0$ tiene una probabilidad del $3\%$ de
+ser verdadera. (b) El efecto es grande. (c) Si $H_0$ fuera verdadera, un estadístico al menos
+tan extremo como este aparecería en el $3\%$ de las muestras. (d) El resultado tiene una probabilidad del $97\%$ de
+ser replicado.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+Prevéase la amplitud de un intervalo del $95\%$ cuando el tamaño muestral se multiplica por 4.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+Calcúlese el sesgo de $\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ como \omterm{def:b1:sampling-and-inference:estimator}{estimador} de $\mu$. ¿Es consistente?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+En dos \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestras aleatorias} de 400 personas, 120 y 90 dicen estar buscando
+otro empleo. Contrástese al $5\%$ si las dos proporciones poblacionales difieren.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+Con las desviaciones típicas de los dos grupos del experimento (7\,867 y 5\,484
+dólares), ¿cuántas personas por grupo dan una \omterm{def:b1:sampling-and-inference:power}{potencia} del $80\%$ para detectar un efecto
+de 1\,000 dólares al $5\%$, a dos colas?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+Se contrastan cincuenta \omterm{def:b1:sampling-and-inference:test}{hipótesis nulas} verdaderas al $5\%$. ¿Cuántos rechazos cabe
+esperar? ¿Cuál es el umbral de Bonferroni?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+Una encuesta sobremuestrea los hogares jóvenes, cuya renta es inferior a la
+media. Prevéase cuál de las rentas medias, ponderada o sin ponderar, está más cerca
+de la media poblacional, y por qué.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+Redáctese la demostración de la \cref{prop:b1:sampling-and-inference:variance}, justificando la
+descomposición de $\sum_i (X_i - \bar X)^2$ y de cada esperanza.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+Demuéstrese que un \omterm{def:b1:sampling-and-inference:estimator}{estimador} puede ser sesgado y consistente, con un ejemplo de
+este capítulo.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+¿Qué patrón entre los valores $p$ publicados indicaría que se realizaron muchos contrastes
+y solo se publicaron los significativos?
+\end{exercise}
+
+\section{Problema: la encuesta de población activa de Brenland}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{Problema de fin de semana --- ¿de qué tamaño debe ser la encuesta?}]\label{pb:b1:sampling-and-inference:survey}
+Brenland (ficticio) tiene tres regiones: la Capital (2.0 millones en la
+\omterm{def:b1:sampling-and-inference:population}{población} activa, tasa de desempleo real del $5.0\%$), el Norte (1.5 millones, $6.5\%$) y
+el Sur (1.0 millones, $7.25\%$). Cada mes la oficina estadística muestrea
+4\,000 personas de la \omterm{def:b1:sampling-and-inference:population}{población} activa de cada región, de forma independiente de un mes a
+otro. En el mes 2 cada tasa regional sube $0.2$ puntos. Un programa informático simula
+los dos meses; su semilla, 2028, se eligió para mostrar una extracción típica, una cuyo
+cambio medido está a menos de medio \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} del verdadero.
+
+\medskip\noindent\textbf{Parte I --- Diseño.}
+\begin{enumerate}
+  \item Indíquense la participación de cada región en la \omterm{def:b1:sampling-and-inference:population}{población} activa y la tasa nacional real.
+  \item Indíquese la probabilidad de selección de cada región.
+  \item Indíquense las ponderaciones muestrales.
+  \item ¿Por qué se muestrea el mismo número en cada región?
+  \item ¿En qué sentido estaría sesgada una tasa sin ponderar?
+  \item Calcúlese el \omterm{def:b1:sampling-and-inference:weights}{efecto de diseño} de las ponderaciones mediante la fórmula de Kish.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- La estimación.}
+\begin{enumerate}[resume]
+  \item Indíquense los desempleados contados en la muestra de cada región en el mes 1.
+  \item Indíquense las tasas regionales y sus \omterm{def:b1:sampling-and-inference:standard-error}{errores estándar}.
+  \item Indíquese la tasa nacional sin ponderar.
+  \item Indíquese la tasa nacional ponderada.
+  \item Indíquese su \omterm{def:b1:sampling-and-inference:standard-error}{error estándar}, $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$, siendo $W_h$ las participaciones de las regiones.
+  \item Compárese con el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} de una \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestra aleatoria} simple de 12\,000.
+  \item Indíquese un intervalo del $95\%$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- El cambio.}
+\begin{enumerate}[resume]
+  \item Indíquese la tasa ponderada en el mes 2.
+  \item Indíquese el cambio.
+  \item Indíquese el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} del cambio.
+  \item Indíquense el estadístico $t$ y el valor $p$.
+  \item ¿Detecta la encuesta el aumento al $5\%$?
+  \item ¿Está el cambio extraído lejos del verdadero?
+  \item ¿Cómo cambiaría el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} del cambio al mantener las mismas personas en la muestra de un mes a
+    el siguiente?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- El tamaño muestral.}
+\begin{enumerate}[resume]
+  \item ¿Qué \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} del cambio da una \omterm{def:b1:sampling-and-inference:power}{potencia} del $80\%$ para detectar un
+    aumento de $0.2$ puntos al $5\%$, a dos colas?
+  \item Indíquese el \omterm{def:b1:sampling-and-inference:standard-error}{error estándar} del cambio con 12\,000 personas, a partir de las
+    tasas reales.
+  \item ¿Cuántas personas al mes, con el mismo diseño, dan la \omterm{def:b1:sampling-and-inference:power}{potencia} del ítem 21?
+  \item ¿Y con una \omterm{def:b1:random-variables-for-econometrics:random-sample}{muestra aleatoria} simple?
+  \item ¿Cuántas con muestras solapadas cuyas estimaciones tienen una correlación
+    de $0.5$ entre meses?
+  \item Enúnciese el resultado.
+\end{enumerate}
+\end{problem}

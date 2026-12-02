@@ -1,0 +1,385 @@
+\chapter{Data beschrijven}\label{ch:b1:describing-data}
+
+In 1978 verdienden 2\,490 Amerikaanse mannen uit een huishoudenspanel gemiddeld 21\,554
+dollar van 1982, en $51.4\%$ van hen verdiende minder dan dat gemiddelde. (De
+steekproeven van dit hoofdstuk en de volgende drie meten inkomens in dollar van
+1982.) % ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+In de Verenigde Staten had in 2022 de rijkste honderdste van de bevolking een
+gemiddeld inkomen dat 9.37 keer de mediaan bedroeg. % figdata: pip_stats
+Een gemiddelde is een goede samenvatting van een symmetrische verdeling en een slechte van een
+scheve, en inkomens zijn scheef. Dit hoofdstuk beschrijft data vóór elk
+model: verdelingen, hun centrum en spreiding, hoe twee variabelen
+samen bewegen, hoe gemiddelden verschillen tussen groepen --- en de valkuilen in elk ervan.
+
+\begin{openingchart}{Gemiddeld inkomen per persoon van elke honderdste van de
+bevolking, Verenigde Staten, 2022, dollar per dag tegen koopkracht van 2021, op
+een gewone as (links) en een logaritmische as (rechts).}{Wereldbank, Poverty
+and Inequality Platform (\omterm{def:b1:describing-data:quantile}{percentielen})}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={Honderdste van de bevolking}]
+  \nextgroupplot[ylabel={Dollar per dag}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Op de gewone as zijn de onderste vier vijfden samengedrukt en de
+bovenste honderdste staat alleen op 629 dollar per dag. Op de logaritmische as
+zijn gelijke afstanden gelijke verhoudingen: de mediaan, 67 dollar, is 2.7 keer de
+tiende honderdste en 0.4 keer de negentigste. % figdata: pip_stats
+
+\begin{recall}
+Gemiddelde, mediaan, kwartielen, variantie en standaarddeviatie zijn behandeld in de
+wiskundereeks; de Lorenzcurve, de Ginicoëfficiënt en de
+topaandelen op school. Python en pandas staan in \cref{ch:b1:economic-data-python}.
+\end{recall}
+
+\begin{measure}[Inkomen in een enquête]
+De inkomens in de openingsgrafiek komen uit een huishoudensenquête. Het huishoudinkomen
+wordt gedeeld door het aantal leden, wat veronderstelt dat iedereen in het
+huishouden gelijkelijk meeprofiteert; en rijke huishoudens antwoorden minder vaak,
+zodat de verdeling aan de top mogelijk een te dunne staart heeft. % ledger: b1:pip-methods
+Belastingregisters, die de top beter bereiken, geven grotere topaandelen.
+\end{measure}
+
+\section{Histogrammen en kwantielen}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[Histogram]\label{def:b1:describing-data:histogram}
+\index{histogram}
+Een \emph{histogram} verdeelt het bereik van een variabele in klassen en tekent boven
+elk een staaf waarvan de oppervlakte het aandeel waarnemingen in de klasse is: de hoogte
+is het aandeel gedeeld door de breedte van de klasse, een \emph{dichtheid}, zodat de oppervlakten
+optellen tot 1, wat de breedtes ook zijn.
+\end{definition}
+
+\begin{definition}[Empirische verdelingsfunctie]\label{def:b1:describing-data:edf}
+\index{empirische verdelingsfunctie}
+De \emph{empirische verdelingsfunctie} van een steekproef $x_1, \dots, x_n$ is
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$, het aandeel waarnemingen dat op of onder $t$ ligt.
+\end{definition}
+
+\begin{definition}[Kwantiel, percentiel]\label{def:b1:describing-data:quantile}
+\index{kwantiel}\index{percentiel}
+Het \emph{kwantiel} van orde $p$ is de kleinste waarde $t$ met $\hat F(t) \ge p$ (of een
+interpolatie tussen twee waarnemingen, zoals pandas standaard doet); het
+$p$-de \emph{percentiel} is het kwantiel van orde $p/100$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{Een \omterm{def:b1:describing-data:histogram}{histogram} als tabel van
+dichtheden, en vijf \omterm{def:b1:describing-data:quantile}{kwantielen}.}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{Een lange rechterstaart: enkele mannen
+boven 100\,000 dollar, een tiende op nul.}\label{out:b1:describing-data:histogram}
+
+\section{Gemiddelde, variantie en scheefheid}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[Scheefheid]\label{def:b1:describing-data:skewness}
+\index{scheefheid}
+De \emph{scheefheid} van een steekproef is $\frac1n\sum_i (x_i - \bar x)^3/s^3$, met $s^2 = \frac1n\sum_i (x_i - \bar x)^2$:
+positief wanneer de rechterstaart langer is, negatief wanneer de linkerstaart langer is,
+nul voor een symmetrische verdeling.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{De eerste drie momenten, van
+inkomens en van hun logaritme.}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{Positieve inkomens scheef naar rechts
+($1.645$); hun logaritme scheef naar links ($-1.913$).}\label{out:b1:describing-data:moments}
+
+De logaritme trekt de lange rechterstaart in, maar rekt de linkerstaart uit:
+een man met een zeer laag positief inkomen ligt ver onder de anderen op een logaritmische
+schaal. In de enquête van Brenland, waar geen enkel huishouden een inkomen dicht bij nul heeft, is de
+\omterm{def:b1:describing-data:skewness}{scheefheid} van de logaritme van het \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} $-0.123$, tegenover $1.436$ voor
+het niveau (weekendprobleem). % computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+Of de logaritme een verdeling symmetrisch maakt, hangt even zeer af van de onderkant
+als van de bovenkant.
+
+\section{Covariantie en correlatie}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[Steekproefcovariantie, correlatiecoëfficiënt]\label{def:b1:describing-data:correlation}
+\index{steekproefcovariantie}\index{correlatiecoëfficiënt}
+De \emph{steekproefcovariantie} van $x$ en $y$ is $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$; de
+\emph{correlatiecoëfficiënt} is $r = s_{xy}/(s_x s_y)$.
+\end{definition}
+
+\begin{proposition}[Bereik van de correlatie]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$, met $|r| = 1$ precies dan als de punten op een rechte lijn liggen
+die niet horizontaal of verticaal is.
+\end{proposition}
+
+\begin{proof}
+Stel $a_i = x_i - \bar x$ en $b_i = y_i - \bar y$. Volgens de ongelijkheid van Cauchy--Schwarz,
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$, dus $s_{xy}^2 \le s_x^2 s_y^2$ en $r^2 \le 1$. Gelijkheid geldt wanneer
+$b = \lambda a$ voor zekere $\lambda \ne 0$, dat wil zeggen $y_i - \bar y = \lambda(x_i - \bar x)$ voor elke $i$.
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{Covariantie en correlatie
+met de hand en met pandas, en een correlatie die een parabool niet opmerkt.}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{Loon in 1975 en 1978:
+$r = 0.73$. Een parabool: $r$ nabij 0.}\label{out:b1:describing-data:covariance}
+
+Een correlatie meet hoe dicht de punten bij een rechte lijn liggen. Ze
+zegt niets over een niet-lineair verband: op een symmetrisch bereik is $v = u^2$
+volledig bepaald door $u$, en de correlatie ligt nabij nul.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small Drie steekproeven van 200 punten, met vaste startwaarde: dicht bij een lijn, een wolk, en een
+parabool waarvan de correlatie nabij nul ligt, hoewel $y$ een functie van $x$ is.
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{Voorwaardelijke gemiddelden}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[Voorwaardelijk gemiddelde (in data)]\label{def:b1:describing-data:conditional-mean}
+\index{voorwaardelijk gemiddelde}
+Het \emph{voorwaardelijk gemiddelde} van $y$ gegeven $x = a$ in een steekproef is het gemiddelde van $y$ over
+de waarnemingen met $x = a$; als functie van $a$ beschrijft het hoe het gemiddelde
+van $y$ verandert met $x$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{Gemiddeld en mediaan loon
+naar jaren scholing.}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{Het loon stijgt met
+scholing, met een dip bij 11 jaar en een sprong bij 12 jaar.}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{Gemiddeld loon in 1978 naar jaren scholing, PSID-vergelijkingssteekproef
+steekproef: de 2\,307 mannen met 8 tot 17 jaar scholing (aantallen boven de
+staven).}{LaLonde (1986) en Dehejia en
+Wahba (1999) steekproeven uit de National Supported Work-gegevens}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={Jaren scholing}, ylabel={Gemiddeld loon (dollar van 1982)},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De steekproeven zijn samengesteld om te toetsen of niet-experimentele methoden
+het resultaat van een experiment kunnen reproduceren (LaLonde 1986; Dehejia en Wahba
+1999). % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+De voorwaardelijke gemiddelden beschrijven. Of een jaar scholing de
+sprong van $16\,153$ naar $20\,564$ dollar tussen 11 en 12 jaar veroorzaakt, is de vraag van
+\cref{ch:b1:simple-regression}.
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{Valkuilen}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[Compositie-effect, paradox van Simpson]\label{def:b1:describing-data:simpson}
+\index{compositie-effect}\index{paradox van Simpson}
+Een \emph{compositie-effect} is een verandering of verschil in een totaalgemiddelde dat
+voortkomt uit de aandelen van de groepen in plaats van uit de gemiddelden binnen
+hen. Het \emph{paradox van Simpson} is het uiterste geval ervan: een vergelijking die de ene kant op
+wijst binnen elke groep en andersom in het geheel.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{Oudere en jongere huishoudens
+in de enquête van Brenland, in het geheel en binnen werkende en niet-werkende huishoudens.}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{Oudere huishoudens hebben meer
+inkomen binnen elke groep, en minder in het geheel.}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={Niet werkend, Werkend, Alle}, ylabel={Gemiddeld beschikbaar inkomen (dalen)}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{Hoofd jonger dan 50, Hoofd 50 of ouder}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:simpson}{Paradox van Simpson} in de enquête van Brenland: binnen niet-werkende en binnen
+werkende huishoudens hebben die met oudere hoofden meer inkomen; in het geheel
+zij hebben minder, omdat $51.7\%$ van hen niet werkt, tegenover $5.6\%$ van de anderen.}
+\end{omfigure}
+
+\begin{record}[Toelating per afdeling]
+In 1973 accepteerden de zes grootste afdelingen van een graduate school $44.5\%$ van
+2\,691 mannelijke aanvragers en $30.4\%$ van 1\,835 vrouwelijke aanvragers. % ledger: b1:bickel1975
+Afdeling voor afdeling verdween het verschil grotendeels: vrouwen hadden zich
+vaker aangemeld bij de afdelingen die een klein aandeel van alle
+aanvragers accepteerden. De samengevoegde cijfers lieten een patroon zien dat de
+eigen beslissingen van de afdelingen niet toonden (Bickel, Hammel en O'Connell 1975).
+\end{record}
+
+\begin{definition}[Bovengrenscodering, censurering]\label{def:b1:describing-data:top-coding}
+\index{bovengrenscodering}\index{censurering}
+Een variabele is \emph{bovengrens-gecodeerd} wanneer waarden boven een bovengrens worden geregistreerd als die grens.
+Meer in het algemeen is ze \emph{gecensureerd} wanneer waarden voorbij een grens alleen bekend zijn
+als ze voorbij die grens liggen.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{Een kwart van een steekproef op de
+grens.}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{4\,145 mannen geregistreerd op 25\,564.70
+dollar: het geregistreerde gemiddelde is een ondergrens.}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{Inkomen in 1978 in dollar van 1982, dichtheid per 100\,000
+dollar, klassen van 2\,000 dollar: PSID-vergelijkingssteekproef (blauw) en CPS-vergelijkingssteekproef (rood),
+waarden boven 60\,000 in de laatste klasse geplaatst.}{National Supported Work
+vergelijkingssteekproeven}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Inkomen in 1978 (dollar van 1982)}, ylabel={Dichtheid}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De piek van de CPS-steekproef op haar grens bevat een kwart van de mannen. Elk gemiddelde,
+variantie of regressie die erop wordt berekend, behandelt 25\,564.70 dollar als hun
+inkomen.
+
+\begin{definition}[Uitschieter, getrimd gemiddelde]\label{def:b1:describing-data:outlier}
+\index{uitschieter}\index{getrimd gemiddelde}
+Een \emph{uitschieter} is een waarneming die ver van de hoofdmassa van de data ligt. Het
+\emph{$\alpha$-getrimd gemiddelde} laat de fractie $\alpha$ van de waarnemingen aan elk uiteinde weg en
+middelt de rest.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{Het gemiddelde verschuift met één
+waarneming; de mediaan en het getrimde gemiddelde nauwelijks.}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{Het weglaten van één man uit 445 verlaagt het
+gemiddelde met 124 dollar en de mediaan met 29.}\label{out:b1:describing-data:trimmed}
+
+\section*{Oefeningen}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+Uit de tabel van de openingsgrafiek blijkt dat de mediane honderdste Amerikaan in 2022 67.15
+dollar per dag had en de negentigste 169.65. % figdata: pip_stats
+Bereken de verhouding en geef aan waar elk op het logaritmische paneel ligt.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+Bereken het gemiddelde en de mediaan van $2$, $3$, $3$, $4$, $18$. Welke beschrijft de typische waarde?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+Twee variabelen hebben een covariantie van 12 en standaardafwijkingen van 3 en 5.
+Bereken hun correlatie.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+Het gemiddelde loon van een land daalt in een jaar waarin het loon van elk
+beroep stijgt. Benoem de valkuil en geef een mechanisme.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+Bereken voor de PSID-mannen die ten minste 5\,000 dollar verdienen de \omterm{def:b1:describing-data:skewness}{scheefheid} van
+het inkomen en van de logaritme ervan, en vergelijk met \cref{out:b1:describing-data:moments}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+Vervang de bovengrens-gecodeerde waarden van de CPS-steekproef door 1.5 keer de grens. Hoeveel
+verandert het gemiddelde? En de mediaan?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+Bereken uit \cref{out:b1:describing-data:groups} de stap in gemiddeld inkomen van 11 naar 12
+jaar scholing, en de stap van 12 naar 16 jaar, per jaar.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+Bewijs \cref{prop:b1:describing-data:range} zonder de ongelijkheid van Cauchy--Schwarz, met gebruik van
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+Een miljardair verhuist naar een stad van 10\,000 inwoners. Voorspel de verandering in
+het gemiddelde en in het mediane vermogen.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+Afdeling A accepteert 80 van de 100 mannelijke en 18 van de 20 vrouwelijke aanvragers;
+afdeling B accepteert 10 van de 50 mannelijke en 30 van de 130 vrouwelijke aanvragers. Bereken
+de toelatingspercentages per afdeling en in totaal, en verklaar.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+Toon aan dat $\bar x$ de som $\sum_i (x_i - c)^2$ over $c$ minimaliseert, en dat een mediaan
+de som $\sum_i |x_i - c|$ minimaliseert.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+Een studie rapporteert een correlatie van $0.1$ tussen twee variabelen. Welke
+waarneming zou laten zien dat er een sterk verband achter schuilt?
+\end{exercise}
+
+\section{Probleem: Brenlands huishoudenenquête}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{Weekendprobleem --- een enquête, beschreven}]\label{pb:b1:describing-data:survey}
+De huishoudenenquête van Brenland uit 2025 (fictief) heeft 2\,000 huishoudens, met
+beschikbaar en bruto inkomen, de leeftijd, scholing en uren van het hoofd, en de
+omvang van het huishouden. Elk antwoord komt uit een script.
+
+\medskip\noindent\textbf{Deel I --- De verdeling.}
+\begin{enumerate}
+  \item Geef de aantallen van het \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} in klassen van 10\,000 dalen.
+  \item Geef de aantallen van $\log_{10}$ van het \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} in klassen van $0.2$, van $3.8$ tot $5$.
+  \item Welk \omterm{def:b1:describing-data:histogram}{histogram} is het dichtst bij symmetrisch?
+  \item Geef het gemiddelde en de mediaan.
+  \item Welk aandeel van de huishoudens ligt onder het gemiddelde?
+  \item Waarom ligt het gemiddelde boven de mediaan?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- Momenten en kwantielen.}
+\begin{enumerate}[resume]
+  \item Geef de standaarddeviatie en de \omterm{def:b1:describing-data:skewness}{scheefheid}.
+  \item Geef de \omterm{def:b1:describing-data:skewness}{scheefheid} van de logaritme.
+  \item Geef het 10e en het 90e \omterm{def:b1:describing-data:quantile}{percentiel} en hun verhouding.
+  \item Welk aandeel van het totale \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} gaat naar het bovenste tiende deel van de huishoudens?
+  \item Waarom kan een enquête dat aandeel onderschatten?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- Inkomen en scholing.}
+\begin{enumerate}[resume]
+  \item Geef het gemiddelde bruto inkomen voor hoofden met minder dan 12, 12, 13--15 en 16 of meer jaar scholing.
+    Geef de correlatie van scholing met bruto inkomen, en met de logaritme daarvan.
+  \item Geef de correlatie van scholing met bruto inkomen, en met de logaritme daarvan.
+    logaritme.
+  \item Waarom kan de correlatie onderschatten hoe sterk scholing en inkomen samenhangen?
+    zijn ze gerelateerd?
+  \item Laat de tabel zien dat scholing het inkomen verhoogt?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- De paradox.} Splits de huishoudens naar de
+leeftijd van het hoofd (jonger dan 50, 50 of ouder) en naar de vraag of het hoofd werkt.
+\begin{enumerate}[resume]
+  \item Geef het gemiddelde \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} van elke leeftijdsgroep, over alle huishoudens.
+  \item Geef de vier gemiddelden binnen werkende en niet-werkende huishoudens.
+  \item Geef het aandeel dat werkt in elke leeftijdsgroep.
+  \item Reconstrueer elk totaalgemiddelde als gewogen gemiddelde van de gemiddelden binnen de groepen.
+  \item Bereken het gemiddelde van de oudere huishoudens als zij net zo vaak werkten als de jongere.
+  \item Welke vergelijking beantwoordt de vraag ``hebben oudere huishoudens meer inkomen als ze werken?''
+    Welke vergelijking beantwoordt ``hebben oudere huishoudens meer inkomen?''
+  \item Welke vergelijking beantwoordt ``hebben oudere huishoudens meer inkomen?''
+  \item Benoem de valkuil.
+  \item Wat zou een lezer concluderen uit alleen de totaalgemiddelden?
+  \item Formuleer het resultaat.
+\end{enumerate}
+\end{problem}

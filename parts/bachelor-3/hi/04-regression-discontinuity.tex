@@ -1,0 +1,574 @@
+\chapter{प्रतिगमन असंततता}\label{ch:b3:regression-discontinuity}
+
+एक उम्मीदवार जो चुनाव सौ वोटों से जीतता है और एक जो सौ वोटों से हारता है,
+अधिकतर प्रयोजनों के लिए एक समान होते हैं: एक ही प्रकार का निर्वाचन क्षेत्र,
+एक ही प्रचार, एक ही दल। उनमें से एक पद संभालता है और दूसरा नहीं। यदि
+जो दल मुश्किल से जीता, वह अगले चुनाव में उस दल से बेहतर प्रदर्शन करता है
+जो मुश्किल से हारा था, तो यह अंतर सीट पर बने रहने का प्रभाव है, और
+लगभग कुछ और नहीं। जो नियम किसी सीमा पर उपचार चालू करता है --- मत-अंतर शून्य,
+उत्तीर्णांक, कोई आयु, या ऐसा नामांकन जो किसी स्कूल को नई
+कक्षा खोलने पर बाध्य करे --- वह सीमा के आसपास लगभग एक यादृच्छिक प्रयोग जैसी स्थिति बना देता है।
+यह अध्याय दिखाता है कि इसे कैसे पढ़ा जाए, छलांग का आकलन कैसे किया जाए, और
+यह डिज़ाइन, जो इतना स्वच्छ दिखता है, फिर भी कैसे धोखा दे सकता है।
+
+\begin{openingchart}{सिमुलेटेड निकट के चुनाव: दल का मत-हिस्सा
+अगले चुनाव में, इस चुनाव के जीत-अंतर के विरुद्ध (6\,000 चुनाव; बिंदु
+0.02 अंतराल वाले वर्गों के माध्य हैं; रेखाएँ
+सीमा के 0.25 के भीतर स्थानीय रैखिक फ़िट हैं)। यह सिमुलेशन एक प्रकाशित अनुमान पर अंशांकित है:
+अगले मत-हिस्से में 0.077 की छलांग, उस दल के लिए जो
+मुश्किल से जीता।}{सिमुलेटेड आँकड़े, Lee (2008), तालिका II पर अंशांकित; अध्याय की बीज-आधारित
+स्क्रिप्ट}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={इस चुनाव में जीत-अंतर},
+  ylabel={अगले चुनाव में मत-हिस्सा},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+बिंदु दोनों ओर जीत-अंतर के साथ सुचारु रूप से बढ़ते हैं: जो दल एक चुनाव में बड़े अंतर से जीतते हैं,
+वे अगले चुनाव में अच्छा प्रदर्शन करते हैं। शून्य पर वक्र टूट जाता है। दोनों फ़िट की गई रेखाएँ
+सीमा पर 0.4597 और 0.5353 तक पहुँचती हैं, यानी
+मत-हिस्से में 0.0756 की छलांग। % figdata: elections_fit_left, elections_fit_right
+जिस प्रकाशित अनुमान पर यह अंशांकित है, वह 0.077 है, जिसकी मानक त्रुटि
+0.011 है, और यह संयुक्त राज्य अमेरिका की प्रतिनिधि सभा के निकट के चुनावों से लिया गया है;
+उसी अध्ययन में पाया गया कि दल का पिछले चुनाव का मत-हिस्सा सीमा पर
+\emph{नहीं} उछलता, जिसका अनुमान $-0.002$ (0.011) है। % ledger: b3rd:lee08.vote
+यही दूसरा आँकड़ा पहले पर भरोसा करने का कारण है: सीमा के ठीक ऊपर और ठीक
+नीचे के निर्वाचन क्षेत्र चुनाव से पहले एक जैसे थे।
+
+\begin{recall}
+\Cref{ch:b3:instrumental-variables} में \omterm{def:b3:instrumental-variables:wald}{वाल्ड आकलनकर्ता} परिभाषित किया गया था, जो परिणाम पर \omterm{def:b3:instrumental-variables:instrument}{उपकरणी चर} के प्रभाव का
+उपचार पर उसके प्रभाव से अनुपात है, और दिखाया गया था कि
+यह \omterm{def:b3:instrumental-variables:late}{स्थानीय औसत उपचार प्रभाव} का आकलन करता है: उन इकाइयों पर प्रभाव
+जिनका उपचार \omterm{def:b3:instrumental-variables:instrument}{उपकरणी चर} बदलता है।
+\end{recall}
+
+\begin{notation}[इस अध्याय के प्रतीक]\label{not:b3:regression-discontinuity:symbols}
+\omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} $x$ है, \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} $c$ है, और $D_i = 1$ उपचार को चिह्नित करता है।
+संभावित परिणाम $Y_i(1)$ और $Y_i(0)$ हैं, और $\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के एक मान पर उनका माध्य है। खिड़की $h$ है।
+\end{notation}
+
+\section{एक नियम जो छलांग लगाता है}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[चर-राशि चर; कट-ऑफ]\label{def:b3:regression-discontinuity:running-variable}
+\index{चर-राशि चर}\index{कट-ऑफ}
+ऐसे डिज़ाइन में जहाँ कोई नियम इस पर आधारित होकर उपचार देता है कि कोई प्रेक्षित चर
+किसी सीमा को पार करता है या नहीं, वह चर \emph{चर-राशि चर} और
+वह सीमा \emph{कट-ऑफ} कहलाती है।
+\end{definition}
+
+उदाहरण अनेक हैं, क्योंकि संस्थाएँ सीमाएँ पसंद करती हैं। छात्रवृत्ति उन्हें मिलती है जिनके अंक
+एक निश्चित अंक से ऊपर हों, लाभ उन्हें जिनकी आय एक सीमा से नीचे हो,
+मद्यपान की अनुमति उन्हें जिनकी आयु एक सीमा से ऊपर हो, और अतिरिक्त कक्षा उन स्कूलों को जिनका नामांकन एक सीमा से ऊपर हो। हर स्थिति में
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के दोनों ओर की इकाइयाँ अपने \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} में भिन्न होती हैं, और उस चर से सहसंबद्ध हर चीज़ में भी,
+पर यह भिन्नता धीरे-धीरे आती है;
+उपचार में वे अचानक भिन्न होती हैं। यदि \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर कुछ और नहीं उछलता, तो
+परिणाम में होने वाली छलांग ही उपचार का प्रभाव है।
+
+\section{तीक्ष्ण डिज़ाइन}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[तीक्ष्ण प्रतिगमन असंततता]\label{def:b3:regression-discontinuity:sharp}
+\index{तीक्ष्ण प्रतिगमन असंततता}
+\emph{तीक्ष्ण प्रतिगमन असंततता} वह डिज़ाइन है जिसमें उपचार
+\omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} का एक नियतात्मक फ़लन है: $D_i = 1$ यदि $x_i \ge c$ हो, और
+अन्यथा $D_i = 0$। इसका आकलनीय लक्ष्य छलांग है, $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$।
+\end{definition}
+
+\begin{proposition}[सांतत्य कट-ऑफ पर प्रभाव की पहचान करता है]\label{prop:b3:regression-discontinuity:continuity}
+तीक्ष्ण डिज़ाइन में, यदि $\mu_0(x)$ और $\mu_1(x)$ $x = c$ पर सतत हैं,
+तो माध्य परिणाम में \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर छलांग, \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर औसत उपचार प्रभाव के
+बराबर होती है, $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$।
+\end{proposition}
+
+\begin{proof}
+$x \ge c$ के लिए हर इकाई उपचारित है, इसलिए $\E[Y_i \mid x_i = x] = \mu_1(x)$; $x <
+c$ के लिए $\E[Y_i \mid x_i = x] = \mu_0(x)$। ऊपर से सीमा $\mu_1(c)$ है और
+नीचे से सीमा $\mu_0(c)$, दोनों सांतत्य के कारण। उनका अंतर
+$\mu_1(c) - \mu_0(c)$ है, जो $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ के बराबर है,
+$\mu_d$ की परिभाषा से।
+\end{proof}
+
+प्रमाण में इस बारे में कुछ नहीं लिया गया कि इकाइयाँ किसी भी ओर कैसे पहुँचीं: वे
+अपना \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} चुन सकती हैं, जैसे उम्मीदवार चुनते हैं कि कितना ज़ोर लगाकर
+प्रचार करें। इसके लिए केवल इतना चाहिए कि वे उसे \emph{ठीक-ठीक} न चुन सकें। एक
+उम्मीदवार अपेक्षित अंतर बढ़ा सकता है, पर मतगणना की रात गिनती में एक
+यादृच्छिक तत्व होता है, इसलिए बराबरी के कुछ मतों के भीतर की दौड़ों में कौन-सी ओर जीता,
+यह सिक्का उछालने जितना ही संयोगवश है। जब इकाइयाँ \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के आसपास ठीक-ठीक क्रमित हो सकें,
+तो $\mu_0$ और $\mu_1$ का सांतत्य टूट जाता है, और डिज़ाइन भी टूट जाता है
+(\cref{sec:b3:regression-discontinuity:manipulation} देखिए)।
+
+दूसरी कीमत आकलनीय लक्ष्य में चुकानी पड़ती है: \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर प्रभाव, उन्हीं इकाइयों के लिए
+वहीं हैं। पद धारण करने का प्रभाव उन दलों पर जो चालीस अंकों से जीतते हैं, या
+रेखा से बीस अंक ऊपर पाने वाले छात्रों पर छात्रवृत्ति का प्रभाव,
+अभिनिर्धारित नहीं होता।
+
+\section{आकलन: स्थानीय रैखिक प्रतिगमन और खिड़की}\label{sec:b3:regression-discontinuity:estimation}
+
+छलांग दो सीमाओं का अंतर है, और आँकड़े कभी सीमा पर नहीं होते।
+आकलक को \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से कुछ दूरी पर स्थित प्रेक्षणों का उपयोग करना होगा, और उसे
+वक्र की ढलान को छलांग नहीं समझना चाहिए।
+
+\begin{definition}[खिड़की; स्थानीय रैखिक प्रतिगमन]\label{def:b3:regression-discontinuity:local-linear}
+\index{खिड़की (प्रतिगमन असंततता)}\index{स्थानीय रैखिक प्रतिगमन}
+\emph{खिड़की} (या बैंडविड्थ) $h$ \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से वह दूरी है, जिसके भीतर के
+प्रेक्षणों का उपयोग होता है। \emph{स्थानीय रैखिक प्रतिगमन} प्रत्येक सीमा का
+आकलन \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर, \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के उस ओर खिड़की के भीतर के प्रेक्षणों पर फ़िट की गई
+भारित न्यूनतम-वर्ग रेखा के अंतःखंड से करता है। त्रिभुजाकार
+भारों के साथ, \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से $|x_i - c|$ दूरी वाले प्रेक्षण को $1 - |x_i -
+c|/h$ भार मिलता है।
+\end{definition}
+
+सबसे सरल आकलक, \emph{स्थानीय अचर}, खिड़की के भीतर दोनों ओर के माध्य परिणामों की
+तुलना करता है। यदि वक्र ऊपर की ओर ढलता है, तो \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर का माध्य
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर वक्र के मान से ऊपर रहता है, और ठीक नीचे का माध्य
+उसके नीचे स्थित होता है: माध्यों का अंतर छलांग को लगभग ढलान और
+खिड़की के गुणनफल जितना बढ़ा-चढ़ाकर दिखाता है। स्थानीय रैखिक फ़िट प्रथम-कोटि की वह त्रुटि हटा देता है, और
+एक ऐसी त्रुटि छोड़ता है जो वक्रता पर निर्भर करती है और लगभग $h^2$ की कोटि की होती है।
+
+\admitted
+सटीक कथन --- कि स्थानीय अचर आकलक की अभिनति
+$h$ के समानुपाती है, और स्थानीय रैखिक आकलक की $h^2$ के,
+$\mu_0$ और $\mu_1$ की सहजता के अधीन --- दोनों सीमाओं के टेलर प्रसार हैं;
+दोनों का प्रसरण $1/(nh)$ के समानुपाती है, जो
+खिड़की में प्रेक्षणों की संख्या है।
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{सिम्युलेटेड चुनावों पर \omterm{def:b3:regression-discontinuity:sharp}{तीक्ष्ण प्रतिगमन असंततता} का डिज़ाइन; \texttt{local\_linear} त्रिभुजाकार भारों के साथ प्रत्येक ओर फ़िट करता है।}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{वास्तविक छलांग 0.077; मज़बूत मानक त्रुटियाँ।}\label{out:b3:regression-discontinuity:sharp}
+
+तीन स्थानीय रैखिक आकलन 0.078, 0.081 और 0.076 हैं; 0.05 की खिड़की में
+माध्यों का अंतर 0.102 है, जो एक-तिहाई अधिक बड़ा है। % output: rd_sharp
+अंतिम पंक्ति \omterm{def:b3:regression-discontinuity:tests}{सहचर संतुलन परीक्षण} है: \emph{पिछले} चुनाव में मत-हिस्सा,
+जो सीमा पर कुछ घटने से पहले तय हुआ था, कोई छलांग नहीं दिखाता।
+
+\begin{definition}[हेरफेर परीक्षण; सहचर संतुलन परीक्षण]\label{def:b3:regression-discontinuity:tests}
+\index{सहचर संतुलन परीक्षण}\index{हेरफेर परीक्षण}
+\emph{सहचर संतुलन परीक्षण} उस चर में \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर छलांग का आकलन करता है,
+जो उपचार से पहले निर्धारित होता है; डिज़ाइन की मान्यताओं के अंतर्गत वह शून्य होती है।
+\emph{हेरफेर परीक्षण} (या घनत्व परीक्षण) \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर छलांग का आकलन \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के
+घनत्व में करता है; जिस डिज़ाइन में इकाइयाँ सटीक रूप से छँट न सकें,
+उसे इस परीक्षण की ज़रूरत नहीं होती।
+\end{definition}
+
+खिड़की कितनी चौड़ी हो? चौड़ी खिड़की अधिक आँकड़े उपयोग करती है और कम शोर वाली होती है;
+संकरी खिड़की कम अभिनति वाली होती है। चार्ट इस व्यापार-विनिमय को
+आरंभिक चार्ट के चुनावों के 300 सिम्युलेटेड नमूनों पर दिखाता है।
+
+\begin{omchart}{खिड़की के विरुद्ध 0.077 की छलांग के आकलन, 6\,000 चुनावों के 300 सिम्युलेटेड
+नमूनों पर: माध्य आकलन (रेखाएँ) और दोनों ओर एक मानक विचलन (पट्टियाँ),
+माध्यों के अंतर और स्थानीय रैखिक फ़िट के लिए।
+}{सिम्युलेटेड आँकड़े, अध्याय की बीज-निर्धारित स्क्रिप्ट}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={खिड़की $h$ (मत-अंतर)}, ylabel={अनुमानित छलांग},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{माध्यों का अंतर, स्थानीय रैखिक}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+जैसे-जैसे खिड़की चौड़ी होती है, माध्यों का अंतर लगभग रैखिक रूप से सत्य से
+दूर खिसकता है; स्थानीय रैखिक फ़िट लगभग 0.2 तक उस पर टिका रहता है, फिर
+घन फलन की वक्रता उसे पकड़ने पर नीचे की ओर झुकता है। इसकी पट्टी, जो छोटी
+खिड़कियों पर चौड़ी होती है, लगातार संकरी होती जाती है। \Cref{lst:b3:regression-discontinuity:bandwidth}
+में इस चित्र के लिए संख्याएँ दी गई हैं।
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{खिड़की के विरुद्ध अभिनति, शोर और उनका संयोजन।}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 नमूने; वास्तविक छलांग 0.077।}\label{out:b3:regression-discontinuity:bandwidth}
+
+स्थानीय रैखिक फ़िट की सबसे छोटी मूल माध्य वर्ग त्रुटि, 0.006, 0.25 की खिड़की पर है;
+माध्यों के अंतर की अपनी सबसे छोटी त्रुटि, 0.02, सबसे संकरी खिड़की पर
+है, और वहाँ भी वह स्थानीय रैखिक फ़िट की सर्वोत्तम स्थिति से पीछे रहता है।
+% output: rd_bandwidth
+
+\begin{measure}[खिड़की का चुनाव]
+मूल माध्य वर्ग त्रुटि एक ऐसी अभिनति, जो $h$ के साथ बढ़ती है, और एक ऐसे प्रसरण,
+जो उसके साथ घटता है, के बीच व्यापार-विनिमय करती है; और इसका न्यूनतम $\mu_0$ तथा
+$\mu_1$ की \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के निकट वक्रता पर और शोर पर निर्भर करता है --- दोनों आकलनीय हैं।
+इम्बेन्स और कल्याणरमन (2012) ने एक ऐसी खिड़की व्युत्पन्न की, जो उस त्रुटि के
+एक आकलन को न्यूनतम करती है; कैलोनिको, कैटानियो और टिटियुनिक (2014) ने दिखाया कि
+त्रुटि-न्यूनतम खिड़की के चारों ओर बने अंतराल एक अभिनति वाले आकलन पर
+केंद्रित होते हैं और सत्य को बहुत कम बार ढकते हैं; उन्होंने अभिनति का आकलन करके
+उसे घटाकर उन्हें सुधारा, एक ऐसी मानक त्रुटि के साथ जो सुधार का हिसाब रखती है। इससे दो आदतें निकलती हैं: चुनी गई खिड़की
+और उसकी आधी व दोगुनी खिड़की पर आकलन प्रस्तुत कीजिए; जो आकलन बहुत अधिक
+हिलता है, उस पर भरोसा नहीं करना चाहिए। और कभी भी एक उच्च-कोटि की बहुपदी
+दोनों ओर के सभी आँकड़ों पर फ़िट न कीजिए; ऐसे फ़िट \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से दूर के प्रेक्षणों
+को बड़ा भार देते हैं और अनियमित छलांगें पैदा करते हैं
+(\cref{exo:b3:regression-discontinuity:5} देखिए)।
+\end{measure}
+
+\section{धुंधला डिज़ाइन}\label{sec:b3:regression-discontinuity:fuzzy}
+
+कई नियम ठीक-ठीक बाध्य नहीं करते। एक छात्रवृत्ति किसी अंक से ऊपर दी जाती है, पर
+हर कोई उसे नहीं लेता, और अंक से नीचे वाले कुछ लोग दूसरी जगह से धन जुटा लेते हैं। उपचार
+फिर \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर एक से कम मात्रा में छलांग लगाता है।
+
+\begin{definition}[धुंधली प्रतिगमन असंततता]\label{def:b3:regression-discontinuity:fuzzy}
+\index{धुंधली प्रतिगमन असंततता}
+एक \emph{धुंधली प्रतिगमन असंततता} डिज़ाइन वह होता है जिसमें उपचार की प्रायिकता
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर एक से कम मात्रा में छलांग लगाती है: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$। इसका आकलनीय
+राशि, माध्य परिणाम में छलांग का
+उपचार की प्रायिकता में छलांग से अनुपात है।
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {तीक्ष्ण};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {छलांग $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {धुंधला};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small उपचार की प्रायिकता \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के सापेक्ष।
+तीक्ष्ण डिज़ाइन में यह \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर 0 से 1 तक छलांग लगाती है; धुंधले डिज़ाइन में यह
+कम छलांग लगाती है।}
+\end{omfigure}
+
+\begin{proposition}[वाल्ड आकलनकर्ता के रूप में धुंधली प्रतिगमन असंततता]\label{prop:b3:regression-discontinuity:fuzzy}
+मान लीजिए कि \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के निकट उपचार में छलांग नियम के कारण है, कि
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पार करना परिणाम को केवल उपचार के माध्यम से प्रभावित करता है, कि
+कोई भी इकाई \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से नीचे उपचारित और उसके ऊपर अनुपचारित न हो जो
+विपरीत दिशा में होती (एकदिशता), और कि हर प्रकार की इकाई के माध्य संभावित परिणाम और
+उपचार-अंश $c$ पर सतत हों। तब धुंधला
+आकलनीय राशि अनुपालकों के लिए \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर औसत उपचार प्रभाव के बराबर होती है,
+अर्थात वे इकाइयाँ जो केवल तभी उपचारित होती हैं जब वे उसके ऊपर हों।
+\end{proposition}
+
+\begin{proof}
+मान लीजिए $Z_i = 1$ यदि $x_i \ge c$: $Z$ \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर स्थित इकाइयों के लिए $D$ का
+\omterm{def:b3:instrumental-variables:instrument}{उपकरणी चर} है। दोनों ओर से सीमाएँ लेना $Z = 1$ की तुलना
+$Z = 0$ से करने की भूमिका निभाता है, उन इकाइयों के बीच जो $x = c$ पर हैं।
+\cref{ch:b3:instrumental-variables} में LATE प्रमेय की उपपत्ति फिर पद-दर-पद लागू होती है,
+अपेक्षाओं की जगह इन सीमाओं को रखकर: $\E[Y]$ में छलांग, $c$ पर अनुपालकों के अंश
+को उनके माध्य प्रभाव से गुणा करने के बराबर है; $\Pr(D = 1)$ में छलांग अनुपालकों का अंश है,
+और अनुपात उनका माध्य प्रभाव है।
+\end{proof}
+
+क्लासिक धुंधला डिज़ाइन स्कूलों में मिलता है। एंग्रिस्ट और लेवी (1999) ने देखा कि
+इज़राइली स्कूल किसी कक्षा-स्तर को अधिकतम 40 छात्रों की कक्षाओं में बाँटते थे, ताकि 40
+छात्रों वाला कक्षा-स्तर एक ही 40 की कक्षा में बैठे और 41 छात्रों वाला दो कक्षाओं में, 20 या 21 की।
+% ledger: b3rd:al.rule
+नियम से अनुमानित कक्षा का आकार 41, 81 और
+121 नामांकन पर अचानक गिरावट आती है, और वास्तविक कक्षा का आकार भी उसका अनुसरण करता है, यद्यपि ठीक-ठीक नहीं।
+
+\begin{omchart}{कक्षा का आकार बनाम कक्षा-स्तर का नामांकन। रेखा: प्रति कक्षा 40 की सीमा से अनुमानित आकार,
+$r/(\lfloor (r-1)/40 \rfloor + 1)$। बिंदु: प्रत्येक नामांकन पर
+4\,000 अनुकृत स्कूलों में माध्य कक्षा का आकार, जिनमें तीन-चौथाई नियम का पालन करते हैं और
+शेष का अपना लक्ष्य आकार है।}{नियम, जैसा
+Angrist, Lavy, Leder-Luis और Shany (2019) में दिया गया है; अनुकृत स्कूल, अध्याय की
+बीजित स्क्रिप्ट}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={कक्षा-स्तर पर नामांकन}, ylabel={प्रति कक्षा छात्र},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{नियम, अनुकृत स्कूल}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{पहले \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर एक धुंधला डिज़ाइन: \omterm{def:b3:instrumental-variables:tsls}{प्रथम चरण}, \omterm{def:b3:instrumental-variables:tsls}{समानीत रूप} और उनका अनुपात।}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{वास्तविक प्रभाव $-0.25$ अंक प्रति छात्र।}\label{out:b3:regression-discontinuity:fuzzy}
+
+40 से 41 छात्रों की सीमा पार करने पर कक्षा का आकार 14.0 छात्र घट जाता है और माध्य
+4.0 अंक बढ़ जाते हैं; अनुपात प्रति अतिरिक्त छात्र $-0.29$ अंक है, जबकि वास्तविक
+$-0.25$। % output: rd_fuzzy
+(छपी संख्याओं से, $4.04/(-14.01) = -0.288$; स्क्रिप्ट बिना गोल किए गए
+छलांगों को भाग देती है।)
+
+\begin{record}[इज़राइल में कक्षा का आकार]
+1991 के इज़राइली परीक्षा आँकड़ों में एंग्रिस्ट और लेवी (1999) ने पाया कि नियम से प्रेरित
+कक्षा के आकार का ऊपर-नीचे वाला प्रारूप परीक्षा अंकों में नीचे-ऊपर वाले प्रारूप से मेल खाता था:
+छोटी कक्षाओं ने पाँचवीं कक्षा के छात्रों के पठन और गणित के अंक
+बढ़ाए, चौथी कक्षा के छात्रों के लिए छोटे लाभ के साथ, और तीसरी
+कक्षा के छात्रों के लिए लगभग कुछ नहीं। % ledger: b3rd:al99.result
+बीस वर्ष बाद उन्हीं लेखकों और दो सहकर्मियों ने 2002--2011 के
+इज़राइली आँकड़ों पर यही अध्ययन दोहराया। नियम अब भी कक्षा का आकार ज़ोरदार ढंग से बदलता था, पर
+उपलब्धि पर कक्षा के आकार का अनुमानित प्रभाव अब शून्य था। उन्होंने यह भी पाया कि
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर नामांकन वाले स्कूल बहुत अधिक थे --- एक और छात्र से पूरी एक अतिरिक्त
+कक्षा मिल जाती है --- और जाँचा कि यह छँटाई न तो पुराने प्रभाव की
+और न ही नए शून्य की व्याख्या करती है। % ledger: b3rd:alls.redux
+\end{record}
+
+\section{क्या चर-राशि चर में हेरफेर किया जा सकता है?}\label{sec:b3:regression-discontinuity:manipulation}
+
+डिज़ाइन का कमज़ोर बिंदु छँटाई है। यदि \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर वाले लोग वहाँ
+जानबूझकर पहुँचे हों --- एक छात्र जो एक और अंक की गुहार लगाता है, एक स्कूल जो एक और
+बच्चे का नामांकन करता है, एक परिवार जो लाभ की सीमा के नीचे रहने के लिए थोड़ी कम
+आय अर्जित करता है --- तो \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर वाले लोग नीचे वालों से छँटाई की अपनी इच्छा और
+क्षमता में भिन्न होते हैं, और सततता विफल हो जाती है। छँटाई एक निशान छोड़ती है: \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर
+इकाइयाँ बहुत अधिक, और ठीक नीचे बहुत कम।
+
+\begin{omchart}{20\,000 सिमुलेटेड परीक्षार्थियों के परीक्षा अंक (पूर्ण अंकों में), जिनका
+उत्तीर्ण अंक 70 है, और एक परीक्षक द्वारा 66--69 की आधी उत्तर-पुस्तिकाएँ 70 तक
+बढ़ाए जाने के बाद। स्तंभ: पुनः-अंकित अंक; रेखा: पुनः-अंकन से पहले के अंक।}{सिमुलेटेड
+आँकड़े, अध्याय की बीज-आधारित उत्तर-पुस्तिकाएँ}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={अंक}, ylabel={परीक्षार्थी}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{पुनः-अंकित, पहले}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+मैक्क्रेरी (2008) का घनत्व परीक्षण \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के घनत्व का आकलन करता है
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के ठीक ऊपर और ठीक नीचे, हिस्टोग्राम पर स्थानीय रैखिक फ़िट से, और परखता है
+कि उनके अनुपात का लघुगणक शून्य है या नहीं।
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{साफ़ और पुनः-अंकित अंकों पर घनत्व परीक्षण।}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{70 के ठीक ऊपर और ठीक नीचे घनत्वों का लघुगणकीय अनुपात।}\label{out:b3:regression-discontinuity:density}
+
+साफ़ अंकों पर परीक्षण कुछ नहीं पाता, $t = -1.1$; 982 उत्तर-पुस्तिकाएँ स्थानांतरित होने के बाद
+लघुगणकीय घनत्व 1.86 की छलांग लगाता है, $t = 29.9$। % output: density_test
+वास्तविक हेरफेर शायद ही इतना स्पष्ट होता है, और इस परीक्षण का एक स्पष्ट
+अंधा बिंदु है: यदि कुछ इकाइयों को ऊपर धकेला जाए और उतनी ही नीचे, तो घनत्व
+समतल रहता है जबकि हर ओर की संरचना बदल जाती है। पूर्व-निर्धारित सहचरों पर संतुलन परीक्षण
+इसे पूरक बनाते हैं। इनमें से कोई भी डिज़ाइन के वैध होने को सिद्ध नहीं कर सकता; इनमें से किसी एक की
+विफलता को आसानी से समझाना कठिन होता है। जब छँटाई \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर कुछ ही
+इकाइयों तक सीमित हो, तो \emph{डोनट} डिज़ाइन \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के सबसे निकट के प्रेक्षणों को हटाकर
+शेष से आकलन करता है (\cref{exo:b3:regression-discontinuity:8} देखिए)।
+
+\section{व्यवहार में सीमाएँ}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[न्यूनतम वैधानिक मद्यपान आयु]
+संयुक्त राज्य अमेरिका में न्यूनतम वैधानिक मद्यपान आयु 21 है, और आयु एक ऐसा \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} है
+जिसमें कोई हेरफेर नहीं कर सकता। कारपेंटर और डॉब्किन (2009) ने पाया कि 21 पर
+युवा वयस्कों के शराब पीने के दिनों की संख्या 21~\% उछलती है, और मृत्यु
+दर 9~\% उछलती है। % ledger: b3rd:cd09.mortality
+यह डिज़ाइन एक प्रश्न का स्पष्ट उत्तर देता है: 21 के नियम के तहत 21 वर्ष के होने
+वाले लोगों का क्या होता है। यह प्रश्न कि किसी भिन्न आयु से कुल मृत्यु दर बदलती है,
+या केवल उसे स्थानांतरित करती है, यह ऐसा प्रश्न है जिसका उत्तर सीमा नहीं दे सकती।
+\end{record}
+
+\begin{model}{प्रतिगमन असंततता}
+\assumes उपचार, या उसकी संभावना, प्रेक्षित \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के एक ज्ञात \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर छलांग लगाती है;
+इकाइयाँ स्वयं को किसी एक ओर सटीकता से नहीं रख सकतीं;
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर औसत संभावित परिणाम सतत हैं; धुंधले डिज़ाइन में
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पार करने से परिणाम पर केवल उपचार के माध्यम से प्रभाव पड़ता है।
+\predicts \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर परिणाम में एक छलांग, जो वहाँ के प्रभाव के बराबर हो; कोई छलांग नहीं
+पूर्व-निर्धारित सहचरों में; \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} का एक सतत घनत्व; उन प्लेसबो \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर
+कोई छलांग नहीं जहाँ कुछ नहीं बदलता।
+\tested कड़े चुनावों में, चुनाव से पहले का मत-हिस्सा नहीं उछलता
+जबकि उसके बाद वाला उछलता है; \omterm{def:b3:regression-discontinuity:running-variable}{चर-राशि चर} के हिस्टोग्राम ने वास्तविक छँटाई को पकड़ा है,
+जैसे इज़राइली स्कूलों के नामांकन \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर।
+\breaks जब इकाइयाँ सटीकता से छँटती हैं (नामांकन, पुनः-अंकित परीक्षाएँ, सीमा से ठीक नीचे की
+आय); जब कोई अन्य नीति उसी \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} का उपयोग करती है (21 की आयु अन्य नियमों को भी
+बदल सकती है); जब वक्र को \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से बहुत दूर तक फ़िट किया जाता है; और
+\omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से दूर की इकाइयों के प्रश्नों के लिए, जहाँ यह कुछ नहीं कहती।
+\end{model}
+
+\section{अभ्यास}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+आरंभिक चार्ट पढ़िए: \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर दोनों अनुमानित रेखाओं के मान और
+छलांग। $\pm 0.4$ के निकट के बिंदु \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} के निकट वाले बिंदुओं से अधिक
+बिखरे हुए क्यों हैं?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+नामांकन 40, 41, 80, 81 और 121 पर माइमोनाइड्स के नियम द्वारा अनुमानित कक्षा का
+आकार परिकलित कीजिए। किन नामांकनों पर यह छलांग लगाता है, और हर एक पर कितनी?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+प्रवेश परीक्षा में 68 या 69 अंक पाने वाले आवेदकों में से 40\,\% एक वर्ष के भीतर
+नौकरी पाते हैं; 70 या 71 अंक पाने वाले, जिन्हें एक प्रशिक्षण योजना में प्रवेश मिला, उनमें से 52\,\%।
+योजना के रोज़गार पर प्रभाव का आकलन कीजिए। यह आकलन क्या मानता है, और
+यदि रोज़गार दर अंक के साथ बढ़ती है तो यह प्रभाव को अधिक क्यों आँक सकता है?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+एक संतुलन परीक्षण बताता है कि छात्रवृत्ति के \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} पर माता-पिता की आय 8~\%
+उछलती है। यह क्या सुझाता है, और आप आगे किस चीज़ को देखेंगे?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+800 सिमुलेटेड चुनावों के 300 नमूनों पर, सभी आँकड़ों पर फ़िट किए गए, हर ओर के
+वैश्विक बहुपदों की तुलना कीजिए जिनकी कोटि 1, 2, 4 और 6 है, और 0.25 के भीतर
+स्थानीय रैखिक फ़िट से भी। हर एक की अभिनति और मानक विचलन दर्ज कीजिए, और बताइए
+कि आप किसका उपयोग करेंगे।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+एक आयु सीमा पर, स्वास्थ्य बीमा वाले लोगों का हिस्सा 0.60 से 0.85 तक उछलता है,
+और एक वर्ष में डॉक्टर के पास जाने वालों का हिस्सा 0.70 से 0.75 तक उछलता है।
+\begin{enumerate}
+\item बीमा का भ्रमणों पर प्रभाव आकलित कीजिए, और बताइए किनके लिए।
+\item सीमा से नीचे के 60~\% पहले से बीमित लोगों पर बीमा के प्रभाव के बराबर अनुपात
+क्यों नहीं है?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+छात्रवृत्ति के \omterm{def:b3:regression-discontinuity:running-variable}{कट-ऑफ} से ठीक नीचे अंक पाने वाले छात्र अपनी परीक्षा का पुनः-मूल्यांकन
+करा सकते हैं, और सबसे दृढ़ निश्चय वाले ऐसा करते हैं। यदि दृढ़ता बाद की आय बढ़ाती है,
+तो छात्रवृत्ति के प्रभाव के तीक्ष्ण आकलन में किस दिशा में
+पूर्वाग्रह होगा?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+\cref{lst:b3:regression-discontinuity:density} की पुनः-मूल्यांकित परीक्षाओं में
+एक परिणाम चर जोड़िए: लॉग आय, जो सही अंक के साथ प्रति अंक 0.01 बढ़ती है और
+जो उत्तीर्ण होते हैं उनके लिए 0.10 की छलांग लगाती है। छलांग का आकलन
+दर्ज किए गए सभी अंकों के साथ, और कट-ऑफ़ के दोनों ओर एक और दो अंक हटाने वाले डोनट के साथ कीजिए।
+परिणामों की व्याख्या कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+एक शहर घोषणा करता है कि आय-रेखा से नीचे वाले परिवारों को सब्सिडी मिलेगी,
+लेकिन रेखा वर्ष की आय की रिपोर्ट आने के बाद ही तय करता है। आँकड़ों में
+कौन-सा पैटर्न यह संकेत देगा कि रेखा कुछ विशेष परिवारों को शामिल करने के लिए चुनी गई
+थी, और प्रतिगमन असंततता अध्ययन के लिए यह क्यों मायने रखेगा?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+दिखाइए कि एकसमान भारों के साथ ऊपर की ओर से सीमा का स्थानीय रैखिक आकलन
+$\hat a_1$, कट-ऑफ़ से ऊपर की खिड़की में परिणामों का भारित माध्य है,
+$\hat a_1 = \sum_i \omega_i Y_i$, जिसमें भार $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$ हैं, जहाँ $x_i$ कट-ऑफ़ से मापा गया है और $n_1$
+प्रेक्षणों की संख्या है, और $S_k = \sum_i x_i^k$। दिखाइए कि भारों का योग
+एक है, कि कुछ भार ऋणात्मक हैं, और कौन-से हैं।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+ओपनिंग चार्ट के चुनावों के 500 अनुकरणित प्रतिदर्शों पर परिकलित कीजिए कि
+स्थानीय रैखिक आकलन का 95~\% अंतराल सही छलांग को कितनी बार ढकता है, खिड़कियों
+0.02, 0.10, 0.25 और 0.50 पर। \cref{out:b3:regression-discontinuity:bandwidth} का उपयोग करके पैटर्न की व्याख्या कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+एक प्रतिगमन असंततता अध्ययन बताता है कि 70 अंक से दी जाने वाली छात्रवृत्ति
+70 अंक वाले छात्रों की आय 12~\% बढ़ाती है। एक मंत्री कट-ऑफ़ को घटाकर
+50 करने का प्रस्ताव रखता है। दो कारण दीजिए कि 50 पर प्रभाव क्यों भिन्न हो सकता है,
+और एक ऐसी डिज़ाइन का वर्णन कीजिए जो इसका आकलन कर सके।
+\end{exercise}
+
+\section{समस्या: Brenmoor छात्रवृत्ति}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{सप्ताहांत समस्या --- Brenmoor छात्रवृत्ति}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor, Brenland (काल्पनिक) की राजधानी, हर स्कूल-छोड़ने वाले को
+जो अंतिम परीक्षा में 100 में से 70 या उससे अधिक अंक लाता है, छात्रवृत्ति देती है।
+अंक पूर्ण संख्याओं में होते हैं। एक अध्ययन 6\,000 स्कूल-छोड़ने वालों को 30 वर्ष की आयु तक
+अनुसरण करता है और उनकी लॉग आय दर्ज करता है, साथ ही यह भी कि उन्हें छात्रवृत्ति या
+कहीं और से समतुल्य पुरस्कार मिला या नहीं, और परीक्षा के समय माता-पिता की लॉग आय। एक
+सांख्यिकीविद त्रिकोणीय भारों के साथ \omterm{def:b3:regression-discontinuity:local-linear}{स्थानीय रैखिक प्रतिगमन} लगाता है, कट-ऑफ़ को
+69.5 पर रखकर, पहले सभी छात्रों के लिए, और फिर सभी छात्रों के लिए, उन्हें छोड़कर
+एक स्कूल के छात्र, जहाँ यह सामने आया कि एक शिक्षक ने उत्तर-पुस्तिकाओं का पुनः-मूल्यांकन किया था और
+67--69 अंक वाली कुछ उत्तर-पुस्तिकाओं को 70 तक ऊपर खिसका दिया था। मज़बूत
+मानक त्रुटियाँ कोष्ठक में दी गई हैं। % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={छलांग}, column type=l, string replace={award}{छात्रवृत्ति प्राप्त}, string replace={earnings}{कमाई}, string replace={earnings at 60}{60 वर्ष पर कमाई}, string replace={parents' income}{माता-पिता की आय}},
+  columns/window/.style={column name={खिड़की}, column type=c},
+  columns/all/.style={column name={सभी छात्र}, column type=l},
+  columns/without/.style={column name={स्कूल छोड़कर}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+``आय'' और ``पुरस्कार'' कट-ऑफ़ 70 पर मापे गए हैं; ``60 पर आय''
+कट-ऑफ़ को इसके बजाय 59.5 पर रखती है, जहाँ कुछ नहीं होता। कट-ऑफ़ पर एक घनत्व परीक्षण
+(खिड़की 10) अंकों के घनत्व में लॉग छलांग 0.3036 (0.0798) सभी छात्रों के लिए
+और स्कूल छोड़कर 0.0623 (0.0841) देता है। % figdata: scholarship_density
+
+\medskip\noindent\textbf{भाग I --- प्रस्ताव।}
+\begin{enumerate}
+\item क्या प्रस्ताव के लिए डिज़ाइन तीक्ष्ण है या धुंधली? पुरस्कार के लिए क्या?
+\item खिड़की 10 पर, सभी छात्रों के लिए, आय में छलांग की व्याख्या
+छात्रवृत्ति की पेशकश होने के प्रभाव के रूप में कीजिए।
+\item इसका 95~\% विश्वास अंतराल दीजिए। क्या प्रस्ताव का प्रभाव
+शून्य से अलग पहचाना जा सकता है?
+\item खिड़कियों 5, 10 और 20 पर आकलनों की तुलना कीजिए। उनकी स्थिरता क्या
+संकेत देती है, और मानक त्रुटियाँ क्यों घटती हैं?
+\item माता-पिता की आय में छलांग की व्याख्या कीजिए। यह क्यों आश्वस्त करने वाली है?
+\item प्रस्ताव का प्रभाव छात्रवृत्ति के स्वयं के प्रभाव से
+छोटा क्यों है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग II --- लाभ-ग्रहण।}
+\begin{enumerate}[resume]
+\item खिड़की 10 पर पुरस्कार में छलांग की व्याख्या कीजिए।
+\item लॉग आय पर पुरस्कार के प्रभाव का धुंधला आकलन
+खिड़की 10 पर परिकलित कीजिए और उसे प्रतिशत में बदलिए।
+\item इसे खिड़कियों 5 और 20 पर परिकलित कीजिए।
+\item खिड़की 10 पर धुंधले आकलन की मानक त्रुटि का सन्निकट मान
+आय की छलांग की मानक त्रुटि को पुरस्कार की छलांग से भाग देकर निकालिए, और
+95~\% अंतराल दीजिए।
+\item धुंधला आकलन किनके लिए प्रभाव है? उन दो प्रकार के छात्रों का
+वर्णन कीजिए जिन्हें यह छोड़ देता है।
+\item यह धारणा बताइए कि प्रस्ताव आय को केवल
+पुरस्कार के माध्यम से प्रभावित करता है, और यह विफल हो सकने का एक तरीका दीजिए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग III --- जाँच।}
+\begin{enumerate}[resume]
+\item 60 पर आय में छलांग की व्याख्या कीजिए।
+\item प्लेसिबो केवल 50 से 69 तक के अंक लेता है। एक प्लेसिबो कट-ऑफ़ की खिड़की
+वास्तविक कट-ऑफ़ से पहले ही क्यों रुक जानी चाहिए?
+\item किस खिड़की पर मुख्य आकलन, और उसके साथ-साथ
+और क्या प्रस्तुत करेंगे?
+\item अध्ययन के आलोचक कहते हैं कि छात्रवृत्ति का प्रभाव अधिकतर किसी प्रतिष्ठित
+सीमा पार करने का प्रभाव है, जिसे नियोक्ता देखते हैं। कौन-सा साक्ष्य
+दोनों को अलग कर सकता है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग IV --- शिक्षक।}
+\begin{enumerate}[resume]
+\item घनत्व परीक्षण की $t$-सांख्यिकी सभी छात्रों के लिए और
+स्कूल छोड़कर परिकलित कीजिए। ये क्या दर्शाते हैं?
+\item सभी छात्रों के लिए लॉग छलांग को घनत्वों के अनुपात में बदलिए।
+\item पुनः-मूल्यांकित छात्र कौन हैं, और वे 70 के ठीक ऊपर के
+अन्य छात्रों से कैसे भिन्न हैं?
+\item आय की छलांग में पुनः-मूल्यांकन किस दिशा में पूर्वाग्रह उत्पन्न करेगा? हर खिड़की पर
+स्कूल के साथ और स्कूल छोड़कर आकलनों की तुलना कीजिए।
+\item माता-पिता की आय में छलांग पुनः-मूल्यांकन को क्यों प्रकट नहीं करती?
+\item स्कूल को हटाने से हेरफेर तो दूर हो जाता है, पर कुछ ईमानदार छात्र भी
+हट जाते हैं। यह कब एक समस्या होगी?
+\item पूर्ण प्रतिदर्श के लिए एक डोनट डिज़ाइन प्रस्तावित कीजिए और बताइए कि वह क्या हटाएगा।
+\item सीमा पर आय पर छात्रवृत्ति के प्रभाव का परिणाम बताइए, उसके अंतराल और
+घनत्व परीक्षण के साक्ष्य के साथ।
+\end{enumerate}
+\end{problem}

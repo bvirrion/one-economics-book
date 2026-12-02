@@ -1,0 +1,586 @@
+\chapter{الأمثلية تحت القيد}\label{ch:b1:constrained-optimisation}
+
+يملك طالب في Brenmoor ستين ساعة في الأسبوع يقسّمها بين عمل مأجور في
+مقهى ودراسة. تُدفع كلّ ساعة عمل \dal{15}. وتأتي منحة قدرها \dal{200} في
+الأسبوع مع قاعدة: متى يكسب الطالب أكثر من \dal{100} في الأسبوع،
+تنقص المنحة بمقدار نصف دالن عن كلّ دالن إضافي يُكسب، حتى
+لا يبقى منها شيء. كم ساعة ينبغي أن يعمل الطالب؟ يأخذ السؤال
+شكل تقريبًا كلّ مسألة في الاقتصاد الجزئي في هذا الكتاب: شخص
+أو مؤسسة يريد أكبر قدر ممكن من شيء ما، ويمنعه قيد
+--- ساعات، دخل، أرض، ميزانية --- من الحصول على الكلّ. يعرض هذا
+الفصل الطريقة التي تحلّ مثل هذه المسائل، والعدد الذي تُنتجه في
+أثناء ذلك: قيمةُ تخفيف القيد بمقدار وحدة واحدة.
+
+\begin{openingchart}{ساعات العمل في السنة لشخص في عمل، مقابل تعويض العمل لكلّ ساعة،
+التعويض لكلّ ساعة، 111 دولة، 2019. التعويض بدولارات 2021 بتعادل
+القوة الشرائية، على محور لوغاريتمي. تُستبعد فنزويلا، إذ يبلغ أجر الساعة فيها
+5 سنتات في هذه البيانات.}{\babelsublr{Penn World Table 11.0}؛ متوسط ساعات العمل السنوية
+للمشتغلين؛ التعويض لكلّ ساعة = حصة العمل $\times$ الناتج المحلي الإجمالي الحقيقي من جهة الإنتاج
+بالأسعار الجارية عند PPP $\div$ (المشتغلين $\times$ الساعات)}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omincomex, xlabel={التعويض لكلّ ساعة (بالدولار، على محور لوغاريتمي)},
+  ylabel={ساعات العمل في السنة}, xmin=0.5, xmax=100, ymin=1200, ymax=2600,
+  height=0.55\linewidth]
+  \addplot table[x=wage, y=hours] {figdata/bachelor-1/02-constrained-optimisation/out/hours_wage.csv};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+حيثما تُدفع الساعة من العمل أجرًا أعلى، يعمل الناس ساعات أقل. يبلغ الارتباط
+بين الساعات ولوغاريتم الأجر لكلّ ساعة عبر 111 دولة
+هو $-0.53$، ويهبط الخط المقدّر بمقدار 162 ساعة في السنة عن كلّ وحدة
+من لوغاريتم الأجر، أي نحو 1.6 ساعة في السنة أقل عن كلّ زيادة
+بمقدار واحد بالمئة في الأجر. % figdata: hours_wage_stats
+في العُشر من الدول ذات أدنى أجر (وسيط قدره \usd{2.20} للساعة
+)، يعمل العامل الوسيط 2064 ساعة في السنة، وفي العُشر ذي الأجر
+الأعلى (\usd{49.48}) يبلغ الوسيط 1504 ساعات. % figdata: hours_wage_tenths
+وفي الولايات المتحدة، عند \usd{45.86} للساعة، تبلغ 1797. % figdata: hours_wage_stats
+يجعل الأجر الأعلى ساعة الفراغ أغلى ثمنًا، وهذا ينبغي أن يدفع
+الناس إلى العمل أكثر، ويجعلهم أغنى، وهذا ينبغي أن يدفعهم إلى أخذ
+مزيد من الفراغ. يقول الشكل إنّ القوة الثانية تغلب عبر الدول،
+أو أنّ شيئًا آخر يختلف بين الدول الغنية والفقيرة. ولتحديد أيّهما
+يجب أولًا معرفة كيف يختار الشخص ساعاته تحت قيد. وهذا هو
+موضوع هذا الفصل، و\cref{ch:b1:labour-supply-and-saving}
+يعود إلى الشكل ومعه الجواب.
+
+\begin{recall}
+لدالةٍ $f(x, y)$، المشتقّةُ الجزئية $f_x = \pd{f}{x}$ هي
+المشتقّةُ بالنسبة إلى $x$ مع إبقاء $y$ ثابتًا. التدرّج $\nabla f = (f_x, f_y)$
+يشير إلى اتجاه أشدّ زيادة. منحنى المستوى هو مجموعة
+النقاط التي تأخذ فيها $f$ قيمة واحدة. النقطة الحرجة، حيث $\nabla f = 0$، هي
+مرشّحة للحدّ الأقصى غير المقيّد.
+\end{recall}
+
+\section{دوال متغيّرين}\label{sec:b1:constrained-optimisation:two-variables}
+
+يعتمد الهدف في الاقتصاد عادةً على كمّيتين أو أكثر:
+مقدارُ سلعتين، أو مدخلين، أو العملِ والفراغ. ومنحنياتُ المستوى الخاصةُ به
+--- منحنيات السواء للمستهلك، ومنحنيات تساوي الناتج للمؤسسة --- تحمل معظم
+الاستدلال، وميلُ منحنى المستوى هو الرقم الأكثر استعمالًا.
+
+\begin{proposition}[ميل منحنى المستوى]\label{prop:b1:constrained-optimisation:level-slope}
+\index{منحنى المستوى!الميل}
+لتكن $f$ ذات مشتقّات جزئية متّصلة، ونفترض أنّ منحنى المستوى
+$f(x, y) = c$ هو، بالقرب من نقطة تكون فيها $f_y \neq 0$، بيان
+دالةٍ قابلةٍ للاشتقاق $y(x)$. ميله هناك هو
+\[
+y'(x) = -\frac{f_x}{f_y}.
+\]
+\end{proposition}
+
+\begin{proof}
+على امتداد المنحنى، $f(x, y(x)) = c$ لكلّ $x$. نفاضل بالنسبة
+إلى $x$ بقاعدة السلسلة: $f_x + f_y\, y'(x) = 0$. نقسم على $f_y \neq 0$.
+\end{proof}
+
+أنّ المنحنى هو بيان دالة من هذا النوع كلّما كان $f_y \neq 0$ هو
+مبرهنة الدالة الضمنية في كتب الرياضيات؛ وتُقبل هنا.
+تقول القضية إنّه عند الانتقال على منحنى المستوى، فإنّ زيادة صغيرة
+$\dd x$ يجب أن يُعوَّض بتغيّر $\dd y = -(f_x/f_y)\dd x$: نسبةُ المشتقّات الجزئية
+الجزئية هي المعدّل الذي تُتيح به الدالة مبادلة متغيّر
+بالآخر. من أجل $f(x, y) = x^{1/2}y^{1/2}$،
+$f_x = \tfrac12 x^{-1/2}y^{1/2}$ و$f_y = \tfrac12 x^{1/2}y^{-1/2}$، فإنّ
+ميل منحنى المستوى هو $-y/x$. والتدرّج $(f_x, f_y)$ هو
+عمودي على منحنى المستوى، لأنّه عمودي على المماسّ
+المتّجه $(1, y')$: $f_x + f_y y' = 0$.
+
+\section{الحد الأقصى تحت قيد مساواة واحد}\label{sec:b1:constrained-optimisation:equality}
+
+\begin{definition}[الحد الأقصى والأدنى المقيّدان]\label{def:b1:constrained-optimisation:constrained-max}
+\index{الحد الأقصى المقيّد}\index{الحد الأدنى المقيّد}
+لتكن $f$ و$g$ دالّتين في $(x, y)$، و$b$ عددًا. نقطة
+$(x^*, y^*)$ تحقّق $g(x^*, y^*) = b$ هي \emph{الحد الأقصى المقيّد} للدالّة $f$
+تحت القيد $g = b$ إذا كان $f(x^*, y^*) \ge f(x, y)$ لكلّ $(x, y)$
+التي تحقّق $g(x, y) = b$ (في المنطقة التي تُطرح فيها المسألة). أمّا
+\emph{الحد الأدنى المقيّد} فيعكس المتباينة. تُكتب المسألة
+$\max_{x, y} f(x, y)$ بشرط $g(x, y) = b$.
+\end{definition}
+
+الطريقة الأولى هي التعويض: نحلّ القيد لأحد المتغيّرين، ثم
+نُعظّم دالّة للمتغيّر الآخر، باستعمال حساب التفاضل لمتغيّر واحد.
+
+\begin{example}[التعويض]\label{ex:b1:constrained-optimisation:substitution}
+نعظّم $f(x, y) = x^{1/2}y^{1/2}$ بشرط $x + 2y = 12$، مع $x, y > 0$.
+يعطي القيد $x = 12 - 2y$. وبما أنّ الجذر التربيعي متزايد،
+فتعظيم $f$ هو تعظيم $h(y) = (12 - 2y)y = 12y - 2y^2$:
+$h'(y) = 12 - 4y = 0$ عند $y = 3$، و$h'' = -4 < 0$، فهذا هو
+الحدّ الأقصى. عندئذٍ $x = 6$ و$f^* = \sqrt{18} = 4.243$.
+\end{example}
+
+يصلح التعويض حين يمكن حلّ القيد، ولكنّه يُخفي
+الهندسة. وهي كالآتي: عند أفضل نقطة على القيد، فإنّ
+منحنى المستوى للدالّة $f$ المارّ بتلك النقطة لا يستطيع أن يقطع القيد، لأنّه لو
+فعل، لبلغت خطوة على امتداد القيد منحنى مستوى أعلى.
+
+\begin{definition}[شرط التماس]\label{def:b1:constrained-optimisation:tangency}
+\index{شرط التماس}
+في مسألة تعظيم $f$ بشرط $g = b$، فإنّ \emph{شرط
+التماس} عند نقطة ما هو أن يكون لمنحنى المستوى للدالّة $f$ ومنحنى القيد
+الميل نفسه عندها:
+\[
+\frac{f_x}{f_y} = \frac{g_x}{g_y}.
+\]
+\end{definition}
+
+\begin{proposition}[التماس عند الأمثل الداخلي]\label{prop:b1:constrained-optimisation:tangency}
+\index{شرط التماس!الضرورة}
+لتكن للدالّتين $f$ و$g$ مشتقّات جزئية متصلة، ولتكن $(x^*, y^*)$
+حدًّا أقصى مقيّدًا للدالّة $f$ بشرط $g = b$ الذي لا يقع على حافّة
+المنطقة، ولنفترض أنّ $g_y \neq 0$ و$f_y \neq 0$ هناك. عندئذٍ يتحقّق
+\omterm{def:b1:constrained-optimisation:tangency}{شرط التماس} عند $(x^*, y^*)$.
+\end{proposition}
+
+\begin{proof}
+بالقرب من $(x^*, y^*)$ يكون القيد بيانَ دالّة $y(x)$ حيث
+$y' = -g_x/g_y$ (بتطبيق \cref{prop:b1:constrained-optimisation:level-slope}
+على $g$). الدالّة $h(x) = f(x, y(x))$ لها حدّ أقصى عند $x^*$، وهي نقطة
+داخلية، إذن $h'(x^*) = f_x + f_y y' = f_x - f_y g_x/g_y = 0$. نقسم على
+$f_y \neq 0$: $f_x/f_y = g_x/g_y$.
+\end{proof}
+
+في \cref{ex:b1:constrained-optimisation:substitution}، ميلُ
+منحنى المستوى عند $(6, 3)$ هو $-y/x = -1/2$، وميلُ القيد
+$x + 2y = 12$ هو $-1/2$: فيتحقّق \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس}.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=13,
+  ymin=0, ymax=7, width=0.62\linewidth, height=0.44\linewidth, samples=120,
+  clip mode=individual]
+  \addplot[demand, domain=1.3:13] {9/x};
+  \addplot[demand, domain=2.6:13] {18/x};
+  \addplot[demand, domain=3.6:13] {25/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[guide] coordinates {(6,0) (6,3)};
+  \addplot[guide] coordinates {(0,3) (6,3)};
+  \addplot[only marks, mark=*, black] coordinates {(6,3)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.385) {$f = \sqrt{18}$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.923) {$f = 5$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,0.692) {$f = 3$};
+  \node[font=\footnotesize, anchor=west, text=omThm] at (axis cs:4.3,6.4) {\foreignlanguage{arabic}{القيد $x + 2y = 12$}};
+\end{axis}
+\end{tikzpicture}
+
+{\small منحنيات المستوى للدالّة $f = x^{1/2}y^{1/2}$ (باللون الأزرق) والقيد
+$x + 2y = 12$ (باللون الأحمر). أعلى منحنى مستوى يبلغه القيد،
+$f = \sqrt{18}$، يمسّه عند $(6, 3)$؛ أمّا المنحنى $f = 5$ فيقع خارج متناول القيد.}
+\end{omfigure}
+
+\section{طريقة لاغرانج}\label{sec:b1:constrained-optimisation:lagrange}
+
+يشكّل \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس} والقيد معادلتين في مجهولين
+اثنين. وتكتب \omterm{met:b1:constrained-optimisation:lagrange}{طريقة لاغرانج} هاتين المعادلتين بصورة تتّسع لمتغيّرات
+وقيود كثيرة، وتعطي عددًا واحدًا إضافيًّا.
+
+\begin{definition}[دالة لاغرانج]\label{def:b1:constrained-optimisation:lagrangian}
+\index{دالة لاغرانج}
+في مسألة $\max f(x, y)$ بشرط $g(x, y) = b$، فإنّ
+\emph{دالة لاغرانج} هي الدالّة ذات المتغيّرات الثلاثة
+\[
+\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda\bigl(g(x, y) - b\bigr),
+\]
+حيث المتغيّر الجديد $\lambda$ هو مضاعف لاغرانج.
+\end{definition}
+
+\begin{theorem}[شروط لاغرانج]\label{thm:b1:constrained-optimisation:lagrange}
+\index{شروط لاغرانج}
+لتكن للدالّتين $f$ و$g$ مشتقّات جزئية متصلة على مجموعة مفتوحة، ولتكن
+$(x^*, y^*)$ حدًّا أقصى مقيّدًا (أو حدًّا أدنى مقيّدًا) للدالّة $f$ بشرط $g = b$
+حيث يكون $\nabla g \neq 0$ عندها. عندئذٍ يوجد عدد $\lambda^*$ بحيث
+$(x^*, y^*, \lambda^*)$ نقطة حرجة للدالّة $\mathcal L$:
+\[
+f_x = \lambda g_x, \qquad f_y = \lambda g_y, \qquad g(x, y) = b .
+\]
+ويصحّ الأمر نفسه مع $n$ متغيّرًا و$m < n$ قيدًا، بمضاعف واحد
+لكلّ قيد، متى كانت متجهات التدرّج للقيود مستقلّةً
+خطّيًّا.
+\end{theorem}
+\admitted
+
+\begin{proposition}[لاغرانج والتماس]\label{prop:b1:constrained-optimisation:equivalence}
+\index{شروط لاغرانج!والتماس}
+عند نقطة يكون فيها $f_y \neq 0$ و$g_y \neq 0$، تتحقّق \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج}
+من أجل قيمة ما للمتغيّر $\lambda$ إذا وفقط إذا يتحقّق القيد \omterm{def:b1:constrained-optimisation:tangency}{وشرط التماس}
+معًا؛ عندئذٍ $\lambda = f_y/g_y = f_x/g_x$ (الأخيرة متى كان $g_x \neq 0$).
+\end{proposition}
+
+\begin{proof}
+إذا كان $f_x = \lambda g_x$ و$f_y = \lambda g_y$، فإنّ $\lambda = f_y/g_y \neq 0$
+و$f_x/f_y = \lambda g_x/(\lambda g_y) = g_x/g_y$. والعكس صحيح: إذا
+كان $f_x/f_y = g_x/g_y$، نضع $\lambda = f_y/g_y$: فالشرط الثاني محقّق بحكم البناء،
+و$f_x = f_y g_x/g_y = \lambda g_x$ يعطي الشرط الأول.
+\end{proof}
+
+\begin{method}[حلّ مسألة بطريقة لاغرانج]\label{met:b1:constrained-optimisation:lagrange}
+\index{طريقة لاغرانج}
+\begin{enumerate}
+  \item اكتب \omterm{def:b1:constrained-optimisation:lagrangian}{دالة لاغرانج} $\mathcal L = f - \lambda(g - b)$.
+  \item اجعل مشتقّاتها الجزئية الثلاث مساوية للصفر.
+  \item احذف $\lambda$ بقسمة الشرطين الأوّلين: فنحصل على
+    \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس}، وهو علاقة بين $x$ و$y$.
+  \item عوّض تلك العلاقة في القيد، ثم حُلّ، واستخرج
+    $\lambda$ من أيّ من الشرطين الأوّلين.
+  \item تحقّق من أنّ النقطة حدّ أقصى: قارن قيمتها بحواف
+    المنطقة (انظر \cref{sec:b1:constrained-optimisation:corners}).
+\end{enumerate}
+\end{method}
+
+في \cref{ex:b1:constrained-optimisation:substitution}: $\tfrac12\sqrt{y/x}
+= \lambda$ و$\tfrac12\sqrt{x/y} = 2\lambda$. بقسمة الثاني على
+الأوّل، $x/y = 2$، ومنه $x = 2y$؛ والقيد يعطي $4y = 12$، $y = 3$،
+$x = 6$، و$\lambda = \tfrac12\sqrt{3/6} = 0.354$. النقطة نفسها، وجدناها
+دون حلّ القيد، مع عدد جديد هو $\lambda$.
+
+\section{المضاعف بوصفه سعر الظل}\label{sec:b1:constrained-optimisation:shadow}
+
+\begin{definition}[دالة القيمة]\label{def:b1:constrained-optimisation:value-function}
+\index{دالة القيمة}
+\emph{دالة القيمة} لمسألة $\max f$ بشرط $g = b$ هي أفضل
+قيمة يمكن بلوغها بوصفها دالةً لمستوى القيد،
+$V(b) = f\bigl(x^*(b), y^*(b)\bigr)$، حيث $(x^*(b), y^*(b))$ هو الحل
+عند تلك $b$.
+\end{definition}
+
+\begin{proposition}[المضاعف هو مشتقّة دالة القيمة]\label{prop:b1:constrained-optimisation:shadow}
+\index{سعر الظل!بوصفه مشتقّة}
+إذا كان الحل $(x^*(b), y^*(b))$ ومضاعفه $\lambda^*(b)$ يحقّقان
+\omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج}، وكانت $x^*$، $y^*$ قابلتين للاشتقاق بالنسبة إلى $b$، فإنّ
+\[
+V'(b) = \lambda^*(b).
+\]
+\end{proposition}
+
+\begin{proof}
+نشتقّ $V(b) = f(x^*(b), y^*(b))$:
+$V'(b) = f_x \,x^{*\prime} + f_y \,y^{*\prime}$. وبموجب \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج}
+يساوي $\lambda^*(g_x x^{*\prime} + g_y y^{*\prime})$. والقوس هو
+مشتقّة $g(x^*(b), y^*(b))$، وهذه تساوي $b$ لكلّ $b$، ومنه
+القوس يساوي $1$.
+\end{proof}
+
+\begin{definition}[سعر الظل]\label{def:b1:constrained-optimisation:shadow-price}
+\index{سعر الظل}\index{مضاعف لاغرانج!بوصفه سعر الظل}
+\emph{سعر الظل} للقيد هو قيمة مضاعف لاغرانج
+عند الأمثل، $\lambda^* = V'(b)$: الزيادة في أفضل قيمة يمكن بلوغها للهدف
+لكلّ وحدة من مقدار تخفيف القيد،
+ووحدته هي وحدة الهدف مقسومةً على وحدة
+القيد.
+\end{definition}
+
+في المثال، $x^* = b/2$ و$y^* = b/4$، ومنه
+$V(b) = \sqrt{b^2/8} = b/(2\sqrt2)$ و$V'(b) = 1/(2\sqrt 2) = 0.354$، وهي
+$\lambda$ الذي وُجد أعلاه. وبتخفيف القيد من 12 إلى 14 ترتفع القيمة
+بمقدار $2 \times 0.354 = 0.71$، من $4.243$ إلى $4.950$؛ وهنا
+يكون التقريب تامًّا لأنّ $V$ خطّيّةٌ في $b$. وبوجه عام، فإنّ $\lambda$
+تعطي التغيّر من الرتبة الأولى، $\Delta V \approx \lambda \Delta b$، كما
+تفعل أيّ مشتقّة.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=15,
+  ymin=0, ymax=8, width=0.62\linewidth, height=0.44\linewidth, samples=120]
+  \addplot[demand, domain=2.6:15] {18/x};
+  \addplot[demand, shifted, domain=3.2:15] {24.5/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[supply, shifted, domain=0:14] {(14 - x)/2};
+  \addplot[only marks, mark=*, black] coordinates {(6,3) (7,3.5)};
+  \node[font=\footnotesize, anchor=north east] at (axis cs:6,3) {$V(12) = 4.243$};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:7.2,3.6) {$V(14) = 4.950$};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:constrained-optimisation:shadow-price}{سعر الظل}: تخفيف القيد من $b = 12$ إلى $b = 14$
+(بخط متقطّع) يُحرّك الأمثل من $(6, 3)$ إلى $(7, 3.5)$ ويرفع القيمة بمقدار
+$\lambda^* \Delta b = 0.354 \times 2 = 0.71$.}
+\end{omfigure}
+
+تجعل الوحدةُ المضاعفَ ذا معنى اقتصاديّ. فإذا كانت $f$ ربحَ مؤسسةٍ بعملة dalen
+و$b$ عدد هكتارات الأرض، فإنّ $\lambda^*$ تُقاس بوحدة dalen لكلّ هكتار، وهي أقصى
+ما تدفعه المؤسسة لاستئجار هكتار إضافيّ واحد، مهما
+اتّفق أن يكون إيجار السوق.
+وإذا كانت $f$ المنفعة و$b$ الدخل، فإنّ $\lambda^*$ هي المنفعة
+لكلّ dalen، أي المنفعة الحدّية للدخل. وإذا كان القيد لائحةً تنظيميةً
+--- سقفًا للانبعاثات أو حصّةً ---، فإنّ سعر ظلّها هو ما تكلّفه اللائحة من يلتزم بها، عند الهامش.
+يعمّم \Cref{ch:b1:comparative-statics} القضيةَ إلى مشتقّة
+\omterm{def:b1:constrained-optimisation:value-function}{دالة القيمة} بالنسبة إلى أيّ معلمة.
+
+\section{الحلول الركنية والانكسارات}\label{sec:b1:constrained-optimisation:corners}
+
+الكميات في الاقتصاد لا يمكن أن تكون سالبة، وكثير من القيود
+متباينات: لا يلزم إنفاق الميزانية، ولا يلزم أن يُزرع الحقل
+بالكامل.
+
+\begin{definition}[القيد الملزِم]\label{def:b1:constrained-optimisation:binding}
+\index{القيد الملزِم}
+القيد المتباين $g(x, y) \le b$ يكون \emph{ملزِمًا} عند حلّ ما إذا
+يتحقّق فيه بالمساواة، $g(x^*, y^*) = b$، و\emph{غير ملزِم} إذا
+يتحقّق بعدم المساواة الصارمة. القيد غير الملزِم له سعر ظلّ يساوي صفرًا: فتخفيفه
+قليلًا لا يغيّر شيئًا.
+\end{definition}
+
+\begin{definition}[الحل الداخلي والحل الركني]\label{def:b1:constrained-optimisation:corner}
+\index{الحل الركني}\index{الحل الداخلي}
+الحل الذي تكون فيه كلّ كمّية موجبةً تمامًا هو \emph{الحل
+الداخلي}. والحل الذي تنعدم فيه كمّيةٌ لأنّ قيد عدم السلبية
+يكون \omterm{def:b1:constrained-optimisation:binding}{ملزِمًا} هو \emph{الحل الركني}.
+\end{definition}
+
+عند الركن لا يلزم أن يتحقّق \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس}، وغالبًا لا يتحقّق.
+لنأخذ $f(x, y) = x + \ln y$ مع القيد $x + y = m$ و$x, y \ge 0$.
+تعطي \omterm{met:b1:constrained-optimisation:lagrange}{طريقة لاغرانج} $1 = \lambda$ و$1/y = \lambda$، ومنه $y = 1$
+و$x = m - 1$. فإذا كان $m < 1$ فإنّ هذا يقتضي $x$ سالبًا، وهو غير
+مسموح به. والحل هو الركن $x = 0$، $y = m$: كلّ dalen يذهب إلى $y$،
+لأنّ الوحدة الأخيرة من $y$ تساوي $1/m > 1$، أي أكثر من وحدة من $x$.
+القاعدة عند الركن متباينة: السلعة التي لا تُشترى تكون قيمتها
+عند الهامش أقلّ من ثمنها بدلالة السلعة التي تُشترى.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.6,
+  ymin=0, ymax=1.6, width=0.5\linewidth, height=0.42\linewidth, samples=100]
+  \addplot[demand, domain=0:1.6] {exp(ln(0.5) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.0) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.5) - x)};
+  \addplot[supply, domain=0:0.5] {0.5 - x};
+  \addplot[only marks, mark=*, black] coordinates {(0,0.5)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.08,0.7) {\foreignlanguage{arabic}{ركن $(0, 0.5)$}};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:constrained-optimisation:corner}{الحل الركني}: منحنيات المستوى للدالة $x + \ln y$ (باللون الأزرق) والقيد
+$x + y = 0.5$ (باللون الأحمر). تقع كل نقطة من القيد التي فيها $x > 0$ على منحنى مستوى
+أدنى من منحنى المستوى عند الزاوية $(0, 0.5)$، حيث يكون منحنى المستوى أقل انحدارًا
+من القيد (ميله $-0.5$ مقابل $-1$): الوحدة من $x$ لا تعادل هناك إلا
+نصف وحدة من $y$.}
+\end{omfigure}
+
+شروط الترتيب الأول تحدّد المرشّحين، ولا تُثبت أنّه حدّ أقصى.
+يمكن أن يمسّ منحنى المستوى القيد من الجهة الخاطئة، كما تمسّ منحنيات المستوى
+للدالة $x^2 + y^2$ خطًّا مستقيمًا: عندها تكون نقطة التماس هي
+\omterm{def:b1:constrained-optimisation:constrained-max}{الحد الأدنى المقيّد}. والشرط الكافي مع متغيّرين هو أن
+تكون منحنيات المستوى للدالة $f$ محدّبة نحو المبدأ --- أي أنّ مجموعات المستوى العليا
+$\{f \ge c\}$ محدّبة --- والقيد خطّ مستقيم؛ أما
+الاختبار العام، بمصفوفة محدّدة الحدود من المشتقات الثانية، يرد في
+مجلد الرياضيات للسنة~2. في هذا الكتاب، تُختار الأهداف بحيث تكون مجموعاتها
+العليا محدّبة، وتُفحص الحدود يدويًّا.
+
+نعود إلى الطالب. عند $h$ ساعة من العمل، يكون الدخل الأسبوعي
+$y = 15h + \max\bigl(0, 200 - 0.5\max(0, 15h - 100)\bigr)$. أدنى من
+$h = 100/15 = 6.67$ ساعةً تضيف كل ساعة \dal{15}. ومن هناك حتى
+تنفد المنحة، عند $15h - 100 = 400$، أي $h = 33.33$، تضيف كل ساعة
+$15 \times 0.5 = \num{7.5}$~\mbox{\textdir TLT dalen}. بعد ذلك تعود \dal{15} مرّة أخرى. ويبلغ الدخل عند نقطتي
+الانكسار \dal{300} و\dal{500}. وعند رسمه مقابل ساعات الدراسة، $60 - h$، يكون القيد
+خطًّا مستقيمًا له نقطتا انكسار.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={ساعات الدراسة في الأسبوع}, ylabel={الدخل الأسبوعي \babelsublr{(dalen)}},
+  xmin=0, xmax=62, ymin=0, ymax=950, width=0.68\linewidth, height=0.44\linewidth]
+  \addplot[supply, domain=60-20/3:60] {200 + 15*(60 - x)};
+  \addplot[supply, domain=60-100/3:60-20/3] {250 + 7.5*(60 - x)};
+  \addplot[supply, domain=0:60-100/3] {15*(60 - x)};
+  \addplot[guide, domain=0:60] {900 - 15*x};
+  \addplot[only marks, mark=*, black] coordinates {(53.333,300) (26.667,500)};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:53.3,300) {300};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:26.7,510) {500};
+\end{axis}
+\end{tikzpicture}
+
+{\small القيد الأسبوعي للطالب (باللون الأحمر): \dal{15} للساعة، ومنحة بمقدار
+\dal{200} تُسحب بمعدّل نصف dalen عن كل dalen يُكسب فوق \dal{100}. وفي
+الجزء الأوسط يُدفع عن ساعة العمل \dal{7.5}. والخط المنقّط هو
+القيد دون منحة.}
+\end{omfigure}
+
+لنقطة الانكسار التي ينخفض عندها العائد من ساعة إضافية تنبؤ حادّ.
+عند نقطة الانكسار الأولى، حيث تبدأ المنحة في السحب، ينخفض الأجر عن كل ساعة
+من \dal{15} إلى \dal{7.5}. كل طالب كان سيعمل بعد نقطة الانكسار
+بأجر \dal{15} للساعة، لكنه لن يبلغها بأجر \dal{7.5}، يتوقّف عند تلك النقطة تمامًا:
+فيتجمّع طلاب ذوو أذواق مختلفة عند النقطة نفسها. ويتنبّأ النموذج
+بظهور \emph{التجمّع}: عدد أكبر من الناس تحديدًا عند نقطة الانكسار هذه
+ممّا عند النقاط المجاورة. وعند نقطة الانكسار الثانية، حيث تنفد المنحة ويعود الأجر عن كل ساعة
+إلى \dal{15}، فالتنبؤ عكس ذلك: لا أحد يتوقّف هناك.
+
+\begin{model}{المُحسِّن المقيّد}
+\assumes يعرف الوكيل هدفه وقيده، ويختار النقطة
+من القيد التي تبلغ فيها قيمة الهدف أعلاها.
+\predicts عند الأمثل الداخلي يتساوى معدّل المبادلة لدى الوكيل مع معدّل
+القيد؛ والقيد غير الملزِم سعرُ ظلّه صفر؛ ونقطة الانكسار التي
+ينخفض عندها العائد الحدّي تجذب تجمّعًا من الوكلاء ذوي أذواق مختلفة.
+\tested انخفاض ساعات العمل مع الأجر عبر البلدان (معامل الارتباط $-0.53$
+مع لوغاريتم الأجر، 111 بلدًا) متسقٌ معه لكنّه ليس اختبارًا: النموذج
+لا يتنبّأ هناك بأيّ إشارة. % figdata: hours_wage_stats
+الاختبار هو التجمّع: يتجمّع دافعو الضرائب الأمريكيون ذوو دخل العمل الحرّ عند نقطة الانكسار الأولى
+من الائتمان الضريبي على الدخل المكتسَب (انظر مربّع السجلّ). % ledger: b1:saez2010-firstkink
+\breaks حين لا يعرف الوكلاء القيد، لا يُظهر أصحاب الأجور تجمّعًا
+عند نقطة الانكسار نفسها، وتكون الاستجابة للائتمان أكبر حيث تكون المعرفة
+بجدوله أعلى (تشيتي وفريدمان وسايز، 2013)؛ % ledger: b1:saez2010-firstkink, b1:cfs2013-knowledge
+وحين يحدّد صاحب العمل الساعات، لا يختارها العامل.
+\end{model}
+
+\begin{record}[التجمّع عند نقطة انكسار]
+يمنح الائتمان الضريبي الأمريكي على الدخل المكتسَب ذوي الدخل المنخفض ائتمانًا يرتفع
+مع الدخل، ثم يبقى ثابتًا، ثم يُسحب؛ ولجدوله نقاط انكسار.
+بتجميع الإقرارات الضريبية من 1995 إلى 2004، وجد سايز (2010) تجمّعًا واضحًا في
+الدخل المُصرَّح به عند نقطة الانكسار الأولى، حيث يتوقّف الائتمان عن الارتفاع. وبلغت
+المرونة المستنتجة للدخل المُصرَّح به 0.21 للدافعين ذوي الطفل الواحد،
+و0.15 لمن لديهم طفلان أو أكثر. % ledger: b1:saez2010-firstkink
+جاء الأثر كلّه من العاملين لحسابهم الخاص، بمرونتين بلغتا 1.1
+و0.8؛ أمّا الدافعون ذوو دخل الأجر وحده فأظهروا مرونات قريبة من الصفر. % ledger: b1:saez2010-firstkink
+وعند العتبة التي تبدأ عندها ضريبة الدخل، كان التجمّع أوضح في
+ستينيات القرن العشرين، بمرونة تقارب 0.2، ولم يكن هناك تجمّع عند
+نقاط الانكسار الأعلى في الجدول. % ledger: b1:saez2010-bracket
+يصدق التنبؤ حيث يستطيع الوكيل تعديل العدد المُصرَّح به،
+ويخفق حيث يصعب تعديل الساعات أو لا يُعرف الجدول. ويُصرِّح العاملون لحسابهم الخاص
+بدخلهم بأنفسهم؛ أمّا دخل أصحاب الأجور فيُصرَّح به صاحب العمل.
+\end{record}
+
+\section*{تمارين}\label{sec:b1:constrained-optimisation:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:read-chart}
+من الجدول الذي يقف خلف المخطط الافتتاحي: في العُشر من البلدان الأدنى أجرًا،
+يبلغ الأجر الوسيط \usd{2.20} للساعة، وساعات العمل الوسيطة 2064؛
+وفي العُشر الأعلى، \usd{49.48} و1504. % figdata: hours_wage_tenths
+\begin{enumerate}
+  \item بأيّ معامل يختلف الأجر، وبكم ساعة في السنة، وبأيّ نسبة مئوية تختلف ساعات العمل؟
+  \item كم ساعةً أقلّ يعادل ذلك أسبوعيًّا، على مدى 48 أسبوع عمل؟
+  \item هل هذا هو ميل عرض العمل لعامل واحد؟ فسّر السبب في جملة واحدة.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:substitution}
+عظِّم $xy$ بشرط $2x + 3y = 24$، $x, y > 0$، بطريقة التعويض. تحقّق
+من \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس} عند إجابتك.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:level-slope}
+احسب ميل منحنى المستوى للدالة $f(x, y) = x^2 y$ المار بالنقطة
+$(1, 2)$. حدِّد هذا المستوى، واكتب معادلة المنحنى.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:binding}
+الحل الأمثل للمسألة $\max x^{1/2}y^{1/2}$ بشرط $x + 2y \le 12$، $x \le 8$
+و$y \le 5$ هو $(6, 3)$. أيّ القيود ملزِمة، وأيّها له سعر ظل
+يساوي صفرًا؟ ماذا يحدث للحل إذا صار القيد الثاني
+$x \le 4$؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lagrange-log}
+عظِّم $\ln x + 2\ln y$ بشرط $p_1 x + p_2 y = m$ \omterm{met:b1:constrained-optimisation:lagrange}{بطريقة
+لاغرانج}. أعطِ $x^*$، $y^*$ و$\lambda^*$ دوالّ في $p_1$، $p_2$، $m$، ثم
+قيّمها عند $p_1 = 1$، $p_2 = 2$، $m = 30$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lambda-units}
+في \cref{exo:b1:constrained-optimisation:lagrange-log}، عند $p_1 = 1$،
+$p_2 = 2$، $m = 30$:
+\begin{enumerate}
+  \item اذكر وحدة $\lambda^*$ وبيّن بالكلمات ما الذي تقيسه؛
+  \item توقّع، باستخدام $\lambda^*$، التغيّر في القيمة العظمى إذا ارتفع $m$ إلى 40؛
+  \item احسب التغيّر الدقيق، وفسّر الفرق.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:corner}
+عظِّم $x + \ln y$ بشرط $x + y = 0.5$، $x, y \ge 0$. بيّن أنّ
+\omterm{met:b1:constrained-optimisation:lagrange}{طريقة لاغرانج} تعطي نقطة غير مقبولة، أوجد الحل،
+واحسب نسبة القيمتين الحديّتين للمتغيّرين $y$ و$x$ عند هذه النقطة.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:student-kinks}
+بالنسبة إلى الطالب المذكور في الفصل:
+\begin{enumerate}
+  \item احسب ساعات العمل التي تقع عندها نقطتا الانكسار، والدخل عندهما؛
+  \item احسب ما تضيفه ساعة العمل إلى الدخل في كل قطعة من القطع الثلاث؛
+  \item احسب الدخل الأسبوعي عند 20 ساعة عمل وعند 40 ساعة عمل.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:withdrawal}
+يرتفع معدل الاقتطاع من المنحة من 0.5 إلى 0.75، والقواعد الأخرى
+دون تغيير. توقّع، مع ذكر الأسباب، اتجاه التغيّر في ساعات العمل لثلاثة
+طلاب: أحدهم عمل 5 ساعات، وآخر عمل 20، وثالث عمل 40. أيّ منهم
+يمكن أن ينتهي عند نقطة انكسار؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:equivalence}
+لتكن $f$ و$g$ دالتين ملساوين، وليحقّق $(x^*, y^*)$ القيدَ $g = b$ مع
+$g_x \neq 0$، $g_y \neq 0$ و$f_y \neq 0$.
+\begin{enumerate}
+  \item بيّن أنّه إذا كان التدرّجان $\nabla f$ و$\nabla g$ متوازيين عند $(x^*, y^*)$، فإنّ \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج} تتحقّق.
+  \item بيّن أنّ \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج} تتحقّق إذا وفقط إذا كان لمنحنى المستوى للدالة $f$ والقيد مماسٌّ مشترك.
+  \item أعطِ مثالًا تتحقّق فيه \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج} عند حد أدنى مقيّد، وارسمه.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:dual}
+صغِّر التكلفة $x + 2y$ اللازمة للوصول إلى منحنى المستوى $x^{1/2}y^{1/2} = u_0$.
+\begin{enumerate}
+  \item حُلّ \omterm{met:b1:constrained-optimisation:lagrange}{بطريقة لاغرانج}؛ أعطِ التكلفة الدنيا $C(u_0)$ والمضاعف $\mu^*$.
+  \item بيّن أنّ $C'(u_0) = \mu^*$، واذكر وحدته.
+  \item خذ $u_0 = \sqrt{18}$. قارن مع \cref{ex:b1:constrained-optimisation:substitution}، وبيّن أنّ $\mu^* = 1/\lambda^*$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:falsify}
+يقرأ أحدهم الرسم البياني الافتتاحي دليلًا على أنّ «عندما يرتفع الأجر، يعمل العامل
+أقلّ لأنّ أثر الدخل يغلب على أثر الإحلال.»
+\begin{enumerate}
+  \item كيف سيبدو الرسم البياني لو كانت القراءة خاطئة وكان لكل عامل منحنى عرض عمل صاعدًا؟
+  \item اذكر فرقين بين الدول الغنية والدول الفقيرة، غير الأجر، قد يُنتجان السحابة الهابطة.
+  \item أيّ نوع من البيانات، عن الأشخاص أنفسهم عبر الزمن، يمكن أن يناقض القراءة؟
+\end{enumerate}
+\end{exercise}
+
+\section{مسألة: مزرعة بحقل واحد}\label{sec:b1:constrained-optimisation:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- الإيجار الظلّي للهكتار}]\label{pb:b1:constrained-optimisation:farm}
+تملك مزرعة متخيَّلة قرب Brenmoor حقلًا مساحته 20 هكتارًا تُقسَّم بين
+البطاطا والشعير. على $x$ هكتار من البطاطا يبلغ ربح الموسم
+$2400\sqrt x$ dalen، وعلى $y$ هكتار من الشعير $1200\sqrt y$ dalen؛
+وتدلّ الجذور التربيعية على أنّ المزارع يزرع أجود التربة أولًا. المزارع
+يُعظِّم إجمالي الربح $\Pi(x, y) = 2400\sqrt x + 1200\sqrt y$ بشرط
+$x + y = 20$، $x, y \ge 0$.
+
+\medskip\noindent\textbf{الجزء الأول --- بالتعويض.}
+\begin{enumerate}
+  \item اكتب الربح دالةً في $x$ وحدها.
+  \item أوجد $x$ الذي يجعل مشتقّته صفرًا، و$y$ المقابل له.
+  \item تحقّق من أنّها قيمة عظمى باستخدام المشتقة الثانية.
+  \item احسب الربح الأقصى.
+  \item قارن ذلك بزراعة الحقل كلّه بطاطا، وبزراعته شعيرًا.
+  \item احسب الربح الحدّي لهكتار من البطاطا ولهكتار من الشعير عند الحل الأمثل. لماذا يجب أن يتساويا؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- \omterm{met:b1:constrained-optimisation:lagrange}{بطريقة لاغرانج}.}
+\begin{enumerate}[resume]
+  \item اكتب \omterm{def:b1:constrained-optimisation:lagrangian}{دالة لاغرانج}.
+  \item اكتب الشروط الثلاثة.
+  \item اقسم الشرطين الأوّلين للحصول على \omterm{def:b1:constrained-optimisation:tangency}{شرط التماس}، وحُلّه بالنسبة إلى $x/y$.
+  \item حُلّ من أجل $x$ و$y$ و$\lambda$.
+  \item ارسم القيد ومنحنى المستوى للدالة $\Pi$ المارّ بالحل الأمثل، وعلّم الحل الأمثل.
+  \item فسّر لماذا يجب أن تعطي \omterm{met:b1:constrained-optimisation:lagrange}{طريقة لاغرانج} والتعويض النقطة نفسها هنا.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- \omterm{def:b1:constrained-optimisation:shadow-price}{سعر الظل} للأرض.}
+\begin{enumerate}[resume]
+  \item حُلّ المسألة مع $L$ هكتار بدلًا من 20، وبيّن أنّ \omterm{def:b1:constrained-optimisation:value-function}{دالة القيمة} هي $V(L) = 6000\sqrt{L/5}$.
+  \item احسب $V'(20)$ وقارنها مع $\lambda$.
+  \item اذكر وحدة $\lambda$ ومعناها.
+  \item يعرض جارٌ على المزرعة استئجار هكتار واحد مقابل \dal{250} للموسم. هل ينبغي للمزرعة، وهي تُعظِّم ربحها، أن تقبل العرض؟ وماذا عن \dal{350}؟
+  \item احسب المكسب الدقيق من الهكتار الحادي والعشرين، $V(21) - V(20)$، وقارنه مع $\lambda$.
+  \item هل يرتفع الإيجار الظلّي أم ينخفض مع حجم الحقل؟ فسّر من $V(L)$.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- قيد ثانٍ.}
+تحتاج البطاطا إلى 500 متر مكعّب من الماء للهكتار في الموسم، والشعير
+100 متر مكعّب. تملك المزرعة حصّة مائية مقدارها $W$ متر مكعّب.
+\begin{enumerate}[resume]
+  \item كم من الماء تستهلك الخطة في الجزء الثاني؟ هل قيد الماء ملزِم عندما $W = 9000$؟ وما سعر ظله عندئذٍ؟
+  \item خذ $W = 6000$. بيّن أنّ القيدين ملزِمان كلاهما، وأوجد $x$ و$y$ من القيدين.
+  \item احسب الربح، والربح الضائع بسبب الحصّة المائية.
+  \item اكتب \omterm{def:b1:constrained-optimisation:lagrangian}{دالة لاغرانج} بمضاعفين، $\lambda$ للأرض و$\mu$ للماء، وشروطها عند الخطة الجديدة.
+  \item حُلّ من أجل $\mu$ و$\lambda$.
+  \item اذكر نتيجة الفصل: الإيجار الظلّي للهكتار الواحد عندما يكون الماء وفيرًا وعندما يكون نادرًا، وما الذي تدفعه المزرعة مقابل متر مكعّب إضافي من الماء.
+\end{enumerate}
+\end{problem}

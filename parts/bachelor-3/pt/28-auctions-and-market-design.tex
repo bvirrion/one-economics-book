@@ -1,0 +1,443 @@
+\chapter{Leilões e desenho de mercados}\label{ch:b3:auctions-and-market-design}
+
+Alguns mercados são desenhados: um governo vende licenças de rádio, uma cidade atribui alunos
+a escolas, cirurgiões associam doadores de rim a pacientes. O desenhador escolhe as
+regras, e as regras decidem quem fica com o quê e quem paga quanto. Este capítulo
+prova o resultado central da teoria dos leilões, mostra quando ele falha e acompanha-o
+até os leilões que arrecadaram bilhões e aqueles que arrecadaram quase nada. Em seguida,
+volta-se para os mercados sem preços --- a alocação de alunos e escolas, e de pacientes e
+doadores --- nos quais os algoritmos deste capítulo são usados diariamente.
+
+\begin{openingchart}{Receita dos leilões europeus de licenças de telefonia móvel de terceira geração,
+2000 e 2001, em euros por habitante.}{Klemperer (2002),
+European Economic Review 46, Tabela 1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, bar width=6pt, width=0.6\linewidth,
+  height=0.44\linewidth, xmin=0, xmax=720, ymin=-0.6, ymax=8.6,
+  ytick={0,...,8}, yticklabels={{Grécia},{Bélgica},{Dinamarca},{Suíça},{Áustria},{Países Baixos},{Itália},{Alemanha},{Reino Unido}},
+  y tick label style={font=\scriptsize}, xlabel={Euros por habitante},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={anchor=west}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=euros, y=pos] {figdata/bachelor-3/28-auctions-and-market-design/out/spectrum.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b3am:kl.t1
+% ledger: b3am:kl
+As licenças vendidas eram muito parecidas, e os analistas esperavam valores por
+habitante aproximadamente iguais em toda a Europa Ocidental. Os leilões de 2000 arrecadaram 650 euros por habitante no Reino Unido e
+615 na Alemanha, mas 170 nos Países Baixos e 20 na Suíça, onde os analistas haviam
+esperado de 400 a 600 por semana antes do início do leilão. Os leilões posteriores, de 2001, arrecadaram
+menos, pois as avaliações haviam caído em toda parte. As diferenças em 2000 vêm das
+regras: quantos licitantes entraram e se podiam coordenar-se.
+
+\begin{recall}
+O equilíbrio de Nash bayesiano, os leilões de primeiro e de segundo preço de lance fechado, o
+enunciado da equivalência de receita e a maldição do vencedor são do volume do segundo ano; o
+teorema do envelope é do volume do primeiro ano.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b3:auctions-and-market-design:symbols}
+$n$ licitantes têm valores $v_i$ sorteados independentemente de uma distribuição $F$ com densidade $f$
+em $[0, \bar v]$; $b(v)$ é uma função de lance, $r$ um \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva} e $v_0$ o valor que o vendedor
+atribui ao objeto.
+\end{notation}
+
+\section{Formatos de leilão}\label{sec:b3:auctions-and-market-design:formats}
+
+\begin{definition}[Leilão inglês; leilão holandês]\label{def:b3:auctions-and-market-design:formats}
+\index{leilão inglês}\index{leilão holandês}
+No \emph{leilão inglês} o preço sobe até restar um único licitante, que paga o
+preço em que o último rival desistiu. No \emph{leilão holandês} o preço desce
+até que o primeiro licitante o aceite, e esse licitante o paga.
+\end{definition}
+
+O \omterm{def:b3:auctions-and-market-design:formats}{leilão holandês} é, estrategicamente, o mesmo que o leilão de primeiro preço de lance fechado: a
+única decisão do licitante é o preço em que aceitar, e ele não aprende nada
+útil antes de tomá-la. Com valores privados independentes, o \omterm{def:b3:auctions-and-market-design:formats}{leilão inglês} é
+equivalente ao leilão de segundo preço: permanecer até o próprio valor é uma estratégia
+dominante, e o vencedor paga o segundo maior valor.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=5cm, y=5cm]
+  \draw[econ axes] (0,0) -- (1.08,0) node[right, font=\scriptsize] {$v$};
+  \draw[econ axes] (0,0) -- (0,1.05) node[above, font=\scriptsize] {lance};
+  \draw[guide] (0,0) -- (1,1) node[right, font=\scriptsize] {$b = v$ (segundo preço)};
+  \draw[curve, omThm] (0,0) -- (1,0.75) node[right, font=\scriptsize] {$n = 4$};
+  \draw[curve, omDef] (0,0) -- (1,0.5) node[right, font=\scriptsize] {$n = 2$};
+  \node[below, font=\scriptsize] at (1,0) {1};
+\end{tikzpicture}
+\par\smallskip{\small Lances de equilíbrio em um leilão de primeiro preço com valores uniformes em
+$[0, 1]$: $b(v) = (n - 1)v/n$. Os licitantes reduzem seus lances abaixo dos valores, e reduzem menos à medida que
+os rivais se multiplicam.}
+\end{omfigure}
+
+\section{Equivalência de receita}\label{sec:b3:auctions-and-market-design:equivalence}
+
+\begin{proposition}[Equivalência de receita]\label{prop:b3:auctions-and-market-design:revenue-equivalence}
+Sejam $n$ licitantes neutros ao risco com valores privados independentes de $F$ em $[0, \bar v]$. Qualquer leilão em
+que vença o licitante de maior valor, e um licitante com valor 0 não pague nada em
+expectativa, dá a cada licitante o mesmo pagamento esperado, e ao vendedor a mesma
+receita esperada, $E[\text{segundo maior valor}]$.
+\end{proposition}
+
+\begin{proof}
+Em equilíbrio, seja $Q(v) = F(v)^{n-1}$ a probabilidade de que um licitante de valor $v$ vença e $P(v)$ seu
+pagamento esperado, de modo que seu payoff é $U(v) = vQ(v) - P(v)$. Ele pode agir como se seu valor fosse qualquer $w$, logo
+$U(v) = \max_w\,[vQ(w) - P(w)]$, e pelo teorema do envelope $U'(v) = Q(v)$. Com $U(0) = 0$, tem-se $U(v) = \int_0^v Q(x)\,dx$, e
+$P(v) = vQ(v) - \int_0^v Q(x)\,dx$, que depende apenas de $F$ e $n$, e não do formato. A receita esperada é $n\,E[P(v)]$,
+a mesma em todo leilão desse tipo; no leilão de segundo preço ela é o
+segundo maior valor esperado.
+\end{proof}
+
+\begin{model}{Valores privados independentes}
+\assumes Cada licitante conhece o próprio valor; os valores são sorteios independentes de uma
+mesma distribuição; os licitantes são neutros ao risco.
+\predicts Todos os formatos usuais arrecadam a mesma receita esperada; os leilões holandês e
+de primeiro preço são equivalentes, e o mesmo vale para os leilões inglês e de segundo
+preço.
+\tested Em experimentos de campo com a venda de cartas colecionáveis pela Internet,
+os formatos inglês e de segundo preço arrecadaram receitas aproximadamente iguais, mas
+o \omterm{def:b3:auctions-and-market-design:formats}{leilão holandês} arrecadou 30~\% a mais do que o leilão de primeiro preço,
+uma violação da previsão. % ledger: b3am:lr
+\breaks Com licitantes avessos ao risco, o leilão de primeiro preço arrecada mais; com
+licitantes assimétricos ou valores comuns, os formatos diferem.
+\end{model}
+
+A aversão ao risco é a falha mais simples. Em um leilão de segundo preço, dar lance igual ao próprio
+valor continua sendo dominante. Em um leilão de primeiro preço, um licitante avesso ao risco reduz menos o lance, abrindo mão
+de parte do lucro quando vence em troca de uma chance maior de vencer, e a receita sobe. O Exercício 11
+mede a diferença.
+
+\section{Preços de reserva}\label{sec:b3:auctions-and-market-design:reserve}
+
+\begin{definition}[Preço de reserva ótimo]\label{def:b3:auctions-and-market-design:reserve}
+\index{preço de reserva ótimo}
+Um \emph{preço de reserva} é o menor preço pelo qual o vendedor aceita vender. O
+\emph{preço de reserva ótimo} maximiza a receita esperada do vendedor somada ao próprio
+valor que ele atribui ao objeto caso este permaneça invendido.
+\end{definition}
+
+\begin{proposition}[O preço de reserva ótimo]\label{prop:b3:auctions-and-market-design:reserve}
+Em um leilão de segundo preço com valores privados independentes, se $v - (1 - F(v))/f(v)$ é crescente, a
+reserva ótima $r$ satisfaz $r - (1 - F(r))/f(r) = v_0$; ela não depende de $n$. Com valores uniformes em $[0, 1]$, $r = (1 + v_0)/2$.
+\end{proposition}
+
+\begin{proof}
+Seja $\psi(v) = v - (1 - F(v))/f(v)$. Integrando por partes o pagamento esperado $P(v)$ da demonstração da equivalência de receitas,
+um licitante paga $\int_r^{\bar v}\psi(v)Q(v)f(v)\,dv$ em expectativa quando somente valores acima de $r$ vencem, de modo que o payoff do vendedor é
+\[
+n\int_r^{\bar v}\psi(v)F(v)^{n-1}f(v)\,dv + v_0 F(r)^n .
+\]
+Sua derivada em relação a $r$ é $-nF(r)^{n-1}f(r)(\psi(r) - v_0)$, nula onde $\psi(r) = v_0$, positiva abaixo e negativa acima. Para a uniforme, $\psi(r) = 2r - 1$.
+\end{proof}
+
+\begin{omchart}{Receita esperada de um leilão de segundo preço em função do preço de
+reserva, com valores uniformes em $[0, 1]$, sendo nulo o valor próprio do vendedor.}{A fórmula da
+demonstração desta seção}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.36\linewidth, xmin=0, xmax=1,
+  xtick={0,0.25,0.5,0.75,1},
+  x tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  ymin=0, ymax=0.75, xlabel={Preço de reserva $r$}, ylabel={Receita esperada},
+  legend pos=south west, legend style={font=\footnotesize}]
+  \addplot[omDef, thick] table[x=r, y=n2] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \addplot[omThm, thick] table[x=r, y=n5] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \draw[guide] (axis cs:0.5,0) -- (axis cs:0.5,0.70);
+  \legend{2 licitantes, 5 licitantes}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+% figdata: reserve
+
+Com dois licitantes, uma reserva de meio aumenta a receita esperada de $1/3$ para $5/12$, um acréscimo de um quarto;
+com cinco, o ganho é pequeno, pois o segundo maior valor raramente fica abaixo da
+reserva. Uma reserva é mais útil quando a concorrência é escassa, justamente quando ela
+corre o risco de deixar o objeto invendido.
+
+\section{Valores comuns e a maldição do vencedor}\label{sec:b3:auctions-and-market-design:common}
+
+Quando o objeto tem um valor comum que cada licitante estima com erro --- o petróleo de
+uma área, os lucros futuros de uma licença --- vencer informa ao vencedor que sua
+estimativa foi a mais otimista. Um licitante que dá lance com base na estimativa
+não condicionada perde dinheiro em média: é a maldição do vencedor do volume do segundo ano. Licitantes que
+entendem isso reduzem seus lances tanto mais quanto mais rivais houver. Quando os valores são
+afiliados (o sinal alto de um licitante torna sinais altos dos demais mais prováveis), o
+\omterm{def:b3:auctions-and-market-design:formats}{leilão inglês} permite que cada licitante aprenda com os preços em que os outros desistem;
+o \emph{princípio da vinculação} afirma que divulgar informação ligada ao valor
+eleva a receita esperada e, nesse ambiente, o \omterm{def:b3:auctions-and-market-design:formats}{leilão inglês} arrecada mais do que o
+leilão de segundo preço, que arrecada mais do que o leilão de primeiro preço.
+
+\section{Leilões de múltiplas unidades e o registro de vendas de espectro}\label{sec:b3:auctions-and-market-design:spectrum}
+
+\begin{definition}[Leilão ascendente simultâneo; leilão de relógio]\label{def:b3:auctions-and-market-design:multi-unit}
+\index{leilão ascendente simultâneo}\index{leilão de relógio}
+Em um \emph{leilão ascendente simultâneo}, várias licenças são vendidas ao mesmo tempo, em rodadas;
+os preços sobem separadamente em cada uma, e nenhuma é vendida enquanto ninguém der novo lance em nenhuma. Em um
+\emph{leilão de relógio}, o leiloeiro anuncia os preços e os licitantes declaram as quantidades
+que demandam, e os preços sobem onde a demanda excede a oferta.
+\end{definition}
+
+Quando as licenças são complementares, um licitante que deseja um par corre o risco de vencer
+uma delas a um preço justificado apenas pelo par: é o problema da exposição. Quando são substitutos,
+os licitantes podem dividi-las sinalizando nas primeiras rodadas.
+
+\begin{record}[Leilões de espectro: Reino Unido e Países Baixos, 2000]
+O Reino Unido vendeu cinco licenças em março e abril de 2000, sem permitir que um único licitante ficasse com mais de
+uma, e reservou uma para uma nova entrante. Nove novas entrantes disputaram com as quatro
+empresas já estabelecidas, e o leilão arrecadou 39 bilhões de euros. Quatro meses depois, os
+Países Baixos adotaram um desenho quase idêntico, com cinco empresas já estabelecidas e cinco licenças. As
+entrantes potencialmente mais fortes juntaram-se às estabelecidas em vez de darem lances; uma entrante fraca
+deu lances e parou depois que uma empresa estabelecida ameaçou recorrer à justiça. O leilão arrecadou menos
+de 3 bilhões de euros, contra quase 10 bilhões previstos. % ledger: b3am:kl
+\end{record}
+
+O mesmo desenho produziu resultados opostos porque a entrada foi diferente. Um leilão ascendente
+permite que um licitante forte cubra qualquer lance, o que desencoraja os mais fracos; uma etapa
+de lances fechados lhes dá uma chance e, assim, os traz para o leilão.
+
+\begin{record}[O leilão de incentivo dos EUA, 2016--2017]
+Os Estados Unidos recompraram espectro das emissoras de televisão e o venderam às
+operadoras de telefonia móvel, em um único desenho: um \omterm{def:b3:auctions-and-market-design:multi-unit}{leilão de relógio} descendente, no qual as emissoras
+ofereciam-se para abrir mão de seus canais ou mudá-los, e um \omterm{def:b3:auctions-and-market-design:multi-unit}{leilão de relógio} ascendente para as
+licenças. Começou em 29 de março de 2016 e encerrou-se em 13 de abril de 2017. Cinquenta licitantes vencedores pagaram
+19.8 bilhões de dólares por 70 MHz de espectro licenciado, com mais 14 MHz para uso não licenciado; mais de 10
+bilhões de dólares foram para 175 emissoras, das quais 133 abriram mão de suas licenças e 30 passaram para um
+canal inferior. % ledger: b3am:fcc
+\end{record}
+
+\section{Casamento: escolas e rins}\label{sec:b3:auctions-and-market-design:matching}
+
+\begin{definition}[Casamento estável; algoritmo de aceitação diferida; não manipulabilidade]\label{def:b3:auctions-and-market-design:matching}
+\index{casamento estável}\index{algoritmo de aceitação diferida}\index{não manipulabilidade}
+Um casamento de alunos a escolas é \emph{estável} se nenhum aluno prefere uma escola que
+tenha uma vaga livre ou tenha ali um aluno de prioridade menor. No \emph{algoritmo de
+aceitação diferida}, cada aluno não alocado candidata-se à sua escola preferida que
+ainda não o tenha recusado; cada escola retém seus melhores candidatos até sua
+capacidade e recusa os demais; o algoritmo para quando nenhum aluno é recusado. Um
+mecanismo é \emph{não manipulável} se declarar as próprias preferências verdadeiras é uma estratégia
+dominante.
+\end{definition}
+
+\begin{proposition}[Algoritmo de aceitação diferida]\label{prop:b3:auctions-and-market-design:da}
+O \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} termina com um \omterm{def:b3:auctions-and-market-design:matching}{casamento estável}, e cada proponente prefere fracamente
+esse casamento a qualquer outro \omterm{def:b3:auctions-and-market-design:matching}{casamento estável}.
+\end{proposition}
+
+\begin{proof}
+O algoritmo termina, pois cada aluno se candidata a cada escola no máximo uma vez. Suponha que o aluno $i$ prefira
+a escola $s$ ao seu casamento. Então $i$ se candidatou a $s$ antes e foi recusado, quando $s$ retinha alunos
+de prioridade maior; o conjunto retido por uma escola só melhora, de modo que, no final, $s$ está cheia de
+alunos de prioridade maior que a de $i$: não há par bloqueante. Para a otimalidade, diz-se que uma escola
+\emph{possível} para $i$ se algum \omterm{def:b3:auctions-and-market-design:matching}{casamento estável} lhe a atribui, e suponha que algum
+aluno seja recusado por uma escola possível; tome-se a primeira recusa desse tipo, de $i$ por $s$, e um
+\omterm{def:b3:auctions-and-market-design:matching}{casamento estável} $M$ que atribui $s$ a $i$. Nesse momento, $s$ está cheia de alunos de prioridade maior
+que a de $i$, e pelo menos um deles, $j$, não está em $s$ em $M$, pois $i$ ocupa uma de suas vagas ali. O aluno $j$
+se candidatou a $s$, logo toda escola que ela ranqueia acima de $s$ a recusou; nenhuma delas é
+possível para $j$, pois nenhuma escola possível recusou alguém antes. A escola que ela recebe em $M$ é
+possível para ela, logo ela a ranqueia abaixo de $s$. Então $j$ prefere $s$ ao seu casamento em $M$ e tem
+prioridade maior ali do que $i$: $(j, s)$ bloqueia $M$, uma contradição. Nenhum aluno é jamais recusado por
+uma escola possível, de modo que cada um termina na melhor delas.
+\end{proof}
+
+\begin{proposition}[Incentivos]\label{prop:b3:auctions-and-market-design:incentives}
+O \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} é não manipulável para o lado proponente.
+\end{proposition}
+\admitted
+
+\begin{record}[Escolha de escolas em Boston, 2005]
+Boston alocava os alunos por um mecanismo de prioridade que aceitava as candidaturas de cada rodada
+em definitivo: um aluno que ranqueava uma escola popular em primeiro lugar e não a conseguia podia
+encontrar sua segunda opção já cheia. Os registros de escolha mostravam que alguns pais
+estratégizavam com cuidado e outros não; muitos alunos sem alocação poderiam ter tido
+uma de suas opções declaradas com outra ordem de ranqueamento. Em julho de 2005, a cidade substituiu
+o mecanismo pelo \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida}, sob o qual ranquear as escolas com sinceridade é
+seguro; escolheu o \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} em vez dos \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de troca ótimos}, que também é
+não manipulável. % ledger: b3am:aprs
+\end{record}
+
+\begin{definition}[Ciclos de troca ótimos; troca de rins em cadeia]\label{def:b3:auctions-and-market-design:ttc}
+\index{ciclos de troca ótimos}\index{troca de rins em cadeia}
+Nos \emph{ciclos de troca ótimos}, cada agente possui um objeto e aponta para o dono do
+objeto preferido entre os restantes; cada ciclo que se forma realiza as trocas ao longo de si mesmo e
+sai; os demais voltam a apontar. Uma \emph{troca de rins em cadeia} associa pacientes que têm um doador
+disposto, mas incompatível, de modo que cada doador doa para o paciente de outro par.
+\end{definition}
+
+\begin{proposition}[Ciclos de troca ótimos]\label{prop:b3:auctions-and-market-design:ttc}
+Os \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de troca ótimos} produzem uma alocação eficiente no sentido de Pareto e são não manipuláveis.
+\end{proposition}
+\admitted
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \node[draw, rounded corners, font=\scriptsize, align=center] (a) at (0,1.6) {par 1\\paciente A, doador $a$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (b) at (3.4,0) {par 2\\paciente B, doador $b$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (c) at (-3.4,0) {par 3\\paciente C, doador $c$};
+  \draw[->, thick, omThm] (a) -- node[above right, font=\scriptsize] {$a$ doa para B} (b);
+  \draw[->, thick, omThm] (b) -- node[below, font=\scriptsize] {$b$ doa para C} (c);
+  \draw[->, thick, omThm] (c) -- node[above left, font=\scriptsize] {$c$ doa para A} (a);
+\end{tikzpicture}
+\par\smallskip{\small Uma \omterm{def:b3:auctions-and-market-design:ttc}{troca de rins em cadeia} com três pares. Nenhum doador pode doar para o próprio
+paciente, mas cada um pode doar para o de outro; as três operações ocorrem ao mesmo tempo, de modo que
+nenhum doador desista depois que seu paciente for atendido.}
+\end{omfigure}
+
+% ledger: b3am:rsu
+A troca de rins começou com pares de pares e com trocas em que um par doa para
+alguém da lista de espera em troca de prioridade para seu próprio paciente. Executada como
+uma câmara de compensação sobre muitos pares, com as restrições que a lei e a medicina impõem,
+o desenho é eficiente e não dá a nenhum par motivo para ocultar informações; simulações sugerem
+ganhos substanciais, tanto em transplantes quanto na qualidade dos casamentos.
+
+\begin{record}[Troca de rins nos Estados Unidos]
+Agarwal e coautores constataram que o mercado americano era fragmentado: a maioria dos transplantes
+por troca era organizada por hospitais isolados, e não pelas plataformas nacionais. Um
+hospital que submete seus pares a uma plataforma aproveita apenas parte do ganho, que
+vai, em parte, para pacientes de outros hospitais, e as plataformas recompensavam os hospitais por
+submeter pacientes e doadores de maneiras que não corrigiam isso.
+Muitos hospitais realizavam trocas abaixo da escala em que os grupos casam bem. Eliminar
+essas falhas poderia elevar o número de transplantes por troca em 30 a 63~\%.
+% ledger: b3am:aaafk.kidney
+A teoria da câmara de compensação acertou quanto ao que um grupo grande de pares proporciona; deixou de lado
+os incentivos dos hospitais que decidem quais pares entram nele.
+\end{record}
+
+\begin{measure}[Medindo a estabilidade de um mercado de casamentos]
+A estabilidade pode ser verificada com dados: para cada participante, listam-se os parceiros que ela
+ranqueia acima de seu casamento e pergunta-se se algum deles teria preferido ela
+ao seu próprio casamento ou tivesse uma vaga livre. Cada um desses pares é um par bloqueante. Um mecanismo cujos
+resultados frequentemente contêm pares bloqueantes convida os participantes a organizar casamentos fora
+dele. A comparação de Roth entre sete mercados regionais britânicos de médicos recém-formados, que haviam
+adotado mecanismos centralizados diferentes, constatou que os que produziam casamentos instáveis
+não se saíram melhor do que os mercados descentralizados que tinham substituído:
+a estabilidade importava mesmo nesses mercados mais complexos. % ledger: b3am:roth91
+\end{measure}
+
+\section{Exercícios}\label{sec:b3:auctions-and-market-design:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:1}
+No gráfico de abertura, qual é a razão entre a maior e a menor receita por habitante
+em 2000? E entre o Reino Unido e os Países Baixos?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:2}
+Três licitantes têm valores distribuídos uniformemente em $[0, 1]$. Calcule a receita esperada de um leilão de segundo preço
+de lance fechado.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:3}
+Em um leilão de primeiro preço com quatro licitantes e valores distribuídos uniformemente em $[0, 1]$, qual é o lance de um licitante de
+valor 0.6?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:4}
+Qual resultado de um experimento de laboratório ou de campo contradiria a equivalência de receita?
+Cite um desses resultados apresentados no capítulo.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:5}
+Os valores são uniformes em $[0, 1]$ e o vendedor atribui ao objeto o valor 0.2. Encontre o \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva ótimo}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:6}
+Quatro alunos e quatro escolas, com uma vaga cada, têm preferências e
+prioridades inventadas. Execute o \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} com os alunos propondo e com as
+escolas propondo, e compare.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:7}
+O valor que a ocupante atribui a uma licença é conhecidamente maior que o do entrante. Por que
+o entrante pode não dar lances em um \omterm{def:b3:auctions-and-market-design:formats}{leilão inglês}, e como uma etapa final de lance fechado
+altera isso?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:8}
+O valor de um lote é $V$; cada um dos dois licitantes observa $V$ mais um erro de $+10$ ou $-10$, com a mesma chance,
+independente do erro do outro. Um licitante observa 100. Qual é o valor esperado de $V$ para ela e qual é esse valor
+dado que seu sinal é o maior dos dois (empates resolvidos ao acaso)?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:9}
+O que as estratégias dos candidatos revelariam se um mecanismo não fosse não manipulável?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:10}
+Prove a equivalência de receita com o argumento do envelope e calcule o pagamento esperado
+$P(v)$ para valores uniformes e $n$ licitantes.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:11}
+Quatro licitantes com valores uniformes em $[0, 1]$ têm utilidade $x^{0.5}$ de seu ganho $x$. Simule a receita
+esperada dos quatro formatos, usando o lance de equilíbrio do leilão de primeiro preço $(n - 1)v/(n - 1 + 0.5)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:12}
+Quatro pares paciente–doador: o doador $a$ é compatível com B e C, $b$ com A, $c$ com D, $d$ com A e C.
+Cada paciente prefere os doadores compatíveis na ordem listada em sua linha: A prefere $b$ e depois $d$;
+B prefere $a$; C prefere $d$ e depois $a$; D prefere $c$. Execute os \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de troca ótimos}.
+\end{exercise}
+
+\section{Problema: Brenland vende seu espectro de rádio}\label{sec:b3:auctions-and-market-design:problem}
+
+\begin{problem}[{Problema de fim de semana --- Brenland vende seu espectro de rádio}]\label{pb:b3:auctions-and-market-design:spectrum}
+Brenland vende uma licença nacional de telefonia móvel. Quatro operadoras dão lances; o valor de cada uma é
+uniforme em $[0, 400]$ milhões de dalens, independente do valor das demais. Brenmoor, por sua vez, atribui
+alunos a escolas. % figdata: reserve, schools
+
+\medskip\noindent\textbf{Parte I --- escolha do formato.}
+\begin{enumerate}
+\item Encontre a receita esperada de um \omterm{def:b3:auctions-and-market-design:formats}{leilão inglês}.
+\item Encontre o lance de equilíbrio em um leilão de primeiro preço e sua receita esperada.
+\item Encontre o payoff esperado do vencedor.
+\item Se as operadoras são avessas ao risco, qual formato gera a maior receita?
+\item Se uma das operadoras é a ocupante, cujo valor é conhecidamente alto, qual formato
+temeria no lugar das outras três, e por quê?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- o preço de reserva.}
+\begin{enumerate}[resume]
+\item Encontre o \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva} que maximiza a receita quando uma licença não vendida não tem valor
+para o governo.
+\item Encontre a receita esperada com esse \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva}.
+\item Encontre a probabilidade de a licença não ser vendida.
+\item O \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva} mudaria com oito operadoras?
+\item Se uma licença não vendida puder ser usada por uma operadora pública de valor 100 milhões, qual é o
+\omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva ótimo}?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- duas licenças.} Brenland agora vende uma licença do norte e uma
+licença do sul. Uma operadora avalia cada uma isoladamente em 50 milhões e o par em 150.
+\begin{enumerate}[resume]
+\item As licenças são substitutas ou complementares para essa operadora?
+\item Em leilões ascendentes simultâneos separados, os preços chegam a 70 em cada um. Ela deve
+continuar?
+\item Ela continua e vence a licença do norte por 70, mas o preço da licença do sul sobe para 90 e ela desiste. Qual é
+o seu payoff?
+\item Dê um nome a este problema e um desenho que o elimine.
+\item Com operadoras que valorizam as licenças como substitutas, o que elas poderiam fazer nas
+primeiras rodadas?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- as escolas de Brenmoor.} Ana, Ben e Dee classificam Norte
+em primeiro lugar; Cai classifica Sul em primeiro lugar. Ana: Norte, Sul, Oeste. Ben: Norte, Oeste, Sul. Cai: Sul,
+Norte, Oeste. Dee: Norte, Sul, Oeste. Norte tem uma vaga e prioridades Cai, Dee, Ana, Ben;
+Sul, uma vaga, prioridades Ana, Dee, Ben, Cai; Oeste, duas vagas, prioridades Ben, Ana, Cai,
+Dee.
+\begin{enumerate}[resume]
+\item Execute o \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} com os alunos propondo, rodada a rodada.
+\item Verifique que o emparelhamento é estável.
+\item Execute o mecanismo antigo, em que as candidaturas de cada rodada são aceitas em
+caráter definitivo, com classificações sinceras.
+\item Encontre um par bloqueador nesse resultado.
+\item Mostre que Ana ganha no mecanismo antigo ao classificar Sul em primeiro lugar.
+\item No emparelhamento do \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida}, quais dois alunos ganhariam ambos
+ao trocar de escola? Por que o algoritmo não permite isso?
+\item Qual mecanismo faria essa troca, e a que custo?
+\item Que evidências de Boston sustentam a mudança?
+\item Por que uma cidade poderia preferir a estabilidade a essa troca?
+\item Enuncie o resultado: o \omterm{def:b3:auctions-and-market-design:reserve}{preço de reserva} que maximiza a receita e a receita esperada com
+ele, e o emparelhamento que o \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceitação diferida} produz.
+\end{enumerate}
+\end{problem}

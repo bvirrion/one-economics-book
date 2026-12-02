@@ -1,0 +1,477 @@
+\chapter{Regresi Sederhana}\label{ch:b1:simple-regression}
+
+Di antara 2\,204 pria dalam sampel PSID yang berpenghasilan positif pada 1978, setiap
+tambahan satu tahun sekolah disertai pendapatan logaritmik yang lebih tinggi sebesar $0.0885$: sekitar $9\%$
+pendapatan lebih besar. % figdata: fit
+Apakah satu tahun sekolah menaikkan pendapatan sebesar $9\%$? Garis yang melewati data
+tidak menjawabnya. Bab ini membangun garis tersebut --- kuadrat terkecil --- dan menunjukkan cara
+membacanya, seberapa presisi garis itu, kapan garis itu menaksir apa yang kita inginkan, serta dua
+alasan, \omterm{def:b1:simple-regression:toward-mean}{regresi menuju rata-rata} dan \omterm{def:b1:simple-regression:omitted}{variabel yang dihilangkan}, mengapa garis itu sering
+tidak demikian.
+
+\begin{openingchart}{Rata-rata log pendapatan pada 1978 menurut tahun sekolah, sampel pembanding PSID,
+pria dengan pendapatan positif dan 8 sampai 17 tahun sekolah (jumlah
+di atas titik), serta garis kuadrat terkecil yang dicocokkan pada seluruh 2\,204 pria.}{Sampel pembanding National
+Supported Work (PSID), disusun oleh LaLonde (1986) dan Dehejia dan Wahba (1999)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Tahun sekolah}, ylabel={Log pendapatan}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Rata-rata meningkat seiring dengan lamanya sekolah dan berada dekat dengan garis; garis itu menjelaskan
+$13\%$ dari varians log pendapatan antarpria, dan sisanya adalah segala hal
+lain. % figdata: fit
+
+\begin{recall}
+Kovarians, korelasi dan \omterm{def:b1:describing-data:conditional-mean}{rata-rata bersyarat} dibahas di \cref{ch:b1:describing-data};
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{ekspektasi bersyarat} dan sifat prediktor terbaiknya, di
+\cref{ch:b1:random-variables-for-econometrics}; \omterm{def:b1:sampling-and-inference:standard-error}{galat baku} dan uji, di \cref{ch:b1:sampling-and-inference}.
+Bahwa korelasi bukanlah sebab sudah kamu temui di sekolah.
+\end{recall}
+
+\begin{measure}[Pendapatan dalam sampel PSID dan CPS]
+Kedua sampel adalah kelompok pembanding yang diambil dari dua survei besar AS dan
+disusun untuk mengevaluasi eksperimen pelatihan kerja (LaLonde 1986; Dehejia dan
+Wahba 1999): pendapatan pria pada 1974, 1975 dan 1978, dalam dolar 1982, dengan
+usia, pendidikan dan beberapa ciri lain. % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+Pendapatan dalam sampel CPS dibatasi (\cref{ch:b1:describing-data}); pendapatan dalam sampel PSID
+tidak dibatasi.
+\end{measure}
+
+\section{Fungsi ekspektasi bersyarat dan garis terbaiknya}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[Garis regresi populasi]\label{def:b1:simple-regression:population-line}
+\index{garis regresi populasi}\index{prediktor linear terbaik}
+Yang disebut \emph{garis regresi populasi}, atau \emph{prediktor linear terbaik}, dari $Y$ terhadap $X$ adalah
+garis $\beta_0 + \beta_1 X$ yang meminimumkan $\E[(Y - b_0 - b_1X)^2]$ terhadap $b_0$ dan $b_1$.
+\end{definition}
+
+\begin{proposition}[Koefisiennya]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ dan $\beta_0 = \E[Y] - \beta_1\E[X]$.
+\end{proposition}
+
+\begin{proof}
+Dengan menyamakan turunan terhadap $b_0$ dan $b_1$ dengan nol, diperoleh $\E[Y - b_0 - b_1X] = 0$
+dan $\E[X(Y - b_0 - b_1X)] = 0$. Persamaan pertama memberikan $\beta_0$. Substitusikan ke persamaan kedua,
+diperoleh $\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$, yaitu $\Cov(X, Y) = b_1\Var(X)$. Fungsinya cembung dalam
+$(b_0, b_1)$, sehingga ini adalah minimum.
+\end{proof}
+
+Fungsi \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{ekspektasi bersyarat} adalah prediktor terbaik dari semuanya
+(\cref{prop:b1:random-variables-for-econometrics:best}); garis regresi adalah garis lurus terbaik. Ketika
+fungsi \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{ekspektasi bersyarat} berbentuk garis, keduanya berimpit; jika tidak,
+garis itu adalah aproksimasi linear terbaiknya, seperti pada grafik pembuka.
+
+\section{Kuadrat terkecil}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[Penaksir kuadrat terkecil biasa]\label{def:b1:simple-regression:ols}
+\index{metode kuadrat terkecil biasa}\index{OLS}
+Penaksir \emph{metode kuadrat terkecil biasa} (OLS) untuk garis dalam sampel $(x_i, y_i)$ meminimumkan
+$\sum_i (y_i - b_0 - b_1x_i)^2$; penaksir itu adalah
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+analog sampel dari \cref{prop:b1:simple-regression:population}.
+\end{definition}
+
+\begin{definition}[Nilai hasil estimasi, residual]\label{def:b1:simple-regression:residual}
+\index{nilai hasil estimasi}\index{residual}
+Yang disebut \emph{nilai hasil estimasi} dari pengamatan $i$ adalah $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$; \emph{residual}-nya adalah
+$\hat u_i = y_i - \hat y_i$.
+\end{definition}
+
+\begin{proposition}[Residual]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ dan $\sum_i x_i\hat u_i = 0$: \omterm{def:b1:simple-regression:residual}{residual} memiliki rata-rata nol dan tidak berkorelasi
+dengan $x$ dalam sampel.
+\end{proposition}
+
+\begin{proof}
+Ini adalah dua syarat orde pertama dari minimisasi, $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+dan $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$. Karena \omterm{def:b1:simple-regression:residual}{residual} berjumlah nol, \omterm{def:b1:describing-data:correlation}{kovarians sampel}
+mereka dengan $x$ adalah $\frac1{n-1}\sum_i x_i\hat u_i = 0$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small Metode kuadrat terkecil memilih garis yang membuat jumlah kuadrat
+jarak vertikal (\omterm{def:b1:simple-regression:residual}{residual}, yang digambar putus-putus) sekecil mungkin.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{Kuadrat terkecil dari
+jumlah-jumlah.}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{\omterm{def:b1:describing-data:skewness}{Kemiringan}, dan dua
+sifat \omterm{def:b1:simple-regression:residual}{residual} hingga galat pembulatan.}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{Regresi yang sama
+dengan statsmodels.}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{Koefisien,
+\omterm{def:b1:sampling-and-inference:standard-error}{galat baku}, statistik $t$, nilai $p$, dan selang kepercayaan $95\%$.}\label{out:b1:simple-regression:statsmodels}
+
+\section{Membaca kemiringan}\label{sec:b1:simple-regression:reading}
+
+Makna \omterm{def:b1:describing-data:skewness}{kemiringan} bergantung pada apakah setiap variabel masuk dalam bentuk level atau
+dalam bentuk logaritma. Dengan $\log y$ dan $x$ dalam level, satu satuan tambahan $x$ berpasangan dengan
+$100\beta_1$ persen lebih besar $y$ (kira-kira, untuk $\beta_1$ kecil; tepatnya $100(e^{\beta_1} - 1)$). Dengan
+$y$ dan $\log x$, $1\%$ lebih banyak $x$ berpasangan dengan $\beta_1/100$ satuan lebih banyak $y$. Jika keduanya dalam logaritma, $\beta_1$ adalah
+elastisitas: $1\%$ lebih banyak $x$ berpasangan dengan $\beta_1$ persen lebih banyak $y$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{Empat bentuk fungsional,
+satu pasang variabel.}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 dolar per tahun
+sekolah; $8.75\%$; 168 dolar per $1\%$; elastisitas $0.83$ (laki-laki dengan setidaknya
+satu tahun sekolah).}\label{out:b1:simple-regression:reading}
+
+\section{Kecocokan}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[Koefisien determinasi]\label{def:b1:simple-regression:r2}
+\index{koefisien determinasi}
+Yang disebut \emph{koefisien determinasi} adalah $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$:
+pangsa varians sampel $y$ yang direproduksi oleh \omterm{def:b1:simple-regression:residual}{nilai hasil estimasi}. Pada regresi sederhana
+nilainya sama dengan kuadrat korelasi $x$ dan $y$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ dengan tiga
+cara.}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{Angka yang sama tiga
+kali.}\label{out:b1:simple-regression:r2}
+
+Nilai $R^2$ yang rendah menyatakan bahwa $x$ menyisakan banyak variasi $y$ yang tak terjelaskan; hal itu tidak
+berarti bahwa \omterm{def:b1:describing-data:skewness}{kemiringannya} kecil, diestimasi secara buruk, atau tidak penting. Lama sekolah
+menjelaskan $13\%$ dari varians log pendapatan, dan \omterm{def:b1:describing-data:skewness}{kemiringannya} tetap
+diukur dengan statistik $t$ sebesar 18.
+
+\section{Kapan kemiringan tak bias?}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[Suku galat]\label{def:b1:simple-regression:error}
+\index{suku galat}
+Dalam model $Y = \beta_0 + \beta_1X + u$, \emph{suku galat} $u$ menghimpun segala sesuatu selain $X$
+yang memengaruhi $Y$. Untuk pengamatan $i$, nilainya adalah $u_i$, yang tidak teramati; \omterm{def:b1:simple-regression:residual}{residual} $\hat u_i$ adalah
+taksirannya.
+\end{definition}
+
+\begin{definition}[Asumsi rata-rata bersyarat nol]\label{def:b1:simple-regression:zcm}
+\index{asumsi rata-rata bersyarat nol}
+Yang disebut \emph{asumsi \omterm{def:b1:describing-data:conditional-mean}{rata-rata bersyarat} nol} adalah $\E[u \mid X] = 0$: berapa pun nilai $X$,
+pengaruh lain terhadap $Y$ rata-ratanya nol.
+\end{definition}
+
+\begin{model}{Model regresi linear sederhana}
+\index{model regresi linear sederhana}
+\assumes $Y = \beta_0 + \beta_1X + u$ dengan $\E[u \mid X] = 0$; \omterm{def:b1:random-variables-for-econometrics:random-sample}{sampel acak} $(x_i, y_i)$; beberapa
+variasi dalam $x$.
+\predicts $\hat\beta_1$ tak bias untuk $\beta_1$, dengan \omterm{def:b1:sampling-and-inference:standard-error}{galat baku}
+dari \cref{prop:b1:simple-regression:se} ketika varians $u$ tidak bergantung pada $X$.
+\tested Konsisten dengan taksiran yang dipublikasikan: \omterm{def:b1:describing-data:skewness}{kemiringan} log pendapatan
+sebesar $0.0885$ mendekati studi-studi yang tidak bertumpu pada
+\omterm{def:b1:simple-regression:zcm}{asumsi rata-rata bersyarat nol} (rekaman \emph{Imbal hasil pendidikan}
+di bawah). % ledger: b1:card1999
+\breaks Ketika kemampuan atau latar belakang keluarga berada dalam $u$ dan juga memengaruhi lama sekolah
+(tahun ketiga kuliah membahas imbal hasil pendidikan dengan instrumen), atau
+ketika $X$ diukur dengan galat (tahun kedua kuliah).
+\end{model}
+
+\begin{proposition}[Ketakbiasan]\label{prop:b1:simple-regression:unbiased}
+Di bawah asumsi model, $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$.
+\end{proposition}
+
+\begin{proof}
+Dengan mensubstitusi $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ ke dalam $\hat\beta_1$, diperoleh
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$, karena $\sum_i (x_i - \bar x)\bar u = 0$. Dengan $x_i$ diketahui, bobot
+berupa bilangan dan $\E[u_i \mid x_1, \dots, x_n] = 0$ karena \omterm{def:b1:random-variables-for-econometrics:random-sample}{pengambilan sampel acak} dan
+\omterm{def:b1:simple-regression:zcm}{asumsi rata-rata bersyarat nol}, sehingga suku kedua berekspektasi nol.
+\end{proof}
+
+\begin{proposition}[Galat baku kemiringan]\label{prop:b1:simple-regression:se}
+Jika, selain itu, $\Var(u \mid X) = \sigma^2$, maka $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$, dan \omterm{def:b1:sampling-and-inference:standard-error}{galat baku}
+ditaksir dengan $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ dengan $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$.
+\end{proposition}
+
+\admitted{Varians diperoleh dari ekspresi untuk $\hat\beta_1$ pada bukti sebelumnya;
+$n - 2$ dan kasus varians yang bergantung pada $X$ diturunkan pada tahun kedua
+kuliah.}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{Rumus dibandingkan
+dengan statsmodels, dan dua uji $t$.}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{\omterm{def:b1:describing-data:skewness}{Kemiringan} jauh dari nol,
+dan juga secara signifikan di bawah $0.10$.}\label{out:b1:simple-regression:se}
+
+\section{Regresi menuju rata-rata}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[Regresi menuju rata-rata]\label{def:b1:simple-regression:toward-mean}
+\index{regresi menuju rata-rata}
+\emph{Regresi menuju rata-rata} adalah kecenderungan unit dengan nilai ekstrem dari suatu
+variabel pada satu waktu untuk memiliki nilai yang lebih dekat ke rata-rata pada waktu lain, selama
+keduanya berkorelasi tidak sempurna: dengan varians yang sama, \omterm{def:b1:describing-data:skewness}{kemiringan}
+regresi satu variabel terhadap yang lain adalah $r < 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{Pendapatan 1978 terhadap
+1975, dan 1975 terhadap 1978.}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{Kedua \omterm{def:b1:describing-data:skewness}{kemiringan} di bawah satu;
+hasil kalinya adalah $r^2$.}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{Rata-rata pendapatan pada 1978 terhadap rata-rata pendapatan pada 1975, menurut kelompok
+pendapatan 1975 (lebar 5\,000 dolar, kelompok berisi 20 laki-laki atau lebih), sampel pembanding PSID, dan garis 45 derajat
+(putus-putus).}{Sampel pembanding National Supported Work (PSID)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Pendapatan pada 1975 (dolar tahun 1982)}, ylabel={Rata-rata pendapatan pada 1978 (dolar tahun 1982)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Pendapatan rata-rata naik di antara kedua tahun itu, namun kenaikannya paling besar
+di kelompok bawah, dan di kelompok tertinggi kenaikan itu sebagian besar berubah menjadi rugi (tiga dari
+lima kelompok di atas 30\,000 dolar mengalami rugi): laki-laki di kelompok terendah
+naik dari 946 menjadi 6\,525 dolar rata-rata, sedangkan mereka di kelompok tertinggi dari 52\,086 menjadi
+47\,719. % figdata: toward
+Tidak ada yang menyatukan mereka. Pendapatan seorang laki-laki dalam satu tahun terdiri dari
+bagian yang bertahan dan bagian yang sementara; laki-laki yang terpilih karena pendapatan 1975 yang tinggi banyak yang
+mengalami tahun yang beruntung, dan keberuntungan itu tidak berulang. Balikkan regresinya dan hal yang sama
+terjadi ke arah sebaliknya: \omterm{def:b1:describing-data:skewness}{kemiringan} 1975 terhadap 1978 juga di bawah satu.
+
+\begin{record}[Kekeliruan regresi]
+Pada 1933 sebuah buku menyatakan bahwa perusahaan-perusahaan bisnis bergerak menuju
+rata-rata: kelompok perusahaan yang diurutkan menurut nilai tahun pertama bergerak menuju
+rata-rata. Sebuah ulasan menjawab bahwa jika diurutkan menurut nilai tahun terakhir, garis-garisnya
+justru akan menyebar, dan bahwa uji konvergensi yang sebenarnya adalah penurunan yang konsisten
+pada varians di antara perusahaan individual. Friedman (1992)
+mengutip ulasan itu dan menemukan kekeliruan yang sama dalam perbandingan pertumbuhan negara-negara
+enam puluh tahun kemudian. % ledger: b1:friedman1992
+\end{record}
+
+\section{Regresi bukan sebab}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[Variabel yang dihilangkan, faktor perancu]\label{def:b1:simple-regression:omitted}
+\index{variabel yang dihilangkan}\index{faktor perancu}
+Yang disebut \emph{variabel yang dihilangkan}, atau \emph{faktor perancu}, adalah variabel yang tidak dimasukkan ke dalam regresi,
+yang memengaruhi $Y$ dan berkorelasi dengan $X$. Variabel ini berada di dalam $u$ dan melanggar
+\omterm{def:b1:simple-regression:zcm}{asumsi rata-rata bersyarat nol}.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {Kemampuan};
+  \node (s) at (0,0) {Persekolahan};
+  \node (y) at (5,0) {Pendapatan};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {efek yang dicari} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{Kemampuan dihilangkan: sebuah
+simulasi dengan jawaban yang diketahui.}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{Efek sebenarnya sebesar $0.060$
+diperkirakan sebagai $0.084$ rata-rata.}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Kemiringan hasil estimasi}, ylabel={Kepadatan}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{kemampuan disertakan, kemampuan dihilangkan}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:skewness}{Kemiringan} dari 1\,000 sampel simulasi berukuran 500 orang: dengan kemampuan dalam
+regresi, nilainya berpusat pada $0.060$ yang sebenarnya (putus-putus); jika dihilangkan, berpusat pada $0.084$.
+% figdata: omitted_means
+}
+\end{omfigure}
+
+Biasnya sama dengan efek \omterm{def:b1:simple-regression:omitted}{variabel yang dihilangkan} terhadap $Y$ dikali \omterm{def:b1:describing-data:skewness}{kemiringan} \omterm{def:b1:simple-regression:omitted}{variabel
+yang dihilangkan} terhadap $X$: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$. Tahun kedua perkuliahan akan menurunkan
+rumus ini secara umum.
+
+\begin{definition}[Kausalitas terbalik]\label{def:b1:simple-regression:reverse}
+\index{kausalitas terbalik}
+Terjadi \emph{kausalitas terbalik} ketika $Y$ memengaruhi $X$, sehingga \omterm{def:b1:describing-data:skewness}{kemiringan} $Y$ terhadap $X$ mencampurkan
+efek $X$ terhadap $Y$ dengan efek $Y$ terhadap $X$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{Harga dan kuantitas
+digerakkan oleh kedua kurva.}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{\omterm{def:b1:describing-data:skewness}{Kemiringan} $-0.6$: bukan $-1$ dari kurva
+permintaan maupun $+1$ dari kurva penawaran.}\label{out:b1:simple-regression:reverse}
+
+Harga dan kuantitas ditetapkan bersama oleh penawaran dan permintaan. Meregresikan salah satunya terhadap
+yang lain menghasilkan campuran dari kedua kurva, dengan bobot menurut kurva mana yang digeser
+guncangannya lebih besar. Dalam pasar ini guncangan penawaran memiliki simpangan baku
+dua kali lipat guncangan permintaan, sehingga titik-titik terutama membentuk kurva permintaan,
+dan \omterm{def:b1:describing-data:skewness}{kemiringannya} adalah $(1 - 4)/(1 + 4) = -0.6$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{Regresi yang sama pada
+sampel yang dibatasi, dan sampel PSID yang dibatasi pada batas yang sama.}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{Pembatasan membuat garis lebih datar:
+\omterm{def:b1:describing-data:skewness}{kemiringan} PSID turun dari $0.0885$ menjadi $0.0621$ ketika pendapatannya dibatasi pada
+maksimum CPS.}\label{out:b1:simple-regression:cps}
+
+Masalah data juga membias \omterm{def:b1:describing-data:skewness}{kemiringan}. Dalam sampel CPS, $30\%$ pria dengan
+pendapatan berada pada maksimum yang dicatat survei, dan \omterm{def:b1:describing-data:skewness}{kemiringannya}, $0.0433$, adalah
+setengah \omterm{def:b1:describing-data:skewness}{kemiringan} PSID. Namun kedua sampel itu adalah populasi yang berbeda, sehingga
+perbandingan itu mencampur efek pembatasan dengan semua hal lain yang berbeda di antara keduanya.
+Efek pembatasan itu sendiri diukur di dalam satu sampel: membatasi pria PSID
+pada maksimum CPS, yang berlaku bagi $40.7\%$ dari mereka, menurunkan \omterm{def:b1:describing-data:skewness}{kemiringan} dari
+$0.0885$ menjadi $0.0621$. Pembatasan pendapatan tertinggi, yaitu pendapatan
+mereka yang paling berpendidikan, membuat garis menjadi lebih datar. % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[Imbal hasil dari pendidikan]
+Regresi logaritma pendapatan terhadap lama sekolah antarindividu menghasilkan \omterm{def:b1:describing-data:skewness}{kemiringan}
+seperti pada bagan pembuka. Card (1999) meninjau upaya-upaya untuk menaksir
+imbal hasil kausal: studi yang memakai perubahan sistem pendidikan sebagai
+eksperimen alamiah menemukan imbal hasil $20$--$40\%$ di atas taksiran \omterm{def:b1:simple-regression:ols}{OLS} yang bersesuaian,
+dan studi terhadap anak kembar menunjukkan bias kemampuan ke atas sekitar
+$10\%$. % ledger: b1:card1999
+\omterm{def:b1:describing-data:skewness}{Kemiringan} potong-lintang bukan efek kausal, tetapi untuk sampel standar studi-studi ini
+nilainya tidak jauh dari efek kausal itu. Buku-buku berikutnya membahas eksperimen, instrumen dan
+\omterm{def:b1:economic-data-python:shapes}{data panel}, alat-alat di balik taksiran tersebut.
+\end{record}
+
+\section*{Latihan}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+Tentukan intersep dan \omterm{def:b1:describing-data:skewness}{kemiringan} \omterm{def:b1:simple-regression:ols}{OLS} untuk titik-titik $(8, 9.4)$, $(10, 9.6)$, $(12, 9.9)$,
+$(14, 10.0)$, $(16, 10.3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+Dari \cref{out:b1:simple-regression:statsmodels}, berikan \omterm{def:b1:describing-data:skewness}{kemiringan}, \omterm{def:b1:sampling-and-inference:standard-error}{galat baku-nya} dan $R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+Regresi logaritma upah terhadap lama pengalaman kerja menghasilkan \omterm{def:b1:describing-data:skewness}{kemiringan} $0.06$.
+Tafsirkan nilai tersebut.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+Prediksi logaritma pendapatan hasil estimasi seorang pria PSID dengan 16 tahun
+lama sekolah, dan pendapatan yang bersesuaian dengannya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+Buktikan bahwa \omterm{def:b1:simple-regression:residual}{residual} regresi \omterm{def:b1:simple-regression:ols}{OLS} dengan intersep tidak berkorelasi
+dengan \omterm{def:b1:simple-regression:residual}{nilai hasil estimasi}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+Jalankan regresi logaritma pendapatan terhadap lama sekolah untuk pria PSID di bawah 30 tahun dan
+pria di atas 40 tahun. Bandingkan \omterm{def:b1:describing-data:skewness}{kemiringannya}, beserta \omterm{def:b1:sampling-and-inference:standard-error}{galat bakunya}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+Taksir elastisitas pendapatan konsumsi energi pada 2019 dengan regresi log--log
+terhadap negara-negara pada \cref{ch:b1:comparative-statics}, beserta \omterm{def:b1:sampling-and-inference:standard-error}{galat bakunya}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+Kekayaan keluarga meningkatkan lama sekolah anak sekaligus pendapatan mereka kelak,
+melalui koneksi. Prediksikan arah bias pada \omterm{def:b1:describing-data:skewness}{kemiringan} pendapatan
+terhadap lama sekolah.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+Uji pada taraf $5\%$ apakah \omterm{def:b1:describing-data:skewness}{kemiringan} PSID sama dengan $0.10$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+Turunkan penaksir \omterm{def:b1:simple-regression:ols}{OLS} dengan meminimumkan jumlah kuadrat \omterm{def:b1:simple-regression:residual}{residual}, dan
+buktikan \cref{prop:b1:simple-regression:unbiased} dengan langkah-langkahmu sendiri.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+Tunjukkan bahwa \omterm{def:b1:describing-data:skewness}{kemiringan} $y$ terhadap $x$ dikali \omterm{def:b1:describing-data:skewness}{kemiringan} $x$ terhadap $y$ sama dengan $r^2$, dan gunakan itu
+untuk menjelaskan mengapa kedua \omterm{def:b1:describing-data:skewness}{kemiringan} pada \cref{out:b1:simple-regression:toward} keduanya di bawah satu.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+Bukti apa yang akan menyangkal pembacaan \omterm{def:b1:describing-data:skewness}{kemiringan} $0.0885$ sebagai efek dari satu tahun
+sekolah?
+\end{exercise}
+
+\section{Soal: Pendidikan dan Pendapatan di Brenland}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{Soal akhir pekan --- imbal hasil Brenland dari satu tahun sekolah}]\label{pb:b1:simple-regression:brenland}
+Survei rumah tangga Brenland (fiktif) mencatat lama sekolah kepala rumah tangga dan
+pendapatan kotor rumah tangga. Gunakan rumah tangga dengan
+pendapatan kotor positif. Bagian III memakai kohort simulasi dengan skor kemampuan
+yang ditulis oleh skrip yang sama dengan biji acak tetap: imbal hasil sebenarnya $0.05$,
+efek kemampuan $0.08$.
+
+\medskip\noindent\textbf{Bagian I --- Regresi.}
+\begin{enumerate}
+  \item Berapa rumah tangga yang memiliki pendapatan kotor positif?
+  \item Berikan rata-rata dan simpangan baku lama sekolah.
+  \item Regresikan logaritma pendapatan kotor terhadap lama sekolah: berikan \omterm{def:b1:describing-data:skewness}{kemiringan} dan intersepnya.
+  \item Periksa bahwa \omterm{def:b1:simple-regression:residual}{residual} berjumlah nol.
+  \item Berikan logaritma pendapatan hasil estimasi pada 12 dan 16 tahun.
+  \item Dengan faktor berapa pendapatan hasil estimasi naik dari 12 ke 16 tahun?
+  \item Berikan \omterm{def:b1:describing-data:skewness}{kemiringan} pendapatan dalam dalen terhadap lama sekolah.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Pembacaan, kecocokan dan presisi.}
+\begin{enumerate}[resume]
+  \item Tafsirkan \omterm{def:b1:describing-data:skewness}{kemiringan} dari butir 3.
+  \item Berikan persentase tepat yang diimplikasikannya.
+  \item Berikan $R^2$.
+  \item Apakah $R^2$ yang rendah berarti lama sekolah sedikit berpengaruh pada pendapatan?
+  \item Berikan \omterm{def:b1:sampling-and-inference:standard-error}{galat baku} dan statistik $t$ dari \omterm{def:b1:describing-data:skewness}{kemiringan}.
+  \item Berikan interval $95\%$.
+  \item Uji apakah \omterm{def:b1:describing-data:skewness}{kemiringan} sama dengan $0.10$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Kemampuan tersembunyi (kohort simulasi).}
+\begin{enumerate}[resume]
+  \item Berikan \omterm{def:b1:describing-data:skewness}{kemiringan} kemampuan terhadap lama sekolah.
+  \item Berikan \omterm{def:b1:describing-data:skewness}{kemiringan} logaritma pendapatan terhadap lama sekolah saja.
+  \item Berikan \omterm{def:b1:describing-data:skewness}{kemiringan} lama sekolah dan kemampuan ketika keduanya masuk.
+  \item Periksa bahwa \omterm{def:b1:describing-data:skewness}{kemiringan} pendek dikurangi \omterm{def:b1:describing-data:skewness}{kemiringan} panjang sama dengan koefisien kemampuan
+    dikali \omterm{def:b1:describing-data:skewness}{kemiringan} butir 15.
+  \item Seberapa jauh \omterm{def:b1:describing-data:skewness}{kemiringan} pendek melebihi $0.05$ yang sebenarnya?
+  \item Mengapa biasnya ke atas?
+  \item Apakah \omterm{def:b1:describing-data:skewness}{kemiringan} survei pada butir 3 juga bias dengan cara yang sama?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Variabel kedua (dilaporkan, tidak diselesaikan).}
+\begin{enumerate}[resume]
+  \item Tambahkan usia kepala rumah tangga ke regresi: berikan \omterm{def:b1:describing-data:skewness}{kemiringan} lama sekolah yang baru.
+  \item Berikan koefisien usia.
+  \item Berikan korelasi lama sekolah dan usia, dan jelaskan mengapa \omterm{def:b1:describing-data:skewness}{kemiringan}
+    hampir tidak bergeser.
+  \item Kapan menambahkan variabel akan mengubah \omterm{def:b1:describing-data:skewness}{kemiringan} secara besar?
+  \item Nyatakan hasilnya.
+\end{enumerate}
+\end{problem}

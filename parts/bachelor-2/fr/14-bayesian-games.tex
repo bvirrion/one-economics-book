@@ -1,0 +1,453 @@
+\chapter{Jeux d'information incomplète}\label{ch:b2:bayesian-games}
+
+Dans une enchère sous pli scellé, chaque enchérisseur sait ce que l'objet vaut pour elle mais ignore ce qu'il vaut pour les
+autres. La théorie des jeux prédit de combien elle doit enchérir en dessous de sa valeur dans une enchère au premier prix, où le
+gagnant paie sa propre enchère~: lorsque les valeurs sont tirées uniformément entre zéro et un maximum, un enchérisseur face à deux rivaux doit
+enchérir les deux tiers de sa valeur, et celui qui fait face à cinq rivaux les cinq sixièmes. Le graphique compare cette prédiction aux
+enchères de dix-huit sujets dans une expérience de laboratoire.
+
+\begin{openingchart}{Enchère ajustée par unité de valeur de chacun des dix-huit sujets lors d'enchères de laboratoire au premier prix
+  avec des valeurs uniformes entre 0 et 30 dollars, enchérissant face à 2 rivaux et face à 5. Les traits
+  pointillés sont les prédictions d'équilibre neutre au risque, 2/3 et 5/6.}{Bajari et Hortaçsu (2003), tableau~1,
+  à partir des expériences de Dyer, Kagel et Levin (1989)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.3, xmax=18.7, ymin=0.6, ymax=1.0, xlabel={Sujet},
+    ylabel={Enchère par dollar de valeur}, xtick={1,3,...,17}, width=0.85\linewidth, height=0.45\linewidth,
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2,
+    /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=subject, y=slope3]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[only marks, mark=square*, mark size=1.8pt, omThm] table[x=subject, y=slope6]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[omDef, dashed, domain=0.3:18.7, samples=2, forget plot] {2/3};
+  \addplot[omThm, dashed, domain=0.3:18.7, samples=2, forget plot] {5/6};
+  \legend{3 enchérisseurs, 6 enchérisseurs}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:bh2003-design, b2:bh2003-t1
+% figdata: bids_summary (above3 18, above6 14, at6 1, below6 3, mean3 0.811, mean6 0.867)
+Face à deux rivaux, chacun des dix-huit sujets enchérit plus que la prédiction~: en moyenne 81~cents par dollar
+de valeur contre 67. Face à cinq rivaux, les enchères augmentent, comme prévu, et s'en rapprochent nettement~: quatorze sujets
+enchérissent au-dessus de 5/6, un exactement à ce niveau et trois en dessous, avec une moyenne de 87~cents.
+
+Jusqu'ici, chaque joueur a connu les gains des autres. Les enchérisseurs ne les connaissent pas~; une entreprise ignore les coûts de son rival, ou un
+employeur ignore la capacité d'un candidat à l'embauche. Ce chapitre étend l'\omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} aux jeux où les joueurs détiennent
+une information privée, l'applique aux enchères et montre pourquoi un enchérisseur qui ne raisonne pas sur l'information
+révélée par le fait de gagner tend à le regretter.
+
+\begin{recall}
+Des \cref{ch:b2:static-games,ch:b2:dynamic-games}~: \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash}, dominance et \omterm{def:b2:dynamic-games:spe}{équilibre parfait en sous-jeux}.
+Du \cref{ch:b2:expected-utility}~: utilité espérée et \omterm{def:b2:expected-utility:risk-aversion}{aversion au risque}. Du livre de première année~: concurrence
+de Cournot.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:bayesian-games:symbols}
+$\theta_i$ est le \omterm{def:b2:bayesian-games:type}{type} du joueur $i$ et $p(\cdot)$ une probabilité. Dans les enchères, $n$ est le nombre d'enchérisseurs, $v_i$ la valeur de l'enchérisseur $i$, $b_i$
+son enchère et $r$ un \omterm{def:b2:expected-utility:rra}{coefficient d'aversion relative au risque}. Dans le modèle à valeur commune, $V$ est la valeur commune, $s_i = V + \varepsilon_i$
+le signal de l'enchérisseur $i$ et $\bar\varepsilon$ l'erreur maximale possible.
+\end{notation}
+
+\section{Types et croyances}\label{sec:b2:bayesian-games:types}
+
+\begin{definition}[Type]\label{def:b2:bayesian-games:type}
+Le \emph{type}\index{type (d'un joueur)} d'un joueur est l'information privée qu'elle détient au moment de choisir~: sa
+valeur pour un objet, son coût, sa capacité. Ses gains peuvent dépendre de son propre type et de ceux des autres.
+\end{definition}
+
+\begin{definition}[Croyance a priori commune]\label{def:b2:bayesian-games:common-prior}
+Les joueurs partagent une \emph{croyance a priori commune}\index{croyance a priori commune} lorsque le profil des \omterm{def:b2:bayesian-games:type}{types} est tiré
+d'une seule loi de probabilité que tous les joueurs connaissent. Chacun forme alors ses croyances sur les \omterm{def:b2:bayesian-games:type}{types} des autres en
+conditionnant cette loi par son propre \omterm{def:b2:bayesian-games:type}{type}.
+\end{definition}
+
+\begin{definition}[Jeu bayésien]\label{def:b2:bayesian-games:bayesian-game}
+Un \emph{jeu bayésien}\index{jeu bayésien} est constitué de joueurs, de leurs actions, de leurs \omterm{def:b2:bayesian-games:type}{types} possibles, d'une \omterm{def:b2:bayesian-games:common-prior}{croyance a priori
+commune} sur les profils de \omterm{def:b2:bayesian-games:type}{types}, et des gains qui dépendent des actions et des \omterm{def:b2:bayesian-games:type}{types}. Une stratégie est une fonction qui
+associe une action à chacun des \omterm{def:b2:bayesian-games:type}{types} d'un joueur.
+\end{definition}
+
+Le conditionnement utilise la règle de Bayes~: la probabilité de $A$ sachant $B$ est $p(A \mid B) = p(B \mid A)\,p(A)/p(B)$. Si 30~\% des
+zones de pêche sont riches, et qu'une enquête désigne «~riche~» pour 80~\% des zones riches et 20~\% des pauvres,
+une mention «~riche~» fait monter la probabilité qu'une zone soit riche à $0.24/(0.24 + 0.14) = 0.63$
+(l'\cref{exo:b2:bayesian-games:7}). Lorsque les \omterm{def:b2:bayesian-games:type}{types} sont indépendants, comme dans la plupart de ce chapitre, son propre \omterm{def:b2:bayesian-games:type}{type} ne lui
+apprend rien sur ceux des autres, et ses croyances se confondent avec la loi a priori elle-même.
+
+\section{Équilibre de Nash bayésien}\label{sec:b2:bayesian-games:bne}
+
+\begin{definition}[Équilibre de Nash bayésien]\label{def:b2:bayesian-games:bne}
+Un \emph{équilibre de Nash bayésien}\index{equilibre de Nash bayesien@équilibre de Nash bayésien} est un \omterm{def:b2:static-games:profile}{profil de stratégies} dans lequel chaque
+\omterm{def:b2:bayesian-games:type}{type} de chaque joueur choisit une action qui maximise son gain espéré, compte tenu de ses croyances sur les
+\omterm{def:b2:bayesian-games:type}{types} des autres et sur leurs stratégies.
+\end{definition}
+
+L'étape clé consiste à prévoir ce que ferait chaque \omterm{def:b2:bayesian-games:type}{type} de son rival, car elle ne sait pas quel
+\omterm{def:b2:bayesian-games:type}{type} elle affronte. Prenons deux entreprises en concurrence en quantités, avec la demande $p = 12 - Q$. Le coût unitaire de l'entreprise 1 est 2 et
+connu des deux. Le coût de l'entreprise 2 vaut 4 ou 2, avec une probabilité d'un demi chacune, et seule l'entreprise 2 le connaît. L'entreprise 2 à coût élevé
+répond au mieux en produisant $q_2^H = (12 - 4 - q_1)/2$, celle à faible coût en produisant $q_2^L = (12 - 2 - q_1)/2$. L'entreprise 1 répond au mieux à la
+production \emph{espérée} de l'entreprise 2, $q_1 = (12 - 2 - \tfrac12 q_2^H - \tfrac12 q_2^L)/2$. En résolvant les trois équations,
+\[
+q_1 = 3.667, \qquad q_2^H = 2.167, \qquad q_2^L = 3.167.
+\]
+Avec une information complète, une entreprise 2 à coût élevé ferait face à une entreprise 1 produisant 4 et produirait 2~; ici elle produit davantage,
+car l'entreprise 1, incertaine, produit moins que si elle connaissait un rival à coût élevé. Une entreprise 2 à faible coût produit moins
+que sa production à information complète, soit 3.333, pour la raison inverse.
+
+\section{Enchères à valeurs privées}\label{sec:b2:bayesian-games:auctions}
+
+\begin{definition}[Valeurs privées indépendantes]\label{def:b2:bayesian-games:private-values}
+Dans une enchère à \emph{valeurs privées indépendantes}\index{valeurs privées indépendantes}, chaque enchérisseur a pour l'objet
+une valeur qui est son \omterm{def:b2:bayesian-games:type}{type}, connue d'elle seule, tirée indépendamment d'une loi que tous les enchérisseurs connaissent, et
+non affectée par ce que savent les autres.
+\end{definition}
+
+\begin{definition}[Enchère au premier prix sous pli scellé]\label{def:b2:bayesian-games:first-price}
+Dans une \emph{enchère au premier prix sous pli scellé}\index{enchère au premier prix sous pli scellé} chaque enchérisseur soumet une seule enchère
+sans voir celles des autres~; celui qui offre le montant le plus élevé l'emporte et paie sa propre enchère.
+\end{definition}
+
+\begin{definition}[Enchère au second prix sous pli scellé]\label{def:b2:bayesian-games:second-price}
+Dans une \emph{enchère au second prix sous pli scellé}\index{enchère au second prix sous pli scellé} chaque enchérisseur soumet une
+seule enchère sans voir celles des autres~; celui qui offre le montant le plus élevé l'emporte et paie la deuxième enchère la plus élevée.
+\end{definition}
+
+\begin{proposition}[Enchérir à sa valeur]\label{prop:b2:bayesian-games:truthful}
+Dans une \omterm{def:b2:bayesian-games:second-price}{enchère au second prix sous pli scellé} à valeurs privées, enchérir à sa valeur est une stratégie faiblement dominante.
+\end{proposition}
+
+\begin{proof}
+Fixons les enchères des autres et notons $m$ la plus élevée d'entre elles. Un enchérisseur de valeur $v$ qui enchérit $v$ l'emporte lorsque $v > m$, et gagne alors $v
+- m > 0$, et elle perd sinon, sans rien gagner. Enchérir $b > v$ ne modifie le résultat que lorsque $v < m < b$~: elle l'emporte alors et gagne
+$v - m < 0$. Enchérir $b < v$ ne le modifie que lorsque $b < m < v$~: elle perd alors un gain de $v - m > 0$. Son enchère détermine si elle l'emporte,
+jamais ce qu'elle paie, donc aucune autre enchère ne fait mieux que $v$, et chacune fait moins bien pour certaines enchères des autres.
+\end{proof}
+
+Dans une enchère au premier prix, enchérir à sa valeur garantit un gain nul, si bien que les enchérisseurs minorent leurs enchères. Avec des valeurs
+uniformes sur $[0, 1]$, supposons que les autres enchérissent une part fixe $k$ de leurs valeurs. Un enchérisseur de valeur $v$ qui enchérit $b$ bat un
+rival avec la probabilité $p(k v_j < b) = b/k$, et les $n - 1$ rivaux avec la probabilité $(b/k)^{n-1}$. Elle maximise $(v - b)(b/k)^{n-1}$. La
+condition du premier ordre, $(n - 1)(v - b) = b$, donne $b = (n - 1)v/n$, qui est de la forme supposée, avec $k = (n - 1)/n$.
+
+\begin{proposition}[Enchères du premier prix avec des valeurs uniformes]\label{prop:b2:bayesian-games:first-price-bids}
+Dans une enchère au premier prix avec $n$ enchérisseurs neutres au risque dont les valeurs sont indépendantes et uniformes sur $[0, 1]$, chacun enchérissant
+$b(v) = (n - 1)v/n$ constitue un \omterm{def:b2:bayesian-games:bne}{équilibre de Nash bayésien}.
+\end{proposition}
+
+\begin{proof}
+Étant données les stratégies des autres, le calcul montre que $(n - 1)v/n$ maximise le gain espéré de l'enchérisseur parmi les enchères
+comprises dans $[0, k]$~: l'objectif est nul en $b = 0$ et en $b = v$, et il croît puis décroît entre les deux. Une enchère supérieure à $k$, la plus haute
+enchère qu'un rival fait, l'emporte à coup sûr, mais une enchère inférieure à $k$ l'emporte aussi à coup sûr et coûte moins cher. Aucun \omterm{def:b2:bayesian-games:type}{type} n'a donc intérêt à dévier.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=1.05, ymin=0, ymax=1.05, width=0.5\linewidth,
+    height=0.5\linewidth, xlabel={Valeur $v$}, ylabel={Enchère}, xtick={0,0.5,1}, ytick={0,0.5,1},
+    legend style={at={(1.05,0.5)}, anchor=west}]
+  \addplot[black, thick, domain=0:1, samples=2] {x};
+  \addplot[omDef, thick, domain=0:1, samples=2] {x/2};
+  \addplot[omThm, thick, dashed, domain=0:1, samples=2] {2*x/3};
+  \addplot[omMeth, thick, dashdotted, domain=0:1, samples=2] {5*x/6};
+  \legend{Second prix (quel que soit $n$), Premier prix $n = 2$, Premier prix $n = 3$, Premier prix $n = 6$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Enchères d'équilibre avec des valeurs uniformes sur $[0, 1]$. Dans l'enchère au second prix, chaque enchérisseur enchérit sa valeur. Dans
+l'enchère au premier prix, elle enchérit $(n - 1)/n$ de celle-ci~: elle minore moins son enchère lorsqu'il y a davantage de rivaux, car la plus haute
+d'entre elles risque d'être proche de la sienne.}
+\end{omfigure}
+
+Un enchérisseur qui craint le risque minore moins son enchère~: une enchère plus élevée réduit son gain s'il l'emporte, mais rend la victoire plus probable,
+et elle accorde de la valeur à cette certitude. Avec une \omterm{def:b2:expected-utility:crra}{aversion relative au risque constante} $r$, l'enchère d'équilibre devient $(n - 1)v/(n - r)$
+(Bajari et Hortaçsu 2003, à la suite de Cox, Smith et Walker 1988), de sorte qu'une pente mesurée des enchères en fonction des valeurs révèle $r$.
+C'est ainsi qu'ont été estimées les pentes du graphique d'ouverture.
+
+\section{Équivalence du revenu}\label{sec:b2:bayesian-games:revenue}
+
+Quel format un vendeur doit-il choisir~? Dans l'enchère au premier prix, le gagnant paie sa propre enchère, minorée~; dans l'enchère au second prix, il paie celle
+d'un rival, non minorée. Les effets se compensent.
+
+\begin{definition}[Théorème d'équivalence du revenu]\label{def:b2:bayesian-games:revenue-equivalence}
+Le \emph{théorème d'équivalence du revenu}\index{théorème d'équivalence du revenu} est le résultat selon lequel, avec des enchérisseurs neutres au risque
+dont les valeurs sont des tirages indépendants d'une même distribution, tout format d'enchère dans lequel l'enchérisseur de plus haute valeur
+l'emporte et dans lequel un enchérisseur de la plus basse valeur possible s'attend à ne rien payer procure au vendeur la même
+recette espérée.
+\end{definition}
+
+\begin{theorem}[Équivalence du revenu]\label{thm:b2:bayesian-games:revenue}
+Sous les hypothèses de la définition, les enchères au premier prix et au second prix sous pli scellé procurent la même
+recette espérée, et il en va de même pour tout autre format qui les satisfait.
+\end{theorem}
+
+\admitted
+
+La démonstration figure dans le livre~3. Pour des valeurs uniformes, les deux recettes peuvent être calculées directement. La plus haute de
+$n$ valeurs uniformes sur $[0, 1]$ a pour espérance $n/(n + 1)$, et la deuxième plus haute $(n - 1)/(n + 1)$. L'enchère au premier prix procure l'enchère
+du gagnant, $(n - 1)/n$ fois la plus haute valeur, dont l'espérance vaut $(n - 1)/(n + 1)$~; celle au second prix procure la deuxième plus haute valeur, également
+$(n - 1)/(n + 1)$ (l'\cref{exo:b2:bayesian-games:11}). Le listing vérifie ce résultat par simulation et ajoute
+des enchérisseurs qui craignent le risque.
+
+\omcode{code/bachelor-2/14-bayesian-games/listings/auctions.py}{1}{19}{Recette des enchères au premier prix et au second prix,
+simulées avec des valeurs uniformes entre 0 et 1.}\label{lst:b2:bayesian-games:auctions}
+
+\omoutput{code/bachelor-2/14-bayesian-games/outputs/auctions.txt}{Recettes espérées égales~; la recette du premier prix
+varie moins, et augmente lorsque les enchérisseurs craignent le risque.}\label{out:b2:bayesian-games:auctions}
+
+% code: listings/auctions.py
+Les deux formats procurent en moyenne la même recette, mais pas le même risque au vendeur~: la recette du premier prix
+varie environ deux fois moins, puisqu'elle dépend d'une seule valeur et d'une minoration qui diminue lorsque la valeur augmente. L'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque}
+rompt l'équivalence~: elle relève les enchères dans l'enchère au premier prix et laisse optimal le fait d'enchérir sa valeur dans l'enchère
+au second prix, de sorte que l'enchère au premier prix rapporte davantage.
+
+\begin{model}{Enchère à valeurs privées indépendantes}
+\assumes Enchérisseurs neutres au risque, valeurs tirées indépendamment d'une distribution connue, comportement d'équilibre.
+\predicts Enchérir sa valeur dans l'enchère au second prix~; enchères de $(n - 1)v/n$ dans l'enchère au premier prix avec des
+valeurs uniformes~; recette espérée égale.
+\tested Enchères de laboratoire avec des valeurs assignées (Dyer, Kagel et Levin 1989, tel qu'analysé par Bajari et Hortaçsu
+2003).
+\breaks Enchères supérieures à la prédiction dans les enchères au premier prix, surtout lorsque les enchérisseurs sont peu nombreux, ce que l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} peut expliquer~;
+avec des valeurs communes, enchères gagnantes supérieures à la valeur de l'objet (la \omterm{def:b2:bayesian-games:winners-curse}{malédiction du vainqueur}).
+\end{model}
+
+\begin{record}[Enchères au-delà de la prédiction]
+% ledger: b2:bh2003-design, b2:bh2003-t1
+Dans les expériences de Dyer, Kagel et Levin (1989), trois groupes de six étudiants en gestion enchérissent pour un objet dont
+la valeur pour chacun d'eux était tirée entre 0 et 30~dollars. Chacun soumettait deux enchères, l'une pour une enchère à 3 enchérisseurs et
+l'autre pour une enchère à 6, et une pièce de monnaie décidait laquelle s'appliquait. Les enchères dépassaient la prédiction neutre au risque~: de 2.55~dollars en moyenne,
+en valeur absolue, avec 3 enchérisseurs, et de 0.94 avec 6. Les estimations de l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} qui expliqueraient les enchères avec 3
+enchérisseurs sont proches de 0.5, comme dans d'autres expériences d'enchères, mais les enchères avec 6 impliquent une aversion bien moindre chez les mêmes
+personnes, ce que l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} seule ne peut expliquer (Bajari et Hortaçsu 2003).
+\end{record}
+
+\section{Valeurs communes et malédiction du vainqueur}\label{sec:b2:bayesian-games:common}
+
+\begin{definition}[Enchère à valeur commune]\label{def:b2:bayesian-games:common-value}
+Dans une \emph{enchère à valeur commune}\index{enchère à valeur commune} l'objet vaut le même montant $V$ pour chaque enchérisseur,
+mais aucun enchérisseur ne connaît $V$~; chacun dispose d'un signal privé qui lui est corrélé, tel qu'une estimation du pétrole sous une parcelle.
+\end{definition}
+
+Supposons que le signal de l'enchérisseur $i$ soit $s_i = V + \varepsilon_i$, les erreurs $\varepsilon_i$ étant indépendantes et uniformes sur $[-\bar\varepsilon, \bar\varepsilon]$. Pris isolément, un
+signal est sans biais~: la valeur espérée sachant $s_i$ vaut $s_i$. Mais un enchérisseur qui remporte l'enchère avec l'offre la plus élevée détient, si tous enchérissent
+de la même façon, le signal le plus élevé, c'est-à-dire celui dont l'erreur est la plus grande. La plus grande de $n$ erreurs de ce \omterm{def:b2:bayesian-games:type}{type} a pour espérance
+$\bar\varepsilon\,(n - 1)/(n + 1)$ (l'\cref{exo:b2:bayesian-games:12}), de sorte que
+\[
+E[V \mid s_i = s \text{ et } s_i \text{ est le plus élevé}] = s - \bar\varepsilon\,\frac{n - 1}{n + 1}.
+\]
+
+\begin{definition}[Malédiction du vainqueur]\label{def:b2:bayesian-games:winners-curse}
+La \emph{malédiction du vainqueur}\index{malédiction du vainqueur} est la tendance du vainqueur d'une \omterm{def:b2:bayesian-games:common-value}{enchère à valeur commune} à avoir
+surestimé la valeur de l'objet, si bien qu'il paie davantage que ce qu'il vaut, lorsque les enchérisseurs omettent de tenir compte de
+l'information que révèle le fait de remporter l'enchère.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, xmin=0.5, xmax=12.5, ymin=0, ymax=1, width=0.6\linewidth, height=0.4\linewidth,
+    xlabel={Nombre d'enchérisseurs $n$}, ylabel={Correction, part de $\bar\varepsilon$}, xtick={1,2,4,6,8,10,12}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, samples at={1,...,12}] {(x - 1)/(x + 1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small L'écart entre la valeur espérée d'un objet à valeur commune et le signal du vainqueur, exprimé en part de
+la plus grande erreur possible. Avec un seul enchérisseur, remporter l'enchère ne révèle rien~; avec davantage, le vainqueur a plus de chances de détenir un signal
+bien au-dessus de la valeur réelle.}
+\end{omfigure}
+
+Un enchérisseur rationnel enchérit comme si son signal était le plus élevé, ce qui abaisse son offre, d'autant plus que les rivaux sont nombreux. Dans une
+enchère à valeurs privées, davantage de rivaux signifient enchérir plus près de sa propre valeur~; dans une \omterm{def:b2:bayesian-games:common-value}{enchère à valeur commune}, ils signifient aussi que
+remporter l'enchère est une moins bonne nouvelle.
+
+\begin{record}[Concessions pétrolières et malédiction du vainqueur]
+% ledger: b2:thaler1988-oil, b2:thaler1988-jar
+Des ingénieurs d'une compagnie pétrolière affirmèrent en 1971 que les vainqueurs des concessions pétrolières offshore obtenaient de faibles rendements parce qu'ils
+étaient les enchérisseurs qui avaient le plus surestimé le pétrole (Capen, Clapp et Campbell 1971). Les offres qu'ils communiquèrent étaient très dispersées~: lors
+de la vente de 1969 des parcelles de l'Alaska North Slope, les offres gagnantes totalisèrent 900 millions de dollars et la deuxième plus élevée 370
+millions, et l'offre gagnante fut au moins le double de la deuxième sur 77~\% des parcelles. Une étude ultérieure des concessions du golfe
+du Mexique constata que, parmi 18 entreprises ou consortiums qui enchérissaient souvent, 12 auraient gagné davantage en réduisant toutes leurs offres,
+avec une réduction optimale médiane de 0.68 (Hendricks, Porter et Boudreau 1987). Dans une expérience en classe, des bocaux de pièces valant
+8 dollars, inconnus des enchérisseurs, furent mis aux enchères 48 fois~: l'estimation moyenne de la valeur par les enchérisseurs fut de 5.13 dollars, mais
+l'offre gagnante moyenne atteignit 10.01, soit une perte de 2.01 pour le vainqueur (Bazerman et Samuelson 1983). Ces trois études sont
+résumées par Thaler (1988).
+\end{record}
+
+\section{Un premier regard sur l'équilibre bayésien parfait}\label{sec:b2:bayesian-games:pbe}
+
+Lorsqu'un joueur qui détient une information privée joue en premier, les autres peuvent apprendre de ce qu'il fait. Prenons un candidat à un emploi
+qui est bon ou médiocre, avec une probabilité d'un demi chacun, et qui sait lequel. Il choisit d'obtenir ou non un certificat,
+qui coûte 1 à un candidat bon et 3 à un candidat médiocre. Un employeur voit s'il possède le certificat, mais non son \omterm{def:b2:bayesian-games:type}{type}, et
+l'embauche à un salaire de 2 ou le rejette. Embaucher un bon candidat rapporte 1 à l'employeur, un médiocre $-1$, rejeter
+rapporte 0.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, draw, fill=white, inner sep=1.6pt] (N) at (0,0) {};
+  \node[anchor=east] at (-0.15,0) {Nature};
+  \node[circle, fill=black, inner sep=1.4pt] (G) at (0,1.6) {};
+  \node[circle, fill=black, inner sep=1.4pt] (P) at (0,-1.6) {};
+  \draw[thick] (N) -- node[right] {Bon, $\tfrac12$} (G);
+  \draw[thick] (N) -- node[right] {Médiocre, $\tfrac12$} (P);
+  \node[above] at (G.north) {candidat};
+  \node[below] at (P.south) {candidat};
+  \foreach \nm/\x/\y in {GC/-3.4/1.6, PC/-3.4/-1.6, GN/3.4/1.6, PN/3.4/-1.6}
+    \node[circle, fill=black, inner sep=1.4pt] (\nm) at (\x,\y) {};
+  \draw[thick] (G) -- node[pos=0.6, above] {Certificat} (GC);
+  \draw[thick] (P) -- node[pos=0.6, below] {Certificat} (PC);
+  \draw[thick] (G) -- node[pos=0.6, above] {Aucun} (GN);
+  \draw[thick] (P) -- node[pos=0.6, below] {Aucun} (PN);
+  \draw[densely dashed] (GC) -- (PC);
+  \draw[densely dashed] (GN) -- (PN);
+  \node[anchor=west] at (-3.3,0) {employeur};
+  \node[anchor=east] at (3.3,0) {employeur};
+  \node[anchor=north west] at (-3.3,1.5) {$[\mu]$};
+  \node[anchor=south west] at (-3.3,-1.5) {$[1 - \mu]$};
+  \node[anchor=north east] at (3.3,1.5) {$[\mu']$};
+  \node[anchor=south east] at (3.3,-1.5) {$[1 - \mu']$};
+  \foreach \nm/\dx/\hy/\ry/\hp/\rp/\side in {
+      GC/-1.5/2.4/0.8/{$(1, 1)$}/{$(-1, 0)$}/east, PC/-1.5/-0.8/-2.4/{$(-1, -1)$}/{$(-3, 0)$}/east,
+      GN/1.5/2.4/0.8/{$(2, 1)$}/{$(0, 0)$}/west, PN/1.5/-0.8/-2.4/{$(2, -1)$}/{$(0, 0)$}/west} {
+    \path (\nm) ++(\dx,0) coordinate (end);
+    \draw[thick] (\nm) -- node[above, sloped] {embaucher} (end |- 0,\hy) node[anchor=\side] {\hp};
+    \draw[thick] (\nm) -- node[below, sloped] {rejeter} (end |- 0,\ry) node[anchor=\side] {\rp};
+  }
+\end{tikzpicture}
+
+{\small Le jeu du certificat. La Nature tire le \omterm{def:b2:bayesian-games:type}{type} du candidat~; celui-ci choisit un certificat ou aucun~; l'employeur, qui ne voit
+que ce choix, embauche ou rejette. Les pointillés relient les nœuds que l'employeur ne peut distinguer, avec ses croyances $\mu$
+et $\mu'$ que le candidat est bon. Les gains sont d'abord ceux du candidat, puis ceux de l'employeur.}
+\end{omfigure}
+
+\begin{definition}[Équilibre bayésien parfait]\label{def:b2:bayesian-games:pbe}
+Un \emph{équilibre bayésien parfait}\index{équilibre bayésien parfait} d'un jeu dans lequel les joueurs observent certaines
+actions mais non les \omterm{def:b2:bayesian-games:type}{types} des autres est un \omterm{def:b2:static-games:profile}{profil de stratégies} accompagné de croyances en chaque point où un joueur joue
+sans connaître les \omterm{def:b2:bayesian-games:type}{types}, tel que l'action de chaque joueur soit optimale compte tenu de ses croyances et des stratégies des autres,
+et que les croyances découlent des stratégies par la règle de Bayes partout où cette règle s'applique.
+\end{definition}
+
+Dans un équilibre, le candidat bon obtient le certificat et le médiocre ne l'obtient pas. La règle de Bayes donne alors à
+l'employeur les croyances $\mu = 1$ et $\mu' = 0$, si bien qu'il embauche avec un certificat (1 est préférable à 0) et rejette sans certificat. Chaque \omterm{def:b2:bayesian-games:type}{type} est
+satisfait~: le candidat bon gagne $2 - 1 = 1$ avec un certificat et 0 sans, le candidat médiocre $2 - 3 = -1$ et 0. Le
+certificat sépare les \omterm{def:b2:bayesian-games:type}{types}, bien qu'il n'apprenne rien.
+
+Il en existe un autre. Aucun \omterm{def:b2:bayesian-games:type}{type} n'obtient le certificat, et l'employeur, croyant $\mu' = \tfrac12$, espère $\tfrac12 - \tfrac12 = 0$ en
+l'embauchant et rejette. Un certificat n'est jamais observé, si bien que la règle de Bayes ne dit rien de $\mu$~; si l'employeur croyait un
+candidat certifié médiocre avec une probabilité supérieure à un demi, il le rejetterait lui aussi, et aucun candidat n'a
+raison de se certifier. Des croyances portant sur des actions qui ne sont jamais choisies peuvent soutenir un équilibre, et les modèles de signal
+du \cref{ch:b2:signalling-and-screening} reviennent sur la question des croyances raisonnables.
+
+\section{Exercices}\label{sec:b2:bayesian-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:1}
+Trois enchérisseurs, de valeurs 30, 50 et 80, participent à une enchère au second prix. Qui gagne, et combien paie-t-il~? Si leurs
+valeurs étaient tirées uniformément sur $[0, 100]$, que proposerait chacun à l'équilibre au premier prix, et qui gagnerait à quel
+prix~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:2}
+Lire le graphique d'ouverture. Combien des dix-huit sujets enchérissent-ils au-dessus de la prédiction neutre au risque avec trois enchérisseurs~? Avec
+six~? Quelle était l'offre moyenne par dollar de valeur dans chaque cas~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:3}
+Prédire, puis calculer~: la recette espérée d'une enchère au premier prix dont les valeurs sont uniformes sur $[0, 1]$ avec 2 enchérisseurs, puis avec 10.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:4}
+Quel résultat de laboratoire réfuterait la prédiction selon laquelle les enchérisseurs proposent leur valeur dans une enchère au second prix~? Quel
+résultat laisserait la prédiction valable bien que les offres diffèrent des valeurs~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:5}
+Reprendre l'exemple de Cournot de la \cref{sec:b2:bayesian-games:bne} avec une probabilité de 0.25 que le coût de l'entreprise 2 soit élevé.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:6}
+Montrer par un exemple que proposer sa propre valeur n'est pas une stratégie dominante dans une enchère au premier prix.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:7}
+Trente pour cent des zones de pêche sont riches. Une enquête signale «~riche~» pour 80 pour cent des zones riches et pour 20 pour
+cent des zones pauvres. Quelle est la probabilité qu'une zone signalée comme riche soit riche~? Et une zone signalée comme pauvre~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:8}
+Dans l'expérience du bocal de l'encadré, quelle était la perte moyenne du gagnant~? Les estimations de la valeur par les enchérisseurs étaient
+en moyenne trop faibles~; pourquoi les gagnants ont-ils tout de même trop payé~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:9}
+Avec une \omterm{def:b2:expected-utility:crra}{aversion relative au risque constante} $r$, l'offre au premier prix est $(n - 1)v/(n - r)$. Calculer l'offre par unité de valeur avec trois
+enchérisseurs et $r = 0.5$. Quelle valeur de $r$ expliquerait une pente de 0.75 avec trois enchérisseurs~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:10}
+Déterminer l'équilibre au premier prix pour des valeurs uniformes sur $[0, \bar v]$ et $n$ enchérisseurs, en supposant une fonction d'offre linéaire, et montrer
+qu'aucun \omterm{def:b2:bayesian-games:type}{type} ne gagne à quelque déviation que ce soit.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:11}
+Montrer que la plus élevée des $n$ valeurs indépendantes uniformes sur $[0, 1]$ a pour espérance $n/(n + 1)$ et la deuxième plus élevée $(n -
+1)/(n + 1)$, et en déduire que les deux formats d'enchère donnent la recette espérée $(n - 1)/(n + 1)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:12}
+Montrer que la plus élevée des $n$ erreurs indépendantes uniformes sur $[-\bar\varepsilon, \bar\varepsilon]$ a pour espérance $\bar\varepsilon(n - 1)/(n + 1)$.
+\end{exercise}
+
+\section{Problème~: enchère de la licence de pêche du Brenland}\label{sec:b2:bayesian-games:problem}
+
+\begin{problem}[{Problème du week-end --- l'office des pêches du Brenland, économie fictive, met aux enchères une
+licence d'un an à quatre entreprises de pêche~: comment doivent-elles enchérir, quel format rapporte le plus, et comment une entreprise doit enchérir lorsque la
+licence vaut la même chose pour toutes}]
+\label{pb:b2:bayesian-games:1}
+La valeur que chaque entreprise attribue à la licence est privée et tirée uniformément entre 0 et 800 milliers de dalens. Les entreprises sont
+neutres au risque sauf indication contraire. Les montants sont exprimés en milliers de dalens.
+
+\medskip
+\noindent\textbf{Partie I --- Valeurs et types.}
+\begin{enumerate}
+  \item Quel est le \omterm{def:b2:bayesian-games:type}{type} d'une entreprise dans cette enchère~?
+  \item Quelle est la probabilité qu'une entreprise donnée ait la valeur la plus élevée~?
+  \item Quelle est l'espérance de la valeur la plus élevée parmi les quatre~?
+  \item Quelle est l'espérance de la deuxième valeur la plus élevée~?
+  \item Quelle est la probabilité qu'une entreprise de valeur 600 ait la valeur la plus élevée~?
+  \item Pourquoi s'agit-il d'une enchère à valeurs privées~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Premier prix.}
+\begin{enumerate}[resume]
+  \item Déterminer la fonction d'offre d'équilibre.
+  \item Quelle offre fait une entreprise de valeur 600~?
+  \item Quel est son gain espéré~?
+  \item Quelle est la recette espérée de l'office~?
+  \item Quelle offre ferait une entreprise de valeur 600 si toutes les entreprises avaient une \omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} $r = 0.5$~?
+  \item Pourquoi aucune entreprise n'offre-t-elle sa valeur~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Second prix.}
+\begin{enumerate}[resume]
+  \item Que doit offrir chaque entreprise~?
+  \item Quelle est la recette espérée de l'office~?
+  \item Quel est le gain espéré d'une entreprise de valeur 600~?
+  \item L'\omterm{def:b2:bayesian-games:type}{écart-type} de la recette vaut 98 dans l'enchère au premier prix. Dans l'enchère au second prix, il vaut 160.
+    Quel format préférerait un office qui craint le risque~?
+  \item Quel format rapporte le plus si les entreprises sont averses au risque~?
+  \item Dans quel format une entreprise trouve-t-elle plus facile d'enchérir, et pourquoi cela peut-il compter~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Une valeur commune.} Désormais, la licence donne accès à une zone de pêche dont la prise vaut la
+même somme $V$ pour chaque entreprise. L'enquête de chaque entreprise fournit un signal $s_i = V + \varepsilon_i$, avec des erreurs indépendantes et uniformes entre
+$-100$ et $100$.
+\begin{enumerate}[resume]
+  \item Le signal d'une entreprise vaut 500. Quelle est son espérance de la valeur de la licence~?
+  \item Quelle est son espérance de la valeur si son signal s'avère être le plus élevé des quatre~?
+  \item Une entreprise enchérit dans une enchère au second prix comme si la valeur était son signal. Quelle perte attend-elle, si elle gagne
+    avec le signal le plus élevé, par rapport à une offre corrigée~?
+  \item De combien une entreprise doit-elle réduire son estimation avec huit enchérisseurs~?
+  \item Pourquoi la correction croît-elle avec le nombre d'enchérisseurs~?
+  \item Énoncer le résultat~: la recette espérée des deux formats à valeurs privées, et la correction à appliquer à une offre naïve avec
+    une valeur commune et quatre enchérisseurs.
+\end{enumerate}
+\end{problem}

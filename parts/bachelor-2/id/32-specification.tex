@@ -1,0 +1,324 @@
+\chapter{Spesifikasi}\label{ch:b2:specification}
+
+Regresi menjawab pertanyaan yang diajukan spesifikasinya. Variabel mana yang masuk, dalam bentuk apa, diukur bagaimana, dan berapa
+banyak spesifikasi yang dicoba sebelum satu dilaporkan: setiap pilihan mengubah jawabannya, kadang-kadang dapat diprediksi. Bab ini
+membahas pilihan-pilihan yang umum. Grafik berikut menunjukkan efek yang paling dapat diprediksi: regresor yang diukur dengan
+derau memberikan kemiringan yang menyusut ke arah nol dengan faktor yang ditentukan oleh derau tersebut.
+
+\begin{openingchart}{Kemiringan taksiran terhadap varians galat pengukuran pada regresor, satu sampel simulasi
+  berisi 1\,000 observasi per titik; kemiringan sebenarnya 2, varians regresor sebenarnya 1. Kurva: limit $2/(1 + \sigma_e^2)$.}{Simulasi
+  (dengan seed tetap); perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.4\linewidth, xmin=0, xmax=3, ymin=0, ymax=2.2,
+    xlabel={Varians galat pengukuran, $\sigma_e^2$}, ylabel={Kemiringan taksiran},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, only marks, mark=*, mark size=1.3pt] table[x=s2, y=slope]
+    {figdata/bachelor-2/32-specification/out/attenuation.csv};
+  \addlegendentry{taksiran}
+  \addplot[omThm, thick, domain=0:3, samples=100] {2/(1 + x)};
+  \addlegendentry{$\lambda\beta$}
+  \addplot[black!50, dashed, domain=0:3, samples=2] {2};
+  \addlegendentry{kemiringan sebenarnya}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: attenuation (s2 = 0: 1.994; 1: 0.990; 3: 0.507)
+Tanpa galat pengukuran, taksirannya 1.99; dengan galat yang variasinya sama dengan regresor itu, taksirannya 0.99, setengah
+kemiringan sebenarnya; dengan tiga kali lipatnya, 0.51. Menambah data tidak akan membantu: titik-titiknya terletak pada kurva, bukan di sekitar
+nilai sebenarnya.
+
+\begin{recall}
+Dari buku tahun pertama: logaritma dan perubahan persentase, elastisitas, $R^2$, uji dan nilai $p$. Dari
+\cref{ch:b2:multiple-regression}: rumus \omterm{def:b2:multiple-regression:ovb}{bias variabel dihilangkan} dan kolinearitas sempurna. Dari
+\cref{ch:b2:regression-inference}: galat baku robust.
+\end{recall}
+
+\section{Logaritma dan elastisitas}\label{sec:b2:specification:logs}
+
+\begin{definition}[Regresi elastisitas konstan]\label{def:b2:specification:log-log}
+Yang disebut \emph{regresi elastisitas konstan}\index{regresi elastisitas konstan} (model log-log) meregresikan $\ln y$ terhadap $\ln
+x$; kemiringannya adalah elastisitas $y$ terhadap $x$, sama di setiap nilai $x$.
+\end{definition}
+
+\begin{definition}[Semi-elastisitas]\label{def:b2:specification:semi-elasticity}
+Dalam regresi $\ln y$ terhadap $x$, kemiringan $\beta$ adalah \emph{semi-elastisitas}\index{semi-elastisitas}: perubahan satu satuan dalam
+$x$ mengubah $y$ kira-kira sebesar $100\beta$ persen, tepatnya sebesar $100(e^\beta - 1)$ persen.
+\end{definition}
+
+Listing berikut mencocokkan kurva Engel, yaitu pengeluaran makanan terhadap pendapatan, pada 235 anggaran rumah tangga dengan tiga cara.
+
+\omcode{code/bachelor-2/32-specification/listings/engel.py}{1}{24}{Kurva Engel untuk makanan dalam level, dalam logaritma, dan sebagai
+koefisien anggaran.}\label{lst:b2:specification:engel}
+
+\omoutput{code/bachelor-2/32-specification/outputs/engel.txt}{Elastisitas log-log, elastisitas yang diimplikasikan oleh
+garis regresi linear di titik rata-rata, dan kemiringan koefisien anggaran.}\label{out:b2:specification:engel}
+
+% code: listings/engel.py; ledger: b2:engel-source
+Dalam logaritma, kenaikan pendapatan 1 persen disertai pengeluaran makanan 0.856 persen lebih banyak: makanan adalah barang kebutuhan, dengan
+elastisitas pendapatan di bawah satu. Regresi linear memberi 0.485 franc makanan per franc tambahan, dengan elastisitas 0.764 pada rata-rata: kedua
+bentuk menjawab pertanyaan yang sama secara berbeda karena bentuk linear memaksa elastisitas berubah sepanjang kurva.
+Koefisien anggaran, rata-rata 0.656, turun 0.086 untuk setiap satuan logaritma pendapatan. Bentuk mana yang tepat merupakan pertanyaan
+empiris (Latihan 7 membiarkan elastisitas bervariasi).
+
+\section{Variabel dummy dan interaksi}\label{sec:b2:specification:dummies}
+
+\begin{definition}[Variabel dummy]\label{def:b2:specification:dummy}
+Yang disebut \emph{variabel dummy}\index{variabel dummy} bernilai 1 jika suatu pengamatan termasuk dalam suatu kategori dan 0 jika tidak;
+koefisiennya adalah selisih rata-rata hasil antara kategori tersebut dan kategori yang dihilangkan, dengan regresor lain tetap.
+\end{definition}
+
+\begin{definition}[Jebakan variabel dummy]\label{def:b2:specification:dummy-trap}
+Yang disebut \emph{jebakan variabel dummy}\index{jebakan variabel dummy} adalah kolinearitas sempurna yang timbul akibat memasukkan konstanta dan
+\omterm{def:b2:specification:dummy}{variabel dummy} untuk setiap kategori suatu variabel; satu kategori harus dikeluarkan (atau konstanta dihapus).
+\end{definition}
+
+\begin{definition}[Suku interaksi]\label{def:b2:specification:interaction}
+Yang disebut \emph{suku interaksi}\index{suku interaksi} adalah hasil kali dua regresor; dengan suku ini, pengaruh satu regresor
+bergantung pada nilai regresor yang lain.
+\end{definition}
+
+Dengan $\ln\mathit{food} = \beta_0 + \beta_1\ln\mathit{inc} + \beta_2\mathit{owner} + \beta_3\,\mathit{owner}\times\ln\mathit{inc} + u$,
+elastisitas pendapatan adalah $\beta_1$ untuk penyewa dan $\beta_1 + \beta_3$ untuk pemilik. Listing ini menerapkannya pada survei rumah tangga Brenland,
+dengan \omterm{def:b2:specification:dummy}{variabel dummy} untuk setiap ukuran rumah tangga kecuali yang pertama.
+
+\omcode{code/bachelor-2/32-specification/listings/dummies.py}{1}{23}{Dummy ukuran, dummy pemilik, dan interaksi dalam
+regresi makanan Brenland.}\label{lst:b2:specification:dummies}
+
+\omoutput{code/bachelor-2/32-specification/outputs/dummies.txt}{Ukuran rumah tangga menyerap sepertiga elastisitas mentah;
+elastisitas pemilik sedikit lebih tinggi.}\label{out:b2:specification:dummies}
+
+% code: listings/dummies.py
+Tanpa kontrol elastisitasnya 0.288; dengan dummy ukuran, elastisitasnya 0.196, karena rumah tangga yang lebih besar sekaligus memiliki pendapatan lebih tinggi
+dan lebih banyak mulut yang harus diberi makan. Rumah tangga beranggotakan lima orang membelanjakan 0.738 poin log, $e^{0.738} - 1 = 109$ persen, lebih banyak untuk makanan dibandingkan seorang
+lajang dengan pendapatan yang sama. Status pemilik sendiri tidak menggeser apa pun, tetapi elastisitas pemilik 0.024 lebih tinggi daripada
+penyewa.
+
+\section{Galat pengukuran}\label{sec:b2:specification:me}
+
+\begin{definition}[Galat pengukuran klasik]\label{def:b2:specification:classical-me}
+Suatu regresor memiliki \emph{galat pengukuran klasik}\index{galat pengukuran klasik} jika diamati sebagai $x = x^* + e$,
+dengan galat $e$ bernilai rata-rata nol dan saling bebas dengan nilai sebenarnya $x^*$ dan galat regresi.
+\end{definition}
+
+\begin{definition}[Rasio reliabilitas]\label{def:b2:specification:reliability}
+Yang disebut \emph{rasio reliabilitas}\index{rasio reliabilitas} suatu variabel terukur adalah pangsa variansnya yang disebabkan oleh nilai
+sebenarnya: $\lambda = \operatorname{Var}(x^*)/(\operatorname{Var}(x^*) + \operatorname{Var}(e))$.
+\end{definition}
+
+\begin{proposition}[Atenuasi]\label{prop:b2:specification:attenuation}
+Jika $y = \beta_0 + \beta x^* + u$ dan $x = x^* + e$ dengan galat klasik, kemiringan kuadrat terkecil dari $y$ terhadap $x$ konvergen dalam
+probabilitas ke $\lambda\beta$.
+\end{proposition}
+
+\begin{proof}
+Penduga kemiringan adalah $\widehat{\operatorname{Cov}}(x, y)/\widehat{\operatorname{Var}}(x)$, yang konvergen ke $\operatorname{Cov}(x^* + e, \beta x^* + u)/\operatorname{Var}(x^* + e)$. Karena independensi,
+pembilangnya adalah $\beta\operatorname{Var}(x^*)$ dan penyebutnya $\operatorname{Var}(x^*) + \operatorname{Var}(e)$.
+\end{proof}
+
+\begin{definition}[Bias atenuasi]\label{def:b2:specification:attenuation}
+\emph{Bias atenuasi}\index{bias atenuasi} adalah penyusutan koefisien ke arah nol yang disebabkan oleh \omterm{def:b2:specification:classical-me}{galat
+pengukuran klasik} pada regresornya.
+\end{definition}
+
+Galat pada variabel hasil berbeda: galat ini menambah $u$, sehingga memperbesar galat baku tetapi membiarkan kemiringan tetap tak bias.
+
+\omcode{code/bachelor-2/32-specification/listings/attenuation.py}{1}{21}{Derau yang sama ditambahkan pada regresor, lalu pada
+variabel hasil.}\label{lst:b2:specification:attenuation}
+
+\omoutput{code/bachelor-2/32-specification/outputs/attenuation.txt}{Derau pada $x$ menyusutkan kemiringan menjadi $\lambda\beta$; derau
+pada $y$ membiarkannya di 2.}\label{out:b2:specification:attenuation}
+
+Dengan beberapa regresor, atenuasinya lebih kuat: yang menentukan adalah reliabilitas bagian dari $x$ yang tidak diprediksi oleh
+regresor lain, dan kontrol menghilangkan variasi yang benar sambil membiarkan deraunya. Galat yang tidak klasik (orang yang
+kurang melaporkan pendapatan tinggi, misalnya) dapat menimbulkan bias ke arah mana pun.
+
+\section{Proksi dan kontrol buruk}\label{sec:b2:specification:controls}
+
+\begin{definition}[Variabel proksi]\label{def:b2:specification:proxy}
+\emph{Variabel proksi}\index{variabel proksi} adalah variabel yang teramati dan dimasukkan sebagai pengganti variabel yang tidak teramati,
+karena variabel tersebut berkorelasi dengannya.
+\end{definition}
+
+Skor tes menggantikan kemampuan dalam regresi upah. Jika skor itu merupakan ukuran yang sempurna, mengontrolnya akan
+menghilangkan \omterm{def:b2:multiple-regression:ovb}{bias variabel dihilangkan}; skor yang berderau hanya menghilangkan sebagian biasnya. Daftar kode mensimulasikannya.
+
+\omcode{code/bachelor-2/32-specification/listings/proxy.py}{1}{22}{Kemampuan, skor tes yang berderau, dan imbal hasil
+pendidikan.}\label{lst:b2:specification:proxy}
+
+\omoutput{code/bachelor-2/32-specification/outputs/proxy.txt}{Proksi menghilangkan lebih dari separuh bias, tidak
+seluruhnya.}\label{out:b2:specification:proxy}
+
+% code: listings/proxy.py
+Imbal hasil yang sebenarnya adalah 0.080; jika kemampuan dihilangkan diperoleh 0.105; skor tersebut membawanya ke 0.091. Proksi adalah kontrol yang baik: ia
+ditentukan sebelum regresor yang diminati dan tidak diubah olehnya. Kontrol yang diubah oleh regresor itu sendiri
+bukan.
+
+\begin{definition}[Kontrol buruk]\label{def:b2:specification:bad-control}
+\emph{Kontrol buruk}\index{kontrol buruk} adalah variabel yang merupakan hasil dari regresor yang diminati; menahannya tetap
+konstan menghilangkan sebagian efek yang diukur, dan dapat menimbulkan bias di tempat yang sebelumnya tidak ada.
+\end{definition}
+
+Pekerjaan dalam regresi upah terhadap pendidikan adalah contoh standar: pendidikan mengubah pekerjaan, sehingga membandingkan orang
+dengan pendidikan berbeda dalam pekerjaan yang sama berarti membandingkan juru tulis yang belajar lama, dan karena itu jarang
+di antara juru tulis, mungkin kurang beruntung atau kurang mampu, dengan juru tulis yang tidak belajar lama. Pendapatan tahun 1975 pada \cref{ch:b2:multiple-regression} adalah \omterm{def:b2:specification:bad-control}{kontrol buruk} jenis yang sama.
+
+\section{Pencarian spesifikasi}\label{sec:b2:specification:search}
+
+\begin{definition}[Pencarian spesifikasi]\label{def:b2:specification:spec-search}
+\emph{Pencarian spesifikasi}\index{pencarian spesifikasi} adalah praktik menaksir banyak spesifikasi (regresor lain,
+bentuk, sampel) dan melaporkan yang hasilnya tampak terbaik; uji yang dilaporkan tidak lagi memiliki
+ukuran uji yang sebenarnya.
+\end{definition}
+
+Uji 5 persen menolak hipotesis nol yang benar sekali dalam dua puluh kali. Coba dua puluh regresor yang tidak berhubungan dan simpan yang terbaik, dan peluang
+bahwa setidaknya satu di antaranya ``signifikan'' adalah $1 - 0.95^{20} = 0.642$.
+
+\omcode{code/bachelor-2/32-specification/listings/search.py}{1}{20}{Yang terbaik dari dua puluh regresor yang tidak berhubungan, sebanyak 5\,000 kali.}\label{lst:b2:specification:search}
+
+\omoutput{code/bachelor-2/32-specification/outputs/search.txt}{Yang terbaik dari dua puluh signifikan 64 persen dari waktu;
+ambang Bonferroni menurunkannya di bawah 5 persen.}\label{out:b2:specification:search}
+
+% code: listings/search.py
+Simulasi memberikan 0.640. Koreksi Bonferroni membagi tingkat signifikansi dengan jumlah uji, di sini
+$0.05/20 = 0.0025$, yaitu $|t|$ di atas sekitar 3.1 dengan 98 derajat bebas pada daftar kode (3.02 pada sampel besar); menurut batas gabungan, peluang bahwa salah satu dari dua puluh lolos menjadi paling besar
+5 persen (0.045 dalam simulasi). Koreksi ini hanya bekerja jika setiap uji yang dicoba dihitung, dan hal itu tidak dapat
+diperiksa pembaca; menuliskan spesifikasi sebelum melihat data adalah obat yang dapat dicek.
+
+\section{Bentuk fungsional dan pencilan}\label{sec:b2:specification:form}
+
+Regresi yang linier dalam variabel yang keliru melewatkan kelengkungan. Satu pemeriksaan menambahkan kuadrat dan kubik dari nilai hasil estimasi
+ke dalam regresi dan mengujinya bersama-sama dengan statistik $F$: jika keduanya membantu memprediksi $y$, bentuk fungsinya keliru di suatu tempat
+(ini adalah uji RESET). Uji ini hanya menyatakan bahwa ada yang hilang, bukan apa yang hilang. Pencilan adalah persoalan lain: sebuah
+pengamatan yang jauh dari yang lain pada regresornya memiliki leverage tinggi dan dapat menggeser garis hasil estimasi sendirian. Membuangnya
+karena merepotkan adalah \omterm{def:b2:specification:spec-search}{pencarian spesifikasi}; jalan yang jujur adalah melaporkan hasil dengan dan tanpa pengamatan itu, dan
+memeriksa bahwa itu bukan galat pencatatan.
+
+\begin{model}{Galat pengukuran klasik}
+\assumes Regresor yang teramati adalah nilai sebenarnya ditambah galat dengan rata-rata nol, yang independen dari nilai
+sebenarnya dan dari galat regresi.
+\predicts Kemiringan konvergen ke $\lambda\beta$, menyusut ke arah nol oleh \omterm{def:b2:specification:reliability}{rasio reliabilitas}; galat pada variabel hasil
+membiarkan kemiringan tetap tak bias.
+\tested Jika suatu variabel diukur dua kali, melalui survei dan melalui catatan, keduanya dapat dibandingkan: \omterm{def:b2:specification:reliability}{rasio reliabilitas}
+pendidikan atau pendapatan yang dilaporkan dapat ditaksir, dan kemiringan terkoreksi dibandingkan dengan yang tidak terkoreksi.
+\breaks Galat sering kali tidak klasik: orang yang berpendapatan tinggi mungkin lebih banyak melaporkan lebih rendah, sehingga galatnya berkorelasi negatif
+dengan nilai sebenarnya; variabel biner tidak dapat memiliki galat klasik sama sekali, karena 0 atau 1 yang keliru dilaporkan
+selalu salah ke arah yang bergantung pada nilai sebenarnya.
+\end{model}
+
+\section{Latihan}\label{sec:b2:specification:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:1}
+Baca grafik pembuka. Berapa penduga kemiringan ketika varians galat sama dengan varians regresor sebenarnya?
+Berapa \omterm{def:b2:specification:reliability}{rasio reliabilitasnya} kemudian?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:2}
+Tafsirkan elastisitas Engel sebesar 0.856. Jika pendapatan naik 10 persen, berapa persen pengeluaran pangan naik, dan apa
+yang terjadi pada koefisien anggarannya?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:3}
+Mengapa regresi Brenland memiliki empat \omterm{def:b2:specification:dummy}{variabel dummy} ukuran untuk lima ukuran? Berapa persen lebih banyak rumah tangga
+beranggotakan tiga orang membelanjakan untuk pangan daripada satu orang dengan pendapatan yang sama?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:4}
+Sebuah studi melaporkan bahwa satu dari dua puluh variabel diet secara signifikan memprediksi suatu penyakit pada tingkat 5 persen, dan
+tidak menyebut apa pun tentang sembilan belas variabel lainnya. Apa yang seharusnya disimpulkan pembaca?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:5}
+Dalam regresi log upah pada dummy keanggotaan serikat pekerja, koefisiennya 0.15. Berikan selisih persentase perkiraan dan
+eksaknya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:6}
+Prediksikan dulu, lalu hitung: varians galat berapakah yang membuat kemiringan teratenuasi pada listing sama dengan 1.6? Dan sama dengan 1?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:7}
+\textbf{(D)} Dengan data Engel, regresikan log pengeluaran pangan pada log pendapatan yang dipusatkan dan kuadratnya. Apakah elastisitas
+berubah seiring pendapatan? Berikan elastisitasnya pada persentil ke-10 dan ke-90 pendapatan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:8}
+Ubah listing proksi sehingga skor tes memiliki derau 0.3, bukan 0.7. Prediksikan dulu, lalu hitung koefisien
+pada pendidikan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:9}
+Untuk mengevaluasi program pelatihan terhadap upah, seorang peneliti mengontrol jenis pekerjaan pekerja tersebut setelah program berlangsung. Mengapa
+itu \omterm{def:b2:specification:bad-control}{kontrol buruk}? Kontrol mana yang baik?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:10}
+Dengan $y = \beta_0 + \beta_1x_1^* + \beta_2x_2 + u$ dan $x_1 = x_1^* + e$ klasik, tunjukkan menggunakan \omterm{def:b2:multiple-regression:fwl}{teorema Frisch--Waugh--Lovell}
+bahwa kemiringan pada $x_1$ konvergen ke $\lambda_1\beta_1$, dengan $\lambda_1$ adalah reliabilitas $x_1$ setelah
+$x_2$ dipartialkan, dan bahwa $\lambda_1 \leq \lambda$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:11}
+Tunjukkan bahwa galat klasik pada hasil tidak membuat kemiringan kehilangan sifat konsisten, dan berikan pengaruhnya pada varians kemiringan.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:12}
+Tunjukkan bahwa jika $k$ uji masing-masing memiliki ukuran $\alpha$, peluang bahwa setidaknya satu menolak paling besar $k\alpha$, dan
+sama dengan $1 - (1 - \alpha)^k$ jika independen. Hitung keduanya untuk $k = 20$, $\alpha = 0.05$ dan untuk $\alpha = 0.0025$.
+\end{exercise}
+
+\section{Soal: Survei pangan Brenland}\label{sec:b2:specification:problem}
+
+\begin{problem}[{Soal akhir pekan --- Survei pangan Brenland: logaritma, dummy dan interaksi, pendapatan yang dilaporkan dengan
+reliabilitas yang diketahui, dan pencarian spesifikasi}]
+\label{pb:b2:specification:1}
+Survei rumah tangga Brenland mencatat pengeluaran pangan tiap rumah tangga, pendapatan yang dapat dibelanjakan, ukuran rumah tangga, dan apakah rumah tangga itu memiliki
+rumahnya sendiri. Sebuah studi validasi, yang membandingkan pendapatan yang dilaporkan dengan catatan pajak, menemukan bahwa \omterm{def:b2:specification:reliability}{rasio reliabilitas}
+untuk log pendapatan yang dapat dibelanjakan yang dilaporkan, setelah ukuran rumah tangga dipartialkan, adalah 0.8.
+
+\medskip
+\noindent\textbf{Bagian I --- Logaritma.}
+\begin{enumerate}
+  \item Regresikan log pangan pada log pendapatan yang dapat dibelanjakan. Berikan elastisitas dan $R^2$.
+  \item Apakah pangan barang kebutuhan atau barang mewah di Brenland?
+  \item Jika pendapatan naik 10 persen, berapa persen pengeluaran pangan naik?
+  \item Apa yang terjadi pada koefisien anggaran pangan ketika pendapatan naik?
+  \item Mengapa di sini digunakan logaritma, bukan level?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Dummy dan interaksi.}
+\begin{enumerate}[resume]
+  \item Tambahkan dummy untuk setiap ukuran rumah tangga dari 2 sampai 5 dan dummy pemilik. Berikan elastisitas dan $R^2$.
+  \item Mengapa elastisitasnya turun?
+  \item Berikan koefisien ukuran dan selisih persentase untuk rumah tangga beranggotakan lima orang.
+  \item Mengapa tidak ada dummy untuk ukuran 1?
+  \item Interpretasikan koefisien pemilik.
+  \item Tambahkan interaksi pemilik dan log pendapatan. Berikan elastisitas pemilik dan penyewa.
+  \item Apakah selisihnya signifikan pada 5 persen?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Pendapatan yang dilaporkan dengan reliabilitas yang diketahui.}
+\begin{enumerate}[resume]
+  \item Jika pendapatan yang dilaporkan memiliki galat klasik, ke arah mana elastisitas pada Bagian II bias?
+  \item Koreksi dengan \omterm{def:b2:specification:reliability}{rasio reliabilitas}.
+  \item Mengapa reliabilitas setelah ukuran dipartialkan adalah yang tepat?
+  \item Apakah koreksinya sama tanpa dummy ukuran?
+  \item Apakah galat pada pengeluaran pangan yang dilaporkan memerlukan koreksi?
+  \item Bagaimana jika penerima pendapatan tinggi paling banyak melaporkan lebih rendah dari yang sebenarnya?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Pencarian spesifikasi dan ambang yang jujur.}
+\begin{enumerate}[resume]
+  \item Seorang analis mencoba dua puluh karakteristik rumah tangga lain, satu per satu, sebagai regresor tambahan. Jika tidak satu pun berpengaruh, berapakah
+  peluang bahwa setidaknya satu signifikan pada 5 persen?
+  \item Berikan ambang Bonferroni untuk nilai $p$ dan $|t|$ yang sesuai.
+  \item Apakah interaksi pada Bagian II lolos ambang itu?
+  \item Apa yang harus dicatat analis sebelum melihat data?
+  \item Mengapa ukuran rumah tangga tidak termasuk dalam pencarian?
+  \item Bisakah analis memilih dua puluh karakteristik setelah melihat mana yang tampak menjanjikan?
+  \item Nyatakan hasilnya: elastisitas pangan–pendapatan yang sudah dikoreksi dan ambang Bonferroni untuk dua puluh percobaan.
+\end{enumerate}
+\end{problem}

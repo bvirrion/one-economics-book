@@ -1,0 +1,365 @@
+\chapter{计量经济学中的随机变量}\label{ch:b1:random-variables-for-econometrics}
+
+从 PSID 样本的 2\,490 名男性中随机抽取 5 人，计算他们
+1978 年的收入平均值；再抽取 5 人，再求一次平均。重复 10\,000 次，
+这些平均值的标准差为 6\,979 美元，围绕总体均值
+21\,554 美元（1982 年美元，本章收入
+处处如此）。 % ledger: b1:nsw-1982dollars
+样本为 30 人时，散布降至 2\,840；样本为
+200 人时，降至 1\,093。 % figdata: means_stats
+% figdata: pop
+上述各数值都接近总体标准差除以
+样本量的平方根。本章讲授这一规律背后的概率知识——
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}、检验所用的分布、
+大数定律和中心极限定理——以及
+这一规律失效的情形。
+
+\begin{openingchart}{1978 年收入的样本均值：10\,000 个样本，分别含 5 人（浅灰）、
+30 人（蓝）和 200 人（红），有放回地取自 PSID 样本，
+密度以每 10\,000 美元计；总体均值用虚线表示。}{National
+Supported Work 对照样本（PSID）；固定随机种子的模拟}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={样本收入均值（1982 年美元）}, ylabel={密度}, xmin=0, xmax=50000, ymin=0,
+  ymax=3.8, xtick={0,10000,...,50000}, width=0.7\linewidth, height=0.38\linewidth, scaled x ticks=false]
+  \addplot[gray, thick, const plot mark mid] table[x=mid, y=n5, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=n30, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=n200, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \draw[black, dashed] (axis cs:21553.9,0) -- (axis cs:21553.9,3.8);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+收入本身右偏（见\cref{ch:b1:describing-data}）；
+5 人样本的均值\omterm{def:b1:describing-data:skewness}{偏度}较小，而 200 人样本的均值近似
+以总体均值为中心的钟形曲线。
+
+\begin{recall}
+随机变量、期望、方差、独立性、二项分布和
+正态分布、大数定律已在本系列的中学数学书中学过；
+中心极限定理则在大学第三卷中证明。
+数据描述见\cref{ch:b1:describing-data}。
+\end{recall}
+
+\section{期望、方差与协方差}\label{sec:b1:random-variables-for-econometrics:moments}
+
+设 $X$、$Y$ 为随机变量，$a$、$b$ 为实数：$\E[aX + b] = a\E[X] + b$，$\E[X + Y] = \E[X] + \E[Y]$
+且 $\Var(aX + b) = a^2\Var(X)$。
+
+\begin{notation}
+两个随机变量的协方差为 $\Cov(X, Y) = \E[(X - \E X)(Y - \E Y)]$，定义于
+本系列的数学书（大学第二卷）。则
+$\Var(X + Y) = \Var(X) + \Var(Y) + 2\Cov(X, Y)$，又对独立随机变量 $X_1, \dots, X_n$，其方差为 $\sigma^2$，
+则 $\Var(\bar X) = \sigma^2/n$。
+\end{notation}
+
+\section{联合分布与条件分布}\label{sec:b1:random-variables-for-econometrics:joint}
+
+\begin{definition}[联合分布与条件分布]\label{def:b1:random-variables-for-econometrics:joint}
+\index{联合分布}\index{条件分布}
+两个离散随机变量的\emph{联合分布}给出每一对
+取值的概率 $P(X = x, Y = y)$；其边缘分布为行和与
+列和。\emph{条件分布}是 $Y$ 在给定 $X = x$ 时的分布，
+$P(Y = y \mid X = x) = P(X = x, Y = y)/P(X = x)$。
+\end{definition}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/joint_table.py}{1}{14}{基于样本的\omterm{def:b1:random-variables-for-econometrics:joint}{联合分布}，
+连同边缘分布及一个\omterm{def:b1:random-variables-for-econometrics:joint}{条件分布}。}\label{lst:b1:random-variables-for-econometrics:joint}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/joint_table.txt}{在受教育年限超过
+12 年的男性中，$39.2\%$ 的人收入超过 30\,000 美元；受教育年限不足
+12 年的男性中则为 $10.3\%$。}\label{out:b1:random-variables-for-econometrics:joint}
+
+\section{条件期望}\label{sec:b1:random-variables-for-econometrics:cef}
+
+\begin{definition}[条件期望]\label{def:b1:random-variables-for-econometrics:conditional-expectation}
+\index{条件期望}
+\emph{条件期望}指 $Y$ 在给定 $X = x$ 时的期望，即 $\E[Y \mid X = x] = \sum_y y\,P(Y = y \mid X = x)$。
+作为 $x$ 的函数，它称为条件期望函数；$\E[Y \mid X]$ 则是将该函数
+代入 $X$ 所得的随机变量。
+\end{definition}
+
+\begin{theorem}[迭代期望定律]\label{thm:b1:random-variables-for-econometrics:lie}
+\index{迭代期望定律}
+$\E\big[\E[Y \mid X]\big] = \E[Y]$.
+\end{theorem}
+
+\begin{proof}
+离散情形下，
+$\sum_x P(X = x)\sum_y y\,P(Y = y \mid X = x) = \sum_x\sum_y y\,P(X = x, Y = y) = \sum_y y\,P(Y = y) = \E[Y]$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/iterated.py}{1}{9}{该定律在样本上的检验：
+各\omterm{def:b1:describing-data:conditional-mean}{条件均值}的加权平均，
+权重为组份额。}\label{lst:b1:random-variables-for-econometrics:iterated}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/iterated.txt}{与输出的最后
+一位数字相等。}\label{out:b1:random-variables-for-econometrics:iterated}
+
+\begin{proposition}[最优预测子]\label{prop:b1:random-variables-for-econometrics:best}
+在所有函数 $g$ 中，$\E[(Y - g(X))^2]$ 在 $g(X) = \E[Y \mid X]$ 时最小。
+\end{proposition}
+
+\begin{proof}
+记 $m(X) = \E[Y \mid X]$。则 $\E[(Y - g)^2] = \E[(Y - m)^2] + \E[(m - g)^2] + 2\E[(Y - m)(m - g)]$。在
+$X = x$ 条件下，$m - g$ 为一个数，且 $\E[Y - m \mid X = x] = 0$，故最后一项由
+迭代期望定律知为零。中间一项非负，且在 $g = m$ 时为零。
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/best_predictor.py}{1}{14}{三种由受教育年限预测收入的
+预测量。}\label{lst:b1:random-variables-for-econometrics:best}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt}{\omterm{def:b1:describing-data:conditional-mean}{条件
+均值}在样本内预测最好；一条直线与之接近。}\label{out:b1:random-variables-for-econometrics:best}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={受教育年限}, ylabel={平均收入（1982 年美元）}, xmin=7.5, xmax=17.5,
+  ymin=10000, ymax=35000, width=0.56\linewidth, height=0.36\linewidth, xtick={8,...,17},
+  scaled y ticks=false]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=education, y=re78, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small 按受教育年限分组的收入\omterm{def:b1:describing-data:conditional-mean}{条件均值}（圆点）与
+最小二乘直线（红色）：直线近似\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}函数，
+其均方误差仅大 $1.4\%$。
+% computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt
+}
+\end{omfigure}
+
+\begin{definition}[均值独立]\label{def:b1:random-variables-for-econometrics:mean-independence}
+\index{均值独立}
+称 $Y$ 关于 $X$ 为\emph{均值独立}，即 $\E[Y \mid X = x]$ 不依赖于 $x$。独立
+蕴含均值独立，均值独立蕴含 $\Cov(X, Y) = 0$；两个蕴含的逆均不成立
+（见\cref{exo:b1:random-variables-for-econometrics:mean-indep}）。
+\end{definition}
+
+\section{工具}\label{sec:b1:random-variables-for-econometrics:laws}
+
+\begin{definition}[卡方分布、学生$t$分布与$F$分布]\label{def:b1:random-variables-for-econometrics:laws}
+\index{卡方分布}\index{学生t分布}\index{F分布}
+设 $Z, Z_1, \dots, Z_k$ 为独立的标准正态变量。$V = Z_1^2 + \dots + Z_k^2$ 具有
+\emph{卡方分布}，自由度为 $k$，记为 $\chi^2_k$。若 $V$ 与 $Z$ 独立，
+则 $Z/\sqrt{V/k}$ 具有\emph{学生$t$分布}，自由度为 $k$。若
+$V_1 \sim \chi^2_k$ 与 $V_2 \sim \chi^2_m$ 独立，则 $(V_1/k)/(V_2/m)$ 具有\emph{$F$分布}，自由度分别为 $k$
+与 $m$。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={密度}, xmin=-4, xmax=4, ymin=0, ymax=0.42,
+  width=0.6\linewidth, height=0.36\linewidth, samples=121, domain=-4:4,
+  legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \addplot[omThm, thick, dashed] {1/(2*sqrt(2))*(1 + x^2/2)^(-1.5)};
+  \addplot[omDef, thick] {0.37960669*(1 + x^2/5)^(-3)};
+  \addplot[gray, thick, dotted] {0.39563218*(1 + x^2/30)^(-15.5)};
+  \legend{正态, $t_2$, $t_5$, $t_{30}$}
+\end{axis}
+\end{tikzpicture}
+
+{\small 学生$t$分布与正态分布的比较：自由度为 2 时，尾部
+明显更厚；自由度为 30 时，两条曲线难以分辨。}
+\end{omfigure}
+
+两个常数是精确的标准化因子：$1/(2\sqrt2)$ 对应 $t_2$，而
+$\Gamma(\frac{k+1}2)/(\sqrt{k\pi}\,\Gamma(\frac k2))$ 的值分别为 $0.3796$（$k = 5$）与 $0.3956$（$k = 30$）。
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/distributions.py}{1}{16}{下两章所用的
+临界值。}\label{lst:b1:random-variables-for-econometrics:critical}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/distributions.txt}{$5\%$ 与 $2.5\%$ 的
+上侧\omterm{def:b1:describing-data:quantile}{分位数}。}\label{out:b1:random-variables-for-econometrics:critical}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/build_t.py}{1}{14}{由定义
+构造的学生$t$分布。}\label{lst:b1:random-variables-for-econometrics:build-t}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/build_t.txt}{模拟
+得到的\omterm{def:b1:describing-data:quantile}{分位数}与精确值之差在 $0.03$ 以内。}\label{out:b1:random-variables-for-econometrics:build-t}
+
+\begin{measure}[在计算机中生成样本]
+计算机从一个确定性序列中抽取“随机”数，该序列
+从\emph{种子}开始。相同的种子给出相同的数，因此
+模拟可以重新运行并得到相同的数字，这也是为何
+本书每个模拟都要固定种子。不同的种子给出不同的
+数字；若模拟规模足够大，则得出相同的结论。
+\end{measure}
+
+\section{大数定律与中心极限定理}\label{sec:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[抽样分布]\label{def:b1:random-variables-for-econometrics:sampling-distribution}
+\index{抽样分布}
+统计量的\emph{抽样分布}是指它在
+来自同一总体的相同样本量的重复抽样中的分布。
+\end{definition}
+
+由大数定律，$n$ 个独立抽取的数的均值
+随 $n$ 增大收敛于总体均值。
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/lln.py}{1}{12}{随机抽取数的
+运行均值。}\label{lst:b1:random-variables-for-econometrics:lln}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/lln.txt}{抽取 100\,000 次后，
+均值与总体均值之差约在 30 美元以内。}\label{out:b1:random-variables-for-econometrics:lln}
+
+\begin{theorem}[中心极限定理]\label{thm:b1:random-variables-for-econometrics:clt}
+若 $X_1, X_2, \dots$ 独立同分布，均值为 $\mu$，方差
+$\sigma^2$ 有限，则对任意 $z$，$P\big(\sqrt n(\bar X_n - \mu)/\sigma \le z\big) \to \Phi(z)$（$n \to \infty$），其中 $\Phi$ 为
+标准正态分布函数。
+\end{theorem}
+
+\admitted{证明见本系列的数学书，大学第三册。}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/clt.py}{1}{17}{开篇图表的
+数值：样本均值的离散程度与\omterm{def:b1:describing-data:skewness}{偏度}。}\label{lst:b1:random-variables-for-econometrics:clt}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/clt.txt}{离散程度服从
+$\sigma/\sqrt n$；\omterm{def:b1:describing-data:skewness}{偏度}从 $1.24$ 降至 $0.12$。}\label{out:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[随机样本]\label{def:b1:random-variables-for-econometrics:random-sample}
+\index{随机抽样}\index{随机样本}
+规模为 $n$ 的\emph{随机样本}是一组 $n$ 个观测值的集合，这些观测值
+独立地从同一总体中抽取，每个观测值都服从该总体的
+分布。抽取随机样本的过程称为\emph{随机抽样}。
+\end{definition}
+
+\begin{model}{随机抽样}
+\assumes 观测值独立地抽自同一总体，
+该总体的方差有限。
+\predicts 样本均值以总体均值为中心，标准差为
+$\sigma/\sqrt n$，且 $n$ 较大时近似服从正态分布。
+\tested 以模拟方式检查而非检验，模拟取自一个真实的
+偏态总体（开篇图），各样本均值的标准差
+在 $1\%$ 之内偏离 $\sigma/\sqrt n$，样本量分别为 5、30 和 200 名男性，% figdata: means_stats
+但抽取在构造上是独立的。真实调查的观测值是否独立，
+取决于其抽样方式；检验时，
+将估计值与已知总量相比，或将估计值的离散程度
+与其设计所隐含的离散程度相比（见\cref{ch:b1:sampling-and-inference}）。
+\breaks 相依抽取——同一\omterm{def:b1:economic-data-python:shapes}{时间序列}的各月份、同一家庭的成员、
+同一班级的学生——会使离散程度大于 $\sigma/\sqrt n$（
+大学二年级会讨论它们）；总体重尾到使方差
+不存在的地步，会使均值收敛得慢得多。
+\end{model}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/heavy_tails.py}{1}{10}{无方差总体的二十个
+样本均值。}\label{lst:b1:random-variables-for-econometrics:heavy}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt}{数据增加一万倍，
+仅使均值的范围缩小约
+36 倍。}\label{out:b1:random-variables-for-econometrics:heavy}
+
+若方差有限，数据量增加一万倍，范围将缩小一百倍。
+这里样本量从 100 增至 100 万，
+范围由 $10.12$ 缩小到 $0.28$，缩小了 36 倍。 % computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt
+
+\section*{练习}\label{sec:b1:random-variables-for-econometrics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:linear}
+$\E[X] = 5$，$\Var(X) = 2$。求 $\E[2X + 3]$ 和 $\Var(2X + 3)$。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:cond}
+根据\cref{out:b1:random-variables-for-econometrics:joint}中四舍五入后的\omterm{def:b1:random-variables-for-econometrics:joint}{联合分布}表，计算
+$P(\text{超过 } 30\,000 \mid \text{超过 12 年})$。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:read}
+由\cref{out:b1:random-variables-for-econometrics:clt}，求
+$n = 30$ 时均值的标准差，并与 $\sigma/\sqrt{30}$ 比较。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:predict}
+预测 $n = 120$ 时均值的标准差。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:two-groups}
+总体中 $40\%$ 属于 A 组，平均收入为 10；$60\%$ 属于 B 组，
+平均收入为 20。求总体的平均收入。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:var-sum}
+$\Var(X) = 4$，$\Var(Y) = 9$，$\Cov(X, Y) = 1.5$。求 $\Var(X + Y)$。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:interval}
+利用中心极限定理和
+\cref{out:b1:random-variables-for-econometrics:clt}中的总体数值，求能包含
+200 名男性的均值中 $95\%$ 的区间。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:chi2}
+求 $\chi^2_k$ 的均值与方差，已知 $\E[Z^2] = 1$ 和 $\E[Z^4] = 3$。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:brothers}
+某项对 $n$ 名男性的调查抽取了 $n/2$ 对兄弟，他们的收入具有
+每对之内的\omterm{def:b1:describing-data:correlation}{相关系数} $\rho > 0$。预测均值的方差。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:best}
+证明\cref{prop:b1:random-variables-for-econometrics:best}，方法是把 $\E[(Y - c)^2 \mid X = x]$ 写成
+关于数 $c$ 的函数，并对每个 $x$ 都如此处理。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:mean-indep}
+证明\omterm{def:b1:random-variables-for-econometrics:mean-independence}{均值独立}蕴含协方差为零，并给出一个
+协方差为零却不满足\omterm{def:b1:random-variables-for-econometrics:mean-independence}{均值独立}的例子。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:fail}
+哪一种模拟结果能说明，对给定总体
+30 次抽取的均值，正态近似会失效？
+\end{exercise}
+
+\section{问题：Brenland 的调查彩票}\label{sec:b1:random-variables-for-econometrics:problem}
+
+\begin{problem}[{周末问题——一个总体，以及对它的 10\,000 次调查}]\label{pb:b1:random-variables-for-econometrics:lottery}
+将 Brenland 调查中的 2\,000 户家庭（虚构）视为
+整个总体。调查公司有放回地抽取 100 户家庭；一个脚本
+以固定随机种子模拟了 10\,000 次此类调查。
+
+\medskip\noindent\textbf{第一部分——\omterm{def:b1:random-variables-for-econometrics:joint}{联合分布}。}将家庭按
+规模（1 至 5）和\omterm{def:b1:national-accounts-in-depth:gni}{可支配收入}（20\,000 以下、20\,000 至 30\,000、
+30\,000 或以上，以 dalen 计）分类。
+\begin{enumerate}
+  \item 求规模的边际分布。
+  \item 求 $P(\text{规模 } 1, \text{ 收入 } 30\,000 \text{ 或以上})$。
+  \item 求 $P(\text{收入 } 30\,000 \text{ 或以上} \mid \text{规模 } 1)$ 和 $\mid \text{规模 } 4$。
+  \item 规模与收入是否独立？
+  \item 为什么规模较大的家庭可能收入更高？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}。}
+\begin{enumerate}[resume]
+  \item 按家庭规模求平均收入。
+  \item 验证迭代期望定律。
+  \item 收入是否与规模\omterm{def:b1:random-variables-for-econometrics:mean-independence}{均值独立}？
+  \item 由规模预测收入时，哪一个预测量的均方误差最小？
+  \item 人均收入的平均值是否也如此？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{抽样分布}。}
+\begin{enumerate}[resume]
+  \item 求总体的均值与标准差。
+  \item 预测调查均值的标准差。
+  \item 求模拟得到的标准差。
+  \item 通过模拟，$95\%$ 的调查均值与真实均值的距离在多少之内？
+  \item 用中心极限定理呢？
+  \item 若家庭数为 400 户，这一距离会如何变化？
+  \item 为什么要有放回地抽取？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——一个 $t$ 统计量。}在每次调查中，计算
+$t = (\bar y - \mu)/(s/\sqrt{100})$，其中 $s$ 为该次调查的标准差。
+\begin{enumerate}[resume]
+  \item 若收入服从正态分布，$t$ 将服从什么分布？
+  \item 求 $2.5\%$ 的上\omterm{def:b1:describing-data:quantile}{分位数}，其分布为 $t_{99}$。
+  \item 有多大份额的调查，其 $|t|$ 超过了该值？
+  \item 求 10\,000 个 $t$ 值的标准差。
+  \item 尽管收入呈偏态，为什么该份额仍接近 $5\%$？
+  \item 什么情况会使它远离 $5\%$？
+  \item 调查公司从一次调查的 $t$ 中能得出什么结论，如果 $\mu$ 未知？
+  \item 陈述结论：在 $95\%$ 的调查中，100 户家庭的平均收入与真实值相距多远之内？
+\end{enumerate}
+\end{problem}

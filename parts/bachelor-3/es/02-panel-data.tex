@@ -1,0 +1,611 @@
+\chapter{Datos de panel}\label{ch:b3:panel-data}
+
+Los países más ricos emiten más dióxido de carbono por persona. En 200 países,
+un país cuyo ingreso por persona es un punto logarítmico mayor emite, de media,
+2.7 toneladas más por persona. % figdata: co2_stats (between 2.71597)
+Si se sigue a cada país a lo largo del tiempo, la pendiente se reduce a
+cerca de una tonelada. % figdata: co2_stats (within 0.999459)
+Ambas cifras proceden de las mismas 6\,419 observaciones. La primera compara
+los países entre sí; la segunda compara cada país consigo mismo en
+otros años. Difieren porque los países presentan muchos rasgos fijos --- carbón
+bajo el suelo, un invierno frío, una ciudad construida para el automóvil --- que van asociados a
+tanto a su ingreso como a sus emisiones. Un conjunto de datos que sigue a las mismas unidades a lo largo del tiempo
+puede eliminar esas diferencias fijas, sin medirlas. Este capítulo trata
+de cómo se hace, a qué precio y qué no puede eliminar el método.
+
+\begin{openingchart}{Emisiones de dióxido de carbono por persona frente al ingreso por
+persona, 1990--2022, 200 países. Izquierda: entre países, cada punto es el
+promedio de cada país a lo largo de los años (PIB por habitante en dólares constantes de 2015, escala
+logarítmica). Derecha: dentro de los países, cada punto es la media de una vigésima parte de las
+6\,419 observaciones país-año, tras eliminar las medias propias de cada país. Líneas:
+ajustes por mínimos cuadrados. Palaos, con 104 toneladas, queda por encima de la escala del panel izquierdo.}% figdata: between (PLW 104.489)
+{Banco Mundial, World Development Indicators
+(EN.GHG.CO2.PC.CE.AR5, toneladas de CO$_2$ por persona; NY.GDP.PCAP.KD); nuestro
+cálculo}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.5\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={PIB por habitante (2015 \$, escala logarítmica)}, ylabel={CO$_2$ por persona (toneladas)},
+  title={\small Entre países}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.5\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={Ingreso logarítmico, menos la media del país}, ylabel={CO$_2$, menos la media del país},
+  title={\small Dentro de los países},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+El panel izquierdo es el corte transversal habitual. Los productores de petróleo ricos se sitúan
+muy por encima de la recta, y varios países ricos con energía nuclear o hidroeléctrica
+quedan por debajo de ella. El panel derecho elimina el ingreso medio de cada país y sus
+emisiones medias, de modo que cada país solo se encuentra consigo mismo: un año en el que
+fue un diez por ciento más rico que su propio ingreso medio se compara con sus
+emisiones medias. Esa pendiente, 1.0, es menos de la mitad de la pendiente entre países,
+2.7. % figdata: co2_stats
+Obsérvese la escala horizontal del panel derecho. Casi toda la variación del
+ingreso se produce entre países. Lo que queda dentro de ellos es una franja de
+unas pocas décimas de punto logarítmico, y la pendiente dentro de los países se
+estima solo a partir de esa franja estrecha.
+
+\begin{recall}
+El volumen de primer año introdujo los datos de panel como una estructura de datos: las mismas unidades observadas
+en varias fechas. El volumen de segundo año demostró el teorema de Frisch--Waugh--Lovell (el
+coeficiente de $x$ en una regresión sobre $x$ y $W$ es la pendiente de $y$ sobre la
+parte de $x$ que $W$ no predice), dedujo el sesgo por omisión de variables y
+definió los errores estándar robustos por conglomerados y el factor de Moulton.
+En el \Cref{ch:b3:instrumental-variables} se estudió un régresor endógeno y una
+solución, la \omterm{def:b3:instrumental-variables:instrument}{variable instrumental}.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b3:panel-data:symbols}
+Una unidad (un país, una empresa) es $i = 1, \dots, n$ y un periodo $t = 1, \dots, T$;
+aquí $T$ es la longitud del panel, no los impuestos. El efecto de unidad es $a_i$ y un
+efecto de periodo $\mu_t$. Una barra sobre una variable es su media a lo largo de los
+periodos de una unidad, $\bar x_i = \frac1T \sum_t x_{it}$, y un doble punto la
+desviación respecto de ella, $\ddot x_{it} = x_{it} - \bar x_i$.
+\end{notation}
+
+\section{Las mismas unidades a lo largo del tiempo}\label{sec:b3:panel-data:units}
+
+El modelo de este capítulo es
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+El efecto de unidad $a_i$ recoge todo lo que sobre la unidad $i$ no cambia
+a lo largo del panel y afecta a $y$. No se observa. Puede estar correlacionado con
+$x$, y en la mayoría de las aplicaciones lo está: el motivo de usar un panel es precisamente que lo esté.
+La condición sobre $u_{it}$, llamada exogeneidad estricta, establece que el error restante
+no está relacionado con el régresor en ningún periodo, pasado ni futuro.
+
+\begin{definition}[Regresión agrupada]\label{def:b3:panel-data:pooled}
+\index{regresión agrupada}
+La \emph{regresión agrupada} es la regresión MCO de $y_{it}$ sobre $x_{it}$ (y una
+constante) sobre las $nT$ observaciones, sin tener en cuenta de qué unidad procede cada una.
+\end{definition}
+
+La \omterm{def:b3:panel-data:pooled}{regresión agrupada} deja $a_i$ en su error. Según la fórmula del sesgo por omisión de variables,
+su pendiente converge a $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$. La figura
+siguiente muestra el patrón con tres unidades: dentro de cada unidad la relación tiene
+pendiente $\beta$, pero las unidades con $x$ alto también tienen $a_i$ alto, y la
+recta agrupada, más inclinada que cualquiera de ellas, une las nubes de puntos.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {agrupada};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {unidad 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {unidad 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {unidad 3};
+\end{tikzpicture}
+\par\smallskip{\small Tres unidades con la misma pendiente y distintas
+ordenadas en el origen $a_i$. Las unidades con $x$ mayor tienen $a_i$ mayor, por lo que la
+recta agrupada (discontinua) es más inclinada que la pendiente dentro de cada unidad.}
+\end{omfigure}
+
+\section{Efectos fijos}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[Efecto fijo individual, estimador within]\label{def:b3:panel-data:within}
+\index{efecto fijo individual}\index{estimador within}
+En el modelo~\eqref{eq:b3:pd:model}, al tratar $a_i$ como un parámetro que se estima
+para cada unidad, esta se convierte en un \emph{efecto fijo individual}. El \emph{estimador within}
+(o estimador de efectos fijos) de $\beta$ es la pendiente MCO de las desviaciones
+$\ddot y_{it}$ sobre las desviaciones $\ddot x_{it}$:
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+Promediando el modelo~\eqref{eq:b3:pd:model} en $t$ se obtiene $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$; restándolo del modelo se elimina $a_i$:
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$. Bajo exogeneidad estricta,
+$\ddot u_{it}$, que contiene $\bar u_i$ y, por tanto, los errores de todos los periodos,
+no está correlacionado con $\ddot x_{it}$, y el \omterm{def:b3:panel-data:within}{estimador within} es consistente a medida que
+$n$ crece. Sea cual sea $a_i$ y cómo se relacione con $x$, desaparece.
+
+\begin{proposition}[Estimador within y variables ficticias por unidad]\label{prop:b3:panel-data:dummies}
+El \omterm{def:b3:panel-data:within}{estimador within} es igual al coeficiente de $x_{it}$ en la regresión MCO de
+$y_{it}$ sobre $x_{it}$ y $n$ variables ficticias por unidad $d^{(1)}_{it}, \dots, d^{(n)}_{it}$,
+donde $d^{(j)}_{it} = 1$ si $i = j$.
+\end{proposition}
+
+\begin{proof}
+Por el teorema de Frisch-Waugh-Lovell, el coeficiente de $x$ es la pendiente de $y$
+sobre el residuo de $x$ tras regresar $x$ sobre las variables ficticias. Regresar sobre las
+variables ficticias ajusta una constante por unidad, y la constante de mínimos cuadrados para la unidad $i$
+es la media de la unidad, $\bar x_i$. El residuo es $x_{it} - \bar x_i = \ddot
+x_{it}$. El teorema permite además sustituir $y$ por su propio residuo, $\ddot
+y_{it}$, de modo que el coeficiente es $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$.
+\end{proof}
+
+Las variables ficticias dan la misma pendiente con $n$ parámetros más; la transformación within
+la obtiene sin ellas. En cualquier caso, los grados de libertad de la varianza residual
+son $nT - n - 1$, un detalle que el software que usa la transformación debe
+tener en cuenta.
+
+\begin{definition}[Estimador en primeras diferencias]\label{def:b3:panel-data:first-difference}
+\index{estimador en primeras diferencias}
+El \emph{estimador en primeras diferencias} de $\beta$ es la pendiente MCO de $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ sobre $\Delta x_{it} = x_{it} - x_{i,t-1}$, para $t =
+2, \dots, T$.
+\end{definition}
+
+Tomar diferencias también elimina $a_i$. Con dos periodos, ambos estimadores son
+idénticos (el \cref{exo:b3:panel-data:10}). Con más periodos, ponderan los datos
+de forma distinta y ambos son consistentes bajo exogeneidad estricta; difieren cuando
+los errores están correlacionados serialmente, cuando $x$ se mide con error y cuando
+el modelo está mal especificado. Una diferencia entre ellos es una advertencia que merece la pena leer.
+
+\begin{definition}[Efectos fijos de dos vías]\label{def:b3:panel-data:twfe}
+\index{efectos fijos de dos vías}
+El modelo de \emph{efectos fijos de dos vías} añade un efecto temporal al
+modelo~\eqref{eq:b3:pd:model}: $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$.
+Se estima con variables ficticias de unidad y de periodo o, en un panel equilibrado, mediante la
+pendiente de $y_{it} - \bar y_i - \bar y_t + \bar y$ sobre la misma transformación de $x$.
+\end{definition}
+
+El \cref{lst:b3:panel-data:co2} calcula las pendientes que subyacen al gráfico de apertura.
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{Estimaciones agrupada, between, within, con variables ficticias y de dos vías, a partir de los World Development Indicators.}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{Toneladas de CO$_2$ por persona y por punto logarítmico de renta.}\label{out:b3:panel-data:co2}
+
+Las pendientes agrupada y between son parecidas, 2.756 y 2.716, porque la mayor parte de la
+variación se da entre países; solo el 3.6~\% de la varianza del logaritmo de la renta es
+dentro de cada país. % output: pooled_vs_within
+La pendiente within y la pendiente con 200 variables ficticias de país coinciden hasta la
+última cifra impresa, 0.999, como exige la \cref{prop:b3:panel-data:dummies}. Añadir efectos
+anuales la duplica, hasta 2.068. % output: pooled_vs_within
+Los efectos anuales eliminan lo que todos los países comparten en un año: la renta mundial
+aumentó en el periodo mientras algunos grandes emisores ricos reducían sus emisiones por
+persona, de modo que una trayectoria temporal común arrastró a la baja la pendiente within de una sola vía. Qué
+pendiente responde a qué pregunta es el tema de
+la \cref{sec:b3:panel-data:identifying}.
+
+\begin{model}{El modelo de efectos fijos}
+\assumes Cada unidad tiene un nivel constante no observado $a_i$, posiblemente correlacionado
+con $x$; la pendiente $\beta$ es la misma para todas las unidades; el error restante no está
+relacionado con el regresor en ningún periodo (exogeneidad estricta).
+\predicts Los \omterm{def:b3:panel-data:within}{estimadores within} y en primeras diferencias coinciden salvo el error de muestreo;
+añadir variables que son fijas para cada unidad no altera nada;
+regresar $y$ sobre valores futuros de $x$ no aporta nada una vez incluido el $x$ actual.
+\tested No se contrasta una vez por todas: sus predicciones se comprueban en cada aplicación,
+comparando las estimaciones within, en primeras diferencias y de dos vías, y mediante el
+contraste de adelantos del \cref{exo:b3:panel-data:12}. Una de sus hipótesis de trabajo ha sido
+contrastada con datos reales y ha fallado: que los errores sean independientes a lo largo del tiempo. En paneles estatales
+de salarios femeninos, las leyes placebo resultaron significativas con mucha más frecuencia que el 5~\%
+(la \cref{sec:b3:panel-data:clustering}; Bertrand, Duflo y Mullainathan 2004). % ledger: b3pd:bdm04.placebo
+\breaks Cuando el factor de confusión cambia con el tiempo (un nuevo gestor, una política que
+se mueve con el ciclo económico); cuando la $x$ de hoy responde a la $u$ de ayer
+(retroalimentación, como en un panel dinámico, la \cref{sec:b3:panel-data:dynamic}); cuando
+la pendiente difiere entre unidades, en cuyo caso el \omterm{def:b3:panel-data:within}{estimador within} es una
+media ponderada de las pendientes de las unidades, ponderada por la varianza de $x$ de cada unidad.
+\end{model}
+
+\section{Efectos aleatorios}\label{sec:b3:panel-data:random-effects}
+
+El estimador de efectos fijos descarta la variación between, que es la mayor parte de
+los datos. Si se supiera que $a_i$ no está correlacionado con $x$, no habría nada que
+descartar: la \omterm{def:b3:panel-data:pooled}{regresión agrupada} sería consistente, pero sus errores $a_i +
+u_{it}$ estarían correlacionados dentro de cada unidad, y un estimador mejor aprovecharía
+esa estructura.
+
+\begin{definition}[Estimador de efectos aleatorios]\label{def:b3:panel-data:random-effects}
+\index{estimador de efectos aleatorios}
+En el modelo~\eqref{eq:b3:pd:model}, se supone que $a_i$ tiene varianza $\sigma_a^2$, $u_{it}$
+tiene varianza $\sigma_u^2$, y ambas no están correlacionadas entre sí ni con
+$x$. El \emph{estimador de efectos aleatorios} es la pendiente MCO tras la cuasidesmediación,
+$y_{it} - \theta \bar y_i$ sobre $x_{it} - \theta \bar x_i$ (con término constante), donde
+$\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$, siendo las varianzas
+sustituidas por estimaciones.
+\end{definition}
+
+El peso $\theta$ va desde 0, cuando no hay efecto individual y los efectos aleatorios
+equivalen a la \omterm{def:b3:panel-data:pooled}{regresión agrupada}, hasta 1, cuando el efecto individual domina y los
+efectos aleatorios equivalen al \omterm{def:b3:panel-data:within}{estimador within}. Es el estimador de mínimos cuadrados
+generalizados para esta estructura de errores.
+\admitted
+La demostración de que la cuasidesmediación hace que los errores compuestos no estén
+correlacionados y tengan varianzas iguales es un cálculo con la matriz de covarianzas $T \times T$
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$, que se encuentra en textos de posgrado sobre
+econometría de datos de panel.
+
+\begin{proposition}[Cuándo los efectos aleatorios son consistentes]\label{prop:b3:panel-data:re}
+Bajo exogeneidad estricta de $u$, y con $\theta < 1$, el \omterm{def:b3:panel-data:random-effects}{estimador de efectos aleatorios}
+es consistente si $\Cov(a_i, x_{it}) = 0$ y, en general, inconsistente
+en caso contrario.
+\end{proposition}
+
+\begin{proof}
+Tras la cuasidesmediación, el error del modelo transformado es $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$. Los términos en $u$ no están correlacionados con el regresor
+transformado $x_{it} - \theta \bar x_i$ por la exogeneidad estricta. El término $(1 -
+\theta)a_i$ no está correlacionado con él si y solo si $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$, lo que se cumple cuando $a_i$ no está correlacionado con $x$ en cada periodo. Cuando
+no se cumple, el error transformado está correlacionado con el regresor transformado
+y la fórmula del sesgo por variable omitida da un sesgo proporcional a $1 - \theta$.
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{Efectos aleatorios frente a efectos fijos, con y sin efecto individual correlacionado.}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{Pendiente verdadera igual a 1 en ambos paneles.}\label{out:b3:panel-data:re}
+
+Con el efecto individual no relacionado con $x$, ambos estimadores encuentran el valor verdadero, 0.996
+y 0.999. Cuando la correlación es 0.45, la estimación de efectos fijos se mantiene en
+1.003 y los efectos aleatorios se desplazan a 1.149. % output: random_effects
+La comparación es la lógica del contraste de Hausman: bajo la hipótesis nula de que $a_i$
+no está relacionado con $x$, las dos estimaciones convergen al mismo valor, y una
+diferencia grande rechaza los efectos aleatorios. En la economía observacional, la hipótesis nula rara vez
+sobrevive. Un compromiso útil, debido a Mundlak (1978), añade las medias individuales
+$\bar x_i$ a una regresión de efectos aleatorios; el coeficiente de $x_{it}$ es entonces
+exactamente el \omterm{def:b3:panel-data:within}{estimador within}, y el coeficiente de $\bar x_i$ mide hasta qué punto
+discrepan la variación entre individuos y la variación dentro de ellos.
+
+\section{Qué variación identifica el coeficiente}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[Variación identificadora]\label{def:b3:panel-data:identifying-variation}
+\index{variación identificadora}
+La \emph{variación identificadora} de un estimador es la parte de la variación
+del regresor que el estimador utiliza: la variación que queda en $x$ una vez eliminados los
+efectos fijos y los controles, que, por el teorema de Frisch--Waugh--Lovell,
+es todo de lo que depende la pendiente.
+\end{definition}
+
+La definición convierte un hecho estadístico en una pregunta sobre el mundo. La
+pendiente within del gráfico de apertura utiliza solo el 3.6~\% de la variación de la renta que
+se produce dentro de los países a lo largo de tres décadas: % output: pooled_vs_within
+auges, recesiones y tres décadas de crecimiento. Su comparación es entre un
+país en un buen año y ese mismo país en un mal año, y las emisiones de un mal año
+descienden por razones relacionadas con la energía utilizada en una recesión,
+no con el lento cambio tecnológico que refleja la pendiente entre individuos. Las dos
+pendientes responden a preguntas distintas, y ninguna es el efecto a largo plazo de
+enriquecerse sobre las emisiones.
+
+\begin{measure}[Lo que absorbe un efecto fijo]
+Un \omterm{def:b3:panel-data:within}{efecto fijo individual} absorbe toda variable que sea constante dentro de la unidad
+a lo largo del panel: la geografía, el clima, el origen jurídico, la dotación energética, el
+año de fundación de una empresa. Sus coeficientes no pueden estimarse con efectos individuales,
+y una regresión que informa de uno en realidad informa de ruido o de una colinealidad que el
+software resolvió sin avisar. Un efecto temporal absorbe todo lo común a todas las
+unidades en un periodo: los precios mundiales, las recesiones globales, un cambio en el
+método de una encuesta. Lo que queda --- la \omterm{def:b3:panel-data:identifying-variation}{variación identificadora} --- suele ser pequeño: el 3.6~\%
+de la varianza del logaritmo de la renta en el gráfico de apertura. % output: pooled_vs_within
+De ello se siguen dos consecuencias. El error de medición, que es sobre todo ruido dentro de la
+unidad, pasa a representar una proporción mayor de lo que queda, de modo que el sesgo de
+atenuación es peor en la estimación within que en la agrupada. Y los errores estándar de una
+estimación de efectos fijos son, a decir verdad, mayores, porque hay menos información.
+\end{measure}
+
+\section{Errores que se mueven juntos: agrupamiento en paneles}\label{sec:b3:panel-data:clustering}
+
+En un panel, los errores de una unidad rara vez son independientes de un año a otro. Una
+empresa que tiene un buen año tiende a tener un buen año siguiente, y el nivel de salarios de un
+estado evoluciona lentamente. Cuando el regresor también es persistente --- una ley que
+se activa y sigue activa --- las observaciones de una unidad aportan mucha menos información
+de la que su número sugiere. Los errores estándar clásicos y los robustos a heterocedasticidad
+suponen observaciones independientes; los errores estándar robustos por conglomerados,
+agrupados por unidad, permiten cualquier correlación dentro de una unidad y ninguna entre unidades.
+
+\begin{record}[Leyes placebo]
+Bertrand, Duflo y Mullainathan (2004) tomaron datos a nivel estatal sobre los salarios de las
+mujeres de la Current Population Survey, unos veinte años, y asignaron
+leyes al azar a estados y fechas. Las leyes eran ficticias y no podían tener
+ningún efecto. Estimadas con efectos de estado y de año, y con errores estándar
+convencionales, hasta el 45~\% de estas leyes placebo tuvieron un «efecto» significativo al
+5~\%. % ledger: b3pd:bdm04.placebo
+Agrupar los errores estándar por estado, o colapsar los datos de cada estado en un
+periodo anterior y otro posterior, llevó la tasa de rechazo cerca del 5~\% nominal
+cuando el número de estados era grande. El artículo cambió el valor por defecto: en un panel,
+hay que agrupar al nivel en el que se asigna el tratamiento.
+\end{record}
+
+El \Cref{lst:b3:panel-data:cluster} repite el experimento con datos simulados, con
+50 estados, 20 años y errores cuya persistencia es 0.8.
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{Leyes placebo en un panel simulado; \texttt{ols\_cluster} devuelve los tres tipos de error estándar.}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 leyes placebo.}\label{out:b3:panel-data:cluster}
+
+Los errores estándar convencionales y robustos rechazan el cero verdadero en alrededor del 40~\% de
+las muestras; los errores agrupados, en el 6.6~\%. % output: cluster_sim
+(El listado divide entre $n - 1$ en lugar de entre los $n - 70$ grados de libertad que quedan
+tras eliminar las medias de estado y de año, lo que hace que los errores convencionales y robustos
+sean alrededor de un 3.5~\% demasiado pequeños e inflan un poco sus tasas de rechazo; la
+tasa agrupada apenas se ve afectada.)
+Agrupar no es gratis: requiere muchos conglomerados, ya que su justificación es
+asintótica en el número de conglomerados. Con menos de unos treinta o cuarenta,
+los errores estándar agrupados son ellos mismos demasiado pequeños, y se recurre a métodos que
+remuestrean conglomerados completos en su lugar.
+
+\section{Paneles dinámicos}\label{sec:b3:panel-data:dynamic}
+
+Muchas variables económicas dependen de su propio pasado: el empleo de este año depende del
+empleo del año anterior, y la renta de este año, de la del año anterior. El modelo natural es
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+Aquí no puede cumplirse la exogeneidad estricta: el regresor $y_{i,t-1}$ depende de
+$u_{i,t-1}$, que está dentro de $\bar u_i$, que a su vez forma parte del
+error en desviaciones respecto de la media.
+
+\begin{definition}[Sesgo de panel dinámico]\label{def:b3:panel-data:nickell}
+\index{sesgo de panel dinámico}
+El \emph{sesgo de panel dinámico} (sesgo de Nickell) es la inconsistencia, a medida que $n$ crece,
+con $T$ fijo, del \omterm{def:b3:panel-data:within}{estimador within} de $\rho$ en un modelo con variable dependiente rezagada
+y \omterm{def:b3:panel-data:within}{efectos fijos individuales}.
+\end{definition}
+
+Para $T$ grande, el sesgo es aproximadamente $-(1 + \rho)/(T - 1)$ (Nickell, 1981).
+\admitted
+La expresión exacta es un cociente de dos sumas de series geométricas; su
+deducción y la aproximación aparecen en el artículo de Nickell. El gráfico muestra una
+simulación.
+
+\begin{omchart}{La estimación within de la persistencia en un panel dinámico con efectos
+individuales, frente al número de periodos (valor verdadero $\rho = 0.5$; 500 unidades; media de
+200 paneles simulados). Línea discontinua: la aproximación $\rho - (1+\rho)/(T-1)$.}{datos
+simulados, el script con semilla del capítulo}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Periodos en el panel, $T$}, ylabel={$\rho$ estimada},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{estimación within, aproximación, valor verdadero}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Con cinco periodos la estimación es 0.168 en lugar de 0.5; con treinta, 0.448.
+% figdata: nickell
+En un panel de países a lo largo de décadas el sesgo es pequeño; en un panel de empresas a
+lo largo de cinco años supone la mayor parte de la estimación. La solución es la herramienta
+del \cref{ch:b3:instrumental-variables}. En primeras diferencias, la variable $\Delta y_{i,t-1}$ está
+correlacionada con $\Delta u_{it}$ a través de $u_{i,t-1}$, pero el nivel $y_{i,t-2}$, fechado
+antes de ese error, no lo está: si no hay correlación serial en $u$, el nivel de dos
+periodos atrás es un instrumento válido para la diferencia retardada. Los estimadores que
+se construyen sobre esta idea, usando cada nivel anterior como instrumento, son estándar en
+los paneles dinámicos, y también lo son sus problemas de \omterm{def:b3:instrumental-variables:weak}{instrumento débil} cuando $\rho$ está
+cerca de uno.
+
+\section{Ejercicios}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+Léase el gráfico inicial.
+\begin{enumerate}
+\item Indíquense las pendientes between y within, en toneladas por persona y por punto logarítmico,
+y señálese qué comparación hace cada una.
+\item Indíquense dos características de un país que sean aproximadamente fijas a lo largo de tres
+décadas y que aumenten tanto su renta como sus emisiones.
+\item El eje horizontal del panel derecho va de $-0.8$ a $0.8$. ¿Por qué es
+mucho más estrecho que el rango de las rentas logarítmicas del panel izquierdo?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+La unidad A tiene $(x, y) = (1, 2), (2, 4), (3, 5)$ en tres años, y la unidad B tiene
+$(4, 9), (5, 10), (6, 12)$.
+\begin{enumerate}
+\item Calcúlese la pendiente de la \omterm{def:b3:panel-data:pooled}{regresión agrupada}.
+\item Calcúlense las desviaciones respecto a las medias de cada unidad y la pendiente within.
+\item Dibújense los seis puntos y explíquese la diferencia.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+Para los datos del \cref{exo:b3:panel-data:2}, calcúlense las primeras diferencias y
+la pendiente en primeras diferencias, sin constante. ¿Por qué la pendiente no puede
+estimarse con constante en estos datos?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+El modelo de efectos fijos supone que el \omterm{def:b3:panel-data:within}{efecto fijo individual} es constante a lo largo del panel.
+Descríbanse dos resultados, a partir de datos que se podrían calcular con el panel del
+gráfico inicial, que mostrarían que no lo es.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+Con el panel del \cref{lst:b3:panel-data:co2} y las funciones auxiliares
+\texttt{twoway\_demean} y \texttt{ols\_cluster}, estímese la pendiente within solo con
+efectos de país y con efectos de país y de año, cada una con errores estándar convencionales
+y agrupados por país.
+\begin{enumerate}
+\item Indíquense los cuatro errores estándar y la razón entre el agrupado y el convencional.
+\item ¿En cuánto aumentó la media entre países del logaritmo de la renta entre 1990
+y 2022? Úsese para explicar por qué los efectos de año cambian la pendiente.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+Supóngase que, entre países, los más ricos tienen tecnologías más limpias por
+razones que no cambian a lo largo del panel, de modo que $\Cov(\bar x_i, a_i) < 0$ en una
+regresión de emisiones sobre el logaritmo de la renta.
+\begin{enumerate}
+\item ¿En qué dirección está sesgada la pendiente between?
+\item La pendiente between del gráfico inicial supera a su pendiente within. ¿Es eso
+compatible con esta historia por sí sola? ¿Qué más debe estar operando?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+En el \cref{exo:b3:panel-data:5}, la pendiente within tiene un error estándar
+convencional de 0.122 y un error estándar por conglomerados de 0.265.
+\begin{enumerate}
+\item Calcúlese la razón entre las dos varianzas (el efecto de diseño).
+\item Al dividir los 6\,419 datos país-año entre el efecto de diseño se obtiene un
+número «efectivo» de observaciones independientes. Calcúlese.
+\item Calcúlese un intervalo de confianza del 95~\% para la pendiente within con cada
+error estándar.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+En la \cref{out:b3:panel-data:re}, la diferencia entre el \omterm{def:b3:panel-data:random-effects}{estimador de efectos aleatorios} y el de efectos fijos es
+de 0.003 en el primer panel y de 0.146 en el segundo.
+\begin{enumerate}
+\item ¿Qué estimación cambia cuando el efecto individual se correlaciona con $x$, y
+por qué la otra no lo hace?
+\item El peso $\theta$ vale 0.610 en el primer panel. Calcúlese
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$ y compárese con el valor verdadero
+cuando $\sigma_u^2 = \sigma_a^2 = 1$ y $T = 6$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+Repítase el \cref{lst:b3:panel-data:co2} con la tasa de fecundidad total
+(\texttt{SP.DYN.TFRT.IN}) en lugar de las emisiones, para 1990--2022.
+\begin{enumerate}
+\item Indíquense las pendientes between y within.
+\item A diferencia de las emisiones, las dos pendientes están próximas. ¿Qué sugiere eso sobre
+las diferencias fijas entre países, para esta variable?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+Demuéstrese que, con $T = 2$, el \omterm{def:b3:panel-data:within}{estimador within} y el \omterm{def:b3:panel-data:first-difference}{estimador en primeras diferencias}
+(sin constante) son iguales.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+Simúlese el panel dinámico de la \cref{sec:b3:panel-data:dynamic} con $\rho = 0.5$
+y 500 unidades, para $T = 5$, 10 y 20.
+\begin{enumerate}
+\item Indíquense la media del \omterm{def:b3:panel-data:within}{estimador within} sobre 200 paneles y su sesgo.
+\item Compárese el sesgo con $-(1 + \rho)/(T - 1)$. ¿Para qué $T$ es
+buena la aproximación?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+La exogeneidad estricta puede fallar por retroalimentación: un shock sobre $y$ este año cambia
+$x$ el año siguiente.
+\begin{enumerate}
+\item Demuéstrese que, con retroalimentación, $\ddot x_{it}$ está correlacionada con $\ddot u_{it}$
+aun cuando $x_{it}$ no esté correlacionada con $u_{it}$.
+\item Propóngase un contraste: añádase el valor adelantado $x_{i,t+1}$ a la regresión within. Bajo
+exogeneidad estricta, ¿cuál debe ser su coeficiente? Con retroalimentación, ¿qué signo
+se espera si $u$ eleva el $x$ futuro?
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: quince años de las empresas de Brenland}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{Problema de fin de semana --- quince años de las empresas de Brenland}]\label{pb:b3:panel-data:firms}
+Brenland (ficticio) lleva un registro de 300 empresas manufactureras, observadas cada
+año de 2011 a 2025: 4\,500 observaciones empresa-año. Para cada una se registra el
+logaritmo de la producción $y_{it}$ y del capital $k_{it}$. La calidad de la
+gestión de la empresa, $m_i$, no se registra; eleva la producción con un coeficiente de 0.5
+por desviación típica y es la misma en todos los años. En 2018 se concedió una
+subvención para la formación a 100 empresas, elegidas por un panel que juzgó, entre otras
+cosas, lo bien que estaban gestionadas; $s_{it} = 1$ para esas empresas desde 2018 en adelante. La
+tabla recoge las estimaciones de un estadístico, con errores estándar calculados
+dos veces: como si todas las observaciones empresa-año fueran independientes, y agrupados por empresa. En el
+registro, la varianza de $k_{it}$ es 0.8675 y su covarianza con $m_i$ es
+0.9512. % figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={Modelo}, column type=l, string replace={first difference}{primeras diferencias}, string replace={pooled}{\omterm{def:b3:panel-data:pooled}{regresión agrupada}}, string replace={pooled with subsidy}{\omterm{def:b3:panel-data:pooled}{regresión agrupada} con subsidio}, string replace={two-way}{\omterm{def:b3:panel-data:twfe}{efectos fijos de dos vías}}},
+  columns/coef/.style={column name={Variable}, column type=c},
+  columns/estimate/.style={column name={Estimación}, column type=c},
+  columns/se_iid/.style={column name={e.e. (iid)}, column type=c},
+  columns/se_cluster/.style={column name={e.e. (conglomerados)}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+Aquí «within» usa efectos fijos de empresa; «de dos vías», efectos fijos de empresa y de año, y
+«primeras diferencias» regresa $\Delta y$ sobre $\Delta k$.
+
+\medskip\noindent\textbf{Parte I --- la regresión agrupada.}
+\begin{enumerate}
+\item Interprétese en palabras el coeficiente agrupado de $k$, como elasticidad.
+\item Úsense la fórmula del sesgo por omisión de variables y la varianza y
+covarianza del registro para predecir el límite en probabilidad de la pendiente agrupada, si la
+elasticidad verdadera es 0.30.
+\item Compárese la predicción con la estimación agrupada.
+\item ¿Por qué el estadístico no puede simplemente añadir la calidad de la gestión a la
+regresión?
+\item Si las empresas mejor gestionadas usaran menos capital, ¿en qué dirección estaría sesgada la
+estimación agrupada?
+\item Calcúlese la razón entre el error estándar por conglomerados y el iid de la
+pendiente agrupada. ¿Es un error estándar preciso una razón para confiar en la estimación?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- within y primeras diferencias.}
+\begin{enumerate}[resume]
+\item Interprétese la estimación within y dígase qué comparaciones realiza.
+\item Las estimaciones within y de primeras diferencias difieren en unos 0.05. Indíquense dos
+razones por las que podrían diferir.
+\item La estimación de dos vías está más cerca de 0.30 que la estimación within. ¿Qué
+elimina el efecto de año?
+\item Calcúlese un intervalo de confianza del 95~\% para el coeficiente de dos vías sobre $k$ con
+el error estándar por conglomerados.
+\item ¿Qué parte de la variación del capital identifica la estimación de dos vías?
+\item Una consultora asesoró a algunas empresas desde 2015 y, según dice, elevó tanto su
+capital como su producción. ¿Seguiría siendo consistente la estimación de dos vías?
+Explíquese.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- la subvención a la formación.}
+\begin{enumerate}[resume]
+\item ¿Por qué es probable que la estimación agrupada del efecto de la subvención esté sesgada
+al alza?
+\item Compárense las estimaciones agrupada y de dos vías del efecto de la subvención.
+\item Conviértase la estimación de dos vías en una variación porcentual de la producción.
+\item Con efectos de empresa y de año, ¿qué comparación identifica el efecto de la
+subvención?
+\item ¿Qué debe cumplirse en las trayectorias de producción de las empresas tratadas y de las no tratadas para que
+esa comparación proporcione el efecto de la subvención?
+\item ¿Cómo se usarían los años 2011--2017 para contrastar ese supuesto?
+\item Supóngase que el panel hubiera seleccionado empresas cuya producción acababa de descender. ¿En qué
+dirección estaría sesgada la estimación de dos vías?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- los errores estándar.}
+\begin{enumerate}[resume]
+\item Calcúlese la razón entre el error estándar por conglomerados y el error estándar iid de la
+estimación de dos vías de la subvención, y su cuadrado.
+\item Constrúyanse intervalos de confianza del 95~\% para el efecto de la subvención con cada
+error estándar.
+\item ¿Por qué el error estándar iid es demasiado pequeño en este caso? Indíquense las dos
+características de los datos que se combinan.
+\item Si el efecto de diseño (el cuadrado calculado en la pregunta~20) es $1 + (T - 1)\rho$
+con $T = 15$, ¿qué correlación $\rho$ implica?
+\item ¿Cuántas observaciones empresa-año independientes equivale el panel para este coeficiente?
+\item Enúnciense los dos resultados de este problema, cada uno con su intervalo del 95~\%
+por conglomerados.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,612 @@
+\chapter{Data Panel}\label{ch:b3:panel-data}
+
+Negara yang lebih kaya memancarkan lebih banyak karbon dioksida per orang. Di antara 200 negara,
+suatu negara yang pendapatan per orangnya satu poin log lebih tinggi rata-rata memancarkan,
+2.7 ton lebih banyak per orang. % figdata: co2_stats (between 2.71597)
+Sebaliknya, jika setiap negara diikuti dari waktu ke waktu, kemiringannya menyusut menjadi sekitar satu
+ton. % figdata: co2_stats (within 0.999459)
+Kedua angka ini berasal dari 6\,419 observasi yang sama. Angka pertama membandingkan
+negara satu sama lain; angka kedua membandingkan setiap negara dengan dirinya sendiri pada
+tahun lain. Keduanya berbeda karena negara-negara berbeda dalam banyak hal tetap --- batu bara
+di dalam tanah, musim dingin yang keras, kota yang dibangun untuk mobil --- yang berkaitan dengan
+pendapatan sekaligus emisinya. Data yang mengikuti unit yang sama dari waktu ke waktu
+dapat menghilangkan perbedaan tetap itu, tanpa perlu mengukurnya. Bab ini membahas
+bagaimana caranya, dengan harga berapa, dan apa yang tidak dapat dihilangkan oleh metode ini.
+
+\begin{openingchart}{Emisi karbon dioksida per orang terhadap pendapatan per
+orang, 1990--2022, 200 negara. Kiri: antarnegara, setiap titik adalah rata-rata
+negara selama tahun (PDB per orang dalam dolar konstan 2015,
+skala log). Kanan: di dalam negara, setiap titik adalah rata-rata satu per dua puluh dari
+6\,419 observasi negara-tahun, setelah rata-rata masing-masing negara dihilangkan. Garis:
+hasil regresi kuadrat terkecil. Palau, dengan 104 ton, berada di atas skala panel kiri.}% figdata: between (PLW 104.489)
+{Bank Dunia, World Development Indicators
+(EN.GHG.CO2.PC.CE.AR5, ton CO$_2$ per orang; NY.GDP.PCAP.KD); perhitungan
+kami}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.5\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={PDB per orang (2015 \$, skala log)}, ylabel={CO$_2$ per orang (ton)},
+  title={\small Antarnegara}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.5\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={Log pendapatan, dikurangi rata-rata negara}, ylabel={CO$_2$, dikurangi rata-rata negara},
+  title={\small Dalam negara},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Panel kiri adalah potong lintang yang sudah dikenal. Produsen minyak kaya berada jauh
+di atas garis, dan beberapa negara kaya dengan tenaga nuklir atau tenaga air
+berada di bawahnya. Panel kanan menghilangkan rata-rata pendapatan setiap negara dan
+rata-rata emisinya, sehingga setiap negara hanya dibandingkan dengan dirinya sendiri: tahun ketika
+negara itu sepuluh persen lebih kaya daripada rata-ratanya dibandingkan dengan
+rata-rata emisinya sendiri. Kemiringan itu, 1.0, kurang dari setengah kemiringan
+antarnegara, 2.7. % figdata: co2_stats
+Perhatikan skala horizontal panel kanan. Hampir seluruh variasi pendapatan
+terjadi antarnegara. Yang tersisa di dalamnya adalah pita selebar beberapa
+persepuluh poin log, dan kemiringan dalam negara diperkirakan dari pita sempit
+itu saja.
+
+\begin{recall}
+Buku tahun pertama memperkenalkan data panel sebagai bentuk data: unit yang sama diamati
+pada beberapa waktu. Buku tahun kedua membuktikan teorema Frisch--Waugh--Lovell (koefisien
+pada $x$ dalam regresi pada $x$ dan $W$ adalah kemiringan $y$ terhadap
+bagian dari $x$ yang tidak diprediksi oleh $W$), menurunkan bias variabel yang dihilangkan, dan
+mendefinisikan galat baku robust klaster serta faktor Moulton.
+\Cref{ch:b3:instrumental-variables} memperkenalkan \omterm{def:b3:instrumental-variables:endogenous}{regresor endogen} dan satu obat,
+yaitu \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental}.
+\end{recall}
+
+\begin{notation}[Simbol dalam bab ini]\label{not:b3:panel-data:symbols}
+Unit (negara, perusahaan) adalah $i = 1, \dots, n$ dan periode $t = 1, \dots, T$;
+di sini $T$ adalah panjang panel, bukan pajak. Efek unit adalah $a_i$ dan efek
+periode $\mu_t$. Garis di atas variabel adalah rata-ratanya atas periode dari
+satu unit, $\bar x_i = \frac1T \sum_t x_{it}$, dan dua titik di atas menandai simpangan
+darinya, $\ddot x_{it} = x_{it} - \bar x_i$.
+\end{notation}
+
+\section{Unit yang sama dari waktu ke waktu}\label{sec:b3:panel-data:units}
+
+Model dalam bab ini adalah
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+Efek unit $a_i$ memuat segala hal tentang unit $i$ yang tidak berubah
+selama panel dan memengaruhi $y$. Efek ini tidak teramati. Ia dapat berkorelasi dengan
+$x$, dan dalam sebagian besar penerapan memang berkorelasi: alasan menggunakan panel justru karena hal itu terjadi.
+Syarat pada $u_{it}$, yang disebut eksogenitas ketat, menyatakan bahwa galat sisanya tidak berhubungan
+dengan regresor pada setiap periode, baik masa lalu maupun masa depan.
+
+\begin{definition}[Regresi gabungan]\label{def:b3:panel-data:pooled}
+\index{regresi gabungan}
+Yang disebut \emph{regresi gabungan} adalah regresi kuadrat terkecil dari $y_{it}$ terhadap $x_{it}$ (dan
+konstanta) atas seluruh $nT$ observasi, dengan mengabaikan unit asal setiap observasi.
+\end{definition}
+
+\omterm{def:b3:panel-data:pooled}{Regresi gabungan} membiarkan $a_i$ tetap berada di dalam galatnya. Dengan rumus variabel yang dihilangkan,
+kemiringannya konvergen ke $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$. Gambar
+di bawah ini menunjukkan pola ini dengan tiga unit: di dalam setiap unit hubungannya memiliki
+kemiringan $\beta$, tetapi unit dengan $x$ tinggi juga memiliki $a_i$ tinggi, dan garis gabungan
+lebih curam daripada masing-masing, menyatukan awan-awan itu.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {gabungan};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {unit 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {unit 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {unit 3};
+\end{tikzpicture}
+\par\smallskip{\small Tiga unit dengan kemiringan sama dan
+intersep $a_i$ yang berbeda. Unit dengan $x$ yang lebih besar memiliki $a_i$ lebih besar, sehingga garis
+gabungan (putus-putus) lebih curam daripada kemiringan di dalam setiap unit.}
+\end{omfigure}
+
+\section{Efek tetap}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[Efek tetap individu, estimator within]\label{def:b3:panel-data:within}
+\index{efek tetap individu}\index{estimator within}
+Dalam model~\eqref{eq:b3:pd:model}, memperlakukan $a_i$ sebagai parameter yang ditaksir
+untuk setiap unit menjadikannya \emph{efek tetap individu}. \emph{Estimator within}
+(atau penduga efek tetap) dari $\beta$ adalah kemiringan OLS dari deviasi
+$\ddot y_{it}$ terhadap deviasi $\ddot x_{it}$:
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+Dengan merata-ratakan model~\eqref{eq:b3:pd:model} terhadap $t$, diperoleh $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$; mengurangkannya dari model menghapus $a_i$:
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$. Di bawah eksogenitas ketat,
+$\ddot u_{it}$, yang memuat $\bar u_i$ dan karenanya galat setiap periode,
+tidak berkorelasi dengan $\ddot x_{it}$, dan \omterm{def:b3:panel-data:within}{estimator within} konsisten ketika
+$n$ membesar. Apa pun $a_i$ itu, dan bagaimanapun ia berkaitan dengan $x$, ia hilang.
+
+\begin{proposition}[Estimator within dan dummy unit]\label{prop:b3:panel-data:dummies}
+\omterm{def:b3:panel-data:within}{Estimator within} sama dengan koefisien pada $x_{it}$ dalam regresi OLS dari
+$y_{it}$ terhadap $x_{it}$ dan $n$ dummy unit $d^{(1)}_{it}, \dots, d^{(n)}_{it}$,
+dengan $d^{(j)}_{it} = 1$ jika $i = j$.
+\end{proposition}
+
+\begin{proof}
+Menurut teorema Frisch--Waugh--Lovell, koefisien pada $x$ adalah kemiringan $y$
+terhadap residual $x$ setelah meregresikan $x$ pada dummy. Meregresikan pada
+dummy menghasilkan satu konstanta per unit, dan konstanta kuadrat terkecil untuk unit $i$
+adalah rata-rata unit, $\bar x_i$. Residualnya adalah $x_{it} - \bar x_i = \ddot
+x_{it}$. Teorema ini juga memungkinkan $y$ diganti dengan residualnya sendiri, $\ddot
+y_{it}$, sehingga koefisiennya adalah $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$.
+\end{proof}
+
+Dummy memberi kemiringan yang sama dengan $n$ parameter tambahan; transformasi within
+memberikannya tanpa parameter tersebut. Bagaimanapun juga, derajat kebebasan varians residual
+adalah $nT - n - 1$, suatu hal yang harus diperhatikan oleh perangkat lunak
+yang memakai transformasi tersebut.
+
+\begin{definition}[Estimator selisih pertama]\label{def:b3:panel-data:first-difference}
+\index{estimator selisih pertama}
+\emph{Estimator selisih pertama} dari $\beta$ adalah kemiringan OLS dari $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ terhadap $\Delta x_{it} = x_{it} - x_{i,t-1}$, untuk $t =
+2, \dots, T$.
+\end{definition}
+
+Selisih juga menghilangkan $a_i$. Dengan dua periode kedua estimator
+identik (lihat \cref{exo:b3:panel-data:10}). Dengan periode lebih banyak, keduanya memberi bobot data
+berbeda, dan keduanya konsisten di bawah eksogenitas ketat; keduanya berbeda ketika
+galat berkorelasi serial, ketika $x$ diukur dengan galat, dan ketika
+model keliru. Perbedaan di antara keduanya merupakan peringatan yang layak dicermati.
+
+\begin{definition}[Efek tetap dua arah]\label{def:b3:panel-data:twfe}
+\index{efek tetap dua arah}
+Model \emph{efek tetap dua arah} menambahkan efek periode pada
+model~\eqref{eq:b3:pd:model}: $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$.
+Model ini ditaksir dengan dummy unit dan periode, atau, pada panel seimbang, dengan
+kemiringan $y_{it} - \bar y_i - \bar y_t + \bar y$ terhadap transformasi yang sama pada $x$.
+\end{definition}
+
+\Cref{lst:b3:panel-data:co2} menghitung kemiringan di balik grafik pembuka.
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{Kemiringan gabungan, antar, within, dummy, dan dua arah, pada World Development Indicators.}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{Ton CO$_2$ per orang per poin log pendapatan.}\label{out:b3:panel-data:co2}
+
+Kemiringan gabungan dan antar hampir sama, 2.756 dan 2.716, karena sebagian besar
+variasi berada antarnegara; hanya 3.6~\% dari varians log pendapatan yang
+berada di dalam negara. % output: pooled_vs_within
+Kemiringan within dan kemiringan dengan 200 dummy negara sepakat pada setiap digit yang tercetak,
+0.999, sebagaimana dituntut oleh \cref{prop:b3:panel-data:dummies}. Menambahkan efek
+tahun menggandakannya, menjadi 2.068. % output: pooled_vs_within
+Efek tahun menghilangkan apa yang dimiliki bersama semua negara dalam satu tahun: pendapatan dunia
+naik selama periode itu, sementara beberapa emiten besar yang kaya memangkas emisinya per
+orang, sehingga lintasan waktu bersama menarik turun kemiringan within satu arah. Kemiringan
+mana yang menjawab pertanyaan apa menjadi pokok bahasan
+dari \cref{sec:b3:panel-data:identifying}.
+
+\begin{model}{Model efek tetap}
+\assumes Setiap unit memiliki tingkat tak teramati yang konstan $a_i$, mungkin berkorelasi
+dengan $x$; kemiringan $\beta$ sama untuk semua unit; galat sisanya
+tidak berkaitan dengan regresor di setiap periode (eksogenitas ketat).
+\predicts \omterm{def:b3:panel-data:within}{Estimator within} dan \omterm{def:b3:panel-data:first-difference}{estimator selisih pertama} sepakat, sampai galat sampling;
+menambahkan variabel yang tetap untuk setiap unit tidak mengubah apa pun;
+meregresikan $y$ pada nilai masa depan $x$ tidak memberi apa-apa setelah $x$ saat ini dimasukkan.
+\tested Tidak sekali untuk selamanya: prediksinya diperiksa dalam setiap penerapan,
+dengan membandingkan taksiran within, selisih pertama, dan dua arah, serta dengan uji lead
+dari \cref{exo:b3:panel-data:12}. Salah satu asumsi kerjanya telah
+diuji pada data nyata dan gagal: galat independen sepanjang waktu. Dalam panel negara bagian tentang
+upah perempuan, undang-undang plasebo ternyata signifikan jauh lebih sering daripada 5~\%
+(lihat \cref{sec:b3:panel-data:clustering}; Bertrand, Duflo, dan Mullainathan 2004). % ledger: b3pd:bdm04.placebo
+\breaks Ketika faktor perancu berubah seiring waktu (manajer baru, kebijakan yang
+bergerak mengikuti siklus bisnis); ketika $x$ periode ini merespons $u$ periode sebelumnya
+(umpan balik, seperti pada panel dinamis, lihat \cref{sec:b3:panel-data:dynamic}); ketika
+kemiringan berbeda antar unit, dalam hal ini \omterm{def:b3:panel-data:within}{estimator within} adalah
+rata-rata terbobot dari kemiringan unit, dengan bobot varians $x$ setiap unit.
+\end{model}
+
+\section{Efek acak}\label{sec:b3:panel-data:random-effects}
+
+Estimator efek tetap membuang variasi antar, yang merupakan sebagian besar
+data. Jika $a_i$ diketahui tidak berkorelasi dengan $x$, tidak ada yang perlu
+dibuang: \omterm{def:b3:panel-data:pooled}{regresi gabungan} akan konsisten, tetapi galatnya $a_i +
+u_{it}$ akan berkorelasi di dalam setiap unit, dan estimator yang lebih baik akan memakai
+struktur itu.
+
+\begin{definition}[Estimator efek acak]\label{def:b3:panel-data:random-effects}
+\index{estimator efek acak}
+Dalam model~\eqref{eq:b3:pd:model}, misalkan $a_i$ memiliki varians $\sigma_a^2$, $u_{it}$
+memiliki varians $\sigma_u^2$, dan keduanya tidak berkorelasi satu sama lain dan dengan
+$x$. \emph{Estimator efek acak} adalah kemiringan OLS setelah kuasi-pemusatan,
+$y_{it} - \theta \bar y_i$ terhadap $x_{it} - \theta \bar x_i$ (dengan konstanta), dengan
+$\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$, dengan varians tersebut
+diganti dengan taksiran.
+\end{definition}
+
+Bobot $\theta$ berjalan dari 0, ketika tidak ada efek unit dan efek acak
+adalah \omterm{def:b3:panel-data:pooled}{regresi gabungan}, hingga 1, ketika efek unit mendominasi dan efek acak
+adalah \omterm{def:b3:panel-data:within}{estimator within}. Ini adalah estimator kuadrat terkecil terampat untuk
+struktur galat ini.
+\admitted
+Bukti bahwa kuasi-pemusatan membuat galat komposit tidak berkorelasi dan
+memiliki varians yang sama adalah perhitungan dengan matriks kovarians $T \times T$
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$, yang dapat ditemukan dalam buku
+teks ekonometrika panel tingkat pascasarjana.
+
+\begin{proposition}[Kapan efek acak konsisten]\label{prop:b3:panel-data:re}
+Di bawah eksogenitas ketat $u$, dan dengan $\theta < 1$, \omterm{def:b3:panel-data:random-effects}{estimator efek acak}
+konsisten jika $\Cov(a_i, x_{it}) = 0$ dan pada umumnya tidak konsisten
+sebaliknya.
+\end{proposition}
+
+\begin{proof}
+Setelah kuasi-pemusatan, galat model yang ditransformasi adalah $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$. Suku-suku dalam $u$ tidak berkorelasi dengan
+regresor yang ditransformasi $x_{it} - \theta \bar x_i$ karena eksogenitas ketat. Suku $(1 -
+\theta)a_i$ tidak berkorelasi dengannya jika dan hanya jika $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$, yang berlaku ketika $a_i$ tidak berkorelasi dengan $x$ di setiap periode. Ketika
+tidak demikian, galat yang ditransformasi berkorelasi dengan regresor yang ditransformasi
+dan rumus variabel yang dihilangkan memberikan bias yang sebanding dengan $1 - \theta$.
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{Efek acak melawan efek tetap, dengan dan tanpa efek unit yang berkorelasi.}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{Kemiringan sebenarnya 1 pada kedua panel.}\label{out:b3:panel-data:re}
+
+Dengan efek unit yang tidak berhubungan dengan $x$, kedua estimator menemukan nilai yang benar, 0.996
+dan 0.999. Ketika korelasinya 0.45, taksiran efek tetap
+tetap di 1.003 dan efek acak bergeser ke 1.149. % output: random_effects
+Perbandingan ini adalah logika uji Hausman: di bawah hipotesis nol bahwa $a_i$ tidak
+berhubungan dengan $x$, kedua taksiran konvergen ke nilai yang sama, dan selisih
+besar menolak efek acak. Dalam ekonomi observasional, hipotesis nol jarang
+bertahan. Kompromi yang berguna, dari Mundlak (1978), menambahkan rata-rata unit
+$\bar x_i$ ke regresi efek acak; koefisien pada $x_{it}$ kemudian tepat sama dengan
+taksiran within, dan koefisien pada $\bar x_i$ mengukur seberapa jauh
+antar-unit dan dalam-unit berbeda.
+
+\section{Variasi apa yang mengidentifikasi koefisien}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[Variasi identifikasi]\label{def:b3:panel-data:identifying-variation}
+\index{variasi identifikasi}
+Yang disebut \emph{variasi identifikasi} dari sebuah estimator adalah bagian dari variasi
+regresor yang digunakan estimator: variasi yang tersisa dalam $x$ setelah efek tetap
+dan kontrol dihilangkan, yang menurut teorema Frisch--Waugh--Lovell adalah
+satu-satunya yang menentukan kemiringan.
+\end{definition}
+
+Definisi ini mengubah fakta statistik menjadi pertanyaan tentang dunia. Kemiringan
+within dari bagan pembuka hanya memakai 3.6~\% variasi pendapatan yang terjadi
+di dalam negara selama tiga dekade: % output: pooled_vs_within
+ledakan, resesi, dan tiga dekade pertumbuhan. Perbandingannya adalah antara sebuah
+negara dalam tahun yang baik dan negara yang sama dalam tahun yang buruk, dan
+emisi pada tahun yang buruk turun karena alasan terkait energi yang dipakai dalam resesi,
+bukan dengan perubahan teknologi yang lambat, yang tercermin dalam kemiringan antar-negara. Kedua
+kemiringan menjawab pertanyaan yang berbeda, dan tidak satu pun merupakan efek jangka panjang
+dari menjadi lebih kaya terhadap emisi.
+
+\begin{measure}[Apa yang diserap efek tetap]
+Efek tetap unit menyerap setiap variabel yang konstan dalam unit
+sepanjang panel: geografi, iklim, asal-usul hukum, endowmen energi, tahun
+berdirinya sebuah perusahaan. Koefisiennya tidak dapat diestimasi dengan efek unit,
+dan regresi yang melaporkan salah satunya sedang melaporkan derau atau kolinearitas yang
+diselesaikan perangkat lunak secara diam-diam. Efek periode menyerap segala hal yang sama bagi semua
+unit dalam satu periode: harga dunia, resesi global, perubahan
+metode survei. Yang tersisa --- \omterm{def:b3:panel-data:identifying-variation}{variasi identifikasi} --- seringkali kecil: 3.6~\%
+dari varians log pendapatan dalam bagan pembuka. % output: pooled_vs_within
+Dua konsekuensi mengikuti. Galat pengukuran, yang sebagian besar berupa derau dalam-unit,
+menjadi porsi yang lebih besar dari yang tersisa, sehingga bias atenuasi lebih buruk di
+dalam \omterm{def:b3:panel-data:within}{estimator within} daripada dalam estimator gabungan. Dan galat baku dari
+taksiran efek tetap lebih besar, jujur saja, karena informasinya lebih sedikit.
+\end{measure}
+
+\section{Galat yang bergerak bersama: klastering dalam panel}\label{sec:b3:panel-data:clustering}
+
+Dalam panel, galat sebuah unit jarang independen dari satu tahun ke tahun berikutnya. Sebuah
+perusahaan yang punya tahun baik cenderung punya tahun berikutnya yang baik, dan
+tingkat upah suatu negara bagian bergerak perlahan. Ketika regresornya juga persisten --- sebuah
+undang-undang yang aktif dan tetap aktif --- pengamatan satu unit membawa
+informasi jauh lebih sedikit daripada jumlahnya. Galat baku klasik dan galat baku robust
+terhadap heteroskedastisitas keduanya mengasumsikan pengamatan yang independen; galat baku robust klaster,
+yang diklaster menurut unit, memperbolehkan korelasi apa pun dalam satu unit dan
+tidak ada antar-unit.
+
+\begin{record}[Undang-undang plasebo]
+Bertrand, Duflo dan Mullainathan (2004) mengambil data tingkat negara bagian tentang upah
+perempuan dari Current Population Survey, sekitar dua puluh tahun, dan menugaskan
+undang-undang secara acak ke negara bagian dan tanggal. Undang-undangnya fiktif dan tidak
+mungkin berpengaruh. Diestimasi dengan efek negara bagian dan efek tahun serta
+galat baku konvensional, hingga 45~\% dari undang-undang plasebo ini memiliki ``efek'' yang signifikan pada
+5~\%. % ledger: b3pd:bdm04.placebo
+Mengklaster galat baku menurut negara bagian, atau memampatkan data tiap negara bagian menjadi
+satu periode sebelum dan satu periode sesudah, membuat tingkat penolakan mendekati 5~\% nominal
+ketika jumlah negara bagian besar. Makalah itu mengubah bawaan: dalam panel,
+klaster pada tingkat tempat perlakuan ditugaskan.
+\end{record}
+
+\Cref{lst:b3:panel-data:cluster} mengulang eksperimen pada data simulasi dengan
+50 negara bagian, 20 tahun, dan galat yang persistensinya 0.8.
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{Undang-undang plasebo pada panel simulasi; \texttt{ols\_cluster} mengembalikan ketiga jenis galat baku.}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 undang-undang plasebo.}\label{out:b3:panel-data:cluster}
+
+Galat baku konvensional dan robust menolak nol yang benar sekitar 40~\% dari
+sampel; galat klaster menghasilkan 6.6~\%. % output: cluster_sim
+(Listing membagi dengan $n - 1$, bukan dengan $n - 70$ derajat kebebasan yang tersisa
+setelah rata-rata negara bagian dan tahun dihilangkan, yang membuat galat konvensional dan robust
+sekitar 3.5~\% terlalu kecil dan sedikit melebih-lebihkan tingkat penolakannya; tingkat
+klaster hampir tidak terpengaruh.)
+Klastering tidak gratis: ia membutuhkan banyak klaster, karena pembenarannya bersifat
+asimtotik dalam jumlah klaster. Dengan kurang dari sekitar tiga puluh atau empat puluh,
+galat baku klaster sendiri terlalu kecil, dan metode yang melakukan resampling
+seluruh klaster digunakan sebagai gantinya.
+
+\section{Panel dinamis}\label{sec:b3:panel-data:dynamic}
+
+Banyak variabel ekonomi bergantung pada nilainya sendiri di masa lalu: jumlah pekerja tahun ini pada
+tahun lalu, pendapatan tahun ini pada tahun lalu. Model alami adalah
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+Di sini eksogenitas ketat tidak dapat berlaku: regresor $y_{i,t-1}$ bergantung pada
+$u_{i,t-1}$, yang berada di dalam $\bar u_i$, yang berada di dalam
+galat yang telah dikurangi rata-ratanya.
+
+\begin{definition}[Bias panel dinamis]\label{def:b3:panel-data:nickell}
+\index{bias panel dinamis}
+Yang disebut \emph{bias panel dinamis} (bias Nickell) adalah ketidakkonsistenan, saat $n$ membesar
+dengan $T$ tetap, dari \omterm{def:b3:panel-data:within}{estimator within} untuk $\rho$ dalam model dengan
+variabel dependen berlag dan efek unit.
+\end{definition}
+
+Untuk $T$ yang besar, bias kira-kira $-(1 + \rho)/(T - 1)$ (Nickell 1981).
+\admitted
+Ekspresi eksaknya adalah rasio dua jumlah deret geometri; penurunannya
+dan pendekatannya, terdapat dalam makalah Nickell. Grafik ini menunjukkan
+sebuah simulasi.
+
+\begin{omchart}{Taksiran within atas persistensi dalam panel dinamis dengan
+efek unit, terhadap jumlah periode (nilai sebenarnya $\rho = 0.5$; 500 unit; rata-rata
+200 panel simulasi). Garis putus-putus: pendekatan $\rho - (1+\rho)/(T-1)$.}{simulasi
+data, skrip bab dengan benih tetap}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Periode dalam panel, $T$}, ylabel={Taksiran $\rho$},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{taksiran within, pendekatan, nilai sebenarnya}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Dengan lima periode, taksirannya 0.168, bukan 0.5; dengan tiga puluh, 0.448.
+% figdata: nickell
+Dalam panel negara selama beberapa dekade, bias kecil; dalam panel perusahaan selama
+lima tahun, bias itu sebagian besar taksirannya. Solusinya adalah alat
+yang dibahas pada \cref{ch:b3:instrumental-variables}. Dalam selisih pertama, $\Delta y_{i,t-1}$
+berkorelasi dengan $\Delta u_{it}$ melalui $u_{i,t-1}$, tetapi $y_{i,t-2}$, yang
+terjadi sebelum galat itu, tidak demikian. Jika tidak ada autokorelasi pada $u$, nilai dua
+periode lalu adalah instrumen yang sah untuk selisih tertinggal. Penduga yang dibangun
+atas gagasan ini, yang memakai setiap nilai lebih awal sebagai instrumen, lazim dalam
+panel dinamis, dan demikian pula masalah \omterm{def:b3:instrumental-variables:weak}{instrumen lemahnya} saat $\rho$ mendekati
+satu.
+
+\section{Latihan}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+Baca grafik pembuka.
+\begin{enumerate}
+\item Nyatakan kemiringan antar dan kemiringan within dalam ton per orang per poin log,
+dan sebutkan perbandingan yang dibuat masing-masing.
+\item Sebutkan dua karakteristik suatu negara yang kurang lebih tetap selama tiga
+dekade dan sekaligus menaikkan pendapatan serta emisinya.
+\item Sumbu mendatar panel kanan membentang dari $-0.8$ hingga $0.8$. Mengapa sumbu itu
+jauh lebih sempit daripada rentang log pendapatan di panel kiri?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+Unit A memiliki $(x, y) = (1, 2), (2, 4), (3, 5)$ dalam tiga tahun, dan unit B memiliki
+$(4, 9), (5, 10), (6, 12)$.
+\begin{enumerate}
+\item Hitung kemiringan gabungan.
+\item Hitung deviasi dari rata-rata masing-masing unit dan kemiringan within.
+\item Gambarkan keenam titik itu dan jelaskan perbedaannya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+Untuk data pada \cref{exo:b3:panel-data:2}, hitung selisih pertama dan
+kemiringan selisih pertama tanpa konstanta. Mengapa kemiringan itu tidak dapat
+ditaksir dengan konstanta pada data ini?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+Model efek tetap mengasumsikan bahwa efek unit konstan sepanjang panel.
+Jelaskan dua hasil dari data yang dapat kamu hitung dengan panel
+dalam grafik pembuka, yang akan menunjukkan bahwa efek itu tidak konstan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+Dengan menggunakan panel dari \cref{lst:b3:panel-data:co2} dan fungsi pembantu
+\texttt{twoway\_demean} dan \texttt{ols\_cluster}, hitung taksiran kemiringan within dengan
+efek negara saja dan dengan efek negara dan tahun, masing-masing dengan galat baku konvensional
+dan galat baku klaster negara.
+\begin{enumerate}
+\item Laporkan keempat galat baku dan rasio galat klaster terhadap konvensional.
+\item Berapa besar kenaikan rata-rata log pendapatan lintas negara antara 1990
+dan 2022? Gunakan hasil itu untuk menjelaskan mengapa efek tahun mengubah kemiringan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+Misalkan, di antara negara-negara, negara yang lebih kaya memiliki teknologi yang lebih bersih karena
+alasan yang tidak berubah sepanjang panel, sehingga $\Cov(\bar x_i, a_i) < 0$ dalam
+regresi emisi terhadap log pendapatan.
+\begin{enumerate}
+\item Ke arah mana kemiringan antar mengalami bias?
+\item Kemiringan antar pada grafik pembuka melebihi kemiringan within-nya. Apakah itu
+konsisten dengan cerita ini saja? Faktor lain apa yang harus berperan?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+Pada \cref{exo:b3:panel-data:5}, kemiringan within memiliki galat baku konvensional
+sebesar 0.122 dan galat baku klaster sebesar 0.265.
+\begin{enumerate}
+\item Hitung rasio kedua varians (efek desain).
+\item Membagi 6\,419 tahun-negara dengan efek desain menghasilkan bilangan
+observasi independen yang ``efektif''. Hitung nilai tersebut.
+\item Berikan interval kepercayaan 95~\% untuk kemiringan within dengan masing-masing
+galat baku.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+Pada \cref{out:b3:panel-data:re}, selisih antara efek acak dan efek tetap adalah
+0.003 pada panel pertama dan 0.146 pada panel kedua.
+\begin{enumerate}
+\item Taksiran mana yang bergerak ketika \omterm{def:b3:panel-data:within}{efek tetap individu} menjadi berkorelasi dengan $x$,
+dan mengapa yang lainnya tidak?
+\item Bobot $\theta$ pada panel pertama bernilai 0.610. Hitung
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$ dan bandingkan dengan nilai sebenarnya
+ketika $\sigma_u^2 = \sigma_a^2 = 1$ dan $T = 6$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+Ulangi \cref{lst:b3:panel-data:co2} dengan angka kesuburan total
+(\texttt{SP.DYN.TFRT.IN}) sebagai pengganti emisi, untuk 1990--2022.
+\begin{enumerate}
+\item Laporkan kemiringan antar dan within.
+\item Berbeda dengan emisi, kedua kemiringan itu berdekatan. Apa yang bisa
+disimpulkan tentang perbedaan tetap antarnegara untuk variabel ini?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+Buktikan bahwa untuk $T = 2$, \omterm{def:b3:panel-data:within}{estimator within} dan \omterm{def:b3:panel-data:first-difference}{estimator selisih pertama}
+(tanpa konstanta) sama.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+Simulasikan panel dinamis dari \cref{sec:b3:panel-data:dynamic} dengan $\rho = 0.5$
+dan 500 unit, untuk $T = 5$, 10, dan 20.
+\begin{enumerate}
+\item Laporkan rata-rata taksiran within dari 200 panel beserta biasnya.
+\item Bandingkan bias dengan $-(1 + \rho)/(T - 1)$. Untuk nilai $T$ berapa
+pendekatan itu baik?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+Eksogenitas ketat dapat gagal melalui umpan balik: guncangan pada $y$ tahun ini
+mengubah $x$ tahun depan.
+\begin{enumerate}
+\item Tunjukkan bahwa di bawah umpan balik, $\ddot x_{it}$ berkorelasi dengan $\ddot u_{it}$
+meskipun $x_{it}$ tidak berkorelasi dengan $u_{it}$.
+\item Usulkan sebuah uji: tambahkan lead $x_{i,t+1}$ ke dalam regresi within. Di bawah
+eksogenitas ketat, berapa seharusnya koefisiennya? Di bawah umpan balik, tanda
+apa yang kamu harapkan jika $u$ menaikkan $x$ di masa depan?
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Lima belas tahun perusahaan Brenland}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{Soal akhir pekan --- lima belas tahun perusahaan Brenland}]\label{pb:b3:panel-data:firms}
+Brenland (fiktif) menyimpan daftar 300 perusahaan manufaktur, yang diamati setiap
+tahun dari 2011 hingga 2025: 4\,500 perusahaan-tahun. Untuk setiap perusahaan-tahun
+daftar itu mencatat logaritma keluaran $y_{it}$ dan logaritma modal $k_{it}$. Kualitas
+manajemen perusahaan, $m_i$, tidak tercatat; ia menaikkan keluaran dengan koefisien 0.5
+per simpangan baku dan sama di setiap tahun. Pada 2018 subsidi pelatihan diberikan
+kepada 100 perusahaan yang dipilih oleh panel yang menilai, di antara hal-hal lain,
+seberapa baik perusahaan itu dikelola; $s_{it} = 1$ untuk perusahaan tersebut sejak 2018. Tabel
+berisi taksiran seorang statistikawan, dengan galat baku (g.b.) yang dihitung
+dua kali: seolah-olah semua perusahaan-tahun independen, dan berklaster menurut perusahaan. Dalam
+daftar, varians $k_{it}$ adalah 0.8675 dan kovariansnya dengan $m_i$ adalah
+0.9512. % figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={Model}, column type=l, string replace={first difference}{selisih pertama}, string replace={pooled}{\omterm{def:b3:panel-data:pooled}{regresi gabungan} (pooled)}, string replace={pooled with subsidy}{\omterm{def:b3:panel-data:pooled}{regresi gabungan} dengan subsidi}, string replace={two-way}{\omterm{def:b3:panel-data:twfe}{efek tetap dua arah}}},
+  columns/coef/.style={column name={Variabel}, column type=c},
+  columns/estimate/.style={column name={Taksiran}, column type=c},
+  columns/se_iid/.style={column name={g.b. (iid)}, column type=c},
+  columns/se_cluster/.style={column name={g.b. (klaster)}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+Di sini ``within'' memakai efek tetap perusahaan, ``two-way'' efek tetap perusahaan dan tahun, serta
+``selisih pertama'' meregresikan $\Delta y$ pada $\Delta k$.
+
+\medskip\noindent\textbf{Bagian I --- regresi gabungan.}
+\begin{enumerate}
+\item Interpretasikan koefisien gabungan pada $k$ dengan kata-kata, sebagai elastisitas.
+\item Gunakan rumus variabel yang dihilangkan serta varians dan
+kovarians dari register untuk meramalkan limit probabilitas kemiringan gabungan, jika
+elastisitas sebenarnya 0.30.
+\item Bandingkan ramalanmu dengan taksiran gabungan.
+\item Mengapa statistikawan tidak dapat begitu saja menambahkan kualitas manajemen ke dalam
+regresi?
+\item Jika perusahaan yang lebih baik dikelola menggunakan modal lebih sedikit, ke arah mana
+taksiran gabungan akan mengalami bias?
+\item Hitung rasio galat baku klaster terhadap galat baku iid dari kemiringan
+gabungan. Apakah galat baku yang presisi cukup menjadi alasan untuk mempercayai taksiran itu?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- within dan selisih pertama.}
+\begin{enumerate}[resume]
+\item Tafsirkan taksiran within, dan sebutkan perbandingan apa saja yang dibuatnya.
+\item Taksiran within dan selisih pertama berbeda sekitar 0.05. Berikan dua
+alasan mengapa keduanya mungkin berbeda.
+\item Taksiran dua arah lebih dekat ke 0.30 dibandingkan taksiran within. Apa
+yang dihilangkan oleh efek tahun?
+\item Berikan interval kepercayaan 95~\% untuk koefisien dua arah pada $k$ dengan
+galat baku klaster.
+\item Bagian variasi modal manakah yang mengidentifikasi taksiran dua arah?
+\item Seorang konsultan menasihati beberapa perusahaan sejak 2015 dan, katanya, menaikkan
+modal maupun keluaran mereka. Apakah taksiran dua arah tetap konsisten?
+Jelaskan.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- subsidi pelatihan.}
+\begin{enumerate}[resume]
+\item Mengapa taksiran gabungan untuk efek subsidi cenderung
+bias ke atas?
+\item Bandingkan taksiran gabungan dan taksiran dua arah untuk efek subsidi.
+\item Ubah taksiran dua arah menjadi perubahan persentase keluaran.
+\item Dengan efek perusahaan dan efek tahun, perbandingan mana
+yang mengidentifikasi efek subsidi?
+\item Apa yang harus benar tentang lintasan keluaran perusahaan yang menerima dan yang tidak menerima
+subsidi agar perbandingan tersebut memberikan efek subsidi?
+\item Bagaimana kamu menggunakan tahun 2011--2017 untuk memeriksa asumsi tersebut?
+\item Misalkan panel memilih perusahaan yang keluarannya baru saja turun.
+Ke arah mana taksiran dua arah akan bias?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- galat baku.}
+\begin{enumerate}[resume]
+\item Hitung rasio galat baku terklaster terhadap galat baku iid dari
+taksiran dua arah subsidi, beserta kuadratnya.
+\item Berikan interval kepercayaan 95~\% untuk efek subsidi dengan setiap
+galat baku.
+\item Mengapa galat baku iid terlalu kecil di sini? Sebutkan dua ciri data
+yang berpadu.
+\item Jika efek desain (kuadrat hasilmu pada Pertanyaan~20) adalah $1 + (T - 1)\rho$
+dengan $T = 15$, korelasi $\rho$ apa yang diimplikasikannya?
+\item Berapa banyak pengamatan perusahaan-tahun independen yang setara dengan panel ini untuk koefisien ini?
+\item Nyatakan dua hasil dari soal ini, masing-masing dengan interval 95~\%
+terklasternya.
+\end{enumerate}
+\end{problem}

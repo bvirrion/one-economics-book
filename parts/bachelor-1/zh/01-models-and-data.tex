@@ -1,0 +1,800 @@
+\chapter{模型与数据}\label{ch:b1:models-and-data}
+
+在 Brenmoor 的鱼市上，某个星期五的鳕鱼价格高于星期四，
+而且卖出的鳕鱼也更多。画过需求曲线的读者
+都知道价格越高，销量应当越少。要么是
+鱼的需求曲线向上倾斜，要么这两天不是同一条需求曲线上的两个点。
+本章要讲的，就是如何区分这两种解释。它
+阐明本书中的模型是什么——一种从给定变量
+到被解释变量的映射，以及后续各章都会用到的核算方法：
+\omterm{def:b1:models-and-data:stock-flow}{存量}与\omterm{def:b1:models-and-data:stock-flow}{流量}、增长率、实际值与名义值，以及本书的记号。
+本章最后讲的是经济数据解读中最古老的
+陷阱：一团价格与数量的散点，
+并不是一条曲线。
+
+\begin{openingchart}{劳动力市场：以一个价格和一个数量刻画，即
+总工作时长的年变化，与每小时劳动报酬（以 GDP 平减指数
+折算）的年变化相对照，美国，1981--2023 年，以百分比计。
+每个点代表一年。}{Penn World Table 11.0；工时 = 就业人数 $\times$
+年均工作小时数；每小时报酬 = 劳动份额 $\times$ 按
+不变国家价格计算的实际 GDP $\div$ 工时}
+\begin{tikzpicture}
+ \begin{axis}[omscatter, xlabel={每小时实际报酬的变化（\%）},
+  ylabel={工时的变化（\%）}, xmin=-3, xmax=8, ymin=-8, ymax=6,
+  height=0.55\linewidth]
+  \addplot table[x=dwage, y=dhours] {figdata/bachelor-1/01-models-and-data/out/labour_cloud.csv};
+  \node[font=\footnotesize, anchor=west] at (axis cs:1.5,-5.9) {2009};
+  \node[font=\footnotesize, anchor=east] at (axis cs:6.6,-6.7) {2020};
+  \node[font=\footnotesize, anchor=west] at (axis cs:-0.3,4.4) {2021};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+本图把美国劳动力市场看作一个市场，它只有一个价格，
+即每小时劳动的实际工资，还有一个数量，即工时。该图中的
+43 个点并不落在一条曲线上。它们的相关系数为 $-0.42$，最贴合的
+直线斜率为 $-0.53$：某年每小时工资
+的涨幅比平常多一个百分点，平均而言，该年工时的增幅
+便少半个百分点。% figdata: labour_cloud_stats
+若把它读作劳动的需求曲线，那就是一条平缓向下的斜线。若把它读作
+供给曲线，则说明工资越高人们工作越少。两种读法都
+犯了同样的错误：每个点都是某一年里一条需求曲线
+与一条供给曲线的交点，而两条曲线每年都在移动。
+2020 年的那个点把这一点说得很清楚：工时下降了 6.7\%，
+每小时工资上涨了 6.8\%，% figdata: labour_cloud
+为该时期最大的涨幅，恰好出现在工时降幅最大的一年。
+\Cref{sec:b1:models-and-data:identification} 给出了能够解读此类散点的模型，
+以及从中恢复一条曲线需要满足什么条件。
+
+\begin{recall}
+模型只保留对某一问题起作用的少数原因，并说明
+什么结果会证明它错误；事实不是价值判断，相关关系
+不等于因果。增长率是相对变化，以恒定速率增长的量
+每期按相等的倍数增长。价格指数比较一篮子商品
+在两个时期的成本，实际值是名义值除以价格
+指数。对数把乘积化为和：$\ln(xy) = \ln x + \ln y$。
+\end{recall}
+
+\section{给定变量与被解释变量}\label{sec:b1:models-and-data:variables}
+
+本书中的模型沿用本系列前几册一直使用的框架，
+即它假设什么、预测什么、在何处经过检验，以及在何处失效。
+借助微积分，前两项可以表述得很精确。模型是
+一组方程。其中一些变量由它解释，
+另一些则从外部输入，少数数值决定
+方程的形状。
+
+\begin{definition}[内生变量、外生变量与参数]\label{def:b1:models-and-data:variables}
+\index{内生变量}\index{外生变量}\index{参数}
+模型是一个方程组 $F(y, x; \theta) = 0$，对每一组
+$x$ 与 $\theta$ 的取值，都有解 $y = g(x; \theta)$。
+模型求解的变量 $y$ 称为其\emph{内生变量}。
+模型视为给定、在观测之间会变化的变量 $x$，
+称为其\emph{外生变量}。决定方程形状、
+在所有观测中相同的数值 $\theta$ 称为其
+\emph{参数}。函数 $g$ 即模型的预测。
+\end{definition}
+
+同一变量在一个模型中可以是\omterm{def:b1:models-and-data:variables}{内生变量}，在另一个模型中则可以是\omterm{def:b1:models-and-data:variables}{外生变量}。
+在鱼市模型中，海上的天气是外生的：市场中
+没有任何因素能改变它。鱼的价格是内生的。在描述家庭
+杂货预算的模型中，鱼的价格是外生的，因为单个家庭无法改变它。
+这一选择属于模型的假设，
+与其他假设一样接受检验：若结果表明天气依赖于
+市场，那么模型便是错的。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \node[draw, thick, rounded corners, minimum width=38mm, minimum height=14mm,
+        align=center] (m) at (0,0) {模型 \\[1pt] $F(y, x; \theta) = 0$};
+  \node[align=center] (x) at (-4.6,0) {外生 $x$\\（给定）};
+  \node[align=center] (y) at (4.6,0) {内生 $y$\\（被解释）};
+  \node[align=center] (t) at (0,1.9) {参数 $\theta$\\（固定）};
+  \draw[->, thick] (x) -- (m);
+  \draw[->, thick] (m) -- (y);
+  \draw[->, thick] (t) -- (m);
+\end{tikzpicture}
+
+{\small 模型作为映射：\omterm{def:b1:models-and-data:variables}{外生变量}与\omterm{def:b1:models-and-data:variables}{参数}输入，
+\omterm{def:b1:models-and-data:variables}{内生变量}输出，即 $y = g(x; \theta)$。}
+\end{omfigure}
+
+市场模型是第一个例子。需求与供给都是线性的，
+各自都受一个模型不加解释的项的影响：
+\begin{equation}\label{eq:b1:models-and-data:market}
+Q^d = a - b\,p + u^d, \qquad Q^s = c + d\,p + u^s, \qquad Q^d = Q^s = q,
+\end{equation}
+其中 $b > 0$ 且 $d > 0$。\omterm{def:b1:models-and-data:variables}{内生变量}是 $p$ 与 $q$。
+\emph{冲击} $u^d$ 与 $u^s$ 是外生的：它们代表某一时期内
+使需求或供给移动的一切因素，例如天气、节日、
+饲料价格或口味偏好的变化。\omterm{def:b1:models-and-data:variables}{参数}为 $a$、$b$、$c$
+与 $d$。
+
+\begin{definition}[模型的均衡]\label{def:b1:models-and-data:equilibrium}
+\index{模型的均衡}
+模型的\emph{均衡}是\omterm{def:b1:models-and-data:variables}{内生变量}的一组取值，使模型的全部方程
+在\omterm{def:b1:models-and-data:variables}{外生变量}与\omterm{def:b1:models-and-data:variables}{参数}取给定值时同时成立。
+若模型描述的是一个反复进行的过程，
+$y_{t+1} = h(y_t; x, \theta)$，则均衡是一个不动点
+$y^* = h(y^*; x, \theta)$：一旦到达该点，模型便停留在此。
+\end{definition}
+
+\begin{proposition}[线性市场的均衡]\label{prop:b1:models-and-data:linear}
+\index{市场模型!线性}
+若 $b + d > 0$，则模型 \eqref{eq:b1:models-and-data:market} 恰有一个
+\omterm{def:b1:models-and-data:equilibrium}{均衡}，
+\[
+p^* = \frac{a - c + u^d - u^s}{b + d}, \qquad
+q^* = \frac{ad + bc + d\,u^d + b\,u^s}{b + d}.
+\]
+\end{proposition}
+
+\begin{proof}
+令 $Q^d = Q^s$，得 $a - bp + u^d = c + dp + u^s$，这是一个关于 $p$ 的线性方程，
+其系数 $b + d \neq 0$，故其有唯一根
+$p^*$。再由 $q^* = c + d p^* + u^s
+= \bigl[c(b + d) + d(a - c + u^d - u^s) + (b + d)u^s\bigr]/(b + d)$，
+化简即得所述表达式。
+\end{proof}
+
+该命题即模型的预测，它是
+\cref{def:b1:models-and-data:variables}中的 $g$。
+其导数即市场的比较静态分析，中学教材中已接触过：
+$\partial p^*/\partial u^d = 1/(b + d) > 0$ 与
+$\partial q^*/\partial u^d = d/(b + d) > 0$，因此需求上升会同时提高
+价格与数量，而 $\partial p^*/\partial u^s < 0 <
+\partial q^*/\partial u^s$。在\cref{ch:b1:comparative-statics}中，对任何模型都这样做，
+无论线性与否。
+
+\begin{example}[用数字看鱼市场]\label{ex:b1:models-and-data:fish}
+在 Brenmoor，$p$ 以 dalen 每千克计，$q$ 为每日售出的
+箱数，取 $Q^d = 180 - 10p + u^d$ 与 $Q^s = 20 + 10p + u^s$（虚构的
+数字）。无冲击的某日，$p^* = 160/20 = 8$，并且
+$q^* = (180 \times 10 + 10 \times 20)/20 = 100$。一场风暴使 30
+箱供给滞留在港口，$u^s = -30$，使价格升至
+$p^* = 190/20 = 9.5$，使数量降至
+$q^* = (2000 - 300)/20 = 85$。一场节日带来 30 箱额外
+需求，$u^d = 30$，得 $p^* = 9.5$ 与 $q^* = 115$：价格更高，
+售出的鱼也更多。这正是市场上的周五。
+\end{example}
+
+\section{存量、流量、水平与比率}\label{sec:b1:models-and-data:stocks}
+
+\begin{definition}[存量、流量]\label{def:b1:models-and-data:stock-flow}
+\index{存量}\index{流量}
+\emph{存量}是在某一时点度量的量，其单位中
+不含时间（dalen、箱、机器、人）。\emph{流量}是在一段时期内度量的量，
+其单位为单位时间（如每年 dalen、
+箱每日）。存量只能通过流量变化：在一段时期内，
+存量的变化等于其流入减去其流出。
+\end{definition}
+
+财富、一国的资本、流通中的货币、公共债务
+以及失业人数都是\omterm{def:b1:models-and-data:stock-flow}{存量}。收入、投资、国内生产总值、
+政府赤字，以及每月失去工作的人数
+都是\omterm{def:b1:models-and-data:stock-flow}{流量}。常见的错误是拿二者相比：一笔
+\dal{2368.18}亿的债务并不能与\dal{3932.64}亿的国内生产总值，
+按一个国内生产总值大于另一个的同一意义，说它“更大”，% (Brenland 2025, accounts.csv: debt, gdp; invented)
+因为前者是一个数量，后者是每年的数量。二者
+之比，即一年国内生产总值的 60\%，是含有时间单位的数。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+  \fill[omDef!14] (0,0) rectangle (4,1.6);
+  \draw[very thick] (0,2.6) -- (0,0) -- (4,0) -- (4,2.6);
+  \draw[omDef, thick] (0,1.6) -- (4,1.6);
+  \node at (2,0.8) {存量 $K_t$};
+  \draw[->, very thick, omThm] (-1.6,3.2) node[above, black] {流入 $I_t$}
+        to[out=0, in=100] (0.9,1.9);
+  \draw[->, very thick, omThm] (3.6,0.3) to[out=0, in=180] (5.6,-0.4)
+        node[right, black] {流出 $\delta K_t$};
+\end{tikzpicture}
+
+{\small \omterm{def:b1:models-and-data:stock-flow}{存量}与\omterm{def:b1:models-and-data:stock-flow}{流量}：资本\omterm{def:b1:models-and-data:stock-flow}{存量} $K_t$ 是浴缸里的水；
+投资 $I_t$ 流入，折旧 $\delta K_t$ 流出，且
+$K_{t+1} = (1 - \delta)K_t + I_t$。}
+\end{omfigure}
+
+资本积累是本书最常用的例子：
+\begin{equation}\label{eq:b1:models-and-data:accumulation}
+K_{t+1} = (1 - \delta)K_t + I_t ,
+\end{equation}
+其中 $\delta$ 为每年损耗的资本\omterm{def:b1:models-and-data:stock-flow}{存量}所占份额。
+若投资永远保持为 $I$，则\omterm{def:b1:models-and-data:stock-flow}{存量}稳定在流入
+等于流出之处，$\delta K^* = I$，故 $K^* = I/\delta$：这是
+\cref{def:b1:models-and-data:equilibrium}意义下的\omterm{def:b1:models-and-data:equilibrium}{均衡}，
+即 \eqref{eq:b1:models-and-data:accumulation} 的不动点。取 $I = 30$ 与
+$\delta = 0.05$，$K^* = 600$，相当于二十年的投资。索洛模型
+即\cref{ch:b1:solow-model}中的模型，就是使投资内生化的
+这一方程。
+
+增长率把水平量变为比率。中学教材将其度量为
+相邻两年间的相对变化，$(x_{t+1} - x_t)/x_t$。借助
+微积分，更简洁的研究对象是某一瞬时的变化率。
+
+\begin{definition}[连续增长率]\label{def:b1:models-and-data:growth-rate}
+\index{连续增长率}\index{增长率!连续}
+对一个正的可微量
+$x(t)$，其\emph{连续增长率}为
+\[
+g_x = \frac{\dot x}{x} = \frac{\dd \ln x}{\dd t}, \qquad \dot x = \frac{\dd x}{\dd t}.
+\]
+在两个时刻 $t_0 < t_1$ 之间，其平均值为
+$\bar g_x = \bigl[\ln x(t_1) - \ln x(t_0)\bigr]/(t_1 - t_0)$，而一个
+连续增长率恒为 $g$ 的量为 $x(t) = x(t_0)\,\eu^{g(t - t_0)}$。
+\end{definition}
+
+\begin{proposition}[乘积与比值的增长]\label{prop:b1:models-and-data:product}
+\index{增长率!乘积的}
+设正的可微量 $x$ 与 $z$，$\alpha$ 为任一常数，
+\[
+g_{xz} = g_x + g_z, \qquad g_{x/z} = g_x - g_z, \qquad g_{x^\alpha} = \alpha\, g_x .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln(xz) = \ln x + \ln z$，$\ln(x/z) = \ln x - \ln z$ 以及
+$\ln x^\alpha = \alpha \ln x$，分别对 $t$ 求导。
+\end{proof}
+
+由此可知，每名工人产出 $Y/L$ 的增长率等于产出的增长率减去
+就业的增长率，名义GDP的增长率等于实际国内生产总值的增长率加上
+价格水平的增长率。这些规则对\omterm{def:b1:models-and-data:growth-rate}{连续增长率}严格成立。对年增长率而言，
+它们只是近似，误差的大小值得了解。
+
+\begin{proposition}[年增长率与连续增长率]\label{prop:b1:models-and-data:log-approx}
+\index{增长率!年增长率与连续增长率}
+若某量按年增长率 $g$ 增长，即 $x_{t+1} = (1 + g)x_t$，则
+其\omterm{def:b1:models-and-data:growth-rate}{连续增长率}为 $\ln(1 + g)$，且当 $|g| < 1$ 时
+\[
+\ln(1 + g) = g - \frac{g^2}{2} + \frac{g^3}{3} - \dotsb ,
+\qquad 0 \le g - \ln(1 + g) \le \frac{g^2}{2} \text{ 当 } g \ge 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln x_{t+1} - \ln x_t = \ln(1 + g)$，因此一年内的平均\omterm{def:b1:models-and-data:growth-rate}{连续增长率}
+为 $\ln(1 + g)$。该级数是 $\ln(1 + g)$ 的泰勒
+展开（在 $0$ 处）。对于上界，$h(g) = g - \ln(1 + g)$ 满足 $h(0) = 0$，且
+$h'(g) = g/(1 + g) \in [0, g]$，对 $g \ge 0$；从 $0$ 积分得
+$0 \le h(g) \le g^2/2$。
+\end{proof}
+
+当 $g = 1\%$ 时，两者相差不到 $0.005$ 个百分点
+（$\ln 1.01 = 0.00995$）；$5\%$ 时相差 $0.12$ 个百分点（$\ln 1.05 = 0.0488$）；
+$40\%$ 时相差六个百分点以上（$\ln 1.40 = 0.336$）。对富裕经济体的增长而言，
+这一差别可以忽略。若通货膨胀率为 40\%，
+则这一差别不能忽略，\cref{sec:b1:models-and-data:real}将回到这一问题。
+
+对数坐标轴画出 $\ln x$ 随时间的变化，
+而坐标轴上标注的却是 $x$ 本身。恒定的增长率于是画出一条直线，
+直线的斜率即为增长率：每当 $x$ 乘以同一倍数，
+直线便上升同样的高度。
+
+\begin{omchart}{1870--2022 年英国和日本的人均国内生产总值，以 2011 年美元计、按购买力平价，
+在对数坐标轴上绘制。每一刻度是其下一刻度的十倍，
+因此线越陡，增长率越高。}{Maddison
+Project Database 2023；人均国内生产总值}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={年份}, ylabel={每人美元},
+  ymin=1000, ymax=60000, xmin=1870, xmax=2022, legend pos=north west]
+  \addplot table[x=year, y=GBR] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \addplot table[x=year, y=JPN] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \legend{英国,日本}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+读一读斜率。1950 年到 1973 年间，日本的人均国内生产总值从
+\usd{3062} 升至 \usd{18226}，平均\omterm{def:b1:models-and-data:growth-rate}{连续增长率}为
+$\ln(18226/3062)/23 = 7.76\%$ 每年，% figdata: gbr_jpn_growth
+这是两条线中最陡的一段。同一时期，英国的
+增长率为 $2.39\%$。% figdata: gbr_jpn_growth
+到 2022 年，两者水平相差不到半个百分点，分别为 \usd{38406}
+与 \usd{38269}。% figdata: gbr_jpn
+若用普通坐标轴，图中前八十年将被挤在底部，
+斜率便无法比较。
+
+\section{实际与名义}\label{sec:b1:models-and-data:real}
+
+以货币计量的价值，即名义价值，混合了两件事：数量
+与其计价所用的价格。国民核算把二者分开，办法是用某一基期的价格给每年
+的产品估价，由此得到实际国内生产总值。两者之比
+即为 GDP平减指数，在中学教材中已经见过：
+\[
+\text{GDP平减指数}_t = 100 \times \frac{\text{名义GDP}_t}{\text{实际国内生产总值}_t},
+\qquad
+\text{实际国内生产总值}_t = \frac{\text{名义GDP}_t}{\text{GDP平减指数}_t/100}.
+\]
+
+\begin{omchart}{1960--2024 年美国的人均国内生产总值，以现价美元（名义）和 2020 年美元（实际）计，
+对数坐标轴。两线在 2020 年（基期）相交；
+两线之间的竖直距离即为
+价格水平。}{世界银行，World Development Indicators；以现价和
+不变本币单位计的人均国内生产总值}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={年份}, ylabel={每人美元},
+  ymin=1000, ymax=100000, xmin=1960, xmax=2024, legend pos=south east]
+  \addplot table[x=year, y=nominal] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \addplot table[x=year, y=real] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \legend{名义,实际（2020 年美元）}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+美国人均名义GDP在 1960 年为 \usd{3000}，到 2024 年为
+\usd{86170}，为前者的 28.7 倍。% figdata: us_gdppc, us_gdppc_growth
+按 2020 年美元计，它从 \usd{20565} 增至 \usd{72395}，
+为前者的 3.52 倍。% figdata: us_gdppc, us_gdppc_growth
+这 64 年间的平均\omterm{def:b1:models-and-data:growth-rate}{连续增长率}：名义序列为 $5.25\%$ 每年，
+实际序列为 $1.97\%$，GDP平减指数为 $3.28\%$，
+且 $5.25 = 1.97 + 3.28$，% figdata: us_gdppc_growth
+由\cref{prop:b1:models-and-data:product}可知，名义GDP是
+实际国内生产总值与 GDP平减指数的乘积。
+
+\begin{proposition}[实际增长]\label{prop:b1:models-and-data:real-growth}
+\index{实际增长}
+若某一名义价值按年增长率 $g_N$ 增长，而价格指数按
+年增长率 $\pi$ 增长，则实际价值按年增长率
+\[
+g_R = \frac{1 + g_N}{1 + \pi} - 1 = \frac{g_N - \pi}{1 + \pi},
+\]
+且\omterm{def:b1:models-and-data:growth-rate}{连续增长率}精确相加：$\ln(1 + g_N) = \ln(1 + g_R) + \ln(1 + \pi)$。
+规则 $g_R \approx g_N - \pi$ 高估了 $g_R$，高估的量为 $\pi\, g_R$，
+即两个增长率的乘积。
+\end{proposition}
+
+\begin{proof}
+实际价值为 $R_t = N_t/P_t$，于是
+$R_{t+1}/R_t = (N_{t+1}/N_t)/(P_{t+1}/P_t) = (1 + g_N)/(1 + \pi)$。
+取对数即得第二个结论。对于第三个结论，由 $1 + g_N =
+(1 + g_R)(1 + \pi) = 1 + g_R + \pi + g_R\pi$，
+可得 $g_N - \pi = g_R + \pi g_R$。
+\end{proof}
+
+\begin{measure}[实际值与平减指数]
+统计部门不会用事先选定的价格指数
+去除名义国内生产总值。它逐种产品，按
+某一基期的价格（或在链式指数中，按前一年的价格，
+并将各年连接起来）计算每年的产量价值，平减指数则是剩下的部分：
+名义值除以实际值。基期是一种选择。图表所用的世界银行数据表中，
+美国的实际序列以 2020 年美元计价，因此 2020 年名义值与实际值相等，
+该年平减指数为 100；1960 年为 14.59，
+2024 年为 119.03。% figdata: us_gdppc
+更换基期会改变所有实际数值的水平，而实际增长率
+几乎不变；有信息的是比率。不同国家的实际值
+则是另一个独立的问题：要把它们换算成同一种货币，
+需要两地同种商品的价格
+（见\cref{ch:b1:national-accounts-in-depth}）。
+\end{measure}
+
+\section{记号体系}\label{sec:b1:models-and-data:notation}
+
+本系列中使用代数的各册采用同一套记号，列于
+\cref{tab:b1:models-and-data:notation}。每个符号的含义在各章及各册中保持一致。
+若某个字母需要用两次——$M$ 既表示
+进口又表示货币，$u$ 既表示效用，又表示失业率和冲击——
+则由上下文加以区分，
+并在同一等式中两者相遇时加上下标或上标。
+
+\begin{table}[ht]
+\centering\small
+\caption{记号体系。}\label{tab:b1:models-and-data:notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}
+                >{\raggedright\arraybackslash}p{0.48\linewidth}
+                >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\toprule
+符号 & 含义 & 首次使用 \\
+\midrule
+$p$，$q$ & 一种商品的价格与数量（$P$ 为价格水平） & 本章 \\
+$Q^d$，$Q^s$ & 需求量与供给量（$D$、$S$ 表示曲线） & 本章 \\
+$x_1$，$x_2$，$u(x_1, x_2)$ & 消费者的数量与效用（$m$ 为收入；$\lambda$ 为拉格朗日乘子） & \cref{ch:b1:preferences-and-utility} \\
+$\varepsilon$ & 弹性（$\varepsilon_d$、$\varepsilon_s$）；误差项记作 $u_i$ 或 $e_t$，绝不记作 $\varepsilon$ & \cref{ch:b1:comparative-statics} \\
+$Y$ & 产出（$y = Y/L$；$Y^*$ 或 $\bar Y$ 为潜在产出） & \cref{ch:b1:national-accounts-in-depth} \\
+$C$，$I$，$G$，$X$，$M$，$NX$ & 消费、投资、政府购买、出口、进口、净出口（$T$ 为净税收，$S$ 为储蓄） & \cref{ch:b1:national-accounts-in-depth} \\
+$K$，$L$，$A$，$H$ & 资本、劳动、生产率、人力资本（$k = K/L$；$\delta$ 为资本折旧，$s$ 为储蓄率，$n$ 为人口增长率，$g$ 为生产率增长率） & 本章 \\
+$\alpha$ & 资本份额，见于 $Y = AK^\alpha L^{1-\alpha}$ & \cref{ch:b1:technology} \\
+$w$，$W$ & 实际工资、名义工资（$r$ 为企业问题中的租金率） & \cref{ch:b1:cost-minimisation} \\
+$i$，$r$ & 名义利率与实际利率（$r \approx i - \pi^e$；$i^*$ 为外国利率） & \cref{ch:b1:labour-supply-and-saving} \\
+$\pi$，$\pi^e$ & 通货膨胀率、预期通货膨胀率（利润为 $\Pi$） & 本章 \\
+$u$，$u^n$ & 失业率、自然失业率 & \cref{ch:b1:unemployment-flows} \\
+$M$ & 货币供给（与进口冲突时记作 $M^s$） & \cref{ch:b1:money-and-inflation} \\
+$e$，$\varepsilon_r$ & 名义汇率（本币每单位外币；上升即为贬值）、实际汇率 & \cref{ch:b1:open-economy} \\
+$\beta$ & 贴现因子（第 2--3 年）；回归系数为 $\beta_0$、$\beta_1$，估计值加帽子 & \cref{ch:b1:simple-regression} \\
+$t$，$\tau$ & 时间、税率 & 本章 \\
+$\mathrm{MC}$，$\mathrm{AC}$，$\mathrm{AVC}$，$\mathrm{MR}$，$\mathrm{TR}$，$\mathrm{TC}$，$\mathrm{FC}$ & 成本与收益指标，用正体 & \cref{ch:b1:cost-minimisation} \\
+$\mathrm{CS}$，$\mathrm{PS}$，$\mathrm{DWL}$ & 消费者剩余、生产者剩余、无谓损失 & \cref{ch:b1:consumer-welfare} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+表中有两条约定在后续章节中起作用。汇率是外币的价格，
+因此 $e$ 上升即本币价值下降（见\cref{ch:b1:open-economy}）。
+关系式
+$r \approx i - \pi^e$，即实际利率等于名义利率减去
+预期通货膨胀率，是将\cref{prop:b1:models-and-data:real-growth}用于一笔贷款的结果：
+贷款人收回 $1 + i$ dalen，而价格已上涨 $\pi$，
+则其所能换回的商品为 $(1 + i)/(1 + \pi)$（见\cref{ch:b1:labour-supply-and-saving}）。
+
+\section{观察到的价格与数量}\label{sec:b1:models-and-data:identification}
+
+回到开篇的图表。每年，市场模型
+\eqref{eq:b1:models-and-data:market}产生一个点 $(p^*_t, q^*_t)$，
+即当年需求曲线与供给曲线的交点。若只有需求移动，
+所有点都会落在同一条供给曲线上，散点云便描出这条曲线。
+若只有供给移动，散点云则描出需求曲线。两者都移动时，
+散点云既不描出需求曲线，也不描出供给曲线。
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={数量 $q$}, ylabel={价格 $p$}, xmin=0, xmax=10,
+  ymin=0, ymax=10, width=0.62\linewidth, height=0.55\linewidth, grid=none,
+  clip=true]
+  \addplot[demand] table[x=qd1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, black] table[x=q, y=p]
+    {figdata/bachelor-1/01-models-and-data/out/cloud.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small 市场模型的三十次抽取，\omterm{def:b1:models-and-data:variables}{参数}为 $a = 10$、$b = 1$、$c = 2$，
+$d = 1$，冲击的分散程度相同（模拟结果）。图中画出其中三组曲线，
+需求曲线为蓝色，供给曲线为红色；圆点为三十次\omterm{def:b1:models-and-data:equilibrium}{均衡}。
+散点云显示价格与数量之间几乎没有关系：
+它既不是需求曲线，也不是供给曲线。}
+\end{omfigure}
+
+这种关系究竟有多弱？在最小二乘意义下拟合散点云最好的直线，
+其斜率为
+\[
+\hat\beta = \frac{\sum_t (p_t - \bar p)(q_t - \bar q)}{\sum_t (p_t - \bar p)^2},
+\]
+其中，上方横线表示对全部观测值取平均
+（该式在\cref{ch:b1:simple-regression}中推导）。记
+$\tilde u^d_t = u^d_t - \bar u^d$ 为冲击与其
+平均值的偏差，并记
+\[
+S_d = \sum_t (\tilde u^d_t)^2, \qquad S_s = \sum_t (\tilde u^s_t)^2, \qquad
+S_{ds} = \sum_t \tilde u^d_t\, \tilde u^s_t .
+\]
+
+\begin{proposition}[散点云的斜率]\label{prop:b1:models-and-data:cloud}
+\index{统计需求曲线}
+在市场模型\eqref{eq:b1:models-and-data:market}中，若两个冲击
+互不相关，即 $S_{ds} = 0$，则在全部\omterm{def:b1:models-and-data:equilibrium}{均衡}上
+$q$ 对 $p$ 的最小二乘斜率为
+\[
+\hat\beta = w\,d - (1 - w)\,b, \qquad w = \frac{S_d}{S_d + S_s} \in [0, 1].
+\]
+它是供给斜率 $d$ 与需求斜率 $-b$ 的加权平均，
+权重为两个冲击在总变差中所占的份额。
+\end{proposition}
+
+\begin{proof}
+由\cref{prop:b1:models-and-data:linear}可知，$p_t - \bar p = (\tilde u^d_t -
+\tilde u^s_t)/(b + d)$ 与 $q_t - \bar q = (d\,\tilde u^d_t + b\,\tilde
+u^s_t)/(b + d)$。两边相乘并求和：
+$\sum_t (p_t - \bar p)(q_t - \bar q) = (d S_d - b S_s + (b - d)S_{ds})/(b +
+d)^2$，且 $\sum_t (p_t - \bar p)^2 = (S_d + S_s - 2S_{ds})/(b + d)^2$。当
+$S_{ds} = 0$ 时，比值为 $(d S_d - b S_s)/(S_d + S_s) = w d - (1 - w) b$。
+\end{proof}
+
+在模拟图中，$b = d = 1$，两个冲击的
+波动幅度几乎相同，因此 $w$ 接近二分之一，$q$ 对 $p$ 的最小二乘斜率
+接近于零：
+公式给出 $-0.13$，拟合直线的斜率为 $-0.18$。 % figdata: cloud_stats
+差距来自项 $S_{ds}$：在三十次抽取中，两个冲击
+恰好略有同向变动，而
+\cref{exo:b1:models-and-data:cross}中的完整公式给出 $-0.18$。 % figdata: cloud_stats
+该命题回答了开篇的问题。散点云的斜率
+（由价格与数量构成）能告诉你，需求冲击相对于
+供给冲击有多大。它不能告诉你任何一条
+曲线的斜率。
+
+\begin{definition}[识别问题]\label{def:b1:models-and-data:identification}
+\index{识别问题}\index{可识别参数}
+称模型的某\omterm{def:b1:models-and-data:variables}{参数}在某类数据下是\emph{可识别的}，若
+该\omterm{def:b1:models-and-data:variables}{参数}不存在两个不同取值，结合模型假设后能产生
+同样的数据。市场的\emph{识别问题}是指：
+仅凭观测到的\omterm{def:b1:models-and-data:equilibrium}{均衡}价格与数量，既无法识别需求的斜率，
+也无法识别供给的斜率。
+\end{definition}
+
+能打破这一僵局的，是一个只移动一条曲线、
+而不移动另一条曲线的变量。
+
+\begin{definition}[移动变量]\label{def:b1:models-and-data:shifter}
+\index{移动变量}\index{需求移动变量}\index{供给移动变量}
+\emph{供给移动变量}是指进入供给方程的\omterm{def:b1:models-and-data:variables}{外生变量}，
+但不进入需求方程。\emph{需求移动变量}是指
+进入需求方程的\omterm{def:b1:models-and-data:variables}{外生变量}，
+但不进入供给方程。
+\end{definition}
+
+\begin{proposition}[用移动变量追踪曲线]\label{prop:b1:models-and-data:trace}
+\index{移动变量!追踪曲线}
+将市场模型的观测值按\omterm{def:b1:models-and-data:shifter}{供给移动变量}
+$z \in \{0, 1\}$ 分为两组，供给方程为 $Q^s = c + dp - \gamma z + u^s$。若
+两组中需求冲击的平均值相同，即 $\bar u^d_1 = \bar
+u^d_0$，且两组的平均价格不同，则
+\[
+\frac{\bar q_1 - \bar q_0}{\bar p_1 - \bar p_0} = -b ,
+\]
+即需求曲线的斜率。同理，\omterm{def:b1:models-and-data:shifter}{需求移动变量}可追踪供给。
+\end{proposition}
+
+\begin{proof}
+每个\omterm{def:b1:models-and-data:equilibrium}{均衡}都位于该期的需求曲线上：$q_t = a - b p_t +
+u^d_t$，因为 $z$ 不进入需求方程。对每组取平均：$\bar
+q_g = a - b \bar p_g + \bar u^d_g$，$g = 0, 1$。两式相减，并
+利用 $\bar u^d_1 = \bar u^d_0$，得 $\bar q_1 - \bar q_0 = -b(\bar p_1 - \bar
+p_0)$。两边除以 $\bar p_1 - \bar p_0 \neq 0$。
+\end{proof}
+
+两个假设都很关键。\omterm{def:b1:models-and-data:shifter}{移动变量}必须不进入需求
+方程，且两组之间的需求冲击不得有所不同：
+风暴不得在买家较少的日子里更为频繁。两者
+都无法仅凭价格与数量检验。它们是关于
+现实世界的论断，需借助对市场的了解加以论证。这一想法，
+即一个能使市场沿一条曲线移动的外部变量，正是第~3~册
+中的工具，其一般形式将在那里给出。
+
+\begin{model}{移动曲线下的市场模型}
+\assumes 线性需求 $Q^d = a - bp + u^d_t$ 与供给 $Q^s = c + dp +
+u^s_t$；价格每期都出清市场；两条曲线的冲击
+彼此无关。
+\predicts \omterm{def:b1:models-and-data:equilibrium}{均衡}点散点云的最小二乘斜率是两个斜率的加权
+平均，权重取决于冲击的变动幅度；
+\omterm{def:b1:models-and-data:shifter}{供给移动变量}追踪需求，\omterm{def:b1:models-and-data:shifter}{需求移动变量}追踪供给。
+\tested 美国年度劳动力市场的散点云与之相符（
+相关系数为 $-0.42$，斜率为 $-0.53$，% figdata: labour_cloud_stats
+两条曲线都不是），但仅凭散点云无法检验它。富尔顿鱼市场
+的数据则可以检验：拟合直线斜率为 $-0.54$，而海上风暴天，
+作为\omterm{def:b1:models-and-data:shifter}{供给移动变量}，追踪出的需求斜率为 $-1.08$（见下方的记录框
+）。 % ledger: b1:graddy-ols, b1:graddy-iv
+\breaks 当两个冲击同向变动（$S_{ds} \neq 0$）时，例如
+一个事件同时移动两条曲线；当数量在价格得知之前即已确定时，
+如提前数月种植的作物；以及当所测价格
+是商品或工人构成不断变化下的平均值。
+\end{model}
+
+最后一个断点适用于开篇的图表。2020 年 4 月，
+美国私营部门雇员的平均小时工资上涨了 \usd{1.34}，
+升至 \usd{30.01}， % ledger: b1:bls2020-ahe
+发布这些数据的统计机构解释说，此次上涨
+主要反映了低薪工人岗位的流失。 % ledger: b1:bls2020-ahe
+小时工资上升，是因为消失的是便宜的工时，
+而不是任何一位工人的一小时变贵了。2020 年的这一点不是
+任何一条供给或需求曲线上的点，而是工人构成的变化。
+
+\begin{record}[同一鱼市场的两次解读]
+1991 年 12 月至 1992 年 5 月，纽约富尔顿鱼市场上一位
+商贩每日的鳕鱼销量被记录下来，共 111 个交易日（Graddy
+1995）。 % ledger: b1:graddy-days
+由对数数量与对数价格散点云拟合出的最小二乘直线，
+斜率为 $-0.54$（标准误为 0.18）：早期对此类拟合直线的分析（Working 1927）
+称之为“统计需求曲线”。
+% ledger: b1:graddy-ols, b1:working1927
+海上恶劣天气是\omterm{def:b1:models-and-data:shifter}{供给移动变量}：它使船只留在港内，
+而不会改变鱼贩当天早晨想买多少鳕鱼。风暴天里，
+对数数量下降了 0.36，对数价格上升了 0.34，
+由此，按这些取整后的数据，比值约为 $-0.36/0.34 = -1.06$，
+按未取整的数据，比值为 $-1.08$（标准误为 0.46），是
+\cref{prop:b1:models-and-data:trace}所恢复的需求斜率（Imbens 2014）。
+% ledger: b1:graddy-iv
+两者相差一倍。只有第二个有理由
+才是需求曲线，其标准误显示数据仍留下多少
+未定之处。
+\end{record}
+
+\section*{练习}\label{sec:b1:models-and-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:read-cloud}
+在开篇图中，2009 年的工作时数为 $-5.9\%$，每小时工资为 $+1.3\%$；
+2021 年的工作时数为 $+4.4\%$，每小时工资为 $-0.4\%$。 % figdata: labour_cloud
+\begin{enumerate}
+  \item 若 2008 年到 2009 年间只有一条曲线移动，是哪一条，朝哪个方向移动？
+  \item 对 2020 年到 2021 年，问同样的问题。
+  \item 根据本章，给出一个理由，说明为什么不应直接接受 2009 年的答案。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:per-worker}
+产出每年增长 $3\%$，就业量每年增长 $1\%$。
+\begin{enumerate}
+  \item 用\omterm{def:b1:models-and-data:growth-rate}{连续增长率}计算，每名工人产出以多大的增长率增长？
+  \item 用年增长率精确计算 $(1.03/1.01) - 1$，并与之比较。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:brenland}
+Brenland 的名义GDP 在 2015 年为 \dal{2484.38} 亿，
+2025 年为 \dal{3932.64} 亿；其GDP平减指数（2015 = 100）在 2025 年为 134.5
+（虚构数据，\code{accounts.csv}）。
+\begin{enumerate}
+  \item 计算 2025 年的实际国内生产总值，以 2015 年 dalen 计，单位为亿。
+  \item 计算 2015--2025 年间名义GDP、实际国内生产总值与 GDP平减指数的平均\omterm{def:b1:models-and-data:growth-rate}{连续增长率}。
+  \item 验证第一个增长率等于另外两个增长率之和。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:stock-or-flow}
+判断下列各项是\omterm{def:b1:models-and-data:stock-flow}{存量}还是\omterm{def:b1:models-and-data:stock-flow}{流量}，并给出单位：（a）Brenland 的公共
+债务；（b）政府赤字；（c）失业人数；
+（d）一个月内找到工作的人数；（e）某家庭的
+储蓄账户余额；（f）某家庭的储蓄；（g）
+Brenmoor 冷库中的鳕鱼；（h）在港口卸下的渔获。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:high-inflation}
+某一年中，名义工资上涨 $50\%$，价格上涨 $40\%$：
+\begin{enumerate}
+  \item 精确计算工资的实际增长率；
+  \item 计算近似规则 $g_N - \pi$ 及其产生的误差；
+  \item 计算\omterm{def:b1:models-and-data:growth-rate}{连续增长率}之差 $\ln 1.5 - \ln 1.4$，并说明三个数中哪一个是年实际增长率。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:doubling}
+\begin{enumerate}
+  \item 以不变的\omterm{def:b1:models-and-data:growth-rate}{连续增长率} $2\%$ 增长的量，需要多长时间才能翻一番？
+  \item 每年增长 $2\%$ 的量，又需要多长时间翻一番？
+  \item 将两者与 70 法则 $70/2$ 相比较，并解释 70 的来源。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:slope-numbers}
+在市场模型中取 $b = 2$ 且 $d = 1$，并假设供给冲击
+的波动幅度是需求冲击的三倍：$S_s = 3S_d$，且 $S_{ds} =
+0$。
+\begin{enumerate}
+  \item 计算权重 $w$ 以及点云的最小二乘斜率。
+  \item 点云更接近需求曲线还是供给曲线？为什么？
+  \item 预测若供给冲击变小，斜率将如何变化。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:one-curve}
+预测点云斜率的符号和大小，由
+\cref{prop:b1:models-and-data:cloud}可知，分别考虑（a）只有需求移动和（b）
+只有供给移动的情形。对每种情形，说明点云描出的是什么，以及
+在这种市场中，哪一类观测会表明这一预测是错误的。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:log-chart}
+在英国和日本的对数图上：
+\begin{enumerate}
+  \item 英国从 1950 年的 \usd{11061} 增至 1973 年的 \usd{19168}，再从 \usd{19168} 增至 2000 年的 \usd{31946}。 % figdata: gbr_jpn_growth
+    计算两个时期各自的平均增长率。图中哪一段更陡？
+  \item 1913 年两国的数值分别为 \usd{8212} 和 \usd{2431}。 % figdata: gbr_jpn_growth
+    英国领先了多少倍？这一倍数在对数坐标轴上如何体现？
+  \item 为什么普通坐标轴会使第 1 问的比较产生误导？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:cross}
+在\cref{prop:b1:models-and-data:cloud}中去掉假设 $S_{ds} = 0$。
+\begin{enumerate}
+  \item 用 $b$、$d$、$S_d$、$S_s$ 和 $S_{ds}$ 表示点云的最小二乘斜率。
+  \item 取 $b = 2$、$d = 1$、$S_d = 1$、$S_s = 3$、$S_{ds} = 1$，并计算该斜率。
+  \item 举出一个能在同一天使两条曲线朝同一方向移动的事件，并说明它如何使 $S_{ds}$ 为正。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:bad-shifter}
+在 Brenmoor，$Q^d = 180 - 10p + u^d$，$Q^s = 20 + 10p + u^s$。一场风暴
+使供给减少 30 箱，同时也让买家留在家中，
+使需求减少 10 箱。
+\begin{enumerate}
+  \item 计算风暴所引起的价格变化和数量变化。
+  \item 按\cref{prop:b1:models-and-data:trace}所用的方法计算两者变化之比，并将其与需求斜率比较。
+  \item 命题的哪一个假设被违背了？除价格和数量外，还需要哪些数据才能揭示这一违背？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:falsify}
+有人声称，开篇图中的美国劳动力市场
+仅由劳动需求的移动所引起，因此点云描出的是
+一条固定的供给曲线。
+\begin{enumerate}
+  \item 若该说法成立，点云会呈现怎样的形状？
+  \item 指出图中与该说法相矛盾的特征，以及
+    与之矛盾最明显的那一个点。
+  \item 现在考虑只有供给移动的说法。点云会呈现怎样的形状，
+    以及图中有什么与之相矛盾？
+\end{enumerate}
+\end{exercise}
+
+\section{问题：Brenmoor 鱼市}\label{sec:b1:models-and-data:problem}
+
+\begin{problem}[{周末问题——鱼市的四十天}]\label{pb:b1:models-and-data:fish}
+Brenmoor 的鱼市（虚构）按箱出售鳕鱼，价格
+以 dalen 每千克计；一箱装 10~千克。在 2025 年渔季的四十天里，
+鱼市每日记录价格和售出的箱数。
+有十天风暴使部分渔船留在港内，另有四天，
+是分两段的节日周末，小镇涌入大量游客。图给出
+四十天的情况，表给出每类日子的合计。
+
+\begin{omchart}{Brenmoor 鱼市四十天的价格与售出箱数，
+按日子类型（虚构数据）。}{本章预置脚本；无真实数据}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={价格（dalen 每千克）},
+  ylabel={售出箱数}, xmin=7, xmax=10, ymin=75, ymax=120,
+  width=0.7\linewidth, height=0.48\linewidth, legend pos=south west]
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_calm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_storm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_fest.csv};
+  \legend{平静日, 风暴日, 节日}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={kind,days,sum_price,sum_crates},
+  columns/kind/.style={column name={日子类型}, column type={l}, string replace={Calm ordinary days}{平静的普通日}, string replace={Festival days}{节日}, string replace={Storm days}{暴风雨日}},
+  columns/days/.style={column name={天数}, column type={r}},
+  columns/sum_price/.style={column name={价格合计}, column type={r}},
+  columns/sum_crates/.style={column name={箱数合计}, column type={r}},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule}]
+  {figdata/bachelor-1/01-models-and-data/out/fish_groups.csv}
+\end{center}
+
+计算平均数时，价格保留四位小数，箱数保留两位小数。
+
+\medskip\noindent\textbf{第一部分——冷库。}
+未售出的鳕鱼进入市场冷库，每天有 $2\%$ 的库存变质。
+设 $S_t$ 为第 $t$ 天开始时冷库中的箱数，$C_t$
+为第 $t$ 天卸下的箱数，$Q_t$ 为售出的箱数。
+冷库在第 1 天开始时有 50 箱。渔船卸下 110、95 和 120 箱，
+分别对应第 1 至 3 天，市场则售出 99、99 和 80 箱。
+\begin{enumerate}
+  \item $S_t$、$C_t$ 和 $Q_t$ 中哪些是\omterm{def:b1:models-and-data:stock-flow}{存量}，哪些是\omterm{def:b1:models-and-data:stock-flow}{流量}？写出单位。
+  \item 写出由 $S_t$ 得到 $S_{t+1}$ 的方程。
+  \item 计算 $S_2$、$S_3$ 和 $S_4$，保留一位小数。
+  \item 若每天卸下的箱数都比售出的多两箱，库存将稳定在何水平？
+  \item 证明该水平是 \cref{def:b1:models-and-data:equilibrium} 意义下的\omterm{def:b1:models-and-data:equilibrium}{均衡}。
+  \item 从 $S_1 = 50$ 出发，库存是朝该水平上升还是下降？说明理由。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——实际与名义。}
+在 2024 年同样的四十天里，平均价格为 \dal{7.90}
+每千克（虚构）。2025 年的四十天里平均为 \dal{8.50}，
+保留两位小数。Brenland 的消费者价格指数 2024 年为 140.0，
+2025 年为 143.5（\code{accounts.csv}）。
+\begin{enumerate}[resume]
+  \item 计算鳕鱼价格的名义涨幅，以百分数表示，保留一位小数。
+  \item 计算消费者价格指数的通货膨胀率。
+  \item 计算鳕鱼价格的实际涨幅，分别精确计算并用近似法则计算。
+  \item 将 2025 年的价格以 2024 年的 dalen 表示。
+  \item 一名渔民说：“鳕鱼比去年贵了 7.6\%。”从实际价格看，这一说法是否成立？请说明正确的表述。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——点云。}
+\begin{enumerate}[resume]
+  \item 分别计算平静日、风暴日和节日的平均价格与平均箱数。
+  \item 对全部四十天，箱数对价格的最小二乘斜率为 $-5.32$。 % figdata: fish_stats
+    利用 \cref{prop:b1:models-and-data:cloud}，说明为何这不是鳕鱼需求的斜率。
+  \item 比较节日与平静日。节日移动了哪一条曲线？移动方向如何？
+  \item 计算差分之比 $(\bar q_{\text{节日}} - \bar q_{\text{平静}})/(\bar p_{\text{节日}} - \bar p_{\text{平静}})$。它估计的是哪一条曲线的斜率？在什么假设下？
+  \item 计算市场在平均平静日和平均风暴日的收益，以 dalen 计。
+  \item 利用第四部分的结果，解释两者收益为何接近。
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——利用风暴。}
+\begin{enumerate}[resume]
+  \item 说明在该市场中，风暴为何是\omterm{def:b1:models-and-data:shifter}{供给移动变量}而非\omterm{def:b1:models-and-data:shifter}{需求移动变量}。什么情况下它会同时属于两者？
+  \item 计算风暴日与平静日之间的差分之比。为何要剔除节日？
+  \item 四十天中，平均价格为每千克 \dal{8.4998}，平均售出 98.25 箱。 % figdata: fish_stats
+    利用第 19 题中的斜率，计算这些平均值处的需求价格弹性。
+  \item 在上述平均值处，需求是富有弹性还是缺乏弹性？此时风暴会对渔民的总收益产生什么影响？
+  \item 生成这四十天数据的脚本所用的需求斜率恰为每 dalen $-10$ 箱。用该斜率计算平均值处的弹性，并给出第 19 题未能精确恢复 $-10$ 的一个理由。
+  \item 风暴日为第 3、7、8、14、19、22、23、29、33 和 38 天。请举出一种情形，说明在这些日期下 \cref{prop:b1:models-and-data:trace} 的假设仍可能不成立。
+  \item 用一句话概括本章对该市场的结论：由风暴日恢复出的鳕鱼在均值处的需求弹性，以及若直接看普通点云本应得出的结论。
+\end{enumerate}
+\end{problem}

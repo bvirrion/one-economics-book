@@ -1,0 +1,602 @@
+\chapter{二元结果与最大似然}\label{ch:b3:binary-outcomes}
+
+经济学家关心的许多结果只有两种可能：是或否。一个人工作还是
+不工作；一个家庭买车还是不买车；一个通勤者坐公交车还是
+自己开车。前面各章的回归方法可以应用于取值为 0 和 1 的
+变量，而且这样做常常是恰当的。但概率不可能超过 1，
+变量对概率的影响在 2~\% 处与在 98~\% 处不可能相同，
+而且多个选项之间的选择具有回归所忽略的结构。
+本章建立能够体现这些事实的模型，
+介绍估计这些模型的方法——最大似然——
+以及经济学家用来预测
+尚不存在的产品需求的选择模型。
+
+\begin{openingchart}{1978 年有收入的男性比例，与其
+1975 年收入的关系，单位为千美元（15\,992 名男性，来自 20 世纪 70 年代美国
+人口调查的对照样本，取自职业培训研究（
+见\cref{ch:b3:difference-in-differences}）；点为各分组内的比例，第一个点是
+1975 年没有收入的 1\,748 名男性）。曲线为三个概率模型，
+仅以 1975 年收入为变量。收入高于约 \usd{25000} 的部分
+经过顶编码。}{Dehejia 与 Wahba 的 NSW 文件（调查对照样本）；
+作者计算}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=26.5,
+  ymin=0.4, ymax=1.05, xlabel={1975 年收入（千美元）},
+  ylabel={1978 年有收入的比例}, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot+[mark size=2pt] table[x=earn75, y=share] {figdata/bachelor-3/05-binary-outcomes/out/work_bins.csv};
+  \addplot[omDef, thick, no marks, sharp plot] table[x=earn75, y=lpm] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=earn75, y=logit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omMeth, thick, dashed, no marks, sharp plot] table[x=earn75, y=probit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \draw[guide] (axis cs:-0.5,1) -- (axis cs:26.5,1);
+  \legend{分组内比例, 线性, 逻辑, 概率单位}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+从左边开始读这张图。1975 年没有收入的男性中，44~\%
+在 1978 年有收入；收入为几千美元的男性中，85--87~\%；收入接近顶端的男性中，
+约 95~\%。 % figdata: work_bins
+直线在整个范围内以相同速率上升，并在
+范围顶端经过 1。逻辑曲线与概率单位曲线向 1 弯曲，两者很难区分。
+而三条曲线都严重偏离第一个点：它们预测
+没有收入的男性的概率为 66--70~\%，% figdata: work_fits
+而观测值为 44~\%。完全没有收入的男性，并不只是收入低的男性，
+而若模型把他们当作收入低的人来处理，则无论选择哪种曲线都无法修正这一偏差
+（见\cref{exo:b3:binary-outcomes:5}）。本章的工具值得学习，
+但这张图的第一个教训是：模型的设定比
+曲线的形式更为重要。
+
+\begin{recall}
+第二年卷用最小二乘法估计回归，并采用
+异方差稳健标准误。作为分类工具的逻辑回归
+在人工智能系列各册中讨论；本章以经济学家的视角来读这同一个模型，
+关注其边际效应、
+推断以及背后的选择行为。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:binary-outcomes:symbols}
+$y_i \in \{0, 1\}$ 为结果变量，$x_i$ 为包含常数项的回归元向量，
+$y_i^*$ 为\omterm{def:b3:binary-outcomes:logit-probit}{潜变量}。$\Lambda(z) = 1/(1 + \eu^{-z})$ 为逻辑分布函数，
+$\Phi$ 为标准正态分布函数；$p_i$ 为
+拟合概率。在选择模型中，$U_{ij}$ 为
+选项 $j$ 对个人 $i$ 的效用（一个数，而非商品的效用函数），$V_{ij}$ 为其
+系统部分，$\eta_{ij}$ 为偏好冲击。在需求分析中，$\delta_j$ 为
+某产品的平均效用（而非折旧），$\alpha$ 为价格系数
+（而非资本份额）。
+\end{notation}
+
+\section{线性概率模型}\label{sec:b3:binary-outcomes:lpm}
+
+\begin{definition}[线性概率模型]\label{def:b3:binary-outcomes:lpm}
+\index{线性概率模型}
+\emph{线性概率模型}是以二元结果对
+回归元做的回归 $y_i = x_i'\beta + u_i$，用普通最小二乘法估计。由于 $\E[y_i \mid x_i] =
+\Pr(y_i = 1 \mid x_i)$，其系数即为概率的变化。
+\end{definition}
+
+该模型有真正的优点。其系数可直接解读为对
+概率的影响；它就是前几章的回归，因此\omterm{def:b3:instrumental-variables:instrument}{工具变量}、固定
+效应和双重差分可原样沿用；作为条件概率的线性
+近似，它在数据大部分所在的区域往往效果很好。其
+误差按构造是异方差的——$\Var(u_i \mid
+x_i) = p_i(1 - p_i)$——因此必须使用稳健标准误。其弱点在
+边界处：拟合值可能小于 0 或大于 1，而斜率恒定，
+对接近 0 或 1 的概率并不合理。
+
+\section{逻辑与概率单位模型}\label{sec:b3:binary-outcomes:logit-probit}
+
+\begin{definition}[潜变量；概率单位模型；逻辑模型]\label{def:b3:binary-outcomes:logit-probit}
+\index{潜变量}\index{概率单位模型}\index{逻辑模型}
+设 $y_i = 1$，当\emph{潜变量} $y_i^* = x_i'\beta + \eta_i$ 为正时，
+否则 $y_i = 0$，其中 $\eta_i$ 与 $x_i$ 独立，
+且关于零对称，其分布函数为 $F$。于是 $\Pr(y_i = 1 \mid x_i)
+= F(x_i'\beta)$。\emph{概率单位模型}取 $F = \Phi$，即标准正态分布；
+\emph{逻辑模型}取 $F = \Lambda$，即逻辑分布。
+\end{definition}
+
+\omterm{def:b3:binary-outcomes:logit-probit}{潜变量}只是一种工具，有时也可作为解释：如工作的收益、
+购买的净价值。其尺度不可识别——将
+$\beta$ 与 $\eta$ 的离散程度乘以同一个数，观测到的任何结果都不变——
+因此 $\eta$ 的方差依惯例固定：\omterm{def:b3:binary-outcomes:logit-probit}{概率单位模型}中为 1，\omterm{def:b3:binary-outcomes:logit-probit}{逻辑模型}中为 $\pi^2/3$（这里
+$\pi$ 是圆周率，而非通货膨胀）。这就是为什么同一数据上\omterm{def:b3:binary-outcomes:logit-probit}{逻辑模型}
+的系数比\omterm{def:b3:binary-outcomes:logit-probit}{概率单位模型}的系数大——其比例
+在\cref{out:b3:binary-outcomes:three}中，二者之比介于 1.80 与 1.95 之间——也是
+为什么两者都无法与线性模型的系数直接比较。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=1.1, yscale=2.2]
+  \draw[econ axes] (-3.2,0) -- (3.4,0) node[right] {$\eta$};
+  \draw[curve, domain=-3:3, samples=60, omDef] plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2});
+  \fill[omDef!20, domain=-0.8:3, samples=40] (-0.8,0) -- plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2}) -- (3,0) -- cycle;
+  \draw[guide] (-0.8,0) node[below] {$-x_i'\beta$} -- (-0.8,0.95);
+  \node[font=\footnotesize, align=left, anchor=west] (lab) at (2.0,0.62) {$\Pr(y_i = 1)$\\$= \Pr(\eta_i > -x_i'\beta)$};
+  \draw[->, thin] (lab.south west) ++(0.1,0) -- (1.3,0.18);
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:binary-outcomes:logit-probit}{潜变量}示意图。当
+冲击 $\eta_i$ 超过 $-x_i'\beta$ 时，结果为 1；阴影面积为 $F(x_i'\beta)$。
+$x_i'\beta$ 增大使阈值左移，概率随之提高。}
+\end{omfigure}
+
+\section{似然函数及其最大值}\label{sec:b3:binary-outcomes:likelihood}
+
+\begin{definition}[似然函数；对数似然；最大似然估计量]\label{def:b3:binary-outcomes:mle}
+\index{似然函数}\index{对数似然}\index{最大似然估计量}
+对于独立观测，其密度或概率为 $f(y_i \mid x_i;
+\theta)$，称\emph{似然函数}为 $L(\theta) = \prod_i f(y_i \mid x_i;
+\theta)$，即观测数据的概率关于参数的函数；
+称\emph{对数似然}为 $\ell(\theta) = \ln L(\theta)$；
+称使其最大化的 $\hat\theta$ 为\emph{最大似然估计量}。
+\end{definition}
+
+对于二元模型，$p_i = F(x_i'\beta)$，每个观测的贡献为 $p_i$
+（当 $y_i = 1$ 时），否则为 $1 - p_i$：
+\begin{equation}\label{eq:b3:bo:loglik}
+  \ell(\beta) = \sum_i \bigl[\, y_i \ln p_i + (1 - y_i) \ln(1 - p_i) \bigr].
+\end{equation}
+
+\begin{proposition}[logit 对数似然是凹的；其得分方程]\label{prop:b3:binary-outcomes:concave}
+对于 logit 模型，$\ell$ 的梯度（即得分）与 Hessian 矩阵为
+\[
+  \nabla \ell(\beta) = \sum_i (y_i - p_i)\, x_i, \qquad
+  \nabla^2 \ell(\beta) = -\sum_i p_i (1 - p_i)\, x_i x_i'.
+\]
+Hessian 矩阵半负定，因此 $\ell$ 是凹函数，
+得分方程 $\sum_i (y_i - p_i) x_i = 0$ 的任一解都是全局最大值点。若 $x_i$
+中含有常数项，则拟合概率的平均值等于观测中 1 的份额；
+若含有某组的虚拟变量，则在该组内同样成立。
+\end{proposition}
+
+\begin{proof}
+记 $z_i = x_i'\beta$，$p_i = \Lambda(z_i)$，$\Lambda'(z) = \Lambda(z)(1 -
+\Lambda(z))$，故 $\partial \ln p_i/\partial z_i = 1 - p_i$，且 $\partial \ln(1 -
+p_i)/\partial z_i = -p_i$。观测 $i$ 的项关于
+$z_i$ 的导数为 $y_i(1 - p_i) - (1 - y_i)p_i = y_i - p_i$；由链式法则即得
+得分。再求一次导，$\partial (y_i - p_i)/\partial z_i = -p_i(1 - p_i)$，
+由此得到 Hessian 矩阵。对任一向量 $v$，$v' \nabla^2\ell\, v = -\sum_i
+p_i(1 - p_i)(x_i'v)^2 \le 0$。凹函数的驻点即为全局
+最大值点。最后，对于在某组内取值为 1、其余为 0 的回归元，其系数的得分方程
+为 $\sum_{i \in \text{组}} (y_i - p_i) =
+0$。
+\end{proof}
+
+\begin{proposition}[最大似然估计量的性质]\label{prop:b3:binary-outcomes:mle}
+若模型设定正确且正则条件成立，则\omterm{def:b3:binary-outcomes:mle}{最大似然估计量}
+是一致的且渐近正态的，其方差
+由 $\hat\theta$ 处负 Hessian 矩阵的逆
+（即观测信息的逆）估计。
+\end{proposition}
+
+\admitted
+证明将得分在真实参数附近展开，并对其各项应用大数定律
+与中心极限定理；相关内容见
+计量经济理论的研究生教材。
+
+最大值没有显式公式，因此需要通过迭代求得。牛顿
+法在当前猜测值附近，用\omterm{def:b3:binary-outcomes:mle}{对数似然}的二阶
+泰勒展开代替它，并跳到该二次函数的最大值处：$\beta_{k+1} = \beta_k -
+[\nabla^2\ell(\beta_k)]^{-1} \nabla\ell(\beta_k)$。图中展示的是最简单的情形，
+即仅含常数项 $b$ 的 logit 模型，使用开篇图的数据，其中
+最大值为工作的对数优势比 $\ln(13\,820/2\,172) = 1.8505$。
+% figdata: newton
+
+\begin{omchart}{仅含常数项 $b$ 的 logit 模型的对数似然，基于
+开篇图中的 15\,992 名男性，以及从 $b = 0$ 出发的牛顿法步骤。}{Dehejia 与
+Wahba 的 NSW 数据文件（调查比较样本）；本文计算}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=3.5,
+  ymin=-16000, ymax=-5000, xtick={0,0.5,...,3}, xlabel={常数 $b$}, ylabel={对数似然},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  scaled y ticks=false, y tick label style={/pgf/number format/.cd, fixed, 1000 sep={\,}}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/loglik.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt,
+    restrict expr to domain={\thisrow{step}}{0:1},
+    nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},
+    point meta=\thisrow{step}, every node near coord/.append style={font=\scriptsize, anchor=south east}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt, restrict expr to domain={\thisrow{step}}{2:9}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \node[font=\scriptsize, anchor=south west, omThm] at (axis cs:1.9,-6400) {第 2--4 步};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+从 $b = 0$（每个概率均为二分之一）出发，第一步得到 1.46，
+第二步得到 1.80，第三步得到 1.850，第四步与最大值
+在小数点后四位上一致。 % figdata: newton
+\Cref{lst:b3:binary-outcomes:newton} 对
+\cref{lst:b3:binary-outcomes:three} 中的五参数模型运行同样的方法。
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/lpm_logit_probit.py}{1}{25}{同一结果的三个模型，附\omterm{def:b3:binary-outcomes:ame}{平均边际效应}。}\label{lst:b3:binary-outcomes:three}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/lpm_logit_probit.txt}{系数；随后为 logit 与 probit 的\omterm{def:b3:binary-outcomes:ame}{平均边际效应}。}\label{out:b3:binary-outcomes:three}
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/newton_logit.py}{1}{21}{手工实现牛顿–拉弗森法，并调用库函数 \texttt{logit\_newton}。}\label{lst:b3:binary-outcomes:newton}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/newton_logit.txt}{\omterm{def:b3:binary-outcomes:mle}{对数似然}先上升，随后不再变化。}\label{out:b3:binary-outcomes:newton}
+
+\omterm{def:b3:binary-outcomes:mle}{对数似然}经五步由 $-11\,084.8$ 升至 $-5\,147.84$；最后两步
+未改变任何打印出的数值，这正是牛顿法的
+二次收敛性。手工算得的估计值与标准误
+与库函数的结果在每一位数字上都一致。 % output: newton_logit
+
+\section{边际效应及其报告方式}\label{sec:b3:binary-outcomes:marginal}
+
+logit 系数表示回归元每变化一个单位时，对数优势比 $\ln[p/(1 - p)]$
+的变化。很少有读者会用对数优势比来思考。概率本身的变化
+取决于起始点：$\partial p_i/\partial x_{ik} =
+F'(x_i'\beta)\,\beta_k$，当 $p_i$ 为二分之一时最大，并在
+两端趋于零。
+
+\begin{definition}[平均边际效应]\label{def:b3:binary-outcomes:ame}
+\index{平均边际效应}
+在二元模型中，连续回归元 $x_k$ 的\emph{平均边际效应}
+是 $F'(x_i'\hat\beta)\,\hat\beta_k$ 的样本平均值；对于虚拟变量，
+则为样本中虚拟变量由 0 变为 1 时拟合概率变化的
+平均值。
+\end{definition}
+
+在\cref{out:b3:binary-outcomes:three}中，logit 与 probit 的系数
+相差约两倍，这是由二者的尺度决定的；但二者的\omterm{def:b3:binary-outcomes:ame}{平均边际
+效应}在 0.002 之内一致：1975 年收入每多一千美元，1978 年就业的概率
+高出 1.35 个百分点（logit）或 1.31 个百分点（probit）。
+线性模型的系数为 1.60 个百分点，更大一些：它对所有人只给出一个斜率，
+既能拟合收入接近零时的陡峭上升，也能拟合平坦的顶部。
+其拟合概率中有 15.7~\% 超过一。% output: lpm_logit_probit
+
+\begin{measure}[报告 logit：优势比与边际效应]
+对一个 logit 系数报告三个数，它们回答的是
+不同的问题。系数 $\beta_k$ 是对数优势比的变化。其指数
+$\eu^{\beta_k}$ 是优势比：优势
+$p/(1 - p)$ 在 $x_k$ 增加一个单位时所乘的倍数，
+对模型中的每个人都相同；它是医学中的标准做法。\omterm{def:b3:binary-outcomes:ame}{平均边际效应}是
+概率的变化，并对样本中的人求平均；它是经济学中的标准做法，
+因为政策问题关心的是有多少人会因此多工作、多购买或多迁移。
+在回归元均值处计算的效应，即回归元取平均值时的效应，是第四个数，
+它往往与平均效应相近，但有时差距很大，
+因为平均的人可能不像任何一个真实的人：例如，婚姻虚拟变量的平均值，
+对应的是一个 0.7 已婚的人。
+\end{measure}
+
+\section{由随机效用导出的离散选择}\label{sec:b3:binary-outcomes:choice}
+
+当选项多于两个时 --- 汽车、巴士、火车、飞机；某商品的四个品牌 ---
+\omterm{def:b3:binary-outcomes:logit-probit}{潜变量}就变成每个选项各自的效用。
+
+\begin{definition}[随机效用模型；多项逻辑模型]\label{def:b3:binary-outcomes:random-utility}
+\index{随机效用模型}\index{多项逻辑模型}
+在\emph{随机效用模型}中，人 $i$ 面对选项 $j = 1, \dots, J$
+获得效用 $U_{ij} = V_{ij} + \eta_{ij}$，该效用来自选项 $j$，其中 $V_{ij}$
+取决于选项与个人的可观测特征，
+$\eta_{ij}$ 是偏好冲击，该人选择效用最高的选项。
+若各 $\eta_{ij}$ 在选项与人之间相互独立，且服从
+极值（Gumbel）分布，即 $\Pr(\eta \le t) = \exp(-\eu^{-t})$，则该模型为
+\emph{多项\omterm{def:b3:binary-outcomes:logit-probit}{逻辑模型}}（当 $V_{ij}$
+仅取决于选项的特征时，称为条件 logit）。
+\end{definition}
+
+\begin{proposition}[logit 选择概率]\label{prop:b3:binary-outcomes:gumbel}
+在\omterm{def:b3:binary-outcomes:random-utility}{多项逻辑模型}中，$\Pr(i \text{ 选择 } j) = \eu^{V_{ij}} / \sum_k
+\eu^{V_{ik}}$。
+\end{proposition}
+
+\begin{proof}
+先对两个选项证明；一般情形只需对所有选项
+作同样的积分即可。选项 1 被选中的条件是 $\eta_2 < V_1 - V_2 +
+\eta_1$。在 $\eta_1 = t$ 的条件下，概率为 $\exp(-\eu^{-(V_1 - V_2
++ t)})$。$\eta_1$ 的密度为 $\eu^{-t}\exp(-\eu^{-t})$。记 $c = 1 +
+\eu^{-(V_1 - V_2)}$，则概率为
+\[
+  \int_{-\infty}^{\infty} \eu^{-t} \exp(-c\,\eu^{-t})\, dt
+  = \Bigl[\tfrac{1}{c}\exp(-c\,\eu^{-t})\Bigr]_{-\infty}^{\infty} = \frac1c
+  = \frac{\eu^{V_1}}{\eu^{V_1} + \eu^{V_2}},
+\]
+若愿意，也可在积分中令 $s = \eu^{-t}$ 进行代换。
+\end{proof}
+
+\begin{definition}[无关备选方案的独立性]\label{def:b3:binary-outcomes:iia}
+\index{无关备选方案的独立性}
+若一个选择模型具有\emph{无关备选方案的独立性}
+（IIA），即任意两个选项的概率之比
+不取决于其他哪些选项可供选择，也不取决于它们的特征。
+\end{definition}
+
+\begin{proposition}[logit 具有 IIA 性质]\label{prop:b3:binary-outcomes:iia}
+在\omterm{def:b3:binary-outcomes:random-utility}{多项逻辑模型}中，$\Pr(j)/\Pr(k) = \eu^{V_{ij} - V_{ik}}$。增加或
+删除一个选项，或改变其特征，都不会改变这一比值；
+新选项的使用者从其他选项中分流，
+分流比例与其原有概率成比例。
+\end{proposition}
+
+\begin{proof}
+$\Pr(j)$ 与 $\Pr(k)$ 的分母是同一个和，可以约去。
+比值只涉及 $V_{ij}$ 与 $V_{ik}$。若新选项取得概率
+$q$，则其余每个概率都乘以 $1 - q$，因为它们之间的比值保持不变，
+且总和为 $1 - q$。
+\end{proof}
+
+教科书中的警示是红巴士与蓝巴士的例子。若通勤者在汽车与一辆红巴士之间各占一半，
+再加入一辆完全相同的蓝巴士，常识认为巴士乘客应在两辆巴士之间平分：
+汽车占二分之一，每辆巴士各占四分之一。而 logit 认为，
+三个选项各得三分之一，因为新巴士必须按比例从汽车处分流。
+只要某些选项对彼此的替代程度高于其他选项，IIA 就会产生误导；
+嵌套 logit 将相似选项归为一组，偏好系数因人而异的模型，
+也能放宽这一假设。
+
+\Cref{lst:b3:binary-outcomes:travel}用真实数据估计了一个条件 logit，
+数据为 210 名出行者，每人就一次出行在飞机、火车、巴士或汽车中选择，
+每个选项都给出费用、车内时间与候车时间。
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/travel_mode.py}{1}{22}{用牛顿法估计条件 logit（\texttt{clogit}），并给出取消航空出行后的预测。}\label{lst:b3:binary-outcomes:travel}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/travel_mode.txt}{带标准误的系数；以汽车为基准方式。}\label{out:b3:binary-outcomes:travel}
+
+时间系数与费用系数之比即为时间的价格：出行者
+愿意以 17.2 美元换取一小时的车内时间。% output: travel_mode
+模型精确拟合了四个份额，这是方式常数项的结果，
+即多项情形下得分方程的对应形式（见
+\cref{prop:b3:binary-outcomes:concave}）。取消航空出行后，模型把航空出行者
+分配到其他方式，按每位出行者各自的概率成比例地分配。
+在这些数据中，航空出行者的家庭收入
+与汽车出行者相近，而远高于巴士出行者；常识会把其中许多人分配到汽车，
+只把很少人分配到巴士，而 IIA 做不到这一点。
+
+\begin{record}[用 logit 模型预测新铁路线]
+在旧金山湾区快速交通系统开通之前，麦克法登的
+团队于 1972 年调查了通勤者，估计了他们上班出行的多项 logit 模型，并用它
+预测 631 名通勤者的选择，这些人在新线开通后
+于 1975 年再次接受调查。新线工作出行的预测份额为
+6.3~\%（标准误 2.5~\%）；实际份额为
+6.2~\%。% ledger: b3bo:mcf.bart
+单独驾车（预测 55.8~\%，实际 59.9~\%）和巴士的预测
+（预测 14.9~\%，实际 12.2~\%）精度较低；麦克法登指出，模型
+高估了人们步行到新车站的意愿。
+\end{record}
+
+\subsection*{产品的 logit 需求}
+
+同一模型应用于差异化产品的市场份额，是实证产业组织研究的主力工具。
+每位消费者购买 $J$ 种产品之一或不购买
+（选项 0，$V_0 = 0$），并且 $V_j = \delta_j = x_j'\gamma
++ \alpha p_j + \xi_j$，其中 $\xi_j$ 是消费者能看到、
+而经济学家看不到的质量。
+
+\begin{definition}[对数份额反演]\label{def:b3:binary-outcomes:inversion}
+\index{对数份额反演}
+在 logit 需求模型中，\emph{对数份额反演}由每种产品的市场份额与外部份额
+恢复其平均效用：$\ln s_j -
+\ln s_0 = \delta_j = x_j'\gamma + \alpha p_j + \xi_j$，这是一个线性方程，
+可以跨产品和市场用回归估计（Berry 1994）。
+\end{definition}
+
+反演可由 $s_j/s_0 = \eu^{\delta_j}/\eu^{0}$ 得出。其价值在于
+它把非线性选择模型变为回归，从而可以运用
+\cref{ch:b3:instrumental-variables}中的工具：价格由知道
+$\xi_j$ 的企业制定，因此 $p_j$ 与误差项相关，OLS 会向零偏误，
+（见\cref{exo:b3:binary-outcomes:11}）。\omterm{def:b3:instrumental-variables:instrument}{工具变量}可以是成本，
+或竞争产品的特征。
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/logit_demand.py}{1}{27}{300 个模拟市场上的 logit 需求：反演与弹性。}\label{lst:b3:binary-outcomes:demand}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/logit_demand.txt}{某一城镇中的自身价格弹性与交叉价格弹性。}\label{out:b3:binary-outcomes:demand}
+
+自身弹性为 $\alpha p_j(1 - s_j)$，$j$ 的份额对 $k$ 价格的交叉弹性为
+$-\alpha p_k s_k$，且对所有 $j$ 都相同：
+在\cref{out:b3:binary-outcomes:demand}的每一列中，产品 $k$ 的价格上升
+会使每个竞争对手的份额按相同百分比上升。这又是 IIA，
+这也解释了为什么用于判断并购的 logit 需求认为，两种紧密替代的产品
+的竞争并不比两种不相近的产品更激烈。
+
+\begin{model}{随机效用与 logit 需求}
+\assumes 每个人选择效用最高的选项。平均效用取决于可观测特征，
+再加上一个偏好冲击；
+该冲击在选项与个人之间相互独立，服从极值分布。
+\predicts 选择概率为 $\eu^{V_j}/\sum_k \eu^{V_k}$；拟合份额
+在各选项都有常数项时等于观测份额；替代按份额成比例进行
+（IIA）；时间的价格等于时间系数与费用系数之比。
+\tested 用 1972 年的数据预测 1975 年新铁路线的份额时，
+logit 的误差在 0.1 个百分点之内；其对其他方式的预测
+误差最高达四个百分点。
+\breaks 当选项彼此紧密替代时（两条巴士线、两种相近的汽车），
+IIA 会把过多顾客分配到不相近的选项；嵌套 logit 与随机系数模型
+可以放松这一假设。当价格对不可观测的质量作出反应时，
+价格系数的估计需要\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+\end{model}
+
+\section{练习}\label{sec:b3:binary-outcomes:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:1}
+在开篇图中，三条拟合线在何处差异最大，
+在何处三条线都失效？数据的哪一特征解释了这一失效？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:2}
+某人的 logit 模型中 $x'\hat\beta = 0.8$，某回归元的系数
+为 0.5。计算此人的概率，以及该回归元
+对其概率的边际效应。对 $x'\hat\beta = 3$ 重复这一计算。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:3}
+\cref{out:b3:binary-outcomes:three}中“已婚”的 logit 系数
+为 $-0.2981$。计算优势比，并说明其含义。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:4}
+描述一组通勤者在新有轨电车线开通前后的选择数据，
+使之与 IIA 相矛盾。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:5}
+在开篇图的 logit 模型中加入一个 1975 年无收入的虚拟变量。
+\begin{enumerate}
+\item 比较\omterm{def:b3:binary-outcomes:mle}{对数似然}，以及 1975 年无收入男性的
+平均拟合概率与观测份额。
+\item 在控制年龄、教育和婚姻之后，报告
+该虚拟变量与 1975 年收入的\omterm{def:b3:binary-outcomes:ame}{平均边际效应}。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:6}
+五个观测值满足 $y = (1, 0, 1, 1, 0)$，拟合 logit 概率为
+$p = (0.8, 0.3, 0.6, 0.9, 0.5)$。计算\omterm{def:b3:binary-outcomes:mle}{对数似然}。哪一个观测
+按绝对值计对它的贡献最大？为什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:7}
+利用\cref{out:b3:binary-outcomes:demand}中印出的弹性，
+若产品 1 的价格上涨 1~\%，产品 2 与产品 3 的份额分别变化百分之多少？
+若产品 4 的价格上涨 1~\%，又如何？
+为什么产品 2 与产品 3 的答案相同？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:8}
+对仅含常数项的 logit 模型，用 $n$ 个观测值（其中 $n_1$ 个为 1）进行拟合。
+\begin{enumerate}
+\item 写出\omterm{def:b3:binary-outcomes:mle}{对数似然}，以及从 $b$ 出发的牛顿步。
+\item 取 $n = 100$，$n_1 = 80$，从 $b = 0$ 出发计算两步牛顿迭代，
+并与最大值 $\ln 4$ 比较。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:9}
+你如何检验，在
+\cref{lst:b3:binary-outcomes:three} 的\omterm{def:b3:binary-outcomes:lpm}{线性概率模型}中，线性形式是错误的？给出两种
+只使用其拟合值和数据的检验。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:10}
+证明：在含常数项的 logit 模型中，拟合概率的平均值
+等于观测份额；在回归元仅为互斥组虚拟变量（且无常数项）的
+logit 模型中，每组的极大似然拟合概率
+等于该组的观测份额。这说明了什么？
+对 \cref{exo:b3:binary-outcomes:5} 中开篇图的第一个点又有何意义？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:11}
+重复 \cref{lst:b3:binary-outcomes:demand} 中的模拟，但让厂商
+提高不可观测质量较高产品的价格：$p_j = 1 + 0.3 x_j +
+c_j + 0.8\,\xi_j$，其中 $c_j$ 是不进入需求的成本。
+\begin{enumerate}
+\item 在\omterm{def:b3:binary-outcomes:inversion}{对数份额反演}上用普通最小二乘法估计价格系数。该估计的偏差
+方向如何，为什么？
+\item 以 $c_j$ 为\omterm{def:b3:instrumental-variables:instrument}{工具变量}，用\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}估计价格系数。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:12}
+某镇中，60~\% 的通勤者开车，30~\% 乘公交车，10~\% 骑自行车。新建的
+自行车道将使骑车足够有吸引力，从而吸引全部通勤者的 10~\%，
+他们来自其他出行方式（一个新选项，“自行车道”）。
+\begin{enumerate}
+\item 在 IIA 假设下，新的份额是多少？
+\item 该预测为何值得怀疑？对每种出行方式而言，它可能
+会朝哪个方向出错？
+\end{enumerate}
+\end{exercise}
+
+\section{问题：布伦莫尔的一条新公交线路}\label{sec:b3:binary-outcomes:problem}
+
+\begin{problem}[{周末问题 --- 布伦莫尔的一条新公交线路}]\label{pb:b3:binary-outcomes:bus}
+布伦莫尔（虚构）调查了 1\,500 名通勤者。每人分别乘汽车、公交车或
+骑自行车；调查记录了每位通勤者每种出行方式的
+行程费用（以 dalen 计，公交票价为 \dal{2.5}，骑车免费）以及
+门到门的时间（以分钟计）。在这 1\,500 人中，992 人选择了汽车或公交车。
+% figdata: commuters_meta
+一位统计学家用极大似然法估计了两个模型。第一个是二元
+logit 模型，在这 992 人中考察选择汽车而非公交车，回归元为
+汽车减公交车在费用和时间上的差值。第二个是三选一条件
+logit 模型，包含汽车和自行车的常数项（公交车为基准），
+以及费用和时间两个系数。% figdata: commuters_binary, commuters_mnl
+
+\begin{center}\small
+\begin{minipage}[t]{0.47\linewidth}\centering
+二元 logit 模型：汽车对公交车\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={变量}, string type, column type=l, string replace={constant (car)}{常数项（汽车）}, string replace={cost difference}{成本差异}, string replace={time difference}{时间差异}},
+  columns/est/.style={column name={估计值}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_binary.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+三选一条件 logit 模型\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={变量}, string type, column type=l, string replace={bicycle constant}{自行车常数项}, string replace={car constant}{汽车常数项}, string replace={cost}{成本}, string replace={time}{时间}},
+  columns/est/.style={column name={估计值}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_mnl.csv}
+\end{minipage}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/mode/.style={column name={出行方式}, string type, column type=l, string replace={bicycle}{自行车}, string replace={bus}{公交车}, string replace={car}{汽车}, string replace={express}{快车}},
+  columns/actual/.style={column name={观测份额}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/fitted/.style={column name={拟合值（三选一条件 logit）}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/forecast/.style={column name={含快速公交的预测}, fixed, precision=3, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_shares.csv}
+\end{center}
+预测在三选一条件 logit 模型的基础上加入一条快速公交线路，
+其票价与普通公交车相同，公交常数项相同，门到门时间比公交车
+短 10 分钟，对每位通勤者均如此。
+
+\medskip\noindent\textbf{第一部分 --- 汽车或公交车。}
+\begin{enumerate}
+\item 写出二元 logit 模型中选择汽车的概率，用
+费用差和时间差表示。
+\item 某通勤者开车的费用为 \dal{4.5}，耗时 30 分钟；乘公交车的费用为
+\dal{2.5}，耗时 45 分钟。计算 $x'\hat\beta$ 以及她
+开车的概率。
+\item 解释常数项。为什么以公交车为基准很重要？
+\item 费用系数是否与零有显著差异？给出其
+$t$ 统计量。
+\item 为什么 logit 模型在估计时无需对偏好冲击的方差作假设，
+却仍要将其固定？
+\item 为什么仅以 992 名开车和乘公交车的通勤者估计，并剔除
+骑车者，在该模型中仍可能得到一致估计？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分 --- 边际效应与时间价值。}
+\begin{enumerate}[resume]
+\item 对第 2 题中的通勤者，计算公交票价
+对其开车概率的边际效应。
+\item 计算公交车时间缩短 10 分钟对同一概率的影响，先用
+边际效应近似，再精确计算一次。为什么两者不同？
+\item 根据二元 logit 模型计算出行时间的价值，单位为 dalen 每小时。
+\item 根据三选一条件 logit 模型计算该价值。
+\item 给出两个估计值不同的一个原因。
+\item 一项道路工程将使 20\,000 名开车通勤者中的每一位每天节省 5 分钟，
+每年 220 天。用三选一条件 logit 模型的估计值对这一节省进行估价。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分 --- 三种出行方式。}
+\begin{enumerate}[resume]
+\item 写出三选一 logit 模型中骑自行车的概率。
+\item 检验拟合份额是否等于观测份额，并说明原因。
+\item 解释自行车常数项的含义。
+\item 对于满足 $V_{\text{汽车}} = -2.0$、$V_{\text{公交}} = -3.0$ 且
+$V_{\text{自行车}} = -2.5$ 的通勤者，计算三种选择的概率。
+\item 对同一通勤者，计算汽车与公交概率之比。
+若自行车不可用，该比值会如何变化？
+\item 三种方式的时间系数是否相同？这一
+假设对自行车出行是否合理？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分 --- 快速线路。}
+\begin{enumerate}[resume]
+\item 模型预测快速线路的份额为多少？
+\item 快速线路从哪种方式吸引的乘客最多，按个百分点计，
+以及按各方式自身份额的百分比计？
+\item 模型为何从各种方式中按近似相等的比例分流乘客？
+\item 你预计快速线路的乘客实际上主要来自哪种方式，
+为什么？
+\item 若将两种公交车归入同一嵌套，嵌套 logit 模型会怎样
+改变预测？
+\item 快速线路开通后，进行怎样的调查可以检验该预测，
+正如麦克法登团队在一条新铁路线上所做的那样？
+\item 给出结果：通勤者出行时间的价值（单位为 dalen 每小时），
+取自三选一模型，以及快速线路的预测份额，
+并说明适用于它的注意事项。
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,385 @@
+\chapter{Mendeskripsikan Data}\label{ch:b1:describing-data}
+
+Pada 1978, 2\,490 pria Amerika dalam panel rumah tangga berpenghasilan rata-rata 21\,554
+dolar tahun 1982, dan $51.4\%$ dari mereka berpenghasilan kurang dari rata-rata itu. (Sampel
+dalam bab ini dan tiga bab berikutnya mengukur penghasilan dalam dolar
+tahun 1982.) % ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+Di Amerika Serikat pada 2022, seperseratus terkaya dari populasi memiliki
+pendapatan rata-rata 9.37 kali median. % figdata: pip_stats
+Rata-rata adalah ringkasan yang baik untuk distribusi simetris dan ringkasan yang buruk
+untuk distribusi miring, dan pendapatan memang miring. Bab ini mendeskripsikan data sebelum
+model apa pun: distribusi, pusat dan sebarannya, bagaimana dua variabel bergerak
+bersama, bagaimana rata-rata berbeda antarkelompok --- dan jebakan dalam tiap hal tersebut.
+
+\begin{openingchart}{Rata-rata pendapatan per orang untuk setiap seperseratus
+populasi, Amerika Serikat, 2022, dolar per hari dengan daya beli 2021, pada
+sumbu biasa (kiri) dan sumbu logaritmik (kanan).}{Bank Dunia, Poverty
+and Inequality Platform (\omterm{def:b1:describing-data:quantile}{persentil})}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={Seperseratus populasi}]
+  \nextgroupplot[ylabel={Dolar per hari}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Pada sumbu biasa, empat perlima bagian bawah tampak terhimpit, dan
+seperseratus teratas berdiri sendiri pada 629 dolar per hari. Pada sumbu logaritmik,
+jarak yang sama berarti rasio yang sama: median, 67 dolar, adalah 2.7 kali
+seperseratus kesepuluh dan 0.4 kali seperseratus kesembilan puluh. % figdata: pip_stats
+
+\begin{recall}
+Rata-rata, median, kuartil, varians dan simpangan baku telah dibahas di
+buku-buku matematika; kurva Lorenz, koefisien Gini, dan pangsa teratas
+di sekolah. Python dan pandas ada pada \cref{ch:b1:economic-data-python}.
+\end{recall}
+
+\begin{measure}[Pendapatan dalam survei]
+Pendapatan dalam grafik pembuka berasal dari survei rumah tangga. Pendapatan rumah tangga
+dibagi dengan jumlah anggotanya, yang mengandaikan bahwa setiap orang dalam rumah tangga
+berbagi secara merata; dan rumah tangga kaya lebih jarang menjawab,
+sehingga distribusinya mungkin terlalu tipis di ekor atas. % ledger: b1:pip-methods
+Catatan pajak, yang menjangkau lapisan atas dengan lebih baik, memberikan pangsa teratas yang lebih besar.
+\end{measure}
+
+\section{Histogram dan kuantil}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[Histogram]\label{def:b1:describing-data:histogram}
+\index{histogram}
+Yang disebut \emph{histogram} membagi rentang suatu variabel ke dalam interval-interval dan menggambar
+di atas tiap interval sebuah batang yang luasnya sama dengan pangsa pengamatan dalam interval itu: tingginya
+adalah pangsa dibagi lebar interval, yakni \emph{kepadatan}, sehingga luas seluruh batang
+berjumlah 1 apa pun lebar intervalnya.
+\end{definition}
+
+\begin{definition}[Fungsi distribusi empiris]\label{def:b1:describing-data:edf}
+\index{fungsi distribusi empiris}
+Yang disebut \emph{fungsi distribusi empiris} dari sampel $x_1, \dots, x_n$ adalah
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$, yaitu pangsa pengamatan yang kurang dari atau sama dengan $t$.
+\end{definition}
+
+\begin{definition}[Kuantil, persentil]\label{def:b1:describing-data:quantile}
+\index{kuantil}\index{persentil}
+Yang disebut \emph{kuantil} berorde $p$ adalah nilai $t$ terkecil dengan $\hat F(t) \ge p$ (atau
+interpolasi antara dua pengamatan, seperti yang dilakukan pandas secara bawaan);
+\emph{persentil} ke-$p$ adalah kuantil berorde $p/100$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{\omterm{def:b1:describing-data:histogram}{Histogram} sebagai tabel
+kepadatan, dan lima \omterm{def:b1:describing-data:quantile}{kuantil}.}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{Ekor kanan yang panjang: beberapa
+pria di atas 100\,000 dolar, sepersepuluh bernilai nol.}\label{out:b1:describing-data:histogram}
+
+\section{Rata-rata, varians dan kemiringan}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[Kemiringan]\label{def:b1:describing-data:skewness}
+\index{kemiringan}
+Yang disebut \emph{kemiringan} sebuah sampel adalah $\frac1n\sum_i (x_i - \bar x)^3/s^3$, dengan $s^2 = \frac1n\sum_i (x_i - \bar x)^2$:
+bernilai positif jika ekor kanan lebih panjang, bernilai negatif jika ekor kiri lebih panjang,
+dan nol untuk distribusi simetris.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{Tiga momen pertama
+untuk penghasilan dan logaritmanya.}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{Penghasilan positif miring ke kanan
+($1.645$); logaritmanya miring ke kiri ($-1.913$).}\label{out:b1:describing-data:moments}
+
+Logaritma menarik ekor kanan yang panjang, tetapi justru meregangkan ekor kiri:
+seorang pria dengan penghasilan positif yang sangat rendah berada jauh di bawah yang lain
+pada skala logaritmik. Dalam survei Brenland, tempat tidak ada rumah tangga berpendapatan mendekati nol, logaritma
+\omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} memiliki \omterm{def:b1:describing-data:skewness}{kemiringan} $-0.123$, dibandingkan $1.436$ untuk
+tingkatnya (soal akhir pekan). % computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+Apakah logaritma membuat distribusi simetris bergantung pada bagian bawahnya
+sama seperti pada bagian atasnya.
+
+\section{Kovarians dan korelasi}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[Kovarians sampel, koefisien korelasi]\label{def:b1:describing-data:correlation}
+\index{kovarians sampel}\index{koefisien korelasi}
+Yang disebut \emph{kovarians sampel} dari $x$ dan $y$ adalah $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$;
+\emph{koefisien korelasi} adalah $r = s_{xy}/(s_x s_y)$.
+\end{definition}
+
+\begin{proposition}[Rentang korelasi]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$, dengan $|r| = 1$ jika dan hanya jika titik-titik terletak pada satu garis lurus
+yang tidak mendatar maupun tegak.
+\end{proposition}
+
+\begin{proof}
+Misalkan $a_i = x_i - \bar x$ dan $b_i = y_i - \bar y$. Dengan ketaksamaan Cauchy--Schwarz,
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$, sehingga $s_{xy}^2 \le s_x^2 s_y^2$ dan $r^2 \le 1$. Kesamaan berlaku jika
+$b = \lambda a$ untuk suatu $\lambda \ne 0$, yaitu $y_i - \bar y = \lambda(x_i - \bar x)$ untuk setiap $i$.
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{Kovarians dan korelasi
+dengan tangan dan dengan pandas, serta sebuah korelasi yang gagal menangkap parabola.}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{Pendapatan pada 1975 dan 1978:
+$r = 0.73$. Sebuah parabola: $r$ mendekati 0.}\label{out:b1:describing-data:covariance}
+
+Korelasi mengukur seberapa dekat titik-titik itu dengan sebuah garis lurus. Ia
+tidak mengatakan apa pun tentang hubungan yang tidak linear: pada rentang simetris, $v = u^2$
+sepenuhnya ditentukan oleh $u$, dan korelasinya mendekati nol.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small Tiga sampel 200 titik yang dibangkitkan dengan benih acak tetap: dekat dengan sebuah garis, sebuah awan, dan
+sebuah parabola yang korelasinya mendekati nol meskipun $y$ merupakan fungsi dari $x$.
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{Rata-rata bersyarat}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[Rata-rata bersyarat (dalam data)]\label{def:b1:describing-data:conditional-mean}
+\index{rata-rata bersyarat}
+Yang disebut \emph{rata-rata bersyarat} dari $y$ dengan $x = a$ dalam sebuah sampel adalah rata-rata $y$ atas
+pengamatan dengan $x = a$; sebagai fungsi $a$, ia menggambarkan bagaimana rata-rata
+$y$ berubah dengan $x$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{Rata-rata dan median pendapatan
+menurut lama sekolah.}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{Pendapatan naik seiring
+lama sekolah, dengan penurunan kecil pada 11 tahun dan lompatan pada 12 tahun.}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{Rata-rata pendapatan pada 1978 menurut lama sekolah, sampel pembanding PSID
+sampel: 2\,307 laki-laki dengan 8 sampai 17 tahun sekolah (jumlah di atas
+batang).}{LaLonde (1986) dan Dehejia dan
+Wahba (1999), sampel data National Supported Work}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={Lama sekolah}, ylabel={Rata-rata pendapatan (dolar 1982)},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Sampel-sampel itu disusun untuk menguji apakah metode non-eksperimental dapat
+mereproduksi hasil suatu eksperimen (LaLonde 1986; Dehejia dan Wahba
+1999). % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+\omterm{def:b1:describing-data:conditional-mean}{Rata-rata bersyarat} hanya mendeskripsikan; apakah satu tahun sekolah menyebabkan
+lompatan dari $16\,153$ ke $20\,564$ dolar antara 11 dan 12 tahun adalah pertanyaan yang dibahas pada
+\cref{ch:b1:simple-regression}.
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{Jebakan}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[Efek komposisi, paradoks Simpson]\label{def:b1:describing-data:simpson}
+\index{efek komposisi}\index{paradoks Simpson}
+Yang disebut \emph{efek komposisi} adalah perubahan atau selisih dalam rata-rata keseluruhan yang
+berasal dari pangsa kelompok, bukan dari rata-rata di dalam
+masing-masing. \emph{Paradoks Simpson} adalah kasus ekstrimnya: perbandingan yang
+dalam setiap kelompok mengarah ke satu sisi, tetapi secara keseluruhan ke sisi yang berlawanan.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{Rumah tangga yang lebih tua dan lebih muda
+dalam survei Brenland, secara keseluruhan dan di dalam rumah tangga yang bekerja dan yang tidak bekerja.}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{Rumah tangga yang lebih tua memiliki lebih banyak
+pendapatan di dalam setiap kelompok, tetapi lebih sedikit secara keseluruhan.}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={Tidak bekerja, Bekerja, Semua}, ylabel={Rata-rata pendapatan yang dapat dibelanjakan (dalen)}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{Kepala rumah tangga di bawah 50, Kepala 50 atau lebih}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:simpson}{Paradoks Simpson} dalam survei Brenland: di dalam rumah tangga yang tidak bekerja dan di dalam
+rumah tangga yang bekerja, rumah tangga dengan kepala yang lebih tua memiliki lebih banyak pendapatan; secara keseluruhan
+mereka memiliki lebih sedikit, karena $51.7\%$ dari mereka tidak bekerja, dibandingkan dengan $5.6\%$ dari yang lain.}
+\end{omfigure}
+
+\begin{record}[Penerimaan menurut jurusan]
+Pada 1973 enam jurusan terbesar sebuah sekolah pascasarjana menerima $44.5\%$ dari
+2\,691 pelamar laki-laki dan $30.4\%$ dari 1\,835 pelamar perempuan. % ledger: b1:bickel1975
+Jurusan demi jurusan, kesenjangan itu sebagian besar hilang: perempuan lebih sering melamar
+ke jurusan-jurusan yang menerima sebagian kecil dari seluruh
+pelamar. Data gabungan memperlihatkan pola yang tidak
+ditunjukkan oleh keputusan jurusan itu sendiri (Bickel, Hammel dan O'Connell 1975).
+\end{record}
+
+\begin{definition}[Pemangkasan atas, penyensoran]\label{def:b1:describing-data:top-coding}
+\index{pemangkasan atas}\index{penyensoran}
+Sebuah variabel disebut \emph{dibatasi di atas} ketika nilai di atas suatu batas dicatat sebagai batas itu.
+Secara lebih umum, variabel itu disebut \emph{tersensor} ketika nilai di luar suatu batas hanya diketahui
+berada di luar batas tersebut.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{Seperempat sampel berada pada
+batas.}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{4\,145 laki-laki tercatat pada
+25\,564.70 dolar: rata-rata yang tercatat merupakan batas bawah.}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{Pendapatan tahun 1978 dalam dolar 1982, kepadatan per 100\,000
+dolar, interval 2\,000 dolar: sampel pembanding PSID (biru) dan sampel pembanding CPS (merah),
+nilai di atas 60\,000 dimasukkan ke interval terakhir.}{Sampel pembanding
+National Supported Work}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Pendapatan tahun 1978 (dolar 1982)}, ylabel={Kepadatan}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Puncak sampel CPS pada batasnya memuat seperempat laki-laki. Setiap rata-rata,
+varians atau regresi yang dihitung darinya memperlakukan 25\,564.70 dolar sebagai
+pendapatan mereka.
+
+\begin{definition}[Pencilan, rata-rata terpangkas]\label{def:b1:describing-data:outlier}
+\index{pencilan}\index{rata-rata terpangkas}
+Sebuah \emph{pencilan} adalah pengamatan yang jauh dari sebagian besar data.
+\emph{Rata-rata terpangkas $\alpha$} membuang fraksi $\alpha$ dari pengamatan di setiap ujung
+lalu merata-ratakan sisanya.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{Rata-rata bergeser karena satu
+pengamatan; median dan \omterm{def:b1:describing-data:outlier}{rata-rata terpangkas} hampir tidak.}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{Menghapus satu laki-laki dari 445 menurunkan
+rata-rata sebesar 124 dolar dan median sebesar 29.}\label{out:b1:describing-data:trimmed}
+
+\section*{Latihan}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+Dari tabel pada grafik pembuka, \omterm{def:b1:describing-data:quantile}{persentil} ke-50 warga Amerika memiliki 67.15
+dolar per hari pada 2022 dan \omterm{def:b1:describing-data:quantile}{persentil} ke-90 169.65. % figdata: pip_stats
+Hitung rasionya, dan tunjukkan di mana masing-masing berada pada panel logaritmik.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+Tentukan rata-rata dan median dari $2$, $3$, $3$, $4$, $18$. Yang mana menggambarkan nilai yang khas?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+Dua variabel memiliki kovarians 12 dan simpangan baku 3 dan 5.
+Tentukan korelasinya.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+Upah rata-rata suatu negara turun dalam satu tahun ketika upah setiap
+jabatan naik. Sebutkan jebakannya dan berikan sebuah mekanisme.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+Untuk laki-laki PSID yang berpendapatan paling sedikit 5\,000 dolar, hitung \omterm{def:b1:describing-data:skewness}{kemiringan}
+pendapatan dan logaritmanya, lalu bandingkan dengan \cref{out:b1:describing-data:moments}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+Ganti nilai yang dibatasi pada sampel CPS dengan 1.5 kali batasnya. Berapa besar
+perubahan rata-ratanya? Bagaimana dengan mediannya?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+Dari \cref{out:b1:describing-data:groups}, berikan langkah dalam rata-rata pendapatan dari 11 ke 12
+tahun sekolah, dan langkah dari 12 ke 16 tahun per tahun.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+Buktikan \cref{prop:b1:describing-data:range} tanpa ketaksamaan Cauchy--Schwarz, dengan menggunakan
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+Seorang miliarder pindah ke sebuah kota dengan 10\,000 penduduk. Prediksikan perubahan
+rata-rata dan median kekayaan.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+Jurusan A menerima 80 dari 100 pelamar laki-laki dan 18 dari 20 pelamar perempuan;
+jurusan B menerima 10 dari 50 pelamar laki-laki dan 30 dari 130 pelamar perempuan. Hitung
+tingkat penerimaan menurut jurusan dan secara keseluruhan, lalu jelaskan.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+Tunjukkan bahwa $\bar x$ meminimumkan $\sum_i (x_i - c)^2$ terhadap $c$, dan bahwa median meminimumkan
+$\sum_i |x_i - c|$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+Sebuah studi melaporkan korelasi $0.1$ antara dua variabel. Pengamatan apa
+yang akan menunjukkan bahwa ada hubungan kuat di baliknya?
+\end{exercise}
+
+\section{Soal: Survei Rumah Tangga Brenland}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{Soal akhir pekan --- sebuah survei, diuraikan}]\label{pb:b1:describing-data:survey}
+Survei rumah tangga Brenland tahun 2025 (fiktif) memiliki 2\,000 rumah tangga, dengan
+\omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} dan pendapatan kotor, usia kepala rumah tangga, lama sekolah dan jam kerjanya, serta
+ukuran rumah tangga. Setiap jawaban berasal dari sebuah skrip.
+
+\medskip\noindent\textbf{Bagian I --- Distribusi.}
+\begin{enumerate}
+  \item Berikan jumlah pengamatan \omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} dalam kelas-kelas berukuran 10\,000 dalen.
+  \item Berikan jumlah pengamatan untuk $\log_{10}$ \omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} dalam kelas-kelas berukuran $0.2$ mulai dari $3.8$ sampai $5$.
+  \item \omterm{def:b1:describing-data:histogram}{Histogram} mana yang lebih mendekati simetris?
+  \item Berikan rata-rata dan median.
+  \item Berapa pangsa rumah tangga yang berada di bawah rata-rata?
+  \item Mengapa rata-rata berada di atas median?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Momen dan kuantil.}
+\begin{enumerate}[resume]
+  \item Berikan simpangan baku dan \omterm{def:b1:describing-data:skewness}{kemiringan}.
+  \item Berikan \omterm{def:b1:describing-data:skewness}{kemiringan} dari logaritmanya.
+  \item Berikan \omterm{def:b1:describing-data:quantile}{persentil} ke-10 dan ke-90 serta rasio keduanya.
+  \item Berapa pangsa dari seluruh \omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} yang diterima oleh sepersepuluh rumah tangga teratas?
+  \item Mengapa survei mungkin meremehkan pangsa tersebut?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Pendapatan dan lama sekolah.}
+\begin{enumerate}[resume]
+  \item Berikan rata-rata pendapatan kotor untuk kepala rumah tangga dengan lama sekolah di bawah 12, 12, 13--15, dan 16
+    tahun atau lebih.
+  \item Berikan korelasi lama sekolah dengan pendapatan kotor, dan dengan
+    logaritmanya.
+  \item Mengapa korelasi mungkin meremehkan seberapa erat lama sekolah dan
+    pendapatan berhubungan?
+  \item Apakah tabel itu menunjukkan bahwa lama sekolah menaikkan pendapatan?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Paradoks.} Bagi rumah tangga menurut
+usia kepala rumah tangga (di bawah 50, 50 atau lebih) dan menurut apakah kepala rumah tangga bekerja.
+\begin{enumerate}[resume]
+  \item Berikan rata-rata \omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} untuk setiap kelompok usia, secara keseluruhan.
+  \item Berikan keempat rata-rata dalam rumah tangga yang bekerja dan yang tidak bekerja.
+  \item Berikan pangsa yang bekerja di setiap kelompok usia.
+  \item Susun ulang setiap rata-rata keseluruhan sebagai rata-rata tertimbang dari rata-rata dalam kelompok.
+  \item Hitung rata-rata rumah tangga yang lebih tua seandainya mereka bekerja sesering kelompok yang lebih muda.
+  \item Perbandingan mana yang menjawab ``apakah rumah tangga yang lebih tua memiliki pendapatan lebih besar
+    ketika mereka bekerja?''
+  \item Mana yang menjawab ``apakah rumah tangga yang lebih tua memiliki pendapatan lebih besar?''
+  \item Sebutkan jebakannya.
+  \item Kesimpulan apa yang akan diambil pembaca dari rata-rata keseluruhan saja?
+  \item Nyatakan hasilnya.
+\end{enumerate}
+\end{problem}

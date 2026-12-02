@@ -1,0 +1,1055 @@
+\chapter{Variables instrumentales}\label{ch:b3:instrumental-variables}
+
+Les pays qui commercent davantage sont plus riches. En 2019, sur 157 pays, une
+droite des moindres carrés passant par le logarithme de la production par travailleur et le
+logarithme de la part du commerce indique qu'une hausse de 10~\% du commerce va de pair avec
+environ 8~\% de production en plus. % output: ex08_no_population (OLS 0.833)
+Personne ne peut lire cette pente comme l'effet du commerce. Les pays riches peuvent se permettre
+des ports, des routes et des institutions qui rendent le commerce peu coûteux, si bien que le revenu peut
+causer le commerce autant que le commerce cause le revenu, et tout ce qui rend un pays
+productif peut aussi le rendre ouvert. Le livre~2 a rencontré le même piège dans
+une seule équation et l'a appelé biais de variable omise. Ce chapitre porte sur
+la plus ancienne façon d'en sortir~: trouver quelque chose qui déplace la cause et touche le
+résultat sans passer par aucun autre canal. Pour le commerce, ce quelque chose peut être la géographie.
+Un pays ne peut pas choisir sa distance par rapport à ses voisins, et la distance,
+la population et les frontières communes prédisent une bonne part de qui commerce avec qui.
+
+\begin{openingchart}{Une première étape~: la part du commerce qu'une régression de gravité
+prédit à partir de la seule géographie et de la population (en abscisse), face à la
+part réelle du commerce de biens et de services (en ordonnée), 2019, 157 pays,
+toutes deux exprimées en pourcentage du PIB, sur des échelles logarithmiques. La droite est l'ajustement par
+moindres carrés d'un logarithme sur l'autre.}{CEPII Gravity database (flux BACI,
+distance pondérée par la population, contiguïté, population)~; Banque mondiale, World
+Development Indicators (NE.TRD.GNFS.ZS)~; Penn World Table 11.0 (couverture
+des pays)~; notre ajustement de gravité}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, xlabel={Part du commerce prédite à partir de la géographie (\% du PIB, échelle logarithmique)},
+  ylabel={Part réelle du commerce (\% du PIB, échelle logarithmique)}, xmin=1, xmax=1000, ymin=10, ymax=1000,
+  xtick={1,10,100,1000}, ytick={10,100,1000}, log ticks with fixed point,
+  height=0.6\linewidth]
+  \addplot table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage_line.csv};
+  \node[font=\footnotesize, anchor=east] at (axis cs:470,80) {Congo};
+  \node[font=\footnotesize, anchor=west] at (axis cs:2.4,118) {Fidji};
+  \node[font=\footnotesize, anchor=west] at (axis cs:21,330) {Singapour};
+  \node[font=\footnotesize, anchor=north] at (axis cs:5.1,25) {États-Unis};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Chaque point représente un pays. La position horizontale n'est pas une mesure du commerce~:
+elle est ce qu'une régression ne connaissant que les distances, les frontières et les populations
+prédit pour le commerce de ce pays. La position verticale est le commerce
+que le pays a réellement réalisé. Le nuage de points monte. Un pays dont la géographie prédit
+10~\% d'échanges en plus réalise, en moyenne, environ 2.4~\% d'échanges de plus
+% figdata: first_stage_stats (slope 0.235)
+(pente 0.235, écart-type estimé 0.058), et la statistique $F$ de cette pente est
+16.7. % figdata: first_stage_stats
+Le nuage est dispersé~: Fidji, très éloignée de tout le monde, commerce davantage que sa
+géographie ne le laisse prévoir, et Singapour et Hong Kong commercent bien davantage, car elles
+réexportent ce qui transite par leurs ports. Le Congo est à l'autre extrême~: sa capitale fait face
+à Kinshasa de l'autre côté d'un fleuve, si bien que sa part prédite est énorme.
+% figdata: first_stage (COG 490, FJI 2.3, SGP 20, USA 5.1)
+Cette pente croissante est la première des deux exigences qu'un instrument doit remplir. La seconde
+ne se lit sur aucun graphique, et l'essentiel de ce chapitre lui est consacré.
+
+\begin{recall}
+Le livre~2 a écrit la régression multiple $y = X\beta + u$, a résolu les
+équations normales, $\hat\beta = (X'X)^{-1}X'y$, et a démontré que l'estimateur MCO est
+convergent lorsque $\E[u \mid X] = 0$. Lorsqu'un régresseur important est laissé dans
+l'erreur, $\plim \hat\beta_1 = \beta_1 + \gamma\,\Cov(x, a)/\Var(x)$~:
+biais de variable omise. Il a aussi défini les résultats potentiels $Y_i(1)$ et
+$Y_i(0)$, l'effet moyen du traitement, le biais de sélection, les expériences naturelles,
+l'erreur de mesure classique et son biais d'atténuation, la statistique $F$ et
+les écarts-types robustes à l'hétéroscédasticité. Le livre~1 a posé le
+problème d'identification~: un nuage de prix et de quantités n'est pas une courbe.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b3:instrumental-variables:symbols}
+Dans ce chapitre, $z$ désigne un instrument et $Z$ la matrice des instruments, $\ell$
+le nombre de colonnes de $Z$, et $W$ la matrice des contrôles exogènes (pas un
+salaire nominal). Un coefficient de \omterm{def:b3:instrumental-variables:tsls}{première étape} se note $\pi$, et $\pi_c$, $\pi_d$
+sont des parts de types de conformité~: aucune d'elles n'est l'inflation. $D_i$ est un
+traitement binaire (dans un diagramme, la courbe $D$ reste une courbe de demande)~; $s$ désigne le nombre
+d'années de scolarité et $a$ l'aptitude. Dans l'exemple de l'offre et de la demande, $\alpha_0$,
+$\alpha_1$, $\gamma_0$ et $\gamma_1$ désignent les coefficients des courbes, et non une part du capital.
+\end{notation}
+
+\section{Régresseurs endogènes}\label{sec:b3:instrumental-variables:endogenous}
+
+Tout au long de cette section, le modèle est la régression linéaire simple
+\begin{equation}\label{eq:b3:iv:model}
+  y_i = \beta_0 + \beta_1 x_i + u_i, \qquad i = 1, \dots, n,
+\end{equation}
+avec des tirages indépendants et identiquement distribués. Le coefficient $\beta_1$
+est un effet causal~: la variation de $y$ que provoquerait une variation unitaire de $x$
+avec $u$ maintenu fixe. La question est de savoir si les MCO le retrouvent.
+
+\begin{definition}[Régresseur endogène]\label{def:b3:instrumental-variables:endogenous}
+\index{régresseur endogène}
+Dans le modèle~\eqref{eq:b3:iv:model}, le régresseur $x$ est un \emph{régresseur
+endogène} lorsque $\Cov(x_i, u_i) \neq 0$, et un régresseur exogène lorsque
+$\Cov(x_i, u_i) = 0$.
+\end{definition}
+
+Le terme est emprunté aux modèles du livre~1, où une variable endogène est
+celle que le modèle résout. Ici, il a un sens plus étroit~: un
+régresseur corrélé à l'erreur. Les deux sens se rejoignent dans le premier des trois
+cas classiques.
+
+\begin{enumerate}
+\item \textbf{Simultanéité.} Sur un marché, le prix et la quantité sont tous deux
+déterminés par l'offre et la demande. Une régression de la quantité sur le prix mélange les
+deux courbes, c'est le problème d'identification du livre~1 sous les apparences d'une
+régression. La fin de la \cref{sec:b3:instrumental-variables:tsls}
+le montre.
+\item \textbf{Variables omises.} L'aptitude d'un travailleur augmente à la fois sa scolarité
+et son salaire. Si l'aptitude n'est pas mesurée, elle se trouve dans $u$, et la scolarité est
+corrélée à $u$. C'est le biais d'aptitude.
+\item \textbf{Erreur de mesure.} Si la scolarité est enregistrée avec une erreur de mesure
+classique, la valeur enregistrée est corrélée à l'erreur de la régression sur
+la valeur enregistrée, et l'estimateur MCO est atténué vers zéro.
+\end{enumerate}
+
+Dans chaque cas, les MCO convergent vers le mauvais nombre. Avec $\hat\beta_1 =
+\widehat{\Cov}(x, y)/\widehat{\Var}(x)$,
+\[
+  \plim \hat\beta_1^{\mathrm{OLS}} = \beta_1 + \frac{\Cov(x, u)}{\Var(x)},
+\]
+et le second terme est le biais. Aucune quantité de données ne le supprime~: un échantillon plus grand
+estime seulement le mauvais nombre avec plus de précision.
+
+\subsection*{Une ville simulée}
+
+Une simulation montre l'ampleur du problème lorsque la vérité est connue. Dans
+le \cref{lst:b3:instrumental-variables:data}, l'aptitude $a$ est une variable normale
+centrée réduite que l'économiste n'observe jamais. La scolarité vaut douze ans, plus un
+an par écart-type d'aptitude, plus $0.8$ an pour les personnes qui
+ont grandi près d'un collège, plus du bruit. Le logarithme du salaire augmente de $0.08$ par
+année de scolarité, le rendement véritable, et de $0.10$ par écart-type d'aptitude.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/schooling_data.py}{1}{12}{La ville simulée. L'aptitude est tirée, utilisée, puis cachée aux régressions.}\label{lst:b3:instrumental-variables:data}
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/ability_bias.py}{1}{16}{MCO sur la ville simulée, et la formule du biais de variable omise.}\label{lst:b3:instrumental-variables:ability}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/ability_bias.txt}{Les MCO surestiment le rendement de plus de moitié.}\label{out:b3:instrumental-variables:ability}
+
+La pente MCO vaut 0.1259 contre un vrai 0.08. % output: ability_bias
+La formule du livre~2 prédit l'écart. La variance de la scolarité
+vaut $0.8^2 \times 0.25 + 1 + 1 = 2.16$ et sa covariance avec l'aptitude vaut 1, donc
+la limite des MCO vaut $0.08 + 0.10/2.16 \approx 0.126$. Une régression avec davantage de
+contrôles ne servirait à rien, sauf si l'un d'eux était l'aptitude elle-même. Ce qui aide,
+c'est une variable qui fait varier la scolarité pour des raisons sans rapport avec
+l'aptitude. Avoir grandi près d'un collège en est une dans cette ville, par
+construction.
+
+\section{L'instrument et l'estimateur de Wald}\label{sec:b3:instrumental-variables:instrument}
+
+\begin{definition}[Variable instrumentale]\label{def:b3:instrumental-variables:instrument}
+\index{variable instrumentale}\index{condition de pertinence}\index{restriction d'exclusion}
+Dans le modèle~\eqref{eq:b3:iv:model}, une variable $z$ est une \emph{variable
+instrumentale} (un instrument) pour $x$ lorsqu'elle satisfait deux conditions~:
+\begin{enumerate}
+\item la \emph{condition de pertinence}, $\Cov(z_i, x_i) \neq 0$~;
+\item la \emph{restriction d'exclusion}, $\Cov(z_i, u_i) = 0$~: l'instrument
+n'est corrélé à aucune autre cause de $y$, de sorte qu'il n'affecte $y$ qu'à travers
+$x$.
+\end{enumerate}
+\end{definition}
+
+La pertinence porte sur deux variables observées et peut être vérifiée~; le graphique
+d'ouverture la vérifie pour la géographie. La \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} porte sur $u$, qui
+n'est jamais observée. Elle se défend par un argument, elle ne se teste pas, et
+chaque application de la méthode tient ou tombe avec cet argument. L'argument
+a deux volets. L'instrument doit être aussi bon qu'une affectation aléatoire,
+de sorte qu'il ne soit pas corrélé aux causes non observées~; et il ne doit avoir
+aucun chemin propre vers $y$.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  var/.style={draw, thick, circle, minimum size=10mm}]
+  \node[var] (z) at (0,0) {$z$};
+  \node[var] (x) at (3,0) {$x$};
+  \node[var] (y) at (6,0) {$y$};
+  \node[var, dashed] (u) at (4.5,2) {$u$};
+  \draw[->, thick] (z) -- node[below] {pertinence} (x);
+  \draw[->, thick] (x) -- node[below] {$\beta_1$} (y);
+  \draw[->, thick, dashed] (u) -- (x);
+  \draw[->, thick, dashed] (u) -- (y);
+  \draw[->, thick, omDebate, dotted] (z) to[bend right=40] node[below] {pas de lien direct} (y);
+  \draw[omDebate, thick] (2.85,-1.25) -- (3.15,-0.95) (2.85,-0.95) -- (3.15,-1.25);
+  \draw[omDebate, thick, dotted] (z) -- node[above left] {aucun lien} (u);
+  \draw[omDebate, thick] (2.1,0.85) -- (2.4,1.15) (2.1,1.15) -- (2.4,0.85);
+\end{tikzpicture}
+\par\smallskip{\small L'instrument $z$ fait bouger $x$~; le $u$ non observé fait bouger
+à la fois $x$ et $y$. La \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} supprime les deux liens croisés~: $z$
+n'est pas lié à $u$, et $z$ atteint $y$ seulement à travers $x$.}
+\end{omfigure}
+
+\begin{proposition}[Convergence de l'estimateur par variables instrumentales]\label{prop:b3:instrumental-variables:consistency}
+Soit $z$ un instrument pour $x$ dans le modèle~\eqref{eq:b3:iv:model}, et soit
+\[
+  \hat\beta_1^{\mathrm{IV}} = \frac{\sum_i (z_i - \bar z)(y_i - \bar y)}{\sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Alors $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1$. Si la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion}
+n'est pas vérifiée, $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1 + \Cov(z, u)/\Cov(z, x)$.
+\end{proposition}
+
+\begin{proof}
+Remplacer $y_i - \bar y = \beta_1 (x_i - \bar x) + (u_i - \bar u)$ dans le
+numérateur~:
+\[
+  \hat\beta_1^{\mathrm{IV}} = \beta_1 + \frac{\frac1n \sum_i (z_i - \bar z)(u_i - \bar u)}{\frac1n \sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Par la loi des grands nombres, les covariances empiriques convergent en probabilité vers
+$\Cov(z, u)$ et $\Cov(z, x)$. La seconde n'est pas nulle par pertinence, donc le
+rapport converge vers $\Cov(z, u)/\Cov(z, x)$ (fonction continue des deux
+limites). Il est nul sous la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion}.
+\end{proof}
+
+La seconde phrase de la proposition est celle à retenir. Un échec de la \omterm{def:b3:instrumental-variables:instrument}{restriction
+d'exclusion}, $\Cov(z, u)$, est divisé par la force de la \omterm{def:b3:instrumental-variables:tsls}{première étape}, $\Cov(z, x)$. Avec un
+instrument fort, une petite violation fait peu de mal. Avec un \omterm{def:b3:instrumental-variables:weak}{instrument faible}, la même
+petite violation est amplifiée~:
+\cref{sec:b3:instrumental-variables:weak} y revient.
+
+Lorsque l'instrument prend deux valeurs, comme une offre, une loterie ou une date de
+naissance avant ou après un seuil, l'estimateur a une forme simple.
+
+\begin{definition}[Estimateur de Wald]\label{def:b3:instrumental-variables:wald}
+\index{estimateur de Wald}
+Lorsque l'instrument $z$ est binaire, l'\emph{estimateur de Wald} est le rapport de la
+différence des moyennes des résultats à la différence des moyennes des régresseurs entre
+les deux groupes~:
+\[
+  \hat\beta^{\mathrm{W}} = \frac{\bar y_1 - \bar y_0}{\bar x_1 - \bar x_0},
+\]
+où $\bar y_k$ et $\bar x_k$ sont les moyennes empiriques parmi les observations
+avec $z = k$.
+\end{definition}
+
+\begin{proposition}[L'estimateur de Wald est l'estimateur VI]\label{prop:b3:instrumental-variables:wald}
+Avec un instrument binaire, $\hat\beta^{\mathrm{W}} = \hat\beta_1^{\mathrm{IV}}$.
+\end{proposition}
+
+\begin{proof}
+Soit $n_1$ le nombre d'observations ayant $z = 1$ et $n_0$ le nombre d'observations ayant $z = 0$, et posons $f = n_1/n$,
+d'où $\bar z = f$. Pour toute variable $\xi$,
+\[
+  \sum_i (z_i - \bar z)(\xi_i - \bar\xi) = \sum_i (z_i - f) \xi_i = (1 - f)\,n_1 \bar\xi_1 - f\, n_0 \bar\xi_0
+  = n f (1 - f)(\bar\xi_1 - \bar\xi_0),
+\]
+en utilisant $\sum_i (z_i - f) = 0$, puis $(1-f) n_1 = n f (1 - f)$ et $f n_0 = n f
+(1 - f)$. Appliquons ceci avec $\xi = y$ et $\xi = x$~; le facteur $nf(1-f)$ se simplifie dans
+le rapport.
+\end{proof}
+
+\begin{example}[L'estimation de Wald du rendement de l'éducation, à partir de quatre moyennes]\label{ex:b3:instrumental-variables:ak}
+Aux États-Unis, un enfant doit généralement commencer l'école durant l'année civile
+où il atteint six ans et peut quitter l'école à son seizième ou à son dix-septième anniversaire.
+Un enfant né en janvier atteint donc l'âge de fin de scolarité avec un peu moins
+de scolarité qu'un enfant né en décembre. Angrist et Krueger (1991) ont utilisé le
+trimestre de naissance comme instrument pour le nombre d'années de scolarité. Leurs moyennes publiées
+pour 327\,509 hommes nés entre 1930 et 1939, issues du recensement de 1980, sont~:
+% ledger: b3iv:ak91.panelB
+\begin{center}
+\begin{tabular}{lccc}
+  & Nés au 1\up{er} trim. & Nés aux trim. 2--4 & Différence (é.-t.) \\ \hline
+  Log. du salaire hebdomadaire & 5.8916 & 5.9027 & $-0.01110$ (0.00274) \\
+  Années de scolarité & 12.6881 & 12.7969 & $-0.1088$ (0.0132) \\ \hline
+\end{tabular}
+\end{center}
+L'estimation de Wald vaut $(-0.01110)/(-0.1088) = 0.1020$~: une année de
+scolarité de plus augmente le salaire hebdomadaire d'environ dix points logarithmiques. Les auteurs la rapportent
+avec un écart-type estimé de 0.0239, contre 0.0709 (0.0003) pour l'estimation MCO
+dans le même échantillon. % ledger: b3iv:ak91.panelB
+Le rapport n'utilise que les deux différences. Toute cause non observée des salaires
+répartie uniformément selon les dates de naissance disparaît des deux différences.
+\end{example}
+
+L'estimation par \omterm{def:b3:instrumental-variables:instrument}{variables instrumentales} est plus élevée que l'estimation MCO, et non plus faible, alors que
+le biais d'aptitude pousse l'estimation MCO à la hausse. Deux interprétations s'opposent. L'erreur de mesure
+dans la scolarité déclarée tire les MCO vers le bas, et l'instrument corrige aussi cela. Ou bien
+les hommes influencés par les lois de scolarité obligatoire, qui quittent l'école dès qu'ils le peuvent,
+ont un rendement de l'éducation plus élevé pour une année supplémentaire que l'homme moyen.
+La \Cref{sec:b3:instrumental-variables:late} rend exacte la seconde interprétation.
+
+\section{Doubles moindres carrés}\label{sec:b3:instrumental-variables:tsls}
+
+Les travaux appliqués disposent rarement d'un seul instrument et d'aucun contrôle. On écrit le modèle sous
+forme matricielle,
+\begin{equation}\label{eq:b3:iv:matrix}
+  y = X\beta + u,
+\end{equation}
+où $X$ est une matrice $n \times k$ qui contient la constante, les contrôles exogènes et
+les \omterm{def:b3:instrumental-variables:endogenous}{régresseurs endogènes}. Soit $Z$ une matrice $n \times \ell$ contenant la constante,
+les mêmes contrôles exogènes (chacun est son propre instrument) et les
+instruments exclus, c'est-à-dire les variables qui figurent dans $Z$ mais pas dans $X$. Les conditions
+de la définition deviennent $\E[Z'u] = 0$ (exclusion et exogénéité des
+contrôles) et $\operatorname{rank} \E[Z'X] = k$ (pertinence), ce qui exige
+$\ell \geq k$~: au moins autant d'instruments exclus que de \omterm{def:b3:instrumental-variables:endogenous}{régresseurs
+endogènes}. Avec $\ell = k$, le modèle est juste identifié~; avec $\ell > k$, il
+est suridentifié. Soit $P_Z = Z(Z'Z)^{-1}Z'$, la matrice qui projette sur les
+colonnes de $Z$~; elle est symétrique et idempotente, $P_Z' = P_Z = P_Z^2$.
+
+\begin{definition}[Première étape, forme réduite, doubles moindres carrés]\label{def:b3:instrumental-variables:tsls}
+\index{première étape}\index{forme réduite}\index{doubles moindres carrés}
+Dans le modèle~\eqref{eq:b3:iv:matrix} avec instruments $Z$~:
+\begin{enumerate}
+\item la \emph{première étape} est la régression de chaque \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} sur
+toutes les colonnes de $Z$~; ses valeurs ajustées sont $\hat X = P_Z X$ (les colonnes
+exogènes de $X$ sont leurs propres valeurs ajustées)~;
+\item la \emph{forme réduite} est la régression de $y$ sur toutes les colonnes de
+$Z$~;
+\item l'estimateur des \emph{doubles moindres carrés} (2SLS) est
+\[
+  \hat\beta^{\mathrm{2SLS}} = (X' P_Z X)^{-1} X' P_Z y .
+\]
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Ce que font les doubles moindres carrés]\label{prop:b3:instrumental-variables:tsls}
+\begin{enumerate}
+\item $\hat\beta^{\mathrm{2SLS}}$ est le coefficient MCO de $y$ sur les
+valeurs ajustées de la \omterm{def:b3:instrumental-variables:tsls}{première étape} $\hat X$.
+\item Si $\ell = k$ et $Z'X$ est inversible, $\hat\beta^{\mathrm{2SLS}} =
+(Z'X)^{-1} Z'y$~; avec un seul régresseur et une constante, il s'agit de l'estimateur de
+la \cref{prop:b3:instrumental-variables:consistency}.
+\item Si $\E[Z'u] = 0$ et que la condition de rang est vérifiée, $\hat\beta^{\mathrm{2SLS}}$
+est convergent.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) L'estimateur MCO de $y$ sur $\hat X$ vaut $(\hat X'\hat X)^{-1}\hat X' y$. Comme $P_Z$ est
+symétrique et idempotente, $\hat X'\hat X = X'P_Z'P_Z X = X'P_Z X$ et $\hat X' y =
+X'P_Z y$.
+(2) Avec $\ell = k$, $Z'X$ est carrée et inversible, donc
+$X'P_Z X = X'Z(Z'Z)^{-1}Z'X$ admet pour inverse $(Z'X)^{-1}(Z'Z)(X'Z)^{-1}$.
+En multipliant par $X'P_Z y = X'Z(Z'Z)^{-1}Z'y$, les facteurs $(X'Z)^{-1}X'Z$ et
+$(Z'Z)(Z'Z)^{-1}$ se simplifient et il reste $(Z'X)^{-1}Z'y$. Avec $Z = [\mathbf 1, z]$
+et $X = [\mathbf 1, x]$, la résolution des deux équations $Z'(y - Xb) = 0$ donne le
+rapport des covariances.
+(3) On substitue $y = X\beta + u$~:
+\[
+  \hat\beta^{\mathrm{2SLS}} - \beta = \Bigl[\tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'X}{n}\Bigr]^{-1}
+  \tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'u}{n}.
+\]
+Chaque moment empirique converge vers son espérance~; $Z'u/n \to \E[z_i u_i] = 0$,
+et la matrice entre crochets converge vers une limite inversible en vertu de la
+condition de rang. Le produit converge vers zéro.
+\end{proof}
+
+Le nom vient de la partie (1)~: on régresse chaque \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} sur les
+instruments, puis on régresse $y$ sur les valeurs ajustées. Pris au pied de la lettre, le
+second pas donne les bons coefficients et de mauvais écarts-types, car ses
+résidus valent $y - \hat X\hat\beta$, alors que l'erreur du modèle vaut $y -
+X\beta$, avec le régresseur effectif. Sous l'homoscédasticité, la variance est
+estimée par
+\[
+  \widehat{\Var}\bigl(\hat\beta^{\mathrm{2SLS}}\bigr) = \hat\sigma^2 (\hat X'\hat X)^{-1},
+  \qquad \hat\sigma^2 = \frac{1}{n - k}\sum_i \bigl(y_i - x_i'\hat\beta^{\mathrm{2SLS}}\bigr)^2,
+\]
+et la version robuste à l'hétéroscédasticité remplace $\hat\sigma^2 \hat X'\hat X$
+par $\sum_i \hat u_i^2 \hat x_i \hat x_i'$ dans le sandwich du
+livre~2. L'estimateur est asymptotiquement normal avec cette variance.
+\admitted
+La preuve reprend celle du livre~2 pour les MCO, avec $\hat X$ à la place
+de $X$~; les manuels d'économétrie avancée la donnent avec les conditions
+sur les moments de $Z$.
+
+Le \Cref{lst:b3:instrumental-variables:tsls} calcule tout à la main sur la
+ville simulée, avec le collège voisin comme instrument.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/tsls_by_hand.py}{1}{32}{Le rapport de Wald, les \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} en matrices, les deux écarts-types et la $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape}.}\label{lst:b3:instrumental-variables:tsls}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/tsls_by_hand.txt}{L'instrument supprime le biais d'aptitude~; la seconde étape naïve fausse l'écart-type.}\label{out:b3:instrumental-variables:tsls}
+
+Les quatre moyennes par groupe donnent une \omterm{def:b3:instrumental-variables:tsls}{première étape} de 0.7811 années et une \omterm{def:b3:instrumental-variables:tsls}{forme réduite} de
+0.0610 point de log. Leur rapport, 0.0781, est aussi la pente des \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés}, à chaque
+chiffre affiché, comme l'énonce la \cref{prop:b3:instrumental-variables:tsls}~; il
+se situe à moins d'un écart-type (0.0081) du vrai 0.08, là où les MCO donnaient 0.1259.
+% output: tsls_by_hand, ability_bias
+L'écart-type naïf, 0.0091, est faux d'environ un huitième. % output: tsls_by_hand
+Sur des données réelles, l'écart peut aller dans un sens ou dans l'autre et être bien plus
+grand~; aucun article appliqué ne le signale, et aucun lecteur ne devrait calculer les \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} en deux étapes littérales.
+
+\subsection*{Plus d'instruments que de régresseurs}
+
+Lorsque $\ell > k$, chaque sous-ensemble de $k$ instruments donne sa propre
+estimation juste identifiée, et les \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} les combinent en pondérant chaque instrument selon la part du
+régresseur qu'il prédit. Si tous les instruments sont valides, les estimations ne diffèrent
+que par l'erreur d'échantillonnage. Le test de suridentification (test de Sargan) demande
+si elles concordent~: il régresse les résidus des \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} sur $Z$ et compare $n R^2$
+à une loi $\chi^2_{\ell - k}$. Le test peut rejeter un ensemble
+d'instruments dont les estimations divergent. Il ne peut jamais accepter la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion}~: si
+tous les instruments partagent la même violation, ils s'accordent sur un même
+chiffre faux. Il suppose aussi que chaque instrument estime le même effet, ce que
+la \cref{sec:b3:instrumental-variables:late} abandonnera.
+
+\subsection*{Simultanéité de l'offre et de la demande}
+
+Le plus ancien usage des instruments est celui du marché du livre~1. Une courbe de demande
+$q = \alpha_0 - \alpha_1 p + u^d$ et une courbe d'offre $q = \gamma_0 +
+\gamma_1 p + \delta h + u^s$, où $h$ est la météo dans la région productrice,
+sont résolues ensemble pour le prix et la quantité. Les deux dépendent des deux
+erreurs, donc le prix est un \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} dans l'une ou l'autre équation. La météo déplace
+la courbe d'offre et, étant la météo, rien d'autre. Elle est exclue de
+l'équation de demande, et elle est pertinente pour le prix. Les équilibres qu'elle engendre
+glissent le long d'une courbe de demande fixe, et le rapport de Wald de la variation de la quantité
+à la variation du prix, entre bonne et mauvaise saison, donne la pente de la demande,
+$-\alpha_1$. Une variable qui déplace l'offre identifie la demande~; une variable qui déplace la demande
+identifierait l'offre.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.9]
+  \draw[econ axes] (0,5.2) node[above] {$p$} |- (7,0) node[right] {$q$};
+  \draw[demand] (0.6,4.8) -- (6.4,0.6) node[right] {$D$};
+  \draw[supply] (0.6,0.6) -- (5.4,4.8) node[above] {$S$ (mauvaise saison)};
+  \draw[supply, shifted] (1.9,0.3) -- (6.6,4.4) node[right] {$S'$ (bonne saison)};
+  \coordinate (A) at (3.226,2.898);
+  \coordinate (B) at (4.129,2.244);
+  \node[eqpoint] at (A) {};
+  \node[eqpoint] at (B) {};
+  \draw[guide] (A) -- (A |- 0,0) node[below] {$q_0$};
+  \draw[guide] (B) -- (B |- 0,0) node[below] {$q_1$};
+  \draw[guide] (A) -- (A -| 0,0) node[left] {$p_0$};
+  \draw[guide] (B) -- (B -| 0,0) node[left] {$p_1$};
+  \draw[phase arrow] (3.45,2.62) -- (3.98,2.25);
+\end{tikzpicture}
+\par\smallskip{\small La météo déplace l'offre de $S$ vers $S'$ et laisse la demande
+inchangée, donc les deux équilibres se trouvent sur la courbe de demande. Le rapport
+$(q_1 - q_0)/(p_1 - p_0)$ en est la pente~; une régression de $q$ sur $p$ sur des saisons
+où les deux courbes se sont déplacées ne serait ni l'une ni l'autre.}
+\end{omfigure}
+
+\section{Instruments faibles}\label{sec:b3:instrumental-variables:weak}
+
+La \Cref{prop:b3:instrumental-variables:consistency} est un énoncé sur la
+limite. Dans un échantillon fini, le dénominateur de l'estimateur par \omterm{def:b3:instrumental-variables:instrument}{variable instrumentale}, la
+covariance empirique de $z$ et $x$, est elle-même bruitée. Lorsque sa valeur vraie est petite, le
+bruit domine.
+
+\begin{definition}[Instrument faible]\label{def:b3:instrumental-variables:weak}
+\index{instrument faible}
+Un instrument est un \emph{instrument faible} lorsque la \omterm{def:b3:instrumental-variables:tsls}{première étape} explique si peu
+le \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} que la loi d'échantillonnage de l'estimateur par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres
+carrés} s'écarte fortement de son approximation normale. En pratique, un instrument est dit
+faible lorsque la statistique $F$ des instruments exclus de la \omterm{def:b3:instrumental-variables:tsls}{première étape} est petite~;
+\emph{comment on le mesure} ci-dessous donne les seuils.
+\end{definition}
+
+Le mécanisme est visible dans le cas juste identifié. On écrit la \omterm{def:b3:instrumental-variables:tsls}{première étape} sous la
+forme $x = \pi z + v$, où l'erreur $v$ est corrélée à $u$ (cette corrélation
+est ce qui rend $x$ endogène). L'estimation par VI moins la vraie valeur est
+$\widehat{\Cov}(z, u) / (\pi \widehat{\Var}(z) + \widehat{\Cov}(z, v))$. Lorsque
+$\pi$ est petit, le terme $\pi\widehat{\Var}(z)$ n'est plus grand à côté du
+bruit $\widehat{\Cov}(z, v)$, et le bruit du numérateur et celui du dénominateur
+sont corrélés, parce que $u$ et $v$ le sont. Le rapport penche alors
+vers $\Cov(u, v)/\Var(v)$, qui est le biais des MCO. Un \omterm{def:b3:instrumental-variables:weak}{instrument faible} ne se contente pas
+d'ajouter du bruit~: il ramène l'estimation vers le biais même qu'il était censé
+supprimer, et son écart-type usuel ne le signale pas.
+\admitted
+L'énoncé exact repose sur une théorie asymptotique dans laquelle $\pi$ diminue avec $n$
+(Staiger et Stock 1997), au-delà de ce livre~; la simulation ci-dessous montre le
+résultat.
+
+Le \Cref{lst:b3:instrumental-variables:weak} fixe l'effet vrai à zéro, la
+corrélation de $u$ et $v$ à 0.8, $n = 200$, et choisit $\pi$ de sorte que
+le $F$ attendu de la \omterm{def:b3:instrumental-variables:tsls}{première étape} vaut 2, 10 ou 50. Il répète l'expérience 2\,000
+fois pour chaque valeur.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/weak_iv.py}{1}{27}{2\,000 échantillons pour chaque intensité de la \omterm{def:b3:instrumental-variables:tsls}{première étape}.}\label{lst:b3:instrumental-variables:weak}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/weak_iv.txt}{Avec $F$ proche de 2, l'estimation médiane se situe au tiers du chemin vers les MCO, et un test à 5~\% rejette la vraie valeur deux fois plus souvent qu'il ne l'annonce.}\label{out:b3:instrumental-variables:weak}
+
+Pour un $F$ égal à 2, l'estimation médiane 2SLS vaut 0.266, soit environ un tiers
+du chemin entre la vérité, zéro, et la moyenne des MCO, 0.796~; un test à 5~\% rejette la vraie
+valeur dans 10.7~\% des échantillons. Pour un $F$ de 50, la médiane vaut 0.004 et le taux de
+rejet 4.5~\%. % output: weak_iv
+Avec un seul instrument, la médiane ne bouge que lorsque l'instrument est très faible.
+La dispersion constitue le plus gros dommage~: le graphique ci-dessous montre à quel point la
+distribution s'élargit.
+
+\begin{omchart}{Loi d'échantillonnage de l'estimateur 2SLS lorsque l'effet vrai
+est nul, pour trois intensités de la première étape (4\,000 échantillons simulés de
+200 chacun~; densité des estimations par classes de 0.05). Les estimations MCO des
+mêmes échantillons se concentrent autour de 0.77.}{données simulées, script du chapitre à graine fixe}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Estimation 2SLS (vraie valeur 0)}, ylabel={Densité},
+  xmin=-1, xmax=1.5, ymin=0, ymax=3.2, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  height=0.5\linewidth]
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f2] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f10] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f50] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \legend{$F \approx 2$, $F \approx 10$, $F \approx 50$}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Pour $F \approx 50$, les estimations se regroupent étroitement autour de zéro. Pour $F \approx 2$
+elles se dispersent sur toute la plage et au-delà, avec une bosse entre zéro et la
+valeur MCO~; 27~\% d'entre elles tombent hors de la plage (contre 6~\% à
+$F \approx 10$), parce que le dénominateur peut s'approcher de zéro. Le test est le souci le plus concret. Le second graphique
+réalise l'expérience pour onze intensités et enregistre à quelle fréquence un test de
+niveau nominal 5~\% rejette la vraie valeur.
+
+\begin{omchart}{Niveau effectif d'un test $t$ de niveau nominal 5~\% sur la vraie valeur après
+2SLS, en fonction du $F$ attendu de la première étape (4\,000 échantillons simulés pour chacune
+des onze intensités~; échelle horizontale logarithmique). La ligne pointillée est à
+5~\%.}{données simulées, script du chapitre à graine fixe}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omrecord, xlabel={$F$ attendu de la première étape (échelle logarithmique)},
+  ylabel={Part des tests rejetant la vraie valeur (\%)}, xmin=1, xmax=100, ymin=0, ymax=16,
+  xtick={1,2,5,10,20,50,100}, log ticks with fixed point, height=0.45\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=F, y expr=100*\thisrow{reject}] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_size.csv};
+  \addplot[guide, thick, domain=1:100, samples=2] {5};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Le taux de rejet vaut 13.9~\% pour $F = 1.5$ et 7.0~\% pour $F = 10$, et il
+n'atteint le niveau nominal de 5~\% que lorsque $F$ vaut plusieurs dizaines.
+% figdata: weak_iv_size
+La vitesse de cette baisse dépend de la corrélation entre $u$ et $v$, qui vaut
+0.8 ici~; avec une corrélation plus faible, le test est moins déformé. Le lecteur
+ne peut pas connaître cette corrélation dans des données réelles, si bien que les seuils ci-dessous sont fixés pour
+le pire des cas.
+
+\begin{measure}[La statistique $F$ de la première étape]
+La statistique $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape} teste que les coefficients des instruments
+exclus sont tous nuls dans la \omterm{def:b3:instrumental-variables:tsls}{première étape}~; avec un seul instrument, elle est le
+carré de la statistique $t$ de ce coefficient. Trois seuils sont utilisés.
+\begin{itemize}
+\item \textbf{La règle empirique.} Staiger et Stock (1997) proposent d'appeler
+des \omterm{def:b3:instrumental-variables:weak}{instruments faibles} lorsque $F < 10$. % ledger: b3iv:sy.rule
+\item \textbf{Valeurs critiques.} Stock et Yogo (2005) ont tabulé le $F$ nécessaire
+pour que le niveau effectif d'un test de niveau nominal 5~\% soit au plus égal à un seuil choisi. Avec
+un \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} et un instrument, un niveau effectif d'au plus 10~\% exige
+$F > 16.38$~; au plus 15~\% exige $F > 8.96$~; au plus 20~\%, $F > 6.66$~; au plus 25~\%, $F > 5.53$. % ledger: b3iv:sy.crit
+\item \textbf{La procédure $tF$.} Lee, McCrary, Moreira et Porter (2022)
+ont montré que le seuil habituel 1.96 n'est valable à 5~\% que lorsque $F > 104.7$, et
+qu'un chercheur qui garde 10 comme seuil doit utiliser 3.43 à la place de 1.96.
+% ledger: b3iv:lmmp22.tf
+\end{itemize}
+Avec des erreurs hétéroscédastiques ou regroupées, le $F$ doit lui-même être robuste~; le
+$F$ classique peut surestimer la force de l'instrument. Un $F$ supérieur à chacun des seuils
+ne rend pas un instrument valide. Il indique seulement que la \omterm{def:b3:instrumental-variables:tsls}{première étape} n'est pas le
+problème.
+\end{measure}
+
+\begin{record}[Trimestre de naissance, réexaminé]
+Angrist et Krueger (1991) ont aussi estimé des régressions avec de nombreux instruments~: le
+trimestre de naissance croisé avec l'année de naissance, et avec l'État de naissance,
+jusqu'à 180 instruments exclus. Bound, Jaeger et Baker (1995)
+les ont réexaminées. Avec 28 instruments et des contrôles d'âge au sein de l'année,
+le $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape} valait 1.613 et l'estimation VI 0.060 (0.029), proche
+de l'estimation MCO de 0.063~; avec les trois indicatrices de trimestre seules, le $F$ valait 13.486
+et l'estimation 0.142 (0.033). % ledger: b3iv:bjb95.t1
+Ils ont ensuite remplacé le vrai trimestre de naissance par un tirage aléatoire, 500 fois.
+Avec des instruments qui, par construction, ne portent aucune information, l'estimation
+moyenne vaut 0.061 et l'écart-type estimé moyen 0.039, des estimations qui paraissent
+raisonnables et sont en réalité le biais des MCO déguisé. % ledger: b3iv:bjb95.t3
+La leçon fait désormais partie de tout article appliqué~: il faut présenter la \omterm{def:b3:instrumental-variables:tsls}{première étape}, et
+n'ajouter d'instruments que lorsque chacun apporte de la force.
+\end{record}
+
+\section{Effet moyen local du traitement}\label{sec:b3:instrumental-variables:late}
+
+Le modèle de la \cref{sec:b3:instrumental-variables:endogenous} attribue à chaque
+personne le même $\beta_1$. La plupart des traitements ne fonctionnent pas ainsi~: une
+année d'études supérieures rapporte davantage à certains qu'à d'autres, et les personnes qui
+anticipent un rendement élevé sont davantage susceptibles d'y aller. Avec des effets inégaux, que
+mesure un instrument~? La réponse s'appuie sur les résultats potentiels du livre~2, pour un
+traitement binaire $D_i$ (le fait d'aller à l'université) et un instrument binaire $Z_i$ (une
+offre). Chaque personne a deux résultats potentiels, $Y_i(1)$ et $Y_i(0)$, ainsi que deux
+traitements potentiels~: $D_i(1)$, pour savoir si elle irait à l'université avec une offre, et $D_i(0)$,
+pour savoir si elle irait sans offre. Le traitement observé est $D_i = D_i(Z_i)$ et le
+résultat observé $Y_i = Y_i(D_i)$.
+
+\begin{definition}[Types de conformité et monotonie]\label{def:b3:instrumental-variables:compliance}
+\index{complier}\index{always-taker}\index{never-taker}\index{defier}\index{monotonie}
+Avec un instrument binaire et un traitement binaire, chaque personne appartient à l'un de quatre
+types, déterminés par le couple $(D_i(0), D_i(1))$~:
+\begin{itemize}
+\item un \emph{complier} a $D_i(0) = 0$ et $D_i(1) = 1$~: traité si et seulement
+si offert~;
+\item un \emph{always-taker} a $D_i(0) = D_i(1) = 1$~;
+\item un \emph{never-taker} a $D_i(0) = D_i(1) = 0$~;
+\item un \emph{defier} a $D_i(0) = 1$ et $D_i(1) = 0$~: traité si et seulement
+si non offert.
+\end{itemize}
+L'instrument satisfait la \emph{monotonie} lorsqu'il n'y a pas de defiers~:
+$D_i(1) \geq D_i(0)$ pour tout $i$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  cell/.style={draw, thick, minimum width=34mm, minimum height=12mm, align=center}]
+  \node[cell, fill=omDef!10] at (0,0) {never-taker};
+  \node[cell, fill=omThm!14] at (3.4,0) {complier};
+  \node[cell, fill=omDebate!12] at (0,-1.2) {defier\\(exclu)};
+  \node[cell, fill=omMeth!12] at (3.4,-1.2) {always-taker};
+  \node at (0,0.95) {$D_i(1) = 0$};
+  \node at (3.4,0.95) {$D_i(1) = 1$};
+  \node[anchor=east] at (-1.8,0) {$D_i(0) = 0$};
+  \node[anchor=east] at (-1.8,-1.2) {$D_i(0) = 1$};
+\end{tikzpicture}
+\par\smallskip{\small Les quatre types de conformité. Colonnes~: traité si offert~?
+Lignes~: traité si non offert~? La \omterm{def:b3:instrumental-variables:compliance}{monotonie} vide la cellule en bas à gauche.}
+\end{omfigure}
+
+Les données observées ne révèlent jamais le type d'une personne~: une personne traitée sans
+offre est un \omterm{def:b3:instrumental-variables:compliance}{always-taker}, une personne non traitée avec une offre est un \omterm{def:b3:instrumental-variables:compliance}{never-taker}, mais
+une personne traitée avec une offre peut être un \omterm{def:b3:instrumental-variables:compliance}{complier} ou un \omterm{def:b3:instrumental-variables:compliance}{always-taker}. Les
+parts des types restent néanmoins identifiées.
+
+\begin{theorem}[Théorème de l'effet moyen local du traitement]\label{thm:b3:instrumental-variables:late}
+Supposons que
+\begin{enumerate}
+\item (indépendance) $Z_i$ est indépendant de $(Y_i(1), Y_i(0), D_i(1), D_i(0))$~;
+\item (exclusion) l'instrument n'affecte le résultat qu'à travers le
+traitement, ce que suppose déjà la notation $Y_i(d)$, qui ne contient pas $z$~;
+\item (pertinence) $\E[D_i \mid Z_i = 1] \neq \E[D_i \mid Z_i = 0]$~;
+\item (\omterm{def:b3:instrumental-variables:compliance}{monotonie}) $D_i(1) \geq D_i(0)$ pour tout $i$.
+\end{enumerate}
+Alors
+\[
+  \frac{\E[Y_i \mid Z_i = 1] - \E[Y_i \mid Z_i = 0]}{\E[D_i \mid Z_i = 1] - \E[D_i \mid Z_i = 0]}
+  = \E\bigl[Y_i(1) - Y_i(0) \,\big|\, D_i(1) > D_i(0)\bigr],
+\]
+et le dénominateur est la part des \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\end{theorem}
+
+\begin{proof}
+Par exclusion, $Y_i = Y_i(0) + D_i\,(Y_i(1) - Y_i(0))$ avec $D_i = D_i(Z_i)$. Par
+indépendance,
+\[
+  \E[Y_i \mid Z_i = 1] = \E\bigl[Y_i(0) + D_i(1)(Y_i(1) - Y_i(0))\bigr],
+  \qquad
+  \E[Y_i \mid Z_i = 0] = \E\bigl[Y_i(0) + D_i(0)(Y_i(1) - Y_i(0))\bigr],
+\]
+le numérateur vaut donc $\E\bigl[(D_i(1) - D_i(0))(Y_i(1) - Y_i(0))\bigr]$. La
+différence $D_i(1) - D_i(0)$ vaut 1 pour les \omterm{def:b3:instrumental-variables:compliance}{compliers}, $-1$ pour les \omterm{def:b3:instrumental-variables:compliance}{defiers} et 0 pour
+tous les autres. La \omterm{def:b3:instrumental-variables:compliance}{monotonie} écarte les \omterm{def:b3:instrumental-variables:compliance}{defiers}, donc le numérateur vaut
+$\P(\text{complier})\,\E[Y_i(1) - Y_i(0) \mid \text{complier}]$. Par le même
+raisonnement, le dénominateur vaut $\E[D_i(1) - D_i(0)] = \P(\text{complier})$, qui
+n'est pas nul par pertinence. On divise.
+\end{proof}
+
+\begin{definition}[Effet moyen local du traitement]\label{def:b3:instrumental-variables:late}
+\index{effet moyen local du traitement}
+L'\emph{effet moyen local du traitement} (LATE) d'un instrument binaire est
+l'effet moyen du traitement parmi ses \omterm{def:b3:instrumental-variables:compliance}{compliers}, $\E[Y_i(1) - Y_i(0) \mid D_i(1)
+> D_i(0)]$.
+\end{definition}
+
+\begin{corollary}[Les parts des types]\label{cor:b3:instrumental-variables:shares}
+Sous les hypothèses du \cref{thm:b3:instrumental-variables:late}, la part
+des \omterm{def:b3:instrumental-variables:compliance}{always-takers} vaut $\E[D_i \mid Z_i = 0]$, la part des \omterm{def:b3:instrumental-variables:compliance}{never-takers} vaut
+$1 - \E[D_i \mid Z_i = 1]$, et la part des \omterm{def:b3:instrumental-variables:compliance}{compliers} est la \omterm{def:b3:instrumental-variables:tsls}{première étape}.
+\end{corollary}
+
+\begin{proof}
+Sans \omterm{def:b3:instrumental-variables:compliance}{defiers}, les personnes traitées sans offre sont exactement les
+\omterm{def:b3:instrumental-variables:compliance}{always-takers}, et, par indépendance, leur part dans le groupe $Z_i = 0$ est leur
+part dans la population. De même, les personnes non traitées avec une offre sont
+exactement les \omterm{def:b3:instrumental-variables:compliance}{never-takers}. La somme des trois parts vaut un.
+\end{proof}
+
+\begin{model}{Effet moyen local du traitement}
+\assumes Un instrument attribué comme au hasard, qui déplace le traitement
+dans un seul sens et n'agit sur le résultat qu'à travers lui~; les effets peuvent
+varier d'une personne à l'autre.
+\predicts Le ratio de Wald est égal à l'effet moyen parmi les \omterm{def:b3:instrumental-variables:compliance}{compliers}. Deux instruments valides
+qui déplacent des personnes différentes peuvent donner des estimations différentes, toutes deux correctes.
+La \omterm{def:b3:instrumental-variables:tsls}{première étape} mesure la part des \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\tested Dans des simulations à effets connus, comme le
+\cref{lst:b3:instrumental-variables:late}, et dans des études par loterie ou à offre
+randomisée, où l'indépendance est vérifiée par construction~: les parts des types et les
+caractéristiques des \omterm{def:b3:instrumental-variables:compliance}{compliers} peuvent y être calculées et comparées d'un site à l'autre
+et d'une année à l'autre.
+\breaks Quand certaines personnes font le contraire de ce que pousse l'instrument
+(\omterm{def:b3:instrumental-variables:compliance}{defiers}), le ratio mélange des effets de signes opposés et peut se situer hors de la
+plage des effets de chaque personne. Quand la question de politique porte sur des personnes qui
+ne sont pas des \omterm{def:b3:instrumental-variables:compliance}{compliers}, le LATE n'y répond pas.
+\end{model}
+
+Le \Cref{lst:b3:instrumental-variables:late} construit une population comprenant 20~\%
+\omterm{def:b3:instrumental-variables:compliance}{always-takers}, dont le gain lié au traitement vaut 0.30, 30~\% de \omterm{def:b3:instrumental-variables:compliance}{compliers}, dont le gain
+vaut 0.15, et 50~\% de \omterm{def:b3:instrumental-variables:compliance}{never-takers}, dont le gain vaut 0.02. Les \omterm{def:b3:instrumental-variables:compliance}{always-takers} ont aussi
+partent d'un résultat non traité plus élevé.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/late_sim.py}{1}{22}{Gains inégaux et trois types de réaction à l'offre~; l'offre est aléatoire.}\label{lst:b3:instrumental-variables:late}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/late_sim.txt}{L'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald} restitue le gain des \omterm{def:b3:instrumental-variables:compliance}{compliers}, et non le gain moyen.}\label{out:b3:instrumental-variables:late}
+
+La part des traités vaut 0.499 avec l'offre et 0.198 sans elle, de sorte que la \omterm{def:b3:instrumental-variables:tsls}{première étape},
+0.301, est la part des \omterm{def:b3:instrumental-variables:compliance}{compliers}, et la part des traités sans offre est la
+part des \omterm{def:b3:instrumental-variables:compliance}{always-takers}. L'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}, 0.143, se situe dans la marge d'erreur d'échantillonnage de
+du gain moyen des \omterm{def:b3:instrumental-variables:compliance}{compliers}, 0.150~; le gain moyen sur l'ensemble de la population vaut 0.115, et
+la comparaison naïve des traités et des non-traités, 0.351, ajoute l'avance initiale des
+\omterm{def:b3:instrumental-variables:compliance}{always-takers} à leur gain plus grand. % output: late_sim
+Rien dans les données ne distingue le 0.143 d'un effet moyen~: ce sont les
+hypothèses qui le font.
+
+Le théorème change la façon de lire l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald} de
+l'\cref{ex:b3:instrumental-variables:ak}. Ses \omterm{def:b3:instrumental-variables:compliance}{compliers} sont des hommes que le relèvement de l'âge de fin de
+scolarité a gardés à l'école quelques mois de plus, des hommes qui seraient partis
+dès la première occasion. Leur rendement de l'éducation d'une année, environ dix pour cent,
+n'est pas forcément celui d'un homme qui choisit entre l'université et le travail. Un instrument
+répond à la question qu'on lui a posée, au sujet des personnes qu'il déplace.
+
+\section{Instruments examinés}\label{sec:b3:instrumental-variables:examined}
+
+Tout instrument de l'économie appliquée a été attaqué sur sa \omterm{def:b3:instrumental-variables:instrument}{restriction
+d'exclusion}, et ces attaques suivent quelques schémas. La méthode ci-dessous les
+recense.
+
+\begin{method}[Examiner un instrument]\label{met:b3:instrumental-variables:examine}
+\begin{enumerate}
+\item Rapporter la \omterm{def:b3:instrumental-variables:tsls}{première étape}, son signe, son ampleur et son $F$ robuste, et
+comparer le $F$ aux seuils de \emph{comment on le mesure}.
+\item Rapporter la \omterm{def:b3:instrumental-variables:tsls}{forme réduite}. Si l'instrument n'a aucun effet sur le
+résultat, l'estimation par \omterm{def:b3:instrumental-variables:instrument}{variables instrumentales} est nulle ou indéfinie, quoi que disent les régressions.
+\item Exposer l'argument de la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion}~: pourquoi l'instrument est aussi
+valable qu'un tirage aléatoire, et pourquoi il n'a aucun chemin propre vers le résultat. Lister les
+autres canaux et dire quelles données permettraient d'écarter chacun.
+\item Tester ce qui peut l'être~: l'équilibre de l'instrument selon les caractéristiques
+prédéterminées, et des résultats placebo que le traitement ne peut pas affecter mais que les
+autres canaux affecteraient.
+\item Dire qui sont les \omterm{def:b3:instrumental-variables:compliance}{compliers}, et si la question de politique porte sur
+eux.
+\end{enumerate}
+\end{method}
+
+\subsection*{Géographie et commerce}
+
+Le graphique d'ouverture est la \omterm{def:b3:instrumental-variables:tsls}{première étape} d'un dispositif dû à Frankel et Romer
+(1999). Le \Cref{lst:b3:instrumental-variables:geography} le reconstruit pour 2019 et
+le prolonge. La régression gravitaire, sur les 29\,083 paires de pays
+qui commercent entre eux, donne une élasticité à la distance de $-1.40$ et un
+coefficient de contiguïté de 0.96. % figdata: first_stage_stats
+La régression par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} du logarithme de la production par travailleur sur le logarithme de la part du commerce contrôle
+pour le logarithme de la population dans les deux étapes, car les grands pays commercent
+moins avec les autres pour la seule raison de leur taille, et celle-ci peut agir directement sur la productivité.
+
+\omcodes{code/bachelor-3/01-instrumental-variables/listings/geography_iv.py}{1-20,21-37}{L'instrument géographique, 2019~: l'ajustement gravitaire (lignes 1--20), puis les deux régressions (lignes 21--37).}\label{lst:b3:instrumental-variables:geography}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/geography_iv.txt}{Écarts-types robustes entre parenthèses~; 157 pays.}\label{out:b3:instrumental-variables:geography}
+
+Avec le contrôle de la population, le $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape} vaut 35.4, au-dessus de tous les
+seuils sauf celui du $tF$. Les MCO donnent une élasticité de 0.866 (0.149), et
+les \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} donnent 0.428 (0.382). % output: geography_iv
+L'estimation ponctuelle est divisée par deux, et son intervalle de confiance à 95~\%, qui va d'environ $-0.32$ à
+$1.18$, contient à la fois zéro et la valeur des MCO. Sur ces données, la géographie ne
+permet pas de dire si le commerce fait croître la production par travailleur. C'est un résultat, non un échec~:
+il indique ce que l'instrument peut porter et ce qu'il ne peut pas porter.
+
+\begin{debate}[Le commerce fait-il croître le revenu~?]
+\begin{itemize}
+\item Frankel et Romer (1999) ont estimé, en prenant la géographie comme instrument du
+commerce en 1985, un effet du commerce sur le revenu au moins aussi grand que celui des MCO,
+mais imprécis. % ledger: b3iv:fr
+\emph{Niveau 3 sur l'échelle de preuve du
+\cref{ch:b3:credible-empirical-work}}~: une corrélation avec des contrôles et un
+mécanisme plausible, puisque la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} est contestée.
+\item Rodríguez et Rodrik (2000) ont soutenu que les mesures d'ouverture et
+méthodes de cette littérature laissent ses résultats ouverts à d'autres interprétations,
+et trouvent peu d'indices que des politiques commerciales ouvertes soient associées
+à la croissance~; le même doute vaut pour la géographie, qui peut atteindre le revenu par
+le climat, les maladies et les institutions, autant que par le commerce. \emph{Niveau 3}. % ledger: b3iv:rr
+\item La réestimation de ce chapitre, sur les données de 2019, trouve un point
+estimé positif qui ne se distingue pas de zéro. \emph{Niveau 3}.
+\item Les dispositifs fondés sur des changements au fil du temps répondent à des questions plus étroites. Feyrer
+(2021) a exploité la fermeture du canal de Suez de 1967 à 1975, qui a allongé
+les routes maritimes de certains pays et pas d'autres, et Donaldson (2018) a exploité l'arrivée
+des chemins de fer dans les districts de l'Inde coloniale~; les deux trouvent que la baisse des coûts du
+commerce a fait croître le revenu (du \cref{ch:b3:difference-in-differences} présente les outils). % ledger: b3iv:feyrer, b3iv:donaldson
+\emph{Niveau 2} pour les épisodes qu'ils étudient, qui ne répondent pas à la
+question transnationale.
+\end{itemize}
+\end{debate}
+
+\begin{record}[Pluie, croissance et conflit]
+Miguel, Satyanath et Sergenti (2004) ont utilisé la pluviométrie comme instrument de
+la croissance économique dans 41 pays africains sur 1981--1999, en soutenant que la pluie
+agit sur la production agricole et touche le conflit civil par le seul revenu. Ils ont constaté
+qu'un choc négatif de cinq points de pourcentage sur la croissance a accru la probabilité
+d'un conflit l'année suivante, de près de moitié. % ledger: b3iv:mss04.conflict
+Le dispositif a ensuite été examiné sur ses deux conditions. Sur la \omterm{def:b3:instrumental-variables:instrument}{condition de pertinence}, Miguel
+et Satyanath (2011) ont relevé que la \omterm{def:b3:instrumental-variables:tsls}{première étape}, l'effet de la pluviométrie sur
+la croissance, est plus faible les années qui suivent 2000. % ledger: b3iv:ms2011
+Sur la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion}, Sarsons (2015) a étudié
+les districts indiens situés en aval de barrages, où la pluie modifie bien
+moins le revenu agricole, et ont constaté que les émeutes réagissaient à la pluie autant qu'ailleurs~:
+la pluie atteint le conflit par un canal autre que le revenu. % ledger: b3iv:sarsons
+Un jour de pluie
+retient aussi les gens à l'intérieur.
+\end{record}
+
+Les deux encadrés partagent un même schéma. Un dispositif est proposé avec un récit plausible,
+la \omterm{def:b3:instrumental-variables:tsls}{première étape} est mesurée, et des travaux ultérieurs établissent soit que la \omterm{def:b3:instrumental-variables:tsls}{première étape}
+est plus faible qu'elle ne le paraissait ou qu'un canal omis par le récit. Ni l'un ni l'autre
+n'invalide pas la méthode. Ce sont là la méthode à l'œuvre, au grand jour.
+
+\section{Exercices}\label{sec:b3:instrumental-variables:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:1}
+Lire le graphique d'ouverture et son tableau.
+\begin{enumerate}
+\item La pente de la droite vaut 0.235. Dire en une phrase ce que cela signifie pour
+deux pays dont les parts du commerce prédites diffèrent de 20~\%.
+\item La part prédite pour les Fidji vaut 2.3~\% et sa part réelle 111~\%~; celles des
+États-Unis valent 5.1~\% et 26~\%. Lequel des deux se situe le plus loin de la droite, en
+logarithmes~?
+\item La force de cette \omterm{def:b3:instrumental-variables:tsls}{première étape} dit-elle quelque chose sur le fait de savoir si
+la géographie n'affecte la production par travailleur que par le commerce~? Expliquer.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:2}
+Angrist et Krueger (1991) rapportent aussi les moyennes de 247\,199 hommes nés
+entre 1920 et 1929, issus du recensement de 1970~: le logarithme du salaire hebdomadaire
+vaut 5.1484 pour les hommes nés au premier trimestre et 5.1574 pour les autres, soit un écart de $-0.00898$~; les années
+d'études valent 11.3996 et 11.5252, soit un écart de $-0.1256$.
+% ledger: b3iv:ak91.panelA
+\begin{enumerate}
+\item Calculer l'estimation de Wald du rendement d'une année d'études à partir des
+deux écarts publiés.
+\item L'estimation par MCO dans le même échantillon vaut 0.0801. L'estimation de Wald
+est-elle supérieure ou inférieure à celle-ci, et comment se compare-t-elle à l'échantillon
+de 1980 de l'\cref{ex:b3:instrumental-variables:ak}~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:3}
+Dans une population, $\ln w = \beta_0 + 0.06\, s + 0.12\, a + u$, où $s$ est
+la scolarité, $a$ est l'aptitude non mesurée et $u$ est non corrélé à ces deux variables. La
+pente d'une régression de $a$ sur $s$ vaut 0.25.
+\begin{enumerate}
+\item Calculer la limite en probabilité de la pente MCO de $\ln w$ sur $s$.
+\item De combien, en pourcentage, les MCO surestiment-ils le rendement~?
+\item Quelle serait la limite si l'aptitude augmentait la scolarité sans augmenter les salaires~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:4}
+Une étude utilise la distance entre le domicile d'enfance d'une personne et le collège
+le plus proche comme instrument de ses années de scolarité.
+\begin{enumerate}
+\item Énoncer la \omterm{def:b3:instrumental-variables:instrument}{condition de pertinence} et la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} de cet
+instrument, en mots.
+\item Donner deux canaux par lesquels la distance à un collège pourrait affecter
+les salaires d'adulte autrement que par la scolarité.
+\item Pour l'un d'eux, dire quelles données montreraient que ce canal
+est à l'œuvre.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:5}
+Dans un échantillon de $n = 1\,000$, les moments empiriques d'un instrument $z$, d'un
+régresseur $x$ et une variable expliquée $y$ valent $\widehat{\Var}(z) = 0.25$,
+$\widehat{\Cov}(z, x) = 0.40$ et $\widehat{\Cov}(z, y) = 0.06$.
+\begin{enumerate}
+\item Calculer la pente de la \omterm{def:b3:instrumental-variables:tsls}{première étape}, la pente de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} et l'estimation
+par \omterm{def:b3:instrumental-variables:instrument}{variables instrumentales}.
+\item Les résidus $y_i - \hat\beta_0 - \hat\beta_1 x_i$ ont pour variance
+$\hat\sigma^2 = 0.36$. Sous l'homoscédasticité, l'écart-type de la pente IV
+vaut $\sqrt{\hat\sigma^2 \widehat{\Var}(z) / (n\, \widehat{\Cov}(z,
+x)^2)}$. Calculer cet écart-type ainsi qu'un intervalle de confiance à 95~\%.
+\item Montrer que la formule de la question~(2) est le terme $(2,2)$ de $\hat\sigma^2(\hat
+X'\hat X)^{-1}$ lorsque $\hat X = [\mathbf 1, \hat x]$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:6}
+Dans l'\cref{ex:b3:instrumental-variables:ak}, l'IV (0.1020) dépasse les MCO (0.0709).
+\begin{enumerate}
+\item Supposer que la scolarité enregistrée est la scolarité vraie plus une erreur classique
+dont la variance vaut 10~\% de celle de la scolarité enregistrée, et qu'il n'y a
+pas de biais d'aptitude. Vers quoi converge l'estimation MCO si le rendement vrai est $\beta$~? Vers quoi
+converge l'estimation IV avec un instrument valide~?
+\item Le seul biais d'aptitude ferait que les MCO dépassent l'IV. Combiner la question~(1) avec un
+biais d'aptitude de $+0.01$~: pour quelles valeurs de $\beta$ les MCO passeraient-elles sous l'IV~?
+\item Donner une troisième raison, qui ne tient pas au biais, pour laquelle une estimation IV
+valide peut dépasser celle des MCO.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:7}
+Une association caritative a proposé un soutien scolaire gratuit, par tirage au sort, à la moitié des candidats d'une
+école du Brenland. Parmi les élèves à qui il a été proposé, 62~\% l'ont accepté~; parmi ceux à qui il ne l'a pas été,
+14~\% ont trouvé un répétiteur ailleurs. La part des élèves ayant réussi l'examen final valait
+0.53 parmi ceux à qui le soutien était proposé et 0.47 parmi les autres.
+\begin{enumerate}
+\item Calculer la \omterm{def:b3:instrumental-variables:tsls}{première étape}, la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} et l'estimation de Wald, et dire
+ce que mesure l'estimation de Wald.
+\item Calculer les parts d'\omterm{def:b3:instrumental-variables:compliance}{always-takers}, de \omterm{def:b3:instrumental-variables:compliance}{never-takers} et de \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\item Quelle hypothèse rend correcte la part de \omterm{def:b3:instrumental-variables:compliance}{compliers} de la question~(2)~? Donner un
+exemple d'élève qui la violerait.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:8}
+Exécuter le \cref{lst:b3:instrumental-variables:geography} sans le
+contrôle de population~: retirer le $\log$ de la population de $X$ et de $Z$.
+\begin{enumerate}
+\item Rapporter le $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape}, ainsi que les élasticités MCO et 2SLS avec leurs
+écarts-types robustes.
+\item Le $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape} baisse d'environ la moitié. Calculer les corrélations du logarithme
+de la population avec le logarithme de la part construite et avec le logarithme de la part réelle, puis
+expliquer pourquoi contrôler la population renforce la \omterm{def:b3:instrumental-variables:tsls}{première étape}.
+\item Sans ce contrôle, la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} est-elle plus ou moins
+plausible~? Expliquer.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:9}
+Dans le dispositif fondé sur la pluviométrie de l'encadré \emph{Au dossier}, la pluviométrie de l'année $t$
+instrumente la croissance de l'année $t$, et la variable expliquée est le conflit de l'année $t+1$.
+\begin{enumerate}
+\item Proposer une variable placebo~: une variable que la pluviométrie de l'année $t$ ne devrait
+pas prédire si la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} est vérifiée.
+\item Les districts de Sarsons situés en aval de barrages ont une \omterm{def:b3:instrumental-variables:tsls}{première étape} plus faible. Si la
+\omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} était vérifiée, quelle devrait être la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} dans ces
+districts, comparée à celle des autres~? Qu'a-t-elle trouvé, et qu'est-ce que cela
+implique~?
+\item Supposons que la pluviométrie affecte directement le conflit, avec un coefficient $c$ dans
+la \omterm{def:b3:instrumental-variables:tsls}{forme réduite}, et que la \omterm{def:b3:instrumental-variables:tsls}{première étape} vaille $\pi$. Écrire la limite en probabilité de
+l'estimateur par \omterm{def:b3:instrumental-variables:instrument}{variables instrumentales}, et dire ce qui arrive au biais lorsque $\pi$ diminue.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:10}
+Adapter le \cref{lst:b3:instrumental-variables:weak} à une intensité unique, avec
+un $F$ de \omterm{def:b3:instrumental-variables:tsls}{première étape} attendu égal à 5 et 4\,000 échantillons.
+\begin{enumerate}
+\item Rapporter le $F$ moyen de la \omterm{def:b3:instrumental-variables:tsls}{première étape}, l'estimation médiane par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres
+carrés}, l'estimation MCO moyenne et le taux de rejet de la vraie valeur à 5~\%.
+\item Quelle part des échantillons a un $F$ de \omterm{def:b3:instrumental-variables:tsls}{première étape} supérieur à 10~? Rapporter
+l'estimation médiane par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} parmi ces échantillons et parmi les autres. Une littérature
+qui ne publie que des études avec $F > 10$ sélectionne sur la \omterm{def:b3:instrumental-variables:tsls}{première étape}~: expliquer
+dans quel sens cette sélection déplace les estimations publiées.
+\item Comparer le taux de rejet aux valeurs critiques de Stock--Yogo présentées dans
+\emph{Comment on le mesure}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:11}
+Dans le modèle~\eqref{eq:b3:iv:matrix}, posons $X = [W, x]$ et $Z = [W, z]$, où $W$
+contient la constante et les contrôles exogènes, et $x$ et $z$ sont des
+colonnes simples.
+\begin{enumerate}
+\item Montrer que le coefficient de $x$ estimé par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} est égal au rapport du
+coefficient de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} sur $z$ au coefficient de la \omterm{def:b3:instrumental-variables:tsls}{première étape} sur $z$. (Indication~: utiliser
+la partie (1) de la \cref{prop:b3:instrumental-variables:tsls}, écrire
+la valeur ajustée de la \omterm{def:b3:instrumental-variables:tsls}{première étape} sous la forme $\hat x = W a + \hat\pi z$, et appliquer le
+théorème de Frisch--Waugh--Lovell du livre~2.)
+\item En déduire que l'estimation par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés} est nulle dès que le coefficient de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite}
+est nul, quelle que soit la \omterm{def:b3:instrumental-variables:tsls}{première étape}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:12}
+Supprimer l'hypothèse de \omterm{def:b3:instrumental-variables:compliance}{monotonie} du \cref{thm:b3:instrumental-variables:late}, en conservant les
+trois autres hypothèses.
+\begin{enumerate}
+\item Montrer que le rapport de Wald vaut $(\pi_c \Delta_c - \pi_d
+\Delta_d)/(\pi_c - \pi_d)$, où $\pi_c$ et $\pi_d$ désignent les parts
+des \omterm{def:b3:instrumental-variables:compliance}{compliers} et des \omterm{def:b3:instrumental-variables:compliance}{defiers}, et $\Delta_c$ et $\Delta_d$ leurs effets moyens.
+\item Avec $\pi_c = 0.3$, $\Delta_c = 0.1$, $\pi_d = 0.2$ et $\Delta_d = 0.5$,
+calculer le rapport de Wald. L'effet de chaque personne est positif~: commenter.
+\item Donner un cadre dans lequel des \omterm{def:b3:instrumental-variables:compliance}{defiers} sont plausibles.
+\end{enumerate}
+\end{exercise}
+
+\section{Problème~: la loterie du collège de Brenland}\label{sec:b3:instrumental-variables:problem}
+
+\begin{problem}[{Problème du week-end --- la loterie du collège de Brenland}]\label{pb:b3:instrumental-variables:lottery}
+Le Brenland (fictif) a ouvert un nouveau collège en 2010, avec plus de candidats que de places,
+et a attribué les places par tirage au sort. Dix ans plus tard, une enquête a suivi
+l'ensemble des 4\,000 candidats~: les 2\,000 qui ont obtenu une place et les 2\,000
+qui n'en ont pas obtenu. Certains candidats non retenus se sont inscrits plus tard, par liste d'attente ou par une autre
+voie d'accès~; certains candidats retenus n'ont jamais pris leur place. Les salaires à trente ans sont
+exprimés en logarithmes de dalens par an.
+
+\begin{center}
+\begin{tabular}{lccccc}
+  & & & \multicolumn{3}{c}{Logarithme moyen des salaires} \\
+  & Candidats & Inscrits & ensemble & inscrits & non inscrits \\ \hline
+  Candidats retenus & 2\,000 & 1\,400 & 10.095 & 10.2214 & 9.80 \\
+  Candidats non retenus & 2\,000 & 400 & 9.995 & 10.40 & 9.89375 \\ \hline
+\end{tabular}
+\end{center}
+L'écart-type du logarithme des salaires est de 0.60 au sein de chaque groupe issu du tirage.
+
+\medskip\noindent\textbf{Partie I --- la comparaison naïve.}
+\begin{enumerate}
+\item Calculer la part des inscrits parmi l'ensemble des candidats et la moyenne du logarithme
+des salaires de tous les inscrits et de tous les candidats non inscrits.
+\item Calculer la différence naïve des moyennes de logarithme des salaires entre les
+candidats inscrits et les candidats non inscrits.
+\item Citer deux raisons pour lesquelles cette différence ne mesure pas nécessairement l'effet du collège.
+\item Une régression du logarithme des salaires sur l'inscription et sur les notes des
+candidats suffirait-elle à éliminer le biais~? Expliquer en deux phrases.
+\item La brochure du collège présente la différence naïve comme le gain procuré par
+les études qu'on y mène. Convertir cette différence en gain de salaire en pourcentage.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- la loterie comme variable instrumentale.}
+\begin{enumerate}[resume]
+\item Énoncer la \omterm{def:b3:instrumental-variables:instrument}{condition de pertinence} et la \omterm{def:b3:instrumental-variables:instrument}{restriction d'exclusion} pour la
+loterie, et expliquer pourquoi la loterie rend l'indépendance crédible.
+\item Calculer la \omterm{def:b3:instrumental-variables:tsls}{première étape} et la \omterm{def:b3:instrumental-variables:tsls}{forme réduite}.
+\item Calculer l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\item L'écart-type estimé de la \omterm{def:b3:instrumental-variables:tsls}{première étape} est
+$\sqrt{0.7 \times 0.3 / 2000 + 0.2 \times 0.8 / 2000}$. Calculer cet écart-type ainsi que le
+$F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape}. L'instrument est-il faible~?
+\item Calculer l'écart-type estimé de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} à partir de l'écart-type
+du logarithme des salaires au sein de chaque groupe.
+\item Lorsque la \omterm{def:b3:instrumental-variables:tsls}{première étape} est estimée avec précision, l'écart-type estimé de l'\omterm{def:b3:instrumental-variables:wald}{estimateur
+de Wald} est approximativement égal à l'écart-type de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} divisé par la \omterm{def:b3:instrumental-variables:tsls}{première
+étape}. Le calculer.
+\item Donner l'intervalle de confiance à 95~\% de l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- qui sont les compliers.}
+\begin{enumerate}[resume]
+\item En supposant la \omterm{def:b3:instrumental-variables:compliance}{monotonie}, calculer les parts des \omterm{def:b3:instrumental-variables:compliance}{always-takers}, des \omterm{def:b3:instrumental-variables:compliance}{never-takers}
+et des \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\item Quel est le logarithme moyen des salaires des \omterm{def:b3:instrumental-variables:compliance}{always-takers}~? Et celui des \omterm{def:b3:instrumental-variables:compliance}{never-takers}~?
+\item Les candidats retenus inscrits sont un mélange d'\omterm{def:b3:instrumental-variables:compliance}{always-takers} et de \omterm{def:b3:instrumental-variables:compliance}{compliers}. Utiliser les
+parts de la question~13 pour montrer que la moyenne des \omterm{def:b3:instrumental-variables:compliance}{compliers} pour $Y(1)$ vaut
+$(0.7 \times 10.2214 - 0.2 \times 10.40)/0.5$, puis la calculer.
+\item De la même façon, calculer la moyenne des \omterm{def:b3:instrumental-variables:compliance}{compliers} pour $Y(0)$ à partir des
+candidats non retenus et non inscrits, ainsi que des candidats retenus non inscrits.
+\item Vérifier que la différence des réponses aux questions~15 et~16 est égale à l'\omterm{def:b3:instrumental-variables:wald}{estimateur
+de Wald}.
+\item Comparer la moyenne des \omterm{def:b3:instrumental-variables:compliance}{compliers} pour $Y(0)$ à celle des \omterm{def:b3:instrumental-variables:compliance}{never-takers}, et la moyenne des
+\omterm{def:b3:instrumental-variables:compliance}{compliers} pour $Y(1)$ à celle des \omterm{def:b3:instrumental-variables:compliance}{always-takers}. Qu'apprennent ces deux comparaisons sur
+qui s'inscrit, et sur la comparaison naïve de la partie~I~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- un second campus.}
+\begin{enumerate}[resume]
+\item Un campus plus petit a organisé son propre tirage au sort parmi 1\,200 candidats, dont 600
+retenus et 600 non retenus. Parmi les retenus, 26~\% se sont inscrits~; parmi les non retenus, 20~\%.
+Calculer sa \omterm{def:b3:instrumental-variables:tsls}{première étape} et l'écart-type estimé
+$\sqrt{0.26 \times 0.74/600 + 0.2 \times 0.8/600}$, ainsi que son $F$ de la \omterm{def:b3:instrumental-variables:tsls}{première étape}.
+\item La \omterm{def:b3:instrumental-variables:tsls}{forme réduite} sur le second campus vaut 0.02. Calculer son \omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\item Avec le même écart-type au sein des groupes, égal à 0.60, calculer l'écart-type estimé
+de la \omterm{def:b3:instrumental-variables:tsls}{forme réduite} et, par l'approximation de la question~11,
+celui de l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}.
+\item L'estimation du second campus est-elle statistiquement différente de celle du premier
+campus~? Calculer l'écart-type estimé de la différence, en traitant les deux comme
+indépendantes.
+\item D'après les seuils de \emph{Comment on le mesure}, comment qualifier le
+second instrument~? Une étude doit-elle regrouper les deux tirages comme deux instruments dans
+une même régression par \omterm{def:b3:instrumental-variables:tsls}{doubles moindres carrés}~?
+\item Même si les deux tirages étaient forts, pourquoi leurs effets moyens locaux du traitement pourraient-ils différer~? Énoncer
+l'effet du collège que ce problème estime, avec son intervalle à 95~\%,
+et pour qui.
+\end{enumerate}
+\end{problem}

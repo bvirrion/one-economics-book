@@ -1,0 +1,443 @@
+\chapter{拍卖与市场设计}\label{ch:b3:auctions-and-market-design}
+
+有些市场是人为设计的：政府出售无线电牌照，城市为学生分配学校，
+外科医生为肾脏捐献者与患者配对。设计者选定规则，
+而规则决定谁得到什么、谁付出多少。本章证明拍卖理论的核心结论，
+说明它何时失效，并把它应用于那些筹得巨额收入的拍卖，
+以及几乎一无所获的拍卖。随后本章转向没有价格的市场——
+为学生与学校配对、为患者与捐献者配对，
+这些市场中，本章的算法正在日常使用。
+
+\begin{openingchart}{2000 年和 2001 年欧洲第三代移动电话牌照拍卖的收入，
+单位为每人欧元。}{Klemperer (2002),
+European Economic Review 46, 表 1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, bar width=6pt, width=0.6\linewidth,
+  height=0.44\linewidth, xmin=0, xmax=720, ymin=-0.6, ymax=8.6,
+  ytick={0,...,8}, yticklabels={{希腊},{比利时},{丹麦},{瑞士},{奥地利},{荷兰},{意大利},{德国},{英国}},
+  y tick label style={font=\scriptsize}, xlabel={每人欧元},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={anchor=west}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=euros, y=pos] {figdata/bachelor-3/28-auctions-and-market-design/out/spectrum.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b3am:kl.t1
+% ledger: b3am:kl
+所售牌照大体相似，分析师预计西欧各国每人价值大致相等。
+2000 年的拍卖中，英国每人筹得 650 欧元，
+德国为 615 欧元，而荷兰为 170 欧元，瑞士为 20 欧元，
+分析师在拍卖开始前一周曾预计瑞士为 400 至 600 欧元。2001 年的后续拍卖
+筹得的收入更少，因为各地估值都已下降。2000 年的差异
+源于规则：有多少竞标者参与，以及他们能否相互协调。
+
+\begin{recall}
+贝叶斯纳什均衡、一级价格密封拍卖与二级价格密封拍卖、
+收益等价的表述与赢者诅咒属于第~2~册的内容；
+包络定理属于第~1~册的内容。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:auctions-and-market-design:symbols}
+$n$ 个竞标者的价值 $v_i$ 独立地取自分布 $F$，其密度为 $f$，
+取值于 $[0, \bar v]$；$b(v)$ 为报价函数，$r$ 为\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}，$v_0$ 为卖方
+对标的物的自身价值。
+\end{notation}
+
+\section{拍卖形式}\label{sec:b3:auctions-and-market-design:formats}
+
+\begin{definition}[英式拍卖；荷兰式拍卖]\label{def:b3:auctions-and-market-design:formats}
+\index{英式拍卖}\index{荷兰式拍卖}
+在\emph{英式拍卖}中，价格不断上升，直到只剩一名竞标者，
+该竞标者支付的是最后一名对手退出时的价格。在\emph{荷兰式拍卖}中，价格下降，
+直到第一名竞标者接受该价格，由其按此价格付款。
+\end{definition}
+
+\omterm{def:b3:auctions-and-market-design:formats}{荷兰式拍卖}在策略上与一级价格密封拍卖相同：竞标者唯一的决策是
+在哪个价格上接受，而她在做出决定前学不到任何有用的信息。
+在独立私人价值下，\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}与二级价格密封拍卖等价：
+一直留在拍卖中直至价格达到自身价值，是一个占优策略，
+而赢者支付次高价值。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=5cm, y=5cm]
+  \draw[econ axes] (0,0) -- (1.08,0) node[right, font=\scriptsize] {$v$};
+  \draw[econ axes] (0,0) -- (0,1.05) node[above, font=\scriptsize] {报价};
+  \draw[guide] (0,0) -- (1,1) node[right, font=\scriptsize] {$b = v$（二级价格）};
+  \draw[curve, omThm] (0,0) -- (1,0.75) node[right, font=\scriptsize] {$n = 4$};
+  \draw[curve, omDef] (0,0) -- (1,0.5) node[right, font=\scriptsize] {$n = 2$};
+  \node[below, font=\scriptsize] at (1,0) {1};
+\end{tikzpicture}
+\par\smallskip{\small 在一级价格密封拍卖中，价值均匀分布于
+$[0, 1]$ 上时的均衡报价为 $b(v) = (n - 1)v/n$。竞标者把报价压低到自身价值之下，随着对手增多，
+压低的幅度减小。}
+\end{omfigure}
+
+\section{收益等价}\label{sec:b3:auctions-and-market-design:equivalence}
+
+\begin{proposition}[收益等价]\label{prop:b3:auctions-and-market-design:revenue-equivalence}
+设 $n$ 个风险中性竞标者的私人价值独立地取自 $F$，取值于 $[0, \bar v]$。任一拍卖中，
+若最高价值的竞标者获胜，且价值为 0 的竞标者期望支付为零，
+则每个竞标者的期望支付相同，卖方的期望收益也相同，
+且都等于 $E[\text{次高价值}]$。
+\end{proposition}
+
+\begin{proof}
+在均衡中，设 $Q(v) = F(v)^{n-1}$ 为价值为 $v$ 的竞标者获胜的概率，$P(v)$ 为其期望支付，
+于是其收益为 $U(v) = vQ(v) - P(v)$。她可以像自己的价值为任意 $w$ 那样行动，因此
+$U(v) = \max_w\,[vQ(w) - P(w)]$，由包络定理得 $U'(v) = Q(v)$。由 $U(0) = 0$，$U(v) = \int_0^v Q(x)\,dx$，并且
+$P(v) = vQ(v) - \int_0^v Q(x)\,dx$，它只依赖于 $F$ 和 $n$，与拍卖形式无关。期望收益为 $n\,E[P(v)]$，
+在每个这样的拍卖中都相同；在二级价格密封拍卖中，
+它等于次高价值的期望值。
+\end{proof}
+
+\begin{model}{独立私人价值}
+\assumes 每个竞标者知道自己的价值；各价值是从同一分布中独立抽取的；
+竞标者是风险中性的。
+\predicts 所有标准拍卖形式的期望收益都相同；\omterm{def:b3:auctions-and-market-design:formats}{荷兰式拍卖}与
+一级价格密封拍卖等价，\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}与二级
+价格密封拍卖也等价。
+\tested 在通过互联网出售可收藏交易卡的现场实验中，
+\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}与二级价格密封拍卖的收入大致相同，但
+\omterm{def:b3:auctions-and-market-design:formats}{荷兰式拍卖}比一级价格密封拍卖多筹得 30~\%，这违背了
+预测。 % ledger: b3am:lr
+\breaks 当竞标者厌恶风险时，一级价格密封拍卖收入更高；当
+竞标者不对称或存在共同价值时，各拍卖形式的结果便有所不同。
+\end{model}
+
+风险厌恶是最简单的失效情形。在二级价格密封拍卖中，按自身价值报价
+仍是占优策略。在一级价格密封拍卖中，厌恶风险的竞标者压低报价的幅度较小，
+以获胜时的部分利润换取更高的获胜概率，因此收入上升。练习 11
+度量了这一差异。
+
+\section{保留价格}\label{sec:b3:auctions-and-market-design:reserve}
+
+\begin{definition}[最优保留价格]\label{def:b3:auctions-and-market-design:reserve}
+\index{最优保留价格}
+称\emph{保留价格}为卖方愿意成交的最低价格。
+\emph{最优保留价格}使卖方的期望收益与
+标的未售出时其自身价值之和最大。
+\end{definition}
+
+\begin{proposition}[最优保留价格]\label{prop:b3:auctions-and-market-design:reserve}
+在独立私人价值的二级价格密封拍卖中，若 $v - (1 - F(v))/f(v)$ 递增，则
+\omterm{def:b3:auctions-and-market-design:reserve}{最优保留价格} $r$ 满足 $r - (1 - F(r))/f(r) = v_0$；它不依赖于 $n$。若价值在 $[0, 1]$ 上均匀分布，则 $r = (1 + v_0)/2$。
+\end{proposition}
+
+\begin{proof}
+设 $\psi(v) = v - (1 - F(v))/f(v)$。对收益等价证明中的期望支付 $P(v)$ 作分部积分，
+竞标者的期望支付为 $\int_r^{\bar v}\psi(v)Q(v)f(v)\,dv$，只有价值高于 $r$ 的竞标者才会获胜，于是卖方的收益为
+\[
+n\int_r^{\bar v}\psi(v)F(v)^{n-1}f(v)\,dv + v_0 F(r)^n .
+\]
+其关于 $r$ 的导数为 $-nF(r)^{n-1}f(r)(\psi(r) - v_0)$，在 $\psi(r) = v_0$ 处为零，在其下方为正，在其上方为负。对均匀分布而言，$\psi(r) = 2r - 1$。
+\end{proof}
+
+\begin{omchart}{卖方自身价值为零、价值在 $[0, 1]$ 上均匀分布时，
+二级价格密封拍卖的期望收益与保留价格的关系}{本节证明中的
+公式}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.36\linewidth, xmin=0, xmax=1,
+  xtick={0,0.25,0.5,0.75,1},
+  x tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  ymin=0, ymax=0.75, xlabel={保留价格 $r$}, ylabel={期望收益},
+  legend pos=south west, legend style={font=\footnotesize}]
+  \addplot[omDef, thick] table[x=r, y=n2] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \addplot[omThm, thick] table[x=r, y=n5] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \draw[guide] (axis cs:0.5,0) -- (axis cs:0.5,0.70);
+  \legend{2 个竞标者, 5 个竞标者}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+% figdata: reserve
+
+当有两个竞标者时，\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}取二分之一会使期望收益从 $1/3$ 提高到 $5/12$，增加四分之一；
+当有五个竞标者时，增幅很小，因为第二高的价值很少低于
+\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}。\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}在竞争稀少时最为有用，这恰恰也是它
+可能使标的无法售出的时候。
+
+\section{共同价值与赢者诅咒}\label{sec:b3:auctions-and-market-design:common}
+
+当标的具有共同价值，而每个竞标者对其的估计都有误差——例如一块地块中的石油、
+一份牌照未来的利润——时，获胜本身便说明赢家的估计
+是所有人中最乐观的。若竞标者按无条件估计报价，
+平均而言会亏损：这就是第 2 年卷中所说的赢者诅咒。
+理解它的竞标者会随着对手增多而更多地压低报价。当价值相关
+（一个竞标者的高信号使他人的高信号更可能出现）时，\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}让每个竞标者
+从其他人退出的价格中学习；
+\emph{关联原理}指出，披露与价值相关的信息会提高期望收益，
+在这种环境中，\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}的收益高于二级价格密封拍卖，
+而后者又高于一级价格密封拍卖。
+
+\section{多单位拍卖与频谱拍卖记录}\label{sec:b3:auctions-and-market-design:spectrum}
+
+\begin{definition}[同时升价拍卖；时钟拍卖]\label{def:b3:auctions-and-market-design:multi-unit}
+\index{同时升价拍卖}\index{时钟拍卖}
+称\emph{同时升价拍卖}为多个牌照同时分轮出售的拍卖；
+各牌照的价格分别上升，直到任何牌照都无人再出价时，才算售出。称
+\emph{时钟拍卖}为拍卖人宣布价格、竞标者报出所需数量的拍卖，
+价格在需求超过供给的地方上升。
+\end{definition}
+
+当牌照互补时，想要一对牌照的竞标者可能会以
+仅由这对牌照才能支撑的价格赢下其中一个，这就是暴露问题。当牌照互为替代品时，
+竞标者可以在早期各轮中通过信号传递来划分它们。
+
+\begin{record}[频谱拍卖：英国与荷兰，2000 年]
+英国于 2000 年 3 月和 4 月出售了五份牌照，每个竞标者至多可获得
+一份，其中一份留给新进入者。九家新进入者与四家现有运营商竞标，
+拍卖共筹得 390 亿欧元。四个月后，
+荷兰采用了几乎相同的设计，有五家现有运营商和五份牌照。
+最强的潜在进入者转而加入现有运营商，而不参与竞标；一家较弱的新进入者
+出价，但在一家现有运营商以法律行动相威胁后停止竞标。拍卖所筹资金
+不足 30 亿欧元，而预测值接近 100 亿欧元。% ledger: b3am:kl
+\end{record}
+
+同一设计产生了相反的结果，原因在于进入情况不同。升价
+拍卖让强势竞标者可以加价超过任何报价，从而吓退较弱的竞标者；密封报价阶段
+则为他们留出了机会，从而把他们吸引进来。
+
+\begin{record}[美国激励拍卖，2016--2017 年]
+美国以同一设计从电视台回购频谱，并将其出售给移动运营商：
+先是降价\omterm{def:b3:auctions-and-market-design:multi-unit}{时钟拍卖}，电视台在其中报价放弃或迁移其频道；
+随后是升价\omterm{def:b3:auctions-and-market-design:multi-unit}{时钟拍卖}，用于出售牌照。
+拍卖于 2016 年 3 月 29 日开始，2017 年 4 月 13 日结束。五十名中标竞标者
+为 70 兆赫已获许可的频谱支付了 198 亿美元，另外 14 兆赫用于免许可使用；超过
+100 亿美元支付给了 175 家广播机构，其中 133 家放弃了牌照，30 家迁至
+较低频道。% ledger: b3am:fcc
+\end{record}
+
+\section{匹配：学校与肾脏}\label{sec:b3:auctions-and-market-design:matching}
+
+\begin{definition}[稳定匹配；延迟接受算法；策略防操纵性]\label{def:b3:auctions-and-market-design:matching}
+\index{稳定匹配}\index{延迟接受算法}\index{策略防操纵性}
+称学生与学校之间的一个匹配为\emph{稳定的}，若没有学生偏好这样的学校：
+它要么有空余名额，要么在那里录取着优先级更低的学生。在
+\emph{延迟接受算法}中，每个未获分配的学生向其最偏好的、尚未拒绝她的学校提出申请；
+每所学校保留其最优的申请者，最多至其名额上限，
+并拒绝其余申请者；当不再有学生被拒绝时，算法停止。
+称一个机制为\emph{策略防操纵的}，若如实报告自己的真实偏好是
+占优策略。
+\end{definition}
+
+\begin{proposition}[延迟接受算法]\label{prop:b3:auctions-and-market-design:da}
+\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}的结果是一个\omterm{def:b3:auctions-and-market-design:matching}{稳定匹配}，且每个提议者都弱偏好它
+于任何其他\omterm{def:b3:auctions-and-market-design:matching}{稳定匹配}。
+\end{proposition}
+
+\begin{proof}
+算法必然终止，因为每个学生至多向每所学校申请一次。设学生 $i$ 偏好
+学校 $s$ 胜过她所匹配的学校。于是 $i$ 此前曾向 $s$ 申请并被拒绝，当时 $s$ 留有
+优先级更高的学生；学校的留存集合只会变好，因此终止时 $s$ 满员，
+其中全是优先级高于 $i$ 的学生：不存在阻断对。关于最优性，称一所学校
+对 $i$ 为\emph{可能的}，若某个\omterm{def:b3:auctions-and-market-design:matching}{稳定匹配}把它分配给她，并设有某个
+学生被一所可能的学校拒绝；取第一次这样的拒绝，即 $i$ 被 $s$ 拒绝，并取
+\omterm{def:b3:auctions-and-market-design:matching}{稳定匹配} $M$ 把 $s$ 分给了 $i$。此时 $s$ 满员，留存的学生优先级都高于
+$i$，且其中至少有一人 $j$ 未占据 $s$ 的名额，即在 $M$ 中，因为 $i$ 在那里占据了一个名额。学生 $j$
+曾向 $s$ 申请，因此她排在 $s$ 之前的每所学校都已拒绝她；这些学校都
+不是对 $j$ 可能的学校，因为此前没有可能的学校拒绝过任何人。她在 $M$ 中的学校
+对她而言是可能的，故她将其排在 $s$ 之后。于是 $j$ 偏好 $s$ 胜过她在 $M$ 中的匹配，并且
+在该校的优先级高于 $i$：$(j, s)$ 阻断 $M$，矛盾。因此任何学生都不会被
+可能的学校拒绝，从而每个学生都得到其中最优的那一所。
+\end{proof}
+
+\begin{proposition}[激励性质]\label{prop:b3:auctions-and-market-design:incentives}
+\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}对提议方而言是策略防操纵的。
+\end{proposition}
+\admitted
+
+\begin{record}[2005 年波士顿的学校选择]
+波士顿按优先级机制为学生分配学校，该机制对每轮的
+申请一经接受便永久保留：把一所热门学校排在第一却未被录取的学生，
+可能发现其第二志愿已经满员。选择记录显示，部分家长
+会谨慎地制定策略，另一些则不然；许多未被分配的学生本可以
+凭另一种排序得到其所填志愿之一。2005 年 7 月，该市取代了
+原机制，改用\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}，在此算法下如实排列学校是
+安全的；该市选择了\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}而非\omterm{def:b3:auctions-and-market-design:ttc}{最优交易循环}，后者同样
+是策略防操纵的。% ledger: b3am:aprs
+\end{record}
+
+\begin{definition}[最优交易循环；肾脏交换]\label{def:b3:auctions-and-market-design:ttc}
+\index{最优交易循环}\index{肾脏交换}
+在\emph{最优交易循环}中，每个主体拥有一件物品，并指向其最偏好的剩余
+物品的所有者；凡形成的循环都沿其自身进行交易，
+并退出；其余主体再次指向。\emph{肾脏交换}为
+拥有愿意捐赠但不相容供体的患者进行配对，使每位供体向另一对患者捐赠。
+\end{definition}
+
+\begin{proposition}[最优交易循环]\label{prop:b3:auctions-and-market-design:ttc}
+\omterm{def:b3:auctions-and-market-design:ttc}{最优交易循环}给出一个帕累托有效的配置，且是策略防操纵的。
+\end{proposition}
+\admitted
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \node[draw, rounded corners, font=\scriptsize, align=center] (a) at (0,1.6) {第 1 对 \\患者 A，供体 $a$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (b) at (3.4,0) {第 2 对 \\患者 B，供体 $b$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (c) at (-3.4,0) {第 3 对 \\患者 C，供体 $c$};
+  \draw[->, thick, omThm] (a) -- node[above right, font=\scriptsize] {$a$ 捐给 B} (b);
+  \draw[->, thick, omThm] (b) -- node[below, font=\scriptsize] {$b$ 捐给 C} (c);
+  \draw[->, thick, omThm] (c) -- node[above left, font=\scriptsize] {$c$ 捐给 A} (a);
+\end{tikzpicture}
+\par\smallskip{\small 三方\omterm{def:b3:auctions-and-market-design:ttc}{肾脏交换}。没有供体可以捐给自己的
+患者，但每位供体都可以捐给他人的患者；三项操作同时进行，
+以免任何供体在其患者得到移植后撤回。}
+\end{omfigure}
+
+% ledger: b3am:rsu
+\omterm{def:b3:auctions-and-market-design:ttc}{肾脏交换}起初是两对之间的交换，以及这样一种交换：一对
+向等待名单上的某人捐赠，以换取自身患者的优先权。作为
+跨多对配对的清算中心运行，受法律与医学施加的约束，
+该设计是有效的，且不给任何一对隐瞒信息的理由；模拟
+表明在移植数量与配对质量两方面都有可观收益。
+
+\begin{record}[美国的肾脏交换]
+阿加瓦尔及合作者发现美国市场是分散的：大多数交换
+式移植是由单家医院安排的，而非在全国性平台上进行。一家
+医院若将其配对提交至平台，所计入的仅是部分收益，而这部分收益
+其中部分流向其他医院的患者，而平台奖励医院提交患者和供体的做法
+并未纠正这一问题。
+许多医院开展的交换规模低于配对池能良好匹配的规模。
+消除这些失灵可使交换移植数量增加 30 至 63~\%。
+% ledger: b3am:aaafk.kidney
+清算中心的理论关于厚池能够带来什么的判断是正确的；它忽略了
+决定哪些配对进入该池的医院的激励问题。
+\end{record}
+
+\begin{measure}[度量匹配市场的稳定性]
+稳定性可以用数据加以检验：对每位参与者，列出她
+排在其匹配对象之前的那些伙伴，并询问其中是否有人会偏好她胜过其自己的
+匹配对象或有空余名额。每一个这样的配对都是阻断对。一个机制若其
+输出常含阻断对，便会促使参与者在它之外另行安排匹配。
+罗斯比较了英国七个地区的新医生市场，这些市场
+采用了不同的集中式机制，他发现那些产生不\omterm{def:b3:auctions-and-market-design:matching}{稳定
+匹配}的机制，其结果并不优于它们所取代的分散式市场：
+即使在这些更为复杂的市场中，稳定性依然重要。% ledger: b3am:roth91
+\end{measure}
+
+\section{练习}\label{sec:b3:auctions-and-market-design:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:1}
+在开篇图表中，人均收益中最高值与最低值之比是多少？
+2000 年的比值是多少？英国与荷兰之间又是多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:2}
+三位竞买人的估价服从 $[0, 1]$ 上的均匀分布。求
+二级价格拍卖的期望收益。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:3}
+在四位竞买人、估价服从 $[0, 1]$ 上均匀分布的一级价格拍卖中，估价为
+0.6 的竞买人会出价多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:4}
+哪一种实验室或田野实验的结果会与收益等价相矛盾？
+列举本章中的一个此类结果。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:5}
+估价服从 $[0, 1]$ 上的均匀分布，卖方对标的物的估价为 0.2。求\omterm{def:b3:auctions-and-market-design:reserve}{最优保留价格}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:6}
+四名学生与四所学校，每所学校一个名额，偏好与
+优先顺序均为虚构。分别以学生提出申请、以学校提出申请，运行\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}，
+并比较两者的结果。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:7}
+已知现有企业对牌照的估价高于新进入者，
+为什么新进入者在\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}中可能不出价，
+而最后的密封出价阶段又会如何改变这一点？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:8}
+一块地块的价值为 $V$；两位竞买人各自观察到 $V$ 加上 $+10$ 或 $-10$ 的误差，两种情况概率相等，且彼此独立。
+某竞买人观察到的值为 100。求她对 $V$ 的期望值，以及
+在其信号为两人中较高者（平局时随机决定）的条件下，该期望值为多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:9}
+若某机制不是策略防操纵的，申请人的策略会显示出什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:10}
+用包络论证法证明收益等价，
+并计算期望支付 $P(v)$，设估价服从均匀分布，竞买人数为 $n$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:11}
+四位竞买人的估价服从 $[0, 1]$ 上的均匀分布，效用函数为 $x^{0.5}$，其中 $x$ 为获利。
+利用一级价格拍卖的均衡出价 $(n - 1)v/(n - 1 + 0.5)$，模拟四种拍卖形式的期望收益。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:12}
+四组患者—供体配对：供体 $a$ 与 B、C 配型相容，$b$ 与 A 相容，$c$ 与 D 相容，$d$ 与 A、C 相容。
+每位患者按其所在行列出的顺序偏好相容的供体：A 先偏好 $b$，再偏好 $d$；
+B 偏好 $a$；C 先偏好 $d$，再偏好 $a$；D 偏好 $c$。运行\omterm{def:b3:auctions-and-market-design:ttc}{最优交易循环}算法。
+\end{exercise}
+
+\section{问题：Brenland 出售其无线电频谱}\label{sec:b3:auctions-and-market-design:problem}
+
+\begin{problem}[{周末问题——Brenland 出售其无线电频谱}]\label{pb:b3:auctions-and-market-design:spectrum}
+Brenland 出售一张全国性移动通信牌照。四家运营商参与竞价，每家运营商的估价
+服从 $[0, 400]$ 上的均匀分布（单位为百万 dalen），且彼此独立。Brenmoor 同时
+为学生分配学校。% figdata: reserve, schools
+
+\medskip\noindent\textbf{第一部分——选择拍卖形式。}
+\begin{enumerate}
+\item 求\omterm{def:b3:auctions-and-market-design:formats}{英式拍卖}的期望收益。
+\item 求一级价格拍卖中的均衡出价及其期望收益。
+\item 求中标者的期望收益。
+\item 若运营商是风险厌恶的，哪种形式的收益更高？
+\item 若某运营商为现有企业，且已知其估价较高，
+你若处于其余三家的位置，会更担心哪一种形式？为什么？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}。}
+\begin{enumerate}[resume]
+\item 当未售出的牌照对政府价值为零时，求使收益最大化的
+\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}。
+\item 求采用该\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}时的期望收益。
+\item 求该牌照未售出的概率。
+\item 若有八家运营商，\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}会改变吗？
+\item 若未售出的牌照可由一家估价为 1 亿的公共运营商使用，
+\omterm{def:b3:auctions-and-market-design:reserve}{最优保留价格}是多少？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——两张牌照。} Brenland 现在出售北部牌照与
+南部牌照。某一运营商单独对每张牌照的估价为 5000 万，对两张牌照组合的估价为 1.5 亿。
+\begin{enumerate}[resume]
+\item 对这家运营商而言，两张牌照是替代品还是互补品？
+\item 在两场各自独立的\omterm{def:b3:auctions-and-market-design:multi-unit}{同时升价拍卖}中，两张牌照的价格均升至 70，
+它是否应继续留在竞拍中？
+\item 它继续参与并以 70 赢得北部牌照，但南部牌照的价格升至 90 时它便退出竞拍。
+它的收益是多少？
+\item 给出该问题的名称，并举出一种可消除该问题的设计。
+\item 若运营商视两张牌照为替代品，
+它们在早期几轮中可能会怎样做？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——Brenmoor 的学校。}安娜、本和迪都将北校排在第一，
+蔡则将南校排在第一。安娜：北校、南校、西校。本：北校、西校、南校。蔡：南校、
+北校、西校。迪：北校、南校、西校。北校有一个名额，优先次序为蔡、迪、安娜、本；
+南校有一个名额，优先次序为安娜、迪、本、蔡；西校有两个名额，优先次序为本、安娜、蔡、
+迪。
+\begin{enumerate}[resume]
+\item 以学生提出申请的方式，逐轮运行\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}。
+\item 检验该匹配是否稳定。
+\item 运行旧机制，即每轮的申请一经接受即为最终结果，
+并假设各人如实报告排序。
+\item 在该结果中找出一对阻断配对。
+\item 说明安娜在旧机制下通过将南校排在第一而获益。
+\item 在\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}得到的匹配中，哪两名学生交换学校后都会获益？
+为什么该算法不允许他们这样做？
+\item 哪一种机制会实现这种交换？代价是什么？
+\item 波士顿的哪些证据支持这一改变？
+\item 为什么一座城市可能更看重稳定性而非这种交换？
+\item 给出结论：收益最大化的\omterm{def:b3:auctions-and-market-design:reserve}{保留价格}、采用该价格时的期望收益，
+以及\omterm{def:b3:auctions-and-market-design:matching}{延迟接受算法}产生的匹配。
+\end{enumerate}
+\end{problem}

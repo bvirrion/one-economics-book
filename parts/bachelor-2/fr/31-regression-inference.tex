@@ -1,0 +1,377 @@
+\chapter{Inférence dans la régression}\label{ch:b2:regression-inference}
+
+Un coefficient de régression est une estimation~; son écart-type indique à quelle distance il pourrait se trouver de ce qu'il estime. Les écarts-types
+affichés par défaut reposent sur des hypothèses concernant les erreurs que les données réelles enfreignent souvent~: qu'elles ont toutes la même
+variance et qu'elles sont indépendantes les unes des autres. Ce chapitre énonce ces hypothèses, montre pourquoi les moindres carrés sont le meilleur
+estimateur linéaire lorsqu'elles sont vérifiées, et construit les écarts-types qui restent valides lorsqu'elles ne le sont pas. Le graphique
+montre à quel point la réponse peut changer.
+
+\begin{openingchart}{Écart-type robuste à l'hétéroscédasticité divisé par l'écart-type classique, pour chaque
+  coefficient d'une régression du nombre de consultations d'un médecin en ambulatoire sur les variables de couverture d'assurance et de santé~; 20\,190
+  années-personnes.}{Expérience RAND sur l'assurance santé, jeu de données randhie de statsmodels~; notre calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{constante},{log ticket modérateur},{contrat avec franchise},{log incitation},{log plafond de dépenses},{limitation physique},{maladies chroniques},{bonne santé},{santé moyenne},{mauvaise santé}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={Robuste / classique},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+Pour la plupart des coefficients, les deux écarts-types sont à moins de 10~\% l'un de l'autre. Pour quatre d'entre eux, ce n'est pas le cas~: l'écart-type
+robuste vaut 1.55 fois l'écart-type classique pour l'état de santé perçu comme mauvais, 1.29 fois pour le nombre de maladies chroniques,
+1.25 fois pour une limitation physique et 1.18 fois pour un état de santé passable. La formule classique suppose que les consultations de chacun
+sont tout aussi imprévisibles~; or les malades le sont bien moins que les personnes en bonne santé.
+
+\begin{recall}
+Du volume de première année~: les estimateurs, les estimateurs sans biais et convergents, les écarts-types, les intervalles de confiance, les lois $t$ et
+$F$, les tests et les valeurs $p$, ainsi que le théorème central limite. Du \cref{ch:b2:multiple-regression}~: la forme
+matricielle, les \omterm{def:b2:multiple-regression:normal-equations}{équations normales} et le \omterm{def:b2:multiple-regression:fwl}{théorème de Frisch--Waugh--Lovell}.
+\end{recall}
+
+\section{Le théorème de Gauss--Markov}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[Hypothèses de Gauss--Markov]\label{def:b2:regression-inference:gm-assumptions}
+Les \emph{hypothèses de Gauss--Markov}\index{hypothèses de Gauss--Markov} pour $y = X\beta + u$ sont~: $X$ est de rang plein en colonnes~;
+$E[u \mid X] = 0$~; et $\operatorname{Var}(u \mid X) = \sigma^2I$, de sorte que les erreurs sont non corrélées entre elles et
+ont toutes la même variance.
+\end{definition}
+
+\begin{definition}[Homoscédasticité]\label{def:b2:regression-inference:homoskedasticity}
+Les erreurs sont \emph{homoscédastiques}\index{homoscédasticité} si leur variance conditionnellement aux régresseurs est la même pour chaque
+observation, $\operatorname{Var}(u_i \mid X) = \sigma^2$~; elles sont \emph{hétéroscédastiques}\index{hétéroscédasticité} si elle
+varie d'une observation à l'autre.
+\end{definition}
+
+Sous les deux premières hypothèses, $\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ est sans biais. Sous la troisième,
+$\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$, et $\sigma^2$ est
+estimé par $s^2 = e'e/(n - k)$. Ce sont les écarts-types classiques.
+
+\begin{definition}[Meilleur estimateur linéaire sans biais]\label{def:b2:regression-inference:blue}
+Un estimateur de $\beta$ est le \emph{meilleur estimateur linéaire sans biais}\index{meilleur estimateur linéaire sans biais} s'il est linéaire
+en $y$, sans biais, et si sa matrice de variance n'est pas plus grande, au sens des matrices semi-définies positives, que celle de tout
+autre estimateur linéaire sans biais.
+\end{definition}
+
+\begin{theorem}[Gauss--Markov]\label{thm:b2:regression-inference:gauss-markov}
+Sous les \omterm{def:b2:regression-inference:gm-assumptions}{hypothèses de Gauss--Markov}, l'estimateur des moindres carrés est le \omterm{def:b2:regression-inference:blue}{meilleur estimateur linéaire sans biais} de $\beta$.
+\end{theorem}
+
+\begin{proof}
+Soit $\tilde\beta = Cy$ un estimateur linéaire, et écrivons $C = (X'X)^{-1}X' + D$. Alors $E[\tilde\beta \mid X] = \beta + DX\beta$, donc
+l'absence de biais pour tout $\beta$ impose $DX = 0$. Ensuite $\tilde\beta - \beta = Cu$, et
+$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$, puisque $DX = 0$. L'écart avec la variance des moindres carrés est
+$\sigma^2DD'$, qui est semi-définie positive.
+\end{proof}
+
+Le programme compare les moindres carrés à un autre estimateur linéaire sans biais d'une pente~: la différence entre les moyennes
+de la variable expliquée dans les moitiés supérieure et inférieure du régresseur, divisée par la différence de leurs moyennes du régresseur.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{Moindres carrés et estimateur par groupes
+d'une pente, sur 20\,000 échantillons simulés.}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{Les deux sont centrés sur la vraie pente 0.5~;
+les moindres carrés ont la plus petite variance, comme le dit le théorème.}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+Les variances valent 0.01145 et 0.01508 dans la simulation, contre 0.01141 et 0.01521 par les formules. Le théorème ne dit
+rien des estimateurs biaisés ou non linéaires, et rien du tout dès que les erreurs sont \omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédastiques}.
+
+\section{Erreurs normales~: $t$ et $F$}\label{sec:b2:regression-inference:tf}
+
+Si, de plus, les erreurs sont normales conditionnellement à $X$, alors $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ suit une loi $t$
+à $n - k$ degrés de liberté, et les intervalles de confiance et les tests portant sur un seul coefficient se déduisent comme dans le volume de première année.
+Plusieurs restrictions à la fois exigent une autre statistique.
+
+\begin{definition}[Hypothèse jointe]\label{def:b2:regression-inference:joint-hypothesis}
+Une \emph{hypothèse jointe}\index{hypothèse jointe} est un ensemble de $q \geq 2$ restrictions portant sur les coefficients et testées
+ensemble, par exemple $\beta_2 = \beta_3 = \beta_4 = 0$.
+\end{definition}
+
+\begin{definition}[Statistique F]\label{def:b2:regression-inference:f-statistic}
+La \emph{statistique F}\index{statistique F} pour $q$ restrictions linéaires est $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$, où $\mathit{SSR}_r$ et $\mathit{SSR}_u$ sont les sommes des carrés des résidus des
+régressions avec et sans les restrictions. Sous les hypothèses classiques avec erreurs normales, elle suit une loi $F(q, n - k)$
+lorsque les restrictions sont vraies.
+\end{definition}
+
+La statistique $F$ permet de savoir si l'imposition des restrictions augmente la somme des carrés des résidus davantage que ne le ferait le hasard. Le
+programme l'applique à l'Expérience RAND sur l'assurance santé, dans laquelle des familles ont été affectées au hasard à des formules
+d'assurance qui les faisaient payer des parts différentes de leurs factures médicales.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{Consultations médicales selon la couverture et les variables de santé~;
+test joint des trois indicatrices de santé, à la main et avec statsmodels.}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{Coefficient, écart-type classique et $t$
+statistique pour chaque terme~; la statistique $F$ du test joint.}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+Chaque unité de log de la coassurance va de pair avec 0.17 consultation de moins, toutes choses égales par ailleurs pour les autres variables de couverture et la santé ($t = -8.41$).
+Les indicatrices de santé, mesurées par rapport à une excellente santé, ont des statistiques $t$ de $-0.73$, $1.81$ et $5.53$~; prises ensemble, elles
+augmentent la somme des carrés des résidus de 667.9 et donnent $F = 11.78$, bien au-dessus de la valeur critique à 5~\% de 2.605. Les deux calculs ont utilisé la variance classique.
+La section suivante demande s'il était correct de le faire.
+
+\section{Variances d'erreur inégales}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{Écart-type des résidus dans vingt groupes égaux de personnes-années triées selon le nombre ajusté de
+  consultations, en fonction de la valeur ajustée moyenne de chaque groupe.}{Expérience RAND sur l'assurance santé, jeu de données randhie~; notre
+  calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={Consultations ajustées moyennes}, ylabel={Écart-type des résidus}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+Parmi les personnes-années dont le nombre de consultations prédit est le plus faible, les résidus ont un écart-type de 2.44~; parmi celles qui en
+ont le plus, 8.20. Les erreurs sont \omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédastiques}, et la formule classique de la variance ne s'applique pas. Les moindres carrés restent
+sans biais, mais leur variance devient
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+avec $x_i'$ la $i$-ième ligne de $X$ et $\sigma_i^2 = \operatorname{Var}(u_i \mid X)$ (exercice~11). Sa forme lui vaut le
+nom de sandwich.
+
+\begin{definition}[Écart-type robuste à l'hétéroscédasticité]\label{def:b2:regression-inference:robust-se}
+Un \emph{écart-type robuste à l'hétéroscédasticité}\index{ecart-type robuste a l'heteroscedasticite@écart-type robuste à l'hétéroscédasticité} est la racine carrée d'un
+élément diagonal de \eqref{eq:b2:regression-inference:sandwich}, où chaque $\sigma_i^2$ est remplacé par le carré du résidu
+$e_i^2$ (HC0), souvent multiplié par $n/(n - k)$ (HC1).
+\end{definition}
+
+Chaque $e_i^2$ est une mauvaise estimation de son $\sigma_i^2$, mais la somme centrale moyenne sur de nombreuses observations, et dans
+les grands échantillons, la variance robuste est convergente quelle que soit la forme de l'\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité}.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{Le sandwich à la main, comparé à
+statsmodels.}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{Écarts-types classiques, HC0 et HC1~; avec
+20\,190 observations, HC0 et HC1 ne diffèrent qu'à la quatrième décimale.}\label{out:b2:regression-inference:robust}
+
+Que devient un test lorsqu'on utilise le mauvais écart-type~? Le listing suivant tire des échantillons dans lesquels la vraie pente est
+nulle et la dispersion de l'erreur croît avec le régresseur, et compte la fréquence à laquelle un test nominal à 5~\% rejette.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{Le taux de rejet d'une hypothèse nulle vraie,
+avec écarts-types classiques et robustes.}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{Le test classique rejette une hypothèse nulle vraie dans un quart
+des cas~; le test robuste, proche du niveau nominal de 5~\%.}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+Le test classique rejette dans 25.4~\% des échantillons, cinq fois plus souvent qu'il ne le prétend~; le test robuste dans 5.7~\%.
+Pour une \omterm{def:b2:regression-inference:joint-hypothesis}{hypothèse jointe}, la version robuste de la statistique $F$ utilise la matrice de variance robuste~; sur les données RAND, le
+test des indicatrices de santé passe de 11.78 à 5.40, toujours au-dessus de la valeur critique (exercice~6).
+
+\section{Erreurs groupées}\label{sec:b2:regression-inference:cluster}
+
+Les observations viennent souvent par groupes~: élèves d'une classe, salariés d'une entreprise, familles d'une ville, une même personne sur plusieurs
+années. Tout ce qui est partagé par le groupe (un enseignant, un responsable, un choc local) introduit une composante commune dans les erreurs de ses
+membres. Si le régresseur est aussi commun au sein du groupe, l'échantillon contient beaucoup moins d'information indépendante que sa
+taille ne le suggère.
+
+Supposons qu'il existe $G$ groupes de $m$ membres, le régresseur $x$ est le même pour chaque membre d'un groupe, et les erreurs
+ont pour variance $\sigma^2$ et une corrélation $\rho$ entre membres d'un même groupe. Alors (exercice~12)
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[Facteur de Moulton]\label{def:b2:regression-inference:moulton}
+Le \emph{facteur de Moulton}\index{facteur de Moulton} est le rapport de l'écart-type vrai d'un coefficient à l'écart-type
+classique lorsque les erreurs sont corrélées au sein des groupes~; pour des groupes de taille égale $m$, un régresseur constant dans les groupes et une
+corrélation des erreurs $\rho$, elle vaut $\sqrt{1 + (m - 1)\rho}$.
+\end{definition}
+
+Avec des groupes de 20 et une corrélation de seulement 0.2, le facteur vaut 2.19~: les écarts-types classiques valent moins de la moitié de
+ce qu'ils devraient être.
+
+\begin{definition}[Écart-type robuste par grappes]\label{def:b2:regression-inference:cluster-se}
+Un \emph{écart-type robuste par grappes}\index{ecart-type robuste par grappes@écart-type robuste par grappes} remplace le milieu du sandwich par
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$, en sommant d'abord dans chaque groupe, de sorte que les
+erreurs puissent être corrélées de n'importe quelle façon au sein des groupes mais soient indépendantes d'un groupe à l'autre.
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{Cinquante groupes de vingt~: écarts-types classiques,
+robustes et robustes par grappes, comparés à la dispersion vraie de l'estimateur.}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{Seul l'\omterm{def:b2:regression-inference:cluster-se}{écart-type robuste par grappes} est proche
+de l'écart-type vrai de l'estimateur.}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+Sur 500 échantillons, la pente a un écart-type de 0.0696. Les écarts-types classiques valent en moyenne 0.0323, et les
+robustes 0.0322~: la robustesse aux variances inégales ne change rien à la corrélation au sein des groupes. Quant à l'\omterm{def:b2:regression-inference:cluster-se}{écart-type
+robuste par grappes}, il vaut en moyenne 0.0684, soit 2.115 fois le classique, proche du \omterm{def:b2:regression-inference:moulton}{facteur de Moulton} de 2.191.
+Les écarts-types robustes par grappes ont besoin de nombreuses grappes~: leur terme central est une moyenne sur les groupes, et avec peu de groupes il est
+lui-même très bruité, et souvent trop petit (le problème du week-end en compte trois).
+
+Les données RAND de ce chapitre relèvent d'un tel cas. L'expérience attribuait des formules d'assurance aux familles, et non aux personnes, et
+maintenait chaque famille dans sa formule pendant plusieurs années, de sorte que les variables de formule sont les mêmes pour chaque membre et pour chaque année d'une
+famille, et que les erreurs d'une personne sont corrélées d'une année à l'autre. Les écarts-types des coefficients de formule devraient alors être
+regroupés par famille~; les écarts-types classiques et robustes affichés plus haut sont probablement trop petits tous les deux. Le fichier utilisé ici
+ne comporte aucun identifiant de famille ni de personne, de sorte que le regroupement ne peut pas y être fait.
+
+\section{Résultats pour les grands échantillons}\label{sec:b2:regression-inference:asymptotic}
+
+Sans erreurs normales, les lois de $t$ et de $F$ ne sont pas exactes. Les grands échantillons donnent des approximations qui n'exigent
+ni normalité ni \omterm{def:b2:regression-inference:homoskedasticity}{homoscédasticité}.
+
+\begin{definition}[Normalité asymptotique]\label{def:b2:regression-inference:asymptotic-normality}
+Un estimateur $\hat\theta$ est \emph{asymptotiquement normal}\index{normalité asymptotique} si $\sqrt n(\hat\theta - \theta)$
+converge en loi vers une loi normale de moyenne nulle quand $n \to \infty$.
+\end{definition}
+
+\begin{theorem}[Loi des grands échantillons des moindres carrés]\label{thm:b2:regression-inference:asymptotic}
+Si les observations $(y_i, x_i)$ sont indépendantes et identiquement distribuées, $E[x_iu_i] = 0$, $Q = E[x_ix_i']$ est
+inversible et les moments pertinents sont finis, alors $\hat\beta$ est convergent et $\sqrt n(\hat\beta - \beta)$ converge
+en loi vers $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$.
+\end{theorem}
+\admitted
+
+La variance du théorème est encore la matrice sandwich~; son équivalent empirique est la matrice de variance robuste. Ainsi, les statistiques $t$
+construites avec des écarts-types robustes suivent approximativement une loi normale centrée réduite dans les grands échantillons, ce qui explique pourquoi le test robuste
+du listing a rejeté près de 5~\% du temps.
+
+\section{Le bootstrap}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[Bootstrap]\label{def:b2:regression-inference:bootstrap}
+Le \emph{bootstrap}\index{bootstrap} estime la loi d'échantillonnage d'une statistique en la recalculant sur de nombreux échantillons
+tirés avec remise dans les données, en traitant l'échantillon comme s'il était la population.
+\end{definition}
+
+Pour faire un \omterm{def:b2:regression-inference:bootstrap}{bootstrap} d'un coefficient de régression, on tire $n$ observations (lignes) avec remise, on estime la régression, on conserve le
+coefficient, et on répète mille fois ou plus~; l'écart-type des coefficients conservés est un écart-type estimé.
+Tirer des lignes conserve ensemble les régresseurs et l'erreur de chaque observation, de sorte que le résultat est robuste à l'\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité}~; avec
+des données regroupées, il faut tirer des groupes entiers. Le \omterm{def:b2:regression-inference:bootstrap}{bootstrap} est utile pour les statistiques qui n'ont pas de formule simple de variance. Il ne
+répare pas un mauvais plan d'expérience~: en tirant dans un échantillon qui compte trois grappes, on obtient encore trois grappes.
+
+\begin{model}{Le modèle linéaire classique}
+\assumes Les \omterm{def:b2:regression-inference:gm-assumptions}{hypothèses de Gauss--Markov} et, pour des lois exactes de $t$ et de $F$, des erreurs normales.
+\predicts Les moindres carrés sont le \omterm{def:b2:regression-inference:blue}{meilleur estimateur linéaire sans biais}~; les écarts-types classiques et les tests $t$ et $F$ ont leurs
+propriétés énoncées quelle que soit la taille de l'échantillon.
+\tested La dispersion des résidus en fonction des valeurs ajustées, et la comparaison des écarts-types classiques avec les robustes et robustes par grappes
+écarts-types~: sur les données RAND, la dispersion des résidus augmente de plus de trois fois selon les valeurs ajustées.
+\breaks L'\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité} rend les écarts-types classiques faux dans les deux sens (25.4~\% de rejets dans la
+simulation)~; la corrélation au sein des groupes les rend trop petits du \omterm{def:b2:regression-inference:moulton}{facteur de Moulton}~; les écarts-types robustes et robustes par grappes
+corrigent ces effets dans les grands échantillons et avec de nombreuses grappes, mais pas avec peu.
+\end{model}
+
+\section{Exercices}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+Lire le graphique d'ouverture. Pour quels coefficients l'écart-type robuste est-il supérieur au classique de plus de 20
+~\%~? Pour lesquels est-il inférieur~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+Dans la régression du listing \texttt{t\_and\_f.py}, interpréter le coefficient de \texttt{physlm} et sa $t$
+statistique, avec des écarts-types classiques puis robustes.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+Un test au niveau de 5~\% rejette une hypothèse nulle vraie dans 25.4~\% des échantillons simulés. Que cela signifie-t-il pour un
+chercheur qui publie un coefficient «~significatif~» avec des écarts-types classiques sur de telles données~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+Des élèves sont scolarisés en classes de 25, et la corrélation des erreurs au sein d'une classe vaut 0.1. Un régresseur est le même pour chaque
+élève d'une classe. Calculer le \omterm{def:b2:regression-inference:moulton}{facteur de Moulton}, et dire combien d'élèves indépendants vaut l'échantillon par classe.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+À partir de la sortie du listing, calculer à la main la statistique $F$ des indicatrices de santé à partir des deux sommes des carrés des résidus.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} Avec les données RAND, tester conjointement que les trois indicatrices de santé sont nulles et, séparément, que les quatre
+variables de formule sont nulles, avec des matrices de variance classiques puis robustes.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+Dans le listing de Gauss--Markov, utiliser les quarts inférieur et supérieur de $x$ au lieu des moitiés. Prédire, puis calculer, la
+variance de l'estimateur par groupes. Fait-il mieux que les moindres carrés~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+Modifier le listing de taille pour que les erreurs soient \omterm{def:b2:regression-inference:homoskedasticity}{homoscédastiques}. Prédire, puis calculer, les deux taux de rejet.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+Dans le listing par grappes, quel serait le \omterm{def:b2:regression-inference:moulton}{facteur de Moulton} si les erreurs étaient non corrélées au sein des groupes~? Si le régresseur
+variait au sein des groupes et était non corrélé entre membres d'un même groupe~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+Montrer que l'estimateur des moindres carrés de $\beta_1$ dans $y_i = \beta_0 + \beta_1x_i + u_i$ est une fonction linéaire des $y_i$
+avec des poids dont la somme est nulle et qui vérifient $\sum_iw_ix_i = 1$, et montrer directement que tout autre ensemble de tels poids donne une
+plus grande variance sous l'hypothèse d'\omterm{def:b2:regression-inference:homoskedasticity}{homoscédasticité}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+Déduire \eqref{eq:b2:regression-inference:sandwich} de $\hat\beta - \beta = (X'X)^{-1}X'u$, et montrer qu'elle se réduit à
+$\sigma^2(X'X)^{-1}$ sous l'hypothèse d'\omterm{def:b2:regression-inference:homoskedasticity}{homoscédasticité}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+Déduire \eqref{eq:b2:regression-inference:moulton}.
+\end{exercise}
+
+\section{Problème~: le recensement des entreprises de Brenland}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{Problème du week-end --- Recensement des entreprises de Brenland~: une fonction de production en logarithmes, intervalles robustes et par grappes,
+le test de rendements d'échelle constants, et trois grappes}]
+\label{pb:b2:regression-inference:1}
+Le recensement de Brenland de 2025 couvre 500 entreprises dans trois secteurs~: 51 dans l'agriculture, 123 dans l'industrie manufacturière et 326 dans les services. Soit
+$y$ le logarithme de la production, $l$ le logarithme des travailleurs et $k$ le logarithme du capital, et estimer $y = \beta_0 + \beta_ll + \beta_kk + u$.
+
+\medskip
+\noindent\textbf{Partie I --- Une fonction de production en logarithmes.}
+\begin{enumerate}
+  \item À quelle fonction de production correspond la régression~?
+  \item Que mesurent $\beta_l$ et $\beta_k$~?
+  \item Donner les estimations et le $R^2$.
+  \item Que mesure $\beta_l + \beta_k$~?
+  \item Pourquoi les entreprises dont l'erreur $u$ est élevée emploieraient-elles aussi davantage de travailleurs, et que cela ferait-il à $\hat\beta_l$~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Intervalles robustes et par grappes.}
+\begin{enumerate}[resume]
+  \item Donner l'écart-type classique de $\hat\beta_k$.
+  \item Donner celui robuste à l'\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité}, ainsi qu'un intervalle à 95~\%.
+  \item Donner l'écart-type par grappes selon le secteur.
+  \item Avec trois grappes, quelle valeur critique l'intervalle doit-il utiliser~?
+  \item Donner l'intervalle à 95~\% par grappes.
+  \item Comparer les trois écarts-types. Lequel est le plus petit, et cela doit-il rassurer~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Le test de rendements d'échelle constants.}
+\begin{enumerate}[resume]
+  \item Écrire l'hypothèse de rendements d'échelle constants sous forme de restriction.
+  \item Écrire la régression contrainte.
+  \item Donner les deux sommes des carrés des résidus.
+  \item Calculer la statistique $F$.
+  \item La comparer à la valeur critique à 5~\% de $F(1, 497)$, soit 3.86.
+  \item Donner la version robuste du test.
+  \item Énoncer la conclusion.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Ce qui change avec trois grappes.}
+\begin{enumerate}[resume]
+  \item Pourquoi une variance robuste par grappes calculée à partir de trois grappes n'est-elle pas fiable~?
+  \item Combien de degrés de liberté un test $t$ à trois grappes possède-t-il~?
+  \item Pourquoi l'écart-type par grappes peut-il être plus petit que l'écart-type robuste ici~?
+  \item Que pourrait remplacer la partition par secteur, avec si peu de secteurs~?
+  \item Si le recensement comptait 300 villages, chacun avec quelques entreprises, la classification par village aiderait-elle~?
+  \item Le \omterm{def:b2:regression-inference:bootstrap}{bootstrap} résout-il le problème de trois grappes~?
+  \item Énoncer le résultat~: l'élasticité du capital avec les intervalles robustes et par grappes, et la conclusion sur les rendements d'échelle constants.
+\end{enumerate}
+\end{problem}

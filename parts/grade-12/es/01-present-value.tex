@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{Valor actual}\label{ch:g12:present-value}
+
+En 1981 el Gobierno estadounidense solo podía tomar prestado a largo plazo prometiendo un 13.9\,\% anual. En 2020 pagó un 0.9\,\%. Una promesa de un dólar al año para siempre, valorada
+a esos rendimientos, valía 7.2 dólares en 1981 y 111.8 dólares en 2020: más de quince veces más, por la misma promesa.
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+Un dólar que se recibirá en el futuro vale menos que un dólar hoy, porque un dólar hoy puede prestarse a interés. Cuánto menos depende del tipo de interés,
+y de lo lejos que esté el \omterm{def:g11:oligopoly-and-games:game}{pago}. Este capítulo convierte esa idea en una herramienta, el \omterm{def:g12:present-value:present-value}{valor actual}, con el que se puede valorar un \omterm{def:g12:present-value:bond}{bono}, comparar un \omterm{def:g11:oligopoly-and-games:game}{pago} ahora con \omterm{def:g11:oligopoly-and-games:game}{pagos}
+futuros, y decidir si una inversión compensa su coste.
+
+\begin{openingchart}{Estados Unidos y Reino Unido, 1980--2020. Izquierda: rendimiento de los bonos del Estado a largo plazo, por ciento anual. Derecha: precio de una promesa de pagar 1 al año
+para siempre, calculado a partir de ese rendimiento como $1/\text{yield}$ (un cálculo, no un precio de mercado).}{Jordà--Schularick--Taylor Macrohistory Database; precio calculado}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={por ciento anual}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {Estados Unidos};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {Reino Unido};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={precio de 1 al año para siempre}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Del libro de los años~6--9: el interés compuesto y el tiempo de duplicación. Del \cref{ch:g10:price-indices}: el \omterm{def:g10:price-indices:real-interest-rate}{tipo de interés real}, próximo al tipo nominal menos la inflación. De
+los libros de matemáticas: la suma de una serie geométrica finita, $1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$ para $q \ne 1$; la exponencial y el logaritmo; límites de
+sucesiones.
+\end{recall}
+
+\section{Capitalización}\label{sec:g12:present-value:compounding}
+
+Una suma $V$ prestada a un tipo de interés $r$ anual, con intereses añadidos una vez al año, vale $V(1 + r)^t$ tras $t$ años. Si los intereses se añaden $n$ veces al año al tipo $r/n$
+cada vez, vale $V(1 + r/n)^{nt}$; cuanto más a menudo, más produce, pero hay un techo.
+
+\begin{proposition}[El límite de la capitalización]\label{prop:g12:present-value:limit}
+Para todo real $r$, $(1 + r/n)^n \to e^r$ cuando $n \to \infty$.
+\end{proposition}
+\begin{proof}
+Para $n > |r|$, $(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$. Con $x = r/n$, $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$ cuando $r \ne 0$, y $\ln(1 + x)/x \to 1$ cuando
+$x \to 0$, porque es la derivada de $\ln$ en 1. Así, el exponente tiende a $r$, y como $\exp$ es continua se sigue el resultado. (Para $r = 0$ ambos lados valen 1.)
+\end{proof}
+
+\begin{definition}[Capitalización continua]\label{def:g12:present-value:continuous-compounding}
+\emph{Capitalización continua}\index{capitalización continua} al tipo $r$ es el límite de la capitalización cada vez más frecuente: una suma $V$ crece hasta $Ve^{rt}$ tras $t$ años.
+\end{definition}
+
+Al 5\,\% anual, 1000 crece en diez años hasta 1628.89 con capitalización anual y hasta $1000e^{0.5} \approx 1648.72$ con \omterm{def:g12:present-value:continuous-compounding}{capitalización continua}: la diferencia es pequeña con
+tipos bajos.
+
+\section{Actualización y valor actual}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[Valor actual y tasa de descuento]\label{def:g12:present-value:present-value}
+El \emph{valor actual}\index{valor actual} de un \omterm{def:g11:oligopoly-and-games:game}{pago} $C$ con vencimiento en $t$ años, al tipo anual $r$, es $C/(1 + r)^t$: la suma que, prestada hoy al tipo $r$, crecería hasta
+$C$ en $t$ años. La tasa $r$ empleada es la \emph{tasa de descuento}\index{tasa de descuento}%
+\phantomsection\label{def:g12:present-value:discount-rate}, y calcular valores actuales es \emph{actualización}\index{actualización}%
+\phantomsection\label{def:g12:present-value:discounting}.
+\end{definition}
+
+El \omterm{def:g12:present-value:present-value}{valor actual} de una corriente de \omterm{def:g11:oligopoly-and-games:game}{pagos} $C_1, C_2, \dots, C_T$, uno al final de cada año, es la suma de sus \omterm{def:g12:present-value:present-value}{valores actuales}:
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {años};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small Una línea temporal de \omterm{def:g11:oligopoly-and-games:game}{pagos}. Cada \omterm{def:g11:oligopoly-and-games:game}{pago} $C_t$, con vencimiento al final del año $t$, se trae a hoy multiplicándolo por su factor de descuento $1/(1 + r)^t$; el
+\omterm{def:g12:present-value:present-value}{valor actual} es la suma de los resultados.}
+\end{omfigure}
+
+\begin{definition}[Anualidad y renta perpetua]\label{def:g12:present-value:annuity}
+Una \emph{anualidad}\index{anualidad} paga la misma suma al final de cada año durante un número fijo de años. Una \emph{renta perpetua}\index{renta perpetua}%
+\phantomsection\label{def:g12:present-value:perpetuity} paga la misma suma al final de cada año para siempre.
+\end{definition}
+
+\begin{proposition}[Anualidad y renta perpetua]\label{prop:g12:present-value:annuity}
+A un tipo $r > 0$, una \omterm{def:g12:present-value:annuity}{anualidad} que paga $C$ al año durante $T$ años tiene un \omterm{def:g12:present-value:present-value}{valor actual} $C\,\dfrac{1 - (1 + r)^{-T}}{r}$, y una \omterm{def:g12:present-value:annuity}{renta perpetua} que paga $C$ al año tiene \omterm{def:g12:present-value:present-value}{valor actual}
+$C/r$.
+\end{proposition}
+\begin{proof}
+Con $q = 1/(1 + r)$, la \omterm{def:g12:present-value:annuity}{anualidad} vale $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$. Como $1 - q = r/(1 + r)$, se tiene $q/(1 - q) = 1/r$, lo que da
+$C(1 - q^T)/r$. Cuando $T \to \infty$, $q^T \to 0$ porque $0 < q < 1$, y el valor tiende a $C/r$.
+\end{proof}
+
+Al 4\,\%, 7 al año durante 30 años vale $7 \times 17.292 \approx 121.0$ hoy, frente a $7/0.04 = 175$ de 7 al año para siempre: los \omterm{def:g11:oligopoly-and-games:game}{pagos} posteriores al año 30 valen solo 54
+hoy.
+
+\section{Bonos y sus rendimientos}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[Bono y cupón]\label{def:g12:present-value:bond}
+Un \emph{bono}\index{bono} es un préstamo en forma de un título que puede venderse: el prestatario promete \omterm{def:g11:oligopoly-and-games:game}{pagos} fijos en fechas fijas. La mayoría de los bonos pagan un \emph{cupón}%
+\index{cupón}\phantomsection\label{def:g12:present-value:coupon}, una suma fija cada año, y reembolsan su valor nominal al vencimiento.
+\end{definition}
+
+\begin{definition}[Rentabilidad hasta el vencimiento]\label{def:g12:present-value:yield}
+La \emph{rentabilidad hasta el vencimiento}\index{rentabilidad hasta el vencimiento} de un \omterm{def:g12:present-value:bond}{bono} es la \omterm{def:g12:present-value:present-value}{tasa de descuento} a la que el \omterm{def:g12:present-value:present-value}{valor actual} de sus \omterm{def:g11:oligopoly-and-games:game}{pagos} iguala a su precio.
+\end{definition}
+
+\begin{measure}[Qué es el rendimiento de un bono]
+El precio de un \omterm{def:g12:present-value:bond}{bono} se observa en el mercado; su rendimiento se calcula a partir de ese precio y de los \omterm{def:g11:oligopoly-and-games:game}{pagos} prometidos. Cuando se cotiza el rendimiento de los \omterm{def:g12:present-value:bond}{bonos} del Estado a largo plazo, como
+en el gráfico inicial, es este tipo para \omterm{def:g12:present-value:bond}{bonos} de un vencimiento largo, con frecuencia diez años. Un rendimiento es una promesa cumplida, si se efectúan los \omterm{def:g11:oligopoly-and-games:game}{pagos} y el \omterm{def:g12:present-value:bond}{bono} se mantiene hasta el vencimiento;
+no dice nada de la inflación que erosionará esos \omterm{def:g11:oligopoly-and-games:game}{pagos}.
+\end{measure}
+
+\begin{proposition}[El precio y el rendimiento se mueven en sentidos opuestos]\label{prop:g12:present-value:price-yield}
+El precio de una \omterm{def:g12:present-value:annuity}{renta perpetua} que paga $C$ desciende cuando sube su rendimiento, y lo mismo ocurre con el precio de un \omterm{def:g12:present-value:bond}{bono} a dos años que paga un \omterm{def:g12:present-value:bond}{cupón} $C$ y después $C + F$.
+\end{proposition}
+\begin{proof}
+El precio de la \omterm{def:g12:present-value:annuity}{renta perpetua} es $C/y$, decreciente en $y > 0$. El precio del \omterm{def:g12:present-value:bond}{bono} a dos años es $C/(1 + y) + (C + F)/(1 + y)^2$, una suma de dos términos que decrecen a medida que $y$
+sube, puesto que $C$ y $C + F$ son positivos.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={rendimiento, por ciento anual}, ylabel={precio por cada 100 de valor nominal},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {renta perpetua, 5 al año};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {bono a diez años, cupón 5};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small Precio frente a rendimiento para dos \omterm{def:g12:present-value:bond}{bonos} que pagan 5 al año por cada 100 de valor nominal: una \omterm{def:g12:present-value:annuity}{renta perpetua} y un \omterm{def:g12:present-value:bond}{bono} que reembolsa sus 100 al cabo de diez años. Ambos valen 100 con un rendimiento del 5\,\%
+; el precio de la \omterm{def:g12:present-value:annuity}{renta perpetua} varía mucho más cuando cambia el rendimiento, porque una mayor parte de sus \omterm{def:g11:oligopoly-and-games:game}{pagos} se sitúa en un futuro lejano.}
+\end{omfigure}
+
+\begin{model}{Precio del bono por valor actual}
+\assumes Los \omterm{def:g11:oligopoly-and-games:game}{pagos} prometidos son ciertos; el precio es su \omterm{def:g12:present-value:present-value}{valor actual} al rendimiento del mercado.
+\predicts El precio de un \omterm{def:g12:present-value:bond}{bono} desciende cuando sube el rendimiento y sube cuando baja, con más intensidad en los \omterm{def:g12:present-value:bond}{bonos} a largo plazo que en los de corto plazo.
+\tested Coherente con ello: entre 1981 y 2020 los rendimientos a largo plazo en Estados Unidos bajaron del 13.9\,\% al 0.9\,\%; un índice de la rentabilidad total de los
+  \omterm{def:g12:present-value:bond}{bonos} públicos estadounidenses, precios más cupones, pasó de 100 a finales de 1979 a 2396 en 2020, y a 718 descontada la inflación (véase el gráfico de abajo). La mayor parte de
+  ese aumento corresponde a cupones reinvertidos, de modo que el índice no aísla el efecto precio; una prueba seguiría los precios de los \omterm{def:g12:present-value:bond}{bonos} largos y de los cortos
+  a través de los mismos cambios de rendimiento.
+\breaks Cuando los \omterm{def:g11:oligopoly-and-games:game}{pagos} no son ciertos: un prestatario que podría incumplir ve caer sus \omterm{def:g12:present-value:bond}{bonos} aunque bajen los rendimientos seguros; y cuando la inflación es superior a la esperada, los
+  \omterm{def:g11:oligopoly-and-games:game}{pagos} fijos compran menos, algo que el rendimiento nominal no muestra.
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{Rentabilidad total de los bonos públicos a largo plazo, con cupones reinvertidos, Estados Unidos y Reino Unido, 1980--2020, índice a finales de 1979 = 100, escala logarítmica;
+nominal (línea continua) y descontada la inflación de precios al consumo (línea discontinua).}{Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={índice}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {Reino Unido};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {Estados Unidos};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[Los bonos perpetuos británicos]
+% ledger: g12:consols-2015
+Un \omterm{def:g12:present-value:bond}{bono} perpetuo paga su \omterm{def:g12:present-value:bond}{cupón} para siempre y no reembolsa nada salvo que el prestatario decida recomprarlo. El 5 de julio de 2015 el Gobierno británico reembolsó a su valor nominal
+los últimos cuatro \omterm{def:g12:present-value:bond}{bonos} perpetuos de su deuda, entre ellos 161.2 millones de libras de un título que paga el 2.5\,\% anual, es decir, 2.50 por cada 100 de valor nominal; el reembolso completó la
+eliminación de todos esos \omterm{def:g12:present-value:bond}{bonos} de su deuda.
+\end{record}
+
+\section{Valor actual neto}\label{sec:g12:present-value:npv}
+
+\begin{definition}[Valor actual neto]\label{def:g12:present-value:npv}
+El \emph{valor actual neto}\index{valor actual neto} de una inversión es el \omterm{def:g12:present-value:present-value}{valor actual} de todos sus \omterm{def:g11:oligopoly-and-games:game}{pagos} y cobros, contando los costes como negativos: una inversión
+con un \omterm{def:g12:present-value:present-value}{valor actual} neto positivo a la \omterm{def:g12:present-value:present-value}{tasa de descuento} obtiene más que prestar el dinero a esa tasa.
+\end{definition}
+
+Un puente que cuesta 100 en el momento actual (véase el gráfico de abajo) y genera un flujo neto de 7 al año durante 30 años tiene un \omterm{def:g12:present-value:npv}{valor actual neto} de $-100 + 121.0 = 21.0$ al 4\,\%, y de $-100 + 96.4 = -3.6$ al 6\,\%. El mismo
+proyecto merece la pena emprenderlo o no según la tasa: cuanto mayor es la tasa, menos cuentan los cobros lejanos.
+
+\begin{omchart}{Valor actual neto del puente frente a la tasa de descuento (dato inventado; el problema de fin de semana).}{datos inventados}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={tasa de descuento, por ciento anual},
+  ylabel={millones de dalens}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Dos reglas mantienen honesto el cálculo. Los \omterm{def:g11:oligopoly-and-games:game}{pagos} en dinero del momento se actualizan a un tipo de interés nominal; los \omterm{def:g11:oligopoly-and-games:game}{pagos} en precios de hoy, a un \omterm{def:g10:price-indices:real-interest-rate}{tipo de interés real}, próximo al nominal
+menos la inflación esperada. Mezclarlos, actualizando a un tipo de interés nominal \omterm{def:g11:oligopoly-and-games:game}{pagos} que crecen con los precios, o \omterm{def:g11:oligopoly-and-games:game}{pagos} fijos a un \omterm{def:g10:price-indices:real-interest-rate}{tipo de interés real}, da un resultado erróneo. Y la tasa
+debe ser la rentabilidad que el dinero podría obtener en otra parte con un riesgo similar.
+
+\section{Ejercicios}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+Calcúlese el valor de 1000 prestados al 3\,\% anual durante 10 años, con capitalización anual.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+Calcúlese el valor de 500 prestados al 6\,\% anual durante 12 años. Compárese con el tiempo de duplicación que da la regla del 70 del libro de los años 6--9.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} de 1000 con vencimiento en 5 años al 4\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} de 200 con vencimiento en un año y de 200 con vencimiento en dos años, al 5\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+A partir del gráfico inicial, indíquese el rendimiento a largo plazo estadounidense y el precio calculado de 1 al año para siempre en 1981 y en 2020. ¿En qué factor aumentó el precio?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} de 1000 al año durante 20 años al 3\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+Un préstamo de 10\,000 al 5\,\% se reembolsa mediante \omterm{def:g11:oligopoly-and-games:game}{pagos} iguales al final de cada uno de los 10 años. Calcúlese el \omterm{def:g11:oligopoly-and-games:game}{pago} anual.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+Calcúlese el precio de una \omterm{def:g12:present-value:annuity}{renta perpetua} que paga 50 al año a un rendimiento del 4\,\% y del 5\,\%. ¿En qué porcentaje disminuye?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+Dos \omterm{def:g12:present-value:bond}{bonos} pagan cada uno 100 una sola vez, uno dentro de un año y otro dentro de diez años, y nada más. Calcúlense sus precios a rendimientos del 3\,\% y del 4\,\%, y la caída porcentual de cada uno.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+Una máquina cuesta 1000 y genera 300 al año, a precios de hoy, durante 4 años. El tipo de interés nominal es del 5\,\% y la inflación esperada, del 2\,\%. Utilizando el \omterm{def:g10:price-indices:real-interest-rate}{tipo de interés real} aproximado,
+calcúlese el \omterm{def:g12:present-value:npv}{valor actual neto}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+Calcúlese el valor de 1000 al cabo de 10 años al 5\,\% con \omterm{def:g12:present-value:continuous-compounding}{capitalización continua}, y con capitalización anual.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+Los precios de los \omterm{def:g12:present-value:bond}{bonos} de un gobierno descienden mientras los rendimientos de los \omterm{def:g12:present-value:bond}{bonos} seguros del mismo vencimiento también descienden. ¿Contradice esto el modelo de precios de los \omterm{def:g12:present-value:bond}{bonos}? ¿Qué sugiere?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+Un \omterm{def:g12:present-value:bond}{bono} a dos años paga un \omterm{def:g12:present-value:bond}{cupón} de 5 al cabo de un año y de 105 al cabo de dos, y se vende a 96.38. Calcúlese su \omterm{def:g12:present-value:yield}{rentabilidad hasta el vencimiento}, resolviendo una ecuación de segundo grado en $x = 1/(1 + y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+Demuéstrese que $(1 + r/n)^{nt} \to e^{rt}$ para $t > 0$, utilizando la proposición sobre el límite de la capitalización.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+El proyecto A cuesta 100 y paga 150 dentro de diez años. El proyecto B cuesta 100 y paga 30 al año durante 4 años. Calcúlense los \omterm{def:g12:present-value:npv}{valores actuales netos} de ambos al 2\,\% y al 5\,\%, y explíquese por qué
+cambia la ordenación de los proyectos.
+\end{exercise}
+
+\section{Problema: financiación de un puente}
+
+\begin{problem}[{Problema de fin de semana --- un puente, su valor y su bono}]
+\label{pb:g12:present-value:1}
+Un municipio de Brenland puede construir un puente por 100 millones de dalens, pagados ahora. Los peajes aportarán 8 al año y el mantenimiento costará 1 al año, ambos al final de cada uno de los próximos
+30 años, tras los cuales el puente queda inservible.
+
+\medskip
+\noindent\textbf{Parte I --- Valores actuales.}
+\begin{enumerate}
+\item Calcúlense los factores de descuento para los años 1, 10 y 30 al 4\,\%.
+\item Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} al 4\,\% de los ingresos netos de 7 al año, utilizando la fórmula de la \omterm{def:g12:present-value:annuity}{anualidad}.
+\item Calcúlese el \omterm{def:g12:present-value:npv}{valor actual neto} del puente al 4\,\%.
+\item Calcúlese al 2\,\%.
+\item Calcúlese al 6\,\%.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- El tipo de equilibrio.}
+\begin{enumerate}[resume]
+\item Explíquese por qué el \omterm{def:g12:present-value:npv}{valor actual neto} disminuye a medida que sube el tipo.
+\item Calcúlese al 5\,\%. ¿Entre qué dos de los tipos calculados se anula?
+\item Aplíquese la bisección: calcúlese al 5.5\,\%.
+\item Calcúlese al 5.75\,\%, y indíquese el intervalo que contiene ahora el tipo de equilibrio.
+\item Partiendo de un intervalo de 2 puntos porcentuales (del 4 al 6\,\%), ¿cuántas bisecciones dan el tipo con una precisión de 0.01 puntos porcentuales? El gráfico del \omterm{def:g12:present-value:npv}{valor actual neto} del puente en este
+  capítulo muestra la curva; léase en él el tipo de equilibrio.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Un bono perpetuo.}
+\begin{enumerate}[resume]
+\item El municipio financia los 100 emitiendo un \omterm{def:g12:present-value:bond}{bono} perpetuo a un rendimiento del 4\,\%. ¿Qué \omterm{def:g12:present-value:bond}{cupón} debe pagar cada año?
+\item Cada año, durante 30 años, el municipio paga el \omterm{def:g12:present-value:bond}{cupón} con los peajes netos. Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} al 4\,\% de lo que quede.
+\item Tras el año 30, los cupones deben pagarse con impuestos. Calcúlese el \omterm{def:g12:present-value:present-value}{valor actual} hoy de esos cupones, y compruébese que las preguntas 12 y 13 juntas dan el \omterm{def:g12:present-value:npv}{valor actual neto}
+  de la pregunta 3.
+\item Un año después de la emisión, los rendimientos de estos \omterm{def:g12:present-value:bond}{bonos} suben al 5\,\%. Calcúlese el nuevo precio del \omterm{def:g12:present-value:bond}{bono} por cada 100. ¿Quién pierde?
+\item ¿Cuánto valdría al 5\,\% un \omterm{def:g12:present-value:bond}{bono} a dos años que paga un \omterm{def:g12:present-value:bond}{cupón} de 4 y luego 104? ¿Por qué cae más el \omterm{def:g12:present-value:bond}{bono} perpetuo?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Interpretación.}
+\begin{enumerate}[resume]
+\item Los peajes y el mantenimiento suben con los precios, de modo que el 7 está a precios de hoy; el tipo nominal es del 6\,\% y la inflación esperada, del 2\,\%. ¿Qué tipo debe utilizarse
+  y cuál es el \omterm{def:g12:present-value:npv}{valor actual neto}?
+\item El tráfico queda por debajo de lo previsto, y los ingresos netos son solo de 5 al año. Calcúlese el \omterm{def:g12:present-value:npv}{valor actual neto} al 4\,\%.
+\item Calcúlense los ingresos netos anuales con los que el \omterm{def:g12:present-value:npv}{valor actual neto} al 4\,\% es cero.
+\item Indíquense dos razones por las que la \omterm{def:g12:present-value:present-value}{tasa de descuento} adecuada para el puente podría diferir del tipo de los \omterm{def:g12:present-value:bond}{bonos} del municipio.
+\item Enúnciese el resultado del problema: el \omterm{def:g12:present-value:npv}{valor actual neto} al 4\,\% y la \omterm{def:g12:present-value:present-value}{tasa de descuento} de equilibrio.
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

@@ -1,0 +1,477 @@
+\chapter{Régression simple}\label{ch:b1:simple-regression}
+
+Parmi les 2\,204 hommes de l'échantillon PSID ayant un revenu positif en 1978, chaque
+année de scolarité supplémentaire va de pair avec un logarithme du revenu supérieur de $0.0885$~: soit environ $9~\%$
+de revenu en plus. % figdata: fit
+Une année d'études augmente-t-elle le revenu de $9~\%$~? La droite qui passe par les données
+ne le dit pas. Ce chapitre construit cette droite --- celle des moindres carrés --- et montre
+comment la lire, quelle est sa précision, quand elle estime ce que l'on veut, et deux
+raisons, la \omterm{def:b1:simple-regression:toward-mean}{régression vers la moyenne} et les \omterm{def:b1:simple-regression:omitted}{variables omises}, pour lesquelles elle
+ne le fait souvent pas.
+
+\begin{openingchart}{Logarithme moyen du revenu en 1978 selon le nombre d'années de scolarité, échantillon de comparaison PSID,
+hommes ayant un revenu positif et entre 8 et 17 années de scolarité (effectifs
+au-dessus des points), et droite des moindres carrés estimée sur les 2\,204 hommes.}{Échantillon de comparaison
+National Supported Work (PSID), constitué par LaLonde (1986) et Dehejia et Wahba (1999)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Années de scolarité}, ylabel={Logarithme du revenu}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Les moyennes croissent avec la scolarité et se situent près de la droite~; la droite explique
+$13~\%$ de la variance du logarithme du revenu entre les hommes, le reste étant dû
+à tout le reste. % figdata: fit
+
+\begin{recall}
+La covariance, la corrélation et les \omterm{def:b1:describing-data:conditional-mean}{moyennes conditionnelles} sont vues au \cref{ch:b1:describing-data}~;
+l'\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{espérance conditionnelle} et sa propriété de meilleur prédicteur,
+à la \cref{ch:b1:random-variables-for-econometrics}~; les écarts-types estimés et les tests, au \cref{ch:b1:sampling-and-inference}.
+Le fait qu'une corrélation ne soit pas une cause a été vu à l'école.
+\end{recall}
+
+\begin{measure}[Revenus dans les échantillons PSID et CPS]
+Les deux échantillons sont des groupes de comparaison tirés de deux grandes enquêtes américaines et
+constitués pour évaluer un programme expérimental de formation professionnelle (LaLonde 1986~; Dehejia et
+Wahba 1999)~: les revenus des hommes en 1974, 1975 et 1978, en dollars de 1982, avec
+l'âge, la scolarité et quelques autres caractéristiques. % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+Les revenus de l'échantillon CPS sont plafonnés (\cref{ch:b1:describing-data})~; ceux de l'échantillon
+PSID ne le sont pas.
+\end{measure}
+
+\section{La fonction d'espérance conditionnelle et sa meilleure droite}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[Droite de régression de la population]\label{def:b1:simple-regression:population-line}
+\index{droite de régression de la population}\index{meilleur prédicteur linéaire}
+La \emph{droite de régression de la \omterm{def:b1:sampling-and-inference:population}{population}}, ou \emph{meilleur prédicteur linéaire}, de $Y$ sachant $X$ est
+la droite $\beta_0 + \beta_1 X$ qui minimise $\E[(Y - b_0 - b_1X)^2]$ en $b_0$ et $b_1$.
+\end{definition}
+
+\begin{proposition}[Ses coefficients]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ et $\beta_0 = \E[Y] - \beta_1\E[X]$.
+\end{proposition}
+
+\begin{proof}
+En annulant les dérivées par rapport à $b_0$ et $b_1$, on obtient $\E[Y - b_0 - b_1X] = 0$
+et $\E[X(Y - b_0 - b_1X)] = 0$. La première donne $\beta_0$. En la substituant dans la seconde,
+$\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$, soit $\Cov(X, Y) = b_1\Var(X)$. La fonction est convexe en
+$(b_0, b_1)$, donc il s'agit du minimum.
+\end{proof}
+
+La fonction d'\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{espérance conditionnelle} est le meilleur prédicteur de tous
+(\cref{prop:b1:random-variables-for-econometrics:best})~; la droite de régression est la meilleure droite. Lorsque la
+fonction d'\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{espérance conditionnelle} est une droite, les deux coïncident~; sinon,
+la droite en est la meilleure approximation linéaire, comme dans le graphique d'ouverture.
+
+\section{Moindres carrés}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[Estimateur des moindres carrés ordinaires]\label{def:b1:simple-regression:ols}
+\index{moindres carrés ordinaires}\index{MCO}
+L'\omterm{def:b1:sampling-and-inference:estimator}{estimateur} des \emph{moindres carrés ordinaires} (MCO) de la droite dans un échantillon $(x_i, y_i)$ minimise
+$\sum_i (y_i - b_0 - b_1x_i)^2$~; il vaut
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+l'analogue empirique de la \cref{prop:b1:simple-regression:population}.
+\end{definition}
+
+\begin{definition}[Valeur ajustée, résidu]\label{def:b1:simple-regression:residual}
+\index{valeur ajustée}\index{résidu}
+La \emph{valeur ajustée} de l'observation $i$ est $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$~; son \emph{résidu} est
+$\hat u_i = y_i - \hat y_i$.
+\end{definition}
+
+\begin{proposition}[Résidus]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ et $\sum_i x_i\hat u_i = 0$~: les \omterm{def:b1:simple-regression:residual}{résidus} sont de moyenne nulle et
+non corrélés à $x$ dans l'échantillon.
+\end{proposition}
+
+\begin{proof}
+Ce sont les deux conditions du premier ordre de la minimisation, $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+et $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$. Comme les \omterm{def:b1:simple-regression:residual}{résidus} somment à zéro, leur \omterm{def:b1:describing-data:correlation}{covariance empirique}
+avec $x$ vaut $\frac1{n-1}\sum_i x_i\hat u_i = 0$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small Les \omterm{def:b1:simple-regression:ols}{moindres carrés ordinaires} choisissent la droite qui rend la somme des carrés
+des distances verticales (les \omterm{def:b1:simple-regression:residual}{résidus}, en pointillés) aussi petite que possible.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{Moindres carrés à partir des
+sommes.}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{La pente, et les deux
+propriétés des \omterm{def:b1:simple-regression:residual}{résidus} à l'erreur d'arrondi près.}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{La même régression
+avec statsmodels.}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{Coefficients,
+écarts-types estimés, statistiques $t$, valeurs $p$ et intervalles à $95\%$.}\label{out:b1:simple-regression:statsmodels}
+
+\section{Lire une pente}\label{sec:b1:simple-regression:reading}
+
+Le sens de la pente dépend du fait que chaque variable apparaisse en niveaux ou
+en logarithmes. Avec $\log y$ et $x$ en niveaux, une unité de plus de $x$ va de pair avec
+$100\beta_1$ pour cent de $y$ en plus (environ, pour $\beta_1$ petit~; exactement $100(e^{\beta_1} - 1)$). Avec
+$y$ et $\log x$, $1~\%$ de plus de $x$ va de pair avec $\beta_1/100$ unité de plus de $y$. Avec les deux en logarithmes, $\beta_1$ est
+une élasticité~: $1~\%$ de plus de $x$ va de pair avec $\beta_1$ pour cent de $y$ en plus.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{Quatre formes fonctionnelles,
+un même couple de variables.}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 dollars par an
+de scolarité~; $8.75~\%$~; 168 dollars par $1~\%$~; une élasticité de $0.83$ (hommes ayant au moins
+une année de scolarité).}\label{out:b1:simple-regression:reading}
+
+\section{Ajustement}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[Coefficient de détermination]\label{def:b1:simple-regression:r2}
+\index{coefficient de détermination}
+Le \emph{coefficient de détermination} est $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$~: la
+part de la variance empirique de $y$ que reproduisent les \omterm{def:b1:simple-regression:residual}{valeurs ajustées}. Dans une
+régression simple, il est égal au carré de la corrélation entre $x$ et $y$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ calculé de trois
+façons.}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{Le même nombre
+trois fois.}\label{out:b1:simple-regression:r2}
+
+Un $R^2$ faible indique que $x$ laisse une grande part de la variation de $y$ inexpliquée~; il
+ne dit pas que la pente est petite, mal estimée ou sans importance. La scolarité
+explique $13~\%$ de la variance du logarithme des salaires, et la pente reste
+mesurée avec une statistique $t$ de 18.
+
+\section{Quand la pente est-elle sans biais~?}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[Terme d'erreur]\label{def:b1:simple-regression:error}
+\index{terme d'erreur}
+Dans le modèle $Y = \beta_0 + \beta_1X + u$, le \emph{terme d'erreur} $u$ rassemble tout ce qui, autre que $X$,
+affecte $Y$. Pour l'observation $i$, il vaut $u_i$, non observé~; le \omterm{def:b1:simple-regression:residual}{résidu} $\hat u_i$ est
+son estimation.
+\end{definition}
+
+\begin{definition}[Hypothèse de moyenne conditionnelle nulle]\label{def:b1:simple-regression:zcm}
+\index{hypothèse de moyenne conditionnelle nulle}
+L'\emph{hypothèse de \omterm{def:b1:describing-data:conditional-mean}{moyenne conditionnelle} nulle} est $\E[u \mid X] = 0$~: quelle que soit la valeur de $X$,
+les autres influences sur $Y$ ont une moyenne nulle.
+\end{definition}
+
+\begin{model}{Le modèle de régression linéaire simple}
+\index{modèle de régression linéaire simple}
+\assumes $Y = \beta_0 + \beta_1X + u$ avec $\E[u \mid X] = 0$~; un \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillon aléatoire} $(x_i, y_i)$~; une
+certaine variation de $x$.
+\predicts $\hat\beta_1$ est sans biais pour $\beta_1$, avec l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} de la
+\cref{prop:b1:simple-regression:se} lorsque la variance de $u$ ne dépend pas de $X$.
+\tested Compatible avec les estimations publiées~: la pente du logarithme des salaires
+de $0.0885$ est proche de celles des études qui ne reposent pas sur
+l'\omterm{def:b1:simple-regression:zcm}{hypothèse de moyenne conditionnelle nulle} (l'enregistrement \emph{Rendements de la scolarité}
+ci-dessous). % ledger: b1:card1999
+\breaks Lorsque les capacités ou le milieu familial sont contenus dans $u$ et font aussi varier la scolarité
+(traité en troisième année d'université, avec variables instrumentales), ou
+lorsque $X$ est mesurée avec erreur (deuxième année d'université).
+\end{model}
+
+\begin{proposition}[Absence de biais]\label{prop:b1:simple-regression:unbiased}
+Sous les hypothèses du modèle, $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$.
+\end{proposition}
+
+\begin{proof}
+En substituant $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ dans $\hat\beta_1$, on obtient
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$, puisque $\sum_i (x_i - \bar x)\bar u = 0$. Les $x_i$ étant donnés, les
+poids sont des nombres et $\E[u_i \mid x_1, \dots, x_n] = 0$ par \omterm{def:b1:random-variables-for-econometrics:random-sample}{échantillonnage aléatoire} et par
+l'\omterm{def:b1:simple-regression:zcm}{hypothèse de moyenne conditionnelle nulle}, si bien que le second terme est d'espérance nulle.
+\end{proof}
+
+\begin{proposition}[Écart-type estimé de la pente]\label{prop:b1:simple-regression:se}
+Si de plus $\Var(u \mid X) = \sigma^2$, alors $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$, et l'écart-type est
+estimé par $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ avec $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$.
+\end{proposition}
+
+\admitted{La variance découle de l'expression de $\hat\beta_1$ donnée dans la preuve précédente~; le
+$n - 2$ et le cas d'une variance qui varie avec $X$ sont établis en deuxième
+année d'université.}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{La formule comparée à
+statsmodels, et deux tests $t$.}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{La pente est loin de zéro,
+et également significativement inférieure à $0.10$.}\label{out:b1:simple-regression:se}
+
+\section{Régression vers la moyenne}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[Régression vers la moyenne]\label{def:b1:simple-regression:toward-mean}
+\index{régression vers la moyenne}
+La \emph{régression vers la moyenne} est la tendance des unités ayant des valeurs extrêmes
+d'une variable à une date donnée à avoir, à une autre date, des valeurs plus proches de la moyenne, dès lors que
+les deux sont imparfaitement corrélées~: à variances égales, la pente de l'une
+sur l'autre est $r < 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{Revenus de 1978 sur
+1975, et de 1975 sur 1978.}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{Les deux pentes sont inférieures à un~;
+leur produit vaut $r^2$.}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{Revenu moyen de 1978 en fonction du revenu moyen de 1975, par tranches de
+revenu de 1975 (largeur de 5\,000~dollars, tranches d'au moins 20 hommes), échantillon de comparaison du PSID, et la droite à 45~degrés
+(en tirets).}{Échantillon de comparaison National Supported Work (PSID)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Revenu en 1975 (dollars de 1982)}, ylabel={Revenu moyen en 1978 (dollars de 1982)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Le revenu moyen a augmenté entre les deux années, mais les gains ont été les plus importants
+en bas de l'échelle, et dans les tranches les plus hautes ils se sont surtout transformés en pertes (trois des
+cinq tranches au-dessus de 30\,000~dollars ont perdu)~: les hommes de la tranche la plus basse sont passés
+de 946 à 6\,525~dollars en moyenne, ceux de la tranche la plus haute, de 52\,086 à
+47\,719. % figdata: toward
+Rien ne les a rapprochés. Le revenu d'un homme sur une année combine une part durable
+et une part transitoire~; les hommes sélectionnés pour leurs revenus élevés de 1975 comptent beaucoup
+d'hommes ayant eu une année de chance, qui ne se reproduit pas. Inverser la régression donne le même
+résultat à l'envers~: la pente de 1975 sur 1978 est elle aussi inférieure à un.
+
+\begin{record}[Le sophisme de la régression]
+En 1933, un livre affirmait que les entreprises convergeaient vers
+la moyenne~: des groupes d'entreprises classés selon leur valeur de la première année se rapprochaient de la
+moyenne. Une revue répondit que, classés selon leur valeur de la dernière année, les groupes
+divergeraient, et que le véritable test de la convergence est une baisse constante
+de la variance entre les entreprises prises individuellement. Friedman (1992)
+cite cette revue et retrouve le même sophisme dans les comparaisons de croissance des pays
+soixante ans plus tard. % ledger: b1:friedman1992
+\end{record}
+
+\section{Une régression n'est pas une cause}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[Variable omise, facteur de confusion]\label{def:b1:simple-regression:omitted}
+\index{variable omise}\index{facteur de confusion}
+Une \emph{variable omise}, ou \emph{facteur de confusion}, est une variable absente de la régression
+qui affecte $Y$ et est corrélée à $X$. Elle se trouve dans $u$ et viole l'\omterm{def:b1:simple-regression:zcm}{hypothèse de moyenne
+conditionnelle nulle}.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {Capacité};
+  \node (s) at (0,0) {Scolarité};
+  \node (y) at (5,0) {Revenu};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {l'effet recherché} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{Capacité omise~: une
+simulation dont la réponse est connue.}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{Un effet vrai de $0.060$
+estimé à $0.084$ en moyenne.}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Pente estimée}, ylabel={Densité}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{capacité incluse, capacité omise}
+\end{axis}
+\end{tikzpicture}
+
+{\small Pentes issues de 1\,000 échantillons simulés de 500 personnes~: avec la capacité dans la
+régression, elles se centrent sur le vrai $0.060$ (en tirets)~; omise, sur $0.084$.
+% figdata: omitted_means
+}
+\end{omfigure}
+
+Le biais est l'effet de la \omterm{def:b1:simple-regression:omitted}{variable omise} sur $Y$ multiplié par la pente de la \omterm{def:b1:simple-regression:omitted}{variable omise}
+sur $X$~: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$. La deuxième année d'université établit cette
+formule dans le cas général.
+
+\begin{definition}[Causalité inverse]\label{def:b1:simple-regression:reverse}
+\index{causalité inverse}
+Il y a \emph{causalité inverse} lorsque $Y$ agit sur $X$, de sorte qu'une pente de $Y$ sur $X$ mêle
+l'effet de $X$ sur $Y$ avec l'effet de $Y$ sur $X$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{Prix et quantités
+déplacés par les deux courbes.}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{Une pente de $-0.6$~: ni le coefficient
+$-1$ de la courbe de demande, ni le $+1$ de la courbe d'offre.}\label{out:b1:simple-regression:reverse}
+
+Le prix et la quantité sont fixés ensemble par l'offre et la demande. Régresser l'un sur
+l'autre donne un mélange des deux courbes, pondéré par celle que les chocs ont le
+plus déplacée. Sur ce marché, les chocs d'offre ont un écart-type deux fois plus grand
+que celui des chocs de demande, si bien que les points dessinent surtout la courbe de demande, et la pente vaut
+$(1 - 4)/(1 + 4) = -0.6$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{La même régression sur
+l'échantillon plafonné, et l'échantillon du PSID plafonné au même niveau.}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{Le \omterm{def:b1:describing-data:top-coding}{plafonnement} aplatit la droite~:
+la pente du PSID tombe de $0.0885$ à $0.0621$ lorsque ses revenus sont plafonnés au
+maximum du CPS.}\label{out:b1:simple-regression:cps}
+
+Les problèmes de données biaisent aussi les pentes. Dans l'échantillon du CPS, $30~\%$ des hommes ayant
+des revenus déclarés se situent au maximum enregistré par l'enquête, et sa pente, $0.0433$, vaut
+la moitié de celle du PSID. Mais les deux échantillons sont deux \omterm{def:b1:sampling-and-inference:population}{populations} différentes, si bien que
+cette comparaison mêle le \omterm{def:b1:describing-data:top-coding}{plafonnement} à tout ce qui distingue les deux échantillons.
+L'effet propre du \omterm{def:b1:describing-data:top-coding}{plafonnement} se mesure au sein d'un seul échantillon~: en plafonnant les hommes du PSID
+au maximum du CPS, qui s'applique à $40.7~\%$ d'entre eux, fait baisser la pente
+de $0.0885$ à $0.0621$. Plafonner les revenus les plus élevés, ceux des
+personnes les plus scolarisées, aplatit la droite. % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[Rendements de la scolarité]
+Une régression du logarithme du revenu sur la scolarité, effectuée sur l'ensemble des individus, donne des pentes semblables
+à celles du graphique d'ouverture. Card (1999) passe en revue les tentatives d'estimation
+du rendement causal~: les études qui exploitent les changements du système scolaire comme
+expériences naturelles trouvent des rendements supérieurs de $20$--$40~\%$ aux estimations par
+\omterm{def:b1:simple-regression:ols}{moindres carrés ordinaires} correspondantes, et les études sur les jumeaux suggèrent un biais de capacité à la hausse d'environ
+$10~\%$. % ledger: b1:card1999
+La pente en \omterm{def:b1:economic-data-python:shapes}{coupe transversale} n'est pas l'effet causal, mais pour les échantillons usuels de ces études,
+elle n'en est pas loin. Les volumes suivants traitent des expériences, des variables
+instrumentales et des panels, les outils qui sous-tendent ces estimations.
+\end{record}
+
+\section*{Exercices}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+Calculer la pente et l'ordonnée à l'origine des \omterm{def:b1:simple-regression:ols}{moindres carrés ordinaires} pour les points $(8, 9.4)$, $(10, 9.6)$, $(12, 9.9)$,
+$(14, 10.0)$, $(16, 10.3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+D'après la \cref{out:b1:simple-regression:statsmodels}, donner la pente, son \omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} et $R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+Une régression du logarithme des salaires sur le nombre d'années d'expérience donne une pente de $0.06$.
+Interpréter cette pente.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+Prévoir la \omterm{def:b1:simple-regression:residual}{valeur ajustée} du logarithme du revenu d'un homme du PSID ayant 16 années de
+scolarité, ainsi que le revenu qui lui correspond.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+Montrer que les \omterm{def:b1:simple-regression:residual}{résidus} d'une régression par \omterm{def:b1:simple-regression:ols}{moindres carrés ordinaires} avec ordonnée à l'origine sont
+non corrélés aux \omterm{def:b1:simple-regression:residual}{valeurs ajustées}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+Effectuer la régression du logarithme du revenu sur la scolarité pour les hommes du PSID de moins de 30 ans et pour
+les hommes de plus de 40 ans. Comparer les pentes, avec leurs écarts-types estimés.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+Estimer l'élasticité-revenu de la consommation d'énergie en 2019 par une régression log--log
+sur les pays du \cref{ch:b1:comparative-statics}, avec son \omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+Le patrimoine familial augmente à la fois la scolarité des enfants et leurs revenus ultérieurs,
+par l'intermédiaire de leurs relations. Prévoir le sens du biais de la pente du revenu
+par rapport à la scolarité.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+Tester à $5~\%$ si la pente du PSID est égale à $0.10$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+Dériver l'\omterm{def:b1:sampling-and-inference:estimator}{estimateur} des \omterm{def:b1:simple-regression:ols}{moindres carrés ordinaires} en minimisant la somme des carrés des \omterm{def:b1:simple-regression:residual}{résidus}, puis
+démontrer la \cref{prop:b1:simple-regression:unbiased} en détaillant chaque étape.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+Montrer que le produit de la pente de $y$ sur $x$ par la pente de $x$ sur $y$ vaut $r^2$, puis l'utiliser pour
+expliquer pourquoi les deux pentes de la \cref{out:b1:simple-regression:toward} sont inférieures à un.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+Quelles observations permettraient de réfuter l'interprétation de la pente de $0.0885$ comme effet d'une année
+de scolarité~?
+\end{exercise}
+
+\section{Problème~: scolarité et revenus au Brenland}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{Problème du week-end --- le rendement au Brenland d'une année de scolarité}]\label{pb:b1:simple-regression:brenland}
+L'enquête auprès des ménages du Brenland (fictive) enregistre le nombre d'années de
+scolarité du chef de ménage et le revenu brut du ménage. Utiliser les ménages ayant
+un revenu brut positif. La partie III utilise une cohorte simulée dotée d'un
+score de capacité, produite par le même script avec une graine fixée~: rendement vrai $0.05$,
+effet de la capacité $0.08$.
+
+\medskip\noindent\textbf{Partie I --- La régression.}
+\begin{enumerate}
+  \item Combien de ménages ont un revenu brut positif~?
+  \item Donner la moyenne et l'écart-type de la scolarité.
+  \item Régresser le logarithme du revenu brut sur la scolarité~: donner la pente et l'ordonnée à l'origine.
+  \item Vérifier que la somme des \omterm{def:b1:simple-regression:residual}{résidus} est nulle.
+  \item Donner le logarithme de la \omterm{def:b1:simple-regression:residual}{valeur ajustée} du revenu à 12 et à 16 ans.
+  \item De quel facteur la \omterm{def:b1:simple-regression:residual}{valeur ajustée} du revenu augmente-t-elle de 12 à 16 ans~?
+  \item Donner la pente du revenu en dalens par rapport à la scolarité.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- Lecture, ajustement et précision.}
+\begin{enumerate}[resume]
+  \item Interpréter la pente de l'item 3.
+  \item Donner le pourcentage exact qu'elle implique.
+  \item Donner $R^2$.
+  \item Un $R^2$ faible signifie-t-il que la scolarité compte peu pour le revenu~?
+  \item Donner l'\omterm{def:b1:sampling-and-inference:standard-error}{écart-type estimé} et la statistique $t$ de la pente.
+  \item Donner un intervalle à $95~\%$.
+  \item Tester si la pente est égale à $0.10$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- Capacité cachée (cohorte simulée).}
+\begin{enumerate}[resume]
+  \item Donner la pente de la capacité sur la scolarité.
+  \item Donner la pente du logarithme du revenu sur la scolarité seule.
+  \item Donner les pentes de la scolarité et de la capacité lorsque les deux entrent dans la régression.
+  \item Vérifier que la pente courte moins la pente longue est égale au coefficient de capacité
+    multiplié par la pente de l'item 15.
+  \item De combien la pente courte surestime-t-elle le vrai $0.05$~?
+  \item Pourquoi le biais est-il à la hausse~?
+  \item La pente de l'item 3 de l'enquête pourrait-elle être biaisée de la même façon~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- Une seconde variable (rapportée, non résolue).}
+\begin{enumerate}[resume]
+  \item Ajouter l'âge du chef de ménage à la régression~: donner la nouvelle pente de la scolarité.
+  \item Donner le coefficient de l'âge.
+  \item Donner la corrélation entre la scolarité et l'âge, et expliquer pourquoi la pente
+    bouge à peine.
+  \item Quand l'ajout d'une variable modifie-t-il fortement la pente~?
+  \item Énoncer le résultat.
+\end{enumerate}
+\end{problem}

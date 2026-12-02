@@ -1,0 +1,377 @@
+\chapter{Inferensi dalam Regresi}\label{ch:b2:regression-inference}
+
+Koefisien regresi adalah suatu taksiran; galat baku menunjukkan seberapa jauh koefisien itu mungkin berbeda dari nilai yang ditaksirnya. Galat baku
+yang dicetak secara bawaan bertumpu pada asumsi tentang galat yang sering dilanggar oleh data nyata: bahwa semua galat memiliki
+varians yang sama, dan bahwa galat-galat itu saling independen. Bab ini menyatakan asumsi-asumsi tersebut, menunjukkan mengapa kuadrat terkecil
+adalah penaksir linear terbaik ketika asumsi itu berlaku, dan membangun galat baku yang tetap valid ketika asumsi itu tidak berlaku. Grafik
+menunjukkan seberapa besar jawabannya dapat berubah.
+
+\begin{openingchart}{Galat baku robust terhadap heteroskedastisitas dibagi galat baku klasik, untuk setiap
+  koefisien regresi kunjungan rawat jalan ke dokter terhadap variabel paket asuransi dan kesehatan; 20\,190
+  tahun-orang.}{Eksperimen Asuransi Kesehatan RAND, dataset statsmodels randhie; perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{konstanta},{log koasuransi},{paket deduktibel},{log insentif},{log pengeluaran maks.},{keterbatasan fisik},{penyakit kronis},{kesehatan baik},{kesehatan sedang},{kesehatan buruk}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={Robust / klasik},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+Untuk sebagian besar koefisien, kedua galat baku berbeda kurang dari 10 persen. Untuk empat koefisien, keduanya tidak demikian: galat baku robust
+adalah 1.55 kali galat baku klasik untuk kesehatan diri yang dinilai buruk, 1.29 kali untuk jumlah penyakit kronis,
+1.25 kali untuk keterbatasan fisik, dan 1.18 kali untuk kesehatan yang cukup. Rumus klasik mengasumsikan bahwa kunjungan setiap orang sama-sama sulit diprediksi;
+orang sakit jauh lebih sulit diprediksi daripada orang sehat.
+
+\begin{recall}
+Dari buku tahun pertama: estimator, estimator tak bias dan konsisten, galat baku, interval kepercayaan, distribusi $t$ dan
+$F$, uji dan nilai $p$, serta teorema limit pusat. Dari \cref{ch:b2:multiple-regression}: bentuk matriks, \omterm{def:b2:multiple-regression:normal-equations}{persamaan normal},
+dan \omterm{def:b2:multiple-regression:fwl}{teorema Frisch--Waugh--Lovell}.
+\end{recall}
+
+\section{Teorema Gauss--Markov}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[Asumsi Gauss--Markov]\label{def:b2:regression-inference:gm-assumptions}
+Yang disebut \emph{asumsi Gauss--Markov}\index{asumsi Gauss--Markov} untuk $y = X\beta + u$ adalah: $X$ memiliki rank kolom penuh;
+$E[u \mid X] = 0$; dan $\operatorname{Var}(u \mid X) = \sigma^2I$, sehingga galat-galatnya tidak berkorelasi satu sama lain dan
+semuanya memiliki varians yang sama.
+\end{definition}
+
+\begin{definition}[Homoskedastisitas]\label{def:b2:regression-inference:homoskedasticity}
+Galat disebut \emph{homoskedastik}\index{homoskedastik} jika variansnya, dengan syarat regresornya, sama untuk setiap
+observasi, $\operatorname{Var}(u_i \mid X) = \sigma^2$; galat disebut \emph{heteroskedastik}\index{heteroskedastik} jika
+variansnya berbeda antarobservasi.
+\end{definition}
+
+Di bawah dua asumsi pertama, $\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ bersifat tak bias. Di bawah asumsi ketiga,
+$\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$, dan $\sigma^2$ ditaksir
+dengan $s^2 = e'e/(n - k)$. Inilah galat baku klasik.
+
+\begin{definition}[Penaksir linear tak bias terbaik]\label{def:b2:regression-inference:blue}
+Sebuah penaksir bagi $\beta$ disebut \emph{penaksir linear tak bias terbaik}\index{penaksir linear tak bias terbaik} jika ia
+linear dalam $y$, tak bias, dan memiliki matriks varians yang tidak lebih besar, dalam pengertian matriks semidefinit positif, daripada
+penaksir linear tak bias lainnya mana pun.
+\end{definition}
+
+\begin{theorem}[Gauss--Markov]\label{thm:b2:regression-inference:gauss-markov}
+Di bawah \omterm{def:b2:regression-inference:gm-assumptions}{asumsi Gauss--Markov}, penaksir kuadrat terkecil adalah \omterm{def:b2:regression-inference:blue}{penaksir linear tak bias terbaik} bagi $\beta$.
+\end{theorem}
+
+\begin{proof}
+Misalkan $\tilde\beta = Cy$ linear, dan tulis $C = (X'X)^{-1}X' + D$. Maka $E[\tilde\beta \mid X] = \beta + DX\beta$, sehingga
+ketakbiasan untuk setiap $\beta$ mensyaratkan $DX = 0$. Lalu $\tilde\beta - \beta = Cu$, dan
+$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$, karena $DX = 0$. Selisihnya dengan varians kuadrat terkecil adalah
+$\sigma^2DD'$, yang semidefinit positif.
+\end{proof}
+
+Listing berikut membandingkan kuadrat terkecil dengan penaksir linear tak bias lainnya untuk kemiringan: selisih antara
+rata-rata hasil pada separuh atas dan separuh bawah regresor, dibagi selisih rata-rata regresornya.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{Kuadrat terkecil dan penaksir
+pengelompokan untuk kemiringan, pada 20\,000 sampel simulasi.}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{Keduanya berpusat pada kemiringan sebenarnya 0.5;
+kuadrat terkecil memiliki varians yang lebih kecil, sesuai teorema.}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+Varians dalam simulasi adalah 0.01145 dan 0.01508, dibandingkan dengan 0.01141 dan 0.01521 menurut rumus. Teorema ini tidak
+mengatakan apa-apa tentang penaksir yang bias atau nonlinear, dan sama sekali tidak mengatakan apa-apa setelah galatnya \omterm{def:b2:regression-inference:homoskedasticity}{heteroskedastik}.
+
+\section{Galat normal: $t$ dan $F$}\label{sec:b2:regression-inference:tf}
+
+Jika, selain itu, galatnya normal dengan syarat $X$, maka $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ memiliki
+distribusi $t$ dengan $n - k$ derajat kebebasan, dan interval kepercayaan serta uji pada satu koefisien mengikuti
+seperti pada buku tahun pertama. Beberapa pembatasan sekaligus memerlukan statistik lain.
+
+\begin{definition}[Hipotesis gabungan]\label{def:b2:regression-inference:joint-hypothesis}
+Yang disebut \emph{hipotesis gabungan}\index{hipotesis gabungan} adalah himpunan $q \geq 2$ pembatasan pada koefisien yang diuji
+bersama-sama, misalnya $\beta_2 = \beta_3 = \beta_4 = 0$.
+\end{definition}
+
+\begin{definition}[Statistik F]\label{def:b2:regression-inference:f-statistic}
+Yang disebut \emph{statistik F}\index{statistik F} untuk $q$ pembatasan linear adalah $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$, dengan $\mathit{SSR}_r$ dan $\mathit{SSR}_u$ adalah jumlah kuadrat residual dari
+regresi dengan dan tanpa pembatasan. Di bawah asumsi klasik dengan galat normal, statistik ini memiliki distribusi $F(q, n - k)$
+jika pembatasannya benar.
+\end{definition}
+
+Statistik $F$ menanyakan apakah pengenaan pembatasan menaikkan jumlah kuadrat residual lebih dari yang dapat terjadi karena kebetulan. Listing
+ini menerapkannya pada Eksperimen Asuransi Kesehatan RAND, tempat keluarga-keluarga ditetapkan secara acak ke paket asuransi
+yang membuat mereka membayar bagian tagihan medis yang berbeda-beda.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{Kunjungan dokter terhadap paket dan variabel kesehatan;
+uji gabungan atas tiga dummy kesehatan, secara manual dan dengan statsmodels.}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{Koefisien, galat baku klasik dan $t$
+statistik untuk setiap suku; statistik $F$ dari uji gabungan.}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+Setiap satu satuan log koasuransi berkaitan dengan 0.17 kunjungan lebih sedikit, dengan variabel paket lain dan kesehatan dijaga tetap ($t = -8.41$).
+Variabel dummi kesehatan, diukur terhadap kesehatan sangat baik, memiliki statistik $t$ sebesar $-0.73$, $1.81$, dan $5.53$; secara bersama-sama mereka
+menaikkan jumlah kuadrat residual sebesar 667.9 dan menghasilkan $F = 11.78$, jauh di atas nilai kritis 5 persen sebesar 2.605. Kedua
+perhitungan tersebut memakai variansi klasik. Bagian berikutnya menanyakan apakah cara itu tepat.
+
+\section{Varians galat tidak sama}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{Simpangan baku residual dalam dua puluh kelompok berukuran sama dari orang-tahun, diurutkan menurut
+  jumlah kunjungan hasil estimasi, terhadap rata-rata nilai hasil estimasi tiap kelompok.}{Eksperimen Asuransi Kesehatan RAND, dataset randhie statsmodels; perhitungan
+  kami sendiri}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={Rata-rata kunjungan hasil estimasi}, ylabel={Simpangan baku residual}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+Di antara orang-tahun dengan jumlah kunjungan hasil estimasi paling sedikit, residual memiliki simpangan baku 2.44; di antara yang
+paling banyak, 8.20. Galat bersifat \omterm{def:b2:regression-inference:homoskedasticity}{heteroskedastik}, dan rumus variansi klasik tidak berlaku. Metode kuadrat terkecil tetap
+tak bias, tetapi variansinya kini
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+dengan $x_i'$ baris ke-$i$ dari $X$ dan $\sigma_i^2 = \operatorname{Var}(u_i \mid X)$ (Latihan 11). Bentuk inilah yang
+melahirkan nama sandwich.
+
+\begin{definition}[Galat baku robust terhadap heteroskedastisitas]\label{def:b2:regression-inference:robust-se}
+Yang disebut \emph{galat baku robust terhadap heteroskedastisitas}\index{galat baku robust terhadap heteroskedastisitas} adalah akar kuadrat dari
+elemen diagonal dari \eqref{eq:b2:regression-inference:sandwich} dengan setiap $\sigma_i^2$ diganti oleh kuadrat residual
+$e_i^2$ (HC0), sering dikalikan $n/(n - k)$ (HC1).
+\end{definition}
+
+Setiap $e_i^2$ adalah taksiran yang buruk untuk $\sigma_i^2$-nya, tetapi jumlah di tengah merata-ratakan banyak observasi, dan dalam
+sampel besar variansi yang robust konsisten apa pun bentuk heteroskedastisitasnya.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{Sandwich secara manual, dibandingkan
+dengan statsmodels.}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{Galat baku klasik, HC0 dan HC1; dengan
+20\,190 observasi, HC0 dan HC1 hanya berbeda pada desimal keempat.}\label{out:b2:regression-inference:robust}
+
+Apa yang terjadi pada suatu uji jika galat baku yang keliru dipakai? Listing berikutnya membangkitkan sampel ketika kemiringan
+sebenarnya nol, sebaran galat tumbuh bersama regresor, dan menghitung seberapa sering uji 5 persen nominal menolak.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{Laju penolakan hipotesis nol yang benar, dengan
+galat baku klasik dan robust.}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{Uji klasik menolak hipotesis nol yang benar dalam seperempat
+kasus; uji robust mendekati 5 persen nominal.}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+Uji klasik menolak dalam 25.4 persen sampel, lima kali lebih sering daripada yang diklaimnya; uji robust dalam 5.7 persen.
+Untuk \omterm{def:b2:regression-inference:joint-hypothesis}{hipotesis gabungan}, versi robust dari statistik $F$ memakai matriks variansi robust; pada data RAND, uji
+variabel dummi kesehatan turun dari 11.78 menjadi 5.40, masih di atas nilai kritis (Latihan 6).
+
+\section{Galat berklaster}\label{sec:b2:regression-inference:cluster}
+
+Observasi sering datang dalam kelompok: murid dalam satu kelas, pekerja dalam satu perusahaan, keluarga dalam satu kota, orang yang sama dalam beberapa
+tahun. Segala yang dimiliki bersama oleh kelompok (seorang guru, seorang manajer, guncangan lokal) menaruh komponen bersama
+dalam galat setiap anggotanya. Jika regresor juga dimiliki bersama dalam kelompok, sampel memuat informasi independen jauh lebih sedikit daripada
+yang tampak dari ukurannya.
+
+Misalkan ada $G$ kelompok dengan $m$ anggota, regresor $x$ sama untuk setiap anggota satu kelompok, dan galat
+memiliki variansi $\sigma^2$ dan korelasi $\rho$ antaranggota dalam kelompok yang sama. Maka (Latihan 12)
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[Faktor Moulton]\label{def:b2:regression-inference:moulton}
+Yang disebut \emph{faktor Moulton}\index{faktor Moulton} adalah rasio galat baku sebenarnya dari suatu koefisien terhadap galat baku klasik
+ketika galat berkorelasi dalam kelompok; untuk kelompok berukuran sama $m$, regresor konstan dalam kelompok, dan
+korelasi galat $\rho$, faktornya adalah $\sqrt{1 + (m - 1)\rho}$.
+\end{definition}
+
+Dengan kelompok berukuran 20 dan korelasi hanya 0.2, faktornya 2.19: galat baku klasik kurang dari setengah
+nilai yang seharusnya.
+
+\begin{definition}[Galat baku robust klaster]\label{def:b2:regression-inference:cluster-se}
+Yang disebut \emph{galat baku robust klaster}\index{galat baku robust klaster} menggantikan bagian tengah sandwich dengan
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$, dengan menjumlahkan dahulu dalam tiap kelompok, sehingga
+galat boleh berkorelasi dengan cara apa pun di dalam kelompok, tetapi saling independen antarkelompok.
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{Lima puluh kelompok berukuran dua puluh: galat baku klasik,
+galat baku robust, dan \omterm{def:b2:regression-inference:cluster-se}{galat baku robust klaster} dibandingkan dengan sebaran sebenarnya dari taksiran.}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{Hanya \omterm{def:b2:regression-inference:cluster-se}{galat baku robust klaster} yang mendekati
+simpangan baku sebenarnya dari taksiran.}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+Dari 500 sampel, kemiringan memiliki simpangan baku 0.0696. Galat baku klasik rata-rata 0.0323, dan
+galat baku robust 0.0322: ketahanan terhadap variansi tak sama tidak menolong korelasi dalam kelompok. \omterm{def:b2:regression-inference:cluster-se}{Galat baku
+robust klaster} rata-rata 0.0684, 2.115 kali galat baku klasik, mendekati \omterm{def:b2:regression-inference:moulton}{faktor Moulton} sebesar 2.191.
+\omterm{def:b2:regression-inference:cluster-se}{Galat baku robust klaster} memerlukan banyak klaster: suku tengahnya adalah rata-rata antarkelompok, dan dengan sedikit kelompok ia
+sendiri sangat bising, dan sering terlalu kecil (soal akhir pekan memiliki tiga kelompok).
+
+Data RAND dalam bab ini adalah kasus seperti itu. Eksperimen menetapkan paket asuransi kepada keluarga, bukan kepada individu, dan
+membuat setiap keluarga tetap pada paketnya selama beberapa tahun, sehingga variabel paket sama bagi setiap anggota dan setiap tahun dari satu
+keluarga, dan galat satu orang berkorelasi antartahun. Galat baku koefisien paket seharusnya lalu
+dikelompokkan menurut keluarga; galat baku klasik dan galat baku robust yang dicetak di atas keduanya mungkin terlalu kecil. Berkas yang dipakai di sini
+tidak memiliki pengenal keluarga atau orang, sehingga pengelompokan tidak dapat dilakukan dengannya.
+
+\section{Hasil sampel besar}\label{sec:b2:regression-inference:asymptotic}
+
+Tanpa galat normal, distribusi $t$ dan $F$ tidak eksak. Sampel besar memberikan pendekatan yang tidak memerlukan
+normalitas maupun homoskedastisitas.
+
+\begin{definition}[Normalitas asimtotik]\label{def:b2:regression-inference:asymptotic-normality}
+Sebuah penaksir $\hat\theta$ disebut \emph{asimtotik normal}\index{asimtotik normal} jika $\sqrt n(\hat\theta - \theta)$
+konvergen dalam distribusi ke distribusi normal dengan rata-rata nol ketika $n \to \infty$.
+\end{definition}
+
+\begin{theorem}[Distribusi sampel besar dari kuadrat terkecil]\label{thm:b2:regression-inference:asymptotic}
+Jika pengamatan $(y_i, x_i)$ saling bebas dan identik terdistribusi, $E[x_iu_i] = 0$, $Q = E[x_ix_i']$ dapat
+dibalik, dan momen yang relevan berhingga, maka $\hat\beta$ konsisten dan $\sqrt n(\hat\beta - \beta)$ konvergen
+dalam distribusi ke $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$.
+\end{theorem}
+\admitted
+
+Varians dalam teorema ini adalah sandwich lagi; versi sampelnya adalah matriks varians robust. Dengan demikian, statistik $t$
+yang dibangun dengan galat baku robust kira-kira normal baku dalam sampel besar, dan itulah sebabnya uji robust pada
+listing menolak sekitar 5 persen dari waktu.
+
+\section{Bootstrap}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[Bootstrap]\label{def:b2:regression-inference:bootstrap}
+\emph{Bootstrap}\index{bootstrap} menaksir distribusi sampling suatu statistik dengan menghitung ulang statistik itu pada banyak
+sampel yang diambil dengan pengembalian dari data, dengan memperlakukan sampel seolah-olah ia populasi.
+\end{definition}
+
+Untuk melakukan \omterm{def:b2:regression-inference:bootstrap}{bootstrap} pada koefisien regresi, ambil $n$ pengamatan (baris) dengan pengembalian, jalankan regresinya, simpan
+koefisiennya, dan ulangi seribu kali atau lebih; simpangan baku koefisien yang disimpan adalah galat baku.
+Mengambil baris menjaga regresor dan galat setiap pengamatan tetap bersama, sehingga hasilnya robust terhadap heteroskedastisitas; pada
+data berkelompok, seluruh kelompok harus diambil. \omterm{def:b2:regression-inference:bootstrap}{Bootstrap} berguna untuk statistik yang tidak memiliki rumus varians sederhana. Ia
+tidak memperbaiki desain yang buruk: mengambil dari sampel yang memiliki tiga klaster tetap menghasilkan tiga klaster.
+
+\begin{model}{Model linear klasik}
+\assumes Asumsi Gauss–Markov dan, untuk distribusi $t$ dan $F$ yang eksak, galat normal.
+\predicts Kuadrat terkecil adalah \omterm{def:b2:regression-inference:blue}{penaksir linear tak bias terbaik}; galat baku klasik dan uji $t$ dan $F$ memiliki sifat yang
+telah dinyatakan pada ukuran sampel berapa pun.
+\tested Sebaran residual terhadap nilai hasil estimasi, dan perbandingan galat baku klasik dengan galat baku robust dan robust klaster: pada
+data RAND, sebaran residual naik lebih dari tiga kali lipat di sepanjang nilai hasil estimasi.
+\breaks Heteroskedastisitas membuat galat baku klasik salah ke arah mana pun (penolakan 25.4 persen dalam
+simulasi); korelasi dalam kelompok membuatnya terlalu kecil sebesar \omterm{def:b2:regression-inference:moulton}{faktor Moulton}; galat baku robust dan robust klaster
+memperbaiki hal ini dalam sampel besar dan dengan banyak klaster, bukan dengan sedikit klaster.
+\end{model}
+
+\section{Latihan}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+Baca bagan pembuka. Untuk koefisien mana galat baku robust lebih besar daripada galat baku klasik lebih dari 20
+persen? Untuk koefisien mana yang lebih kecil?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+Pada regresi dari listing \texttt{t\_and\_f.py}, interpretasikan koefisien pada \texttt{physlm} dan statistik $t$-nya,
+dengan galat baku klasik dan dengan galat baku robust.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+Uji pada taraf 5 persen menolak hipotesis nol yang benar pada 25.4 persen sampel simulasi. Apa artinya bagi
+peneliti yang melaporkan koefisien "signifikan" dengan galat baku klasik pada data seperti itu?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+Siswa diajar dalam kelas berisi 25 orang, dan korelasi galat dalam satu kelas adalah 0.1. Sebuah regresor sama untuk
+setiap siswa dalam satu kelas. Hitung \omterm{def:b2:regression-inference:moulton}{faktor Moulton}, dan nyatakan berapa banyak siswa independen yang setara dengan sampel per kelas.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+Dari keluaran listing, hitung statistik $F$ dari dummy kesehatan dengan tangan dari dua jumlah kuadrat residual.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} Dengan data RAND, uji secara gabungan bahwa ketiga dummy kesehatan bernilai nol dan, secara terpisah, bahwa keempat
+variabel paket bernilai nol, dengan matriks varians klasik dan dengan matriks varians robust.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+Pada listing Gauss–Markov, gunakan seperempat bawah dan seperempat atas dari $x$ alih-alih dua paruh. Prediksikan, lalu hitung,
+varians penaksir pengelompokan. Apakah ia lebih baik daripada kuadrat terkecil?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+Ubah listing ukuran sehingga galatnya \omterm{def:b2:regression-inference:homoskedasticity}{homoskedastik}. Prediksikan, lalu hitung, kedua laju penolakan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+Pada listing klaster, berapakah \omterm{def:b2:regression-inference:moulton}{faktor Moulton} jika galat tidak berkorelasi dalam kelompok? Jika regresor
+bervariasi dalam kelompok dan tidak berkorelasi antaranggota kelompok?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+Tunjukkan bahwa penaksir kuadrat terkecil untuk $\beta_1$ dalam $y_i = \beta_0 + \beta_1x_i + u_i$ adalah fungsi linear dari $y_i$
+dengan bobot yang jumlahnya nol dan memenuhi $\sum_iw_ix_i = 1$, lalu tunjukkan secara langsung bahwa setiap himpunan bobot lain yang memenuhi itu memberikan
+varians yang lebih besar di bawah homoskedastisitas.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+Turunkan \eqref{eq:b2:regression-inference:sandwich} dari $\hat\beta - \beta = (X'X)^{-1}X'u$, dan tunjukkan bahwa ia tereduksi menjadi
+$\sigma^2(X'X)^{-1}$ di bawah homoskedastisitas.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+Turunkan \eqref{eq:b2:regression-inference:moulton}.
+\end{exercise}
+
+\section{Soal: Sensus perusahaan Brenland}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{Soal akhir pekan --- Sensus perusahaan Brenland: fungsi produksi log, interval robust dan berklaster,
+uji skala hasil konstan, dan tiga klaster}]
+\label{pb:b2:regression-inference:1}
+Sensus Brenland tahun 2025 mencakup 500 perusahaan dalam tiga sektor: 51 di pertanian, 123 di manufaktur dan 326 di jasa. Misalkan
+$y$ adalah log output, $l$ log pekerja dan $k$ log modal, dan taksirlah $y = \beta_0 + \beta_ll + \beta_kk + u$.
+
+\medskip
+\noindent\textbf{Bagian I --- Fungsi produksi log.}
+\begin{enumerate}
+  \item Fungsi produksi apa yang sesuai dengan regresi tersebut?
+  \item Apa yang diukur oleh $\beta_l$ dan $\beta_k$?
+  \item Berikan taksiran dan $R^2$.
+  \item Apa yang diukur oleh $\beta_l + \beta_k$?
+  \item Mengapa perusahaan dengan galat $u$ yang tinggi juga mungkin memilih lebih banyak pekerja, dan apa akibatnya terhadap $\hat\beta_l$?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Interval robust dan berklaster.}
+\begin{enumerate}[resume]
+  \item Berikan galat baku klasik dari $\hat\beta_k$.
+  \item Berikan \omterm{def:b2:regression-inference:robust-se}{galat baku robust terhadap heteroskedastisitas}, dan interval 95 persen.
+  \item Berikan galat baku berklaster menurut sektor.
+  \item Dengan tiga klaster, nilai kritis mana yang harus dipakai interval?
+  \item Berikan interval 95 persen berklaster.
+  \item Bandingkan ketiga galat baku. Mana yang paling kecil, dan apakah itu seharusnya menenangkan?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Uji skala hasil konstan.}
+\begin{enumerate}[resume]
+  \item Tulis hipotesis skala hasil konstan sebagai suatu pembatasan.
+  \item Tulis regresi terbatas.
+  \item Berikan dua jumlah kuadrat residual.
+  \item Hitung statistik $F$.
+  \item Bandingkan dengan nilai kritis $F(1, 497)$ pada taraf 5 persen, yaitu 3.86.
+  \item Berikan versi robust dari uji tersebut.
+  \item Nyatakan simpulannya.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Apa yang berubah dengan tiga klaster.}
+\begin{enumerate}[resume]
+  \item Mengapa varians robust klaster dari tiga klaster tidak dapat diandalkan?
+  \item Berapa derajat kebebasan uji $t$ dengan tiga klaster?
+  \item Mengapa galat baku berklaster bisa lebih kecil daripada yang robust di sini?
+  \item Apa yang dapat menggantikan pengklasteran menurut sektor jika sektornya sedikit?
+  \item Jika sensus memiliki 300 desa, masing-masing dengan beberapa perusahaan, apakah pengklasteran menurut desa akan membantu?
+  \item Apakah \omterm{def:b2:regression-inference:bootstrap}{bootstrap} menyelesaikan masalah tiga klaster?
+  \item Nyatakan hasilnya: elastisitas modal dengan interval robust dan berklaster, serta simpulan tentang skala hasil konstan.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,453 @@
+\chapter{Jogos de informação incompleta}\label{ch:b2:bayesian-games}
+
+Em um leilão de lance fechado, cada licitante sabe quanto o objeto vale para ela, mas não quanto ele vale para os
+A teoria dos jogos prevê quanto abaixo de seu valor ela deve dar lance em um leilão de primeiro preço, no qual o
+vencedor paga o próprio lance: com valores distribuídos uniformemente entre zero e um máximo, um licitante que enfrenta
+dois rivais deve dar lance de dois terços de seu valor, e um que enfrenta cinco rivais, de cinco sextos. O gráfico compara essa previsão com
+os lances de dezoito participantes em um experimento de laboratório.
+
+\begin{openingchart}{Lance ajustado por unidade de valor de cada um dos dezoito participantes em leilões de primeiro preço
+  realizados em laboratório, com valores uniformes entre 0 e 30 dólares, dando lance contra 2 rivais e contra 5. As linhas
+  tracejadas são as previsões de equilíbrio com neutralidade ao risco, 2/3 e 5/6.}{Bajari e Horta\c{c}su (2003), Tabela~1,
+  com base nos experimentos de Dyer, Kagel e Levin (1989)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.3, xmax=18.7, ymin=0.6, ymax=1.0, xlabel={Participante},
+    ylabel={Lance por dólar de valor}, xtick={1,3,...,17}, width=0.85\linewidth, height=0.45\linewidth,
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2,
+    /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=subject, y=slope3]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[only marks, mark=square*, mark size=1.8pt, omThm] table[x=subject, y=slope6]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[omDef, dashed, domain=0.3:18.7, samples=2, forget plot] {2/3};
+  \addplot[omThm, dashed, domain=0.3:18.7, samples=2, forget plot] {5/6};
+  \legend{3 licitantes, 6 licitantes}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:bh2003-design, b2:bh2003-t1
+% figdata: bids_summary (above3 18, above6 14, at6 1, below6 3, mean3 0.811, mean6 0.867)
+Com dois rivais, todos os dezoito participantes deram lance acima da previsão: em média, 81 centavos por dólar
+de valor, contra 67. Com cinco rivais, os lances subiram, como previsto, e aproximaram-se muito mais dela: quatorze
+participantes deram lance acima de 5/6, um exatamente nesse valor e três abaixo, com média de 87 centavos.
+
+Até aqui, cada jogador conhecia os payoffs dos outros. Os licitantes não os conhecem; tampouco uma empresa conhece os custos
+do rival, nem um empregador a habilidade de um candidato a emprego. Este capítulo estende o \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} a jogos nos quais os
+jogadores têm informação privada, aplica-o a leilões e mostra por que um licitante que não raciocina sobre a informação
+revelada por vencer tende a se arrepender.
+
+\begin{recall}
+Dos \cref{ch:b2:static-games,ch:b2:dynamic-games}: \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash}, dominância e \omterm{def:b2:dynamic-games:spe}{equilíbrio perfeito em subjogos}.
+Do \cref{ch:b2:expected-utility}: utilidade esperada e \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco}. Do volume do primeiro ano: concorrência
+de Cournot.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b2:bayesian-games:symbols}
+$\theta_i$ é o \omterm{def:b2:bayesian-games:type}{tipo} do jogador $i$ e $p(\cdot)$ uma probabilidade. Nos leilões, $n$ é o número de licitantes, $v_i$ o valor do licitante $i$, $b_i$
+o lance dela e $r$ um \omterm{def:b2:expected-utility:rra}{coeficiente de aversão relativa ao risco}. No modelo de valor comum, $V$ é o valor comum, $s_i = V + \varepsilon_i$
+o sinal do licitante $i$ e $\bar\varepsilon$ o maior erro possível.
+\end{notation}
+
+\section{Tipos e crenças}\label{sec:b2:bayesian-games:types}
+
+\begin{definition}[Tipo]\label{def:b2:bayesian-games:type}
+O \emph{tipo}\index{tipo (de um jogador)} de um jogador é a informação privada que ela detém no momento em que escolhe: seu
+valor para um objeto, seu custo, sua habilidade. Seus payoffs podem depender do próprio tipo e dos tipos dos outros.
+\end{definition}
+
+\begin{definition}[Crença a priori comum]\label{def:b2:bayesian-games:common-prior}
+Os jogadores compartilham uma \emph{crença a priori comum}\index{crença a priori comum} quando o perfil de \omterm{def:b2:bayesian-games:type}{tipos} é sorteado
+de uma única distribuição de probabilidade que todos os jogadores conhecem. Cada jogador forma então suas crenças sobre os
+\omterm{def:b2:bayesian-games:type}{tipos} dos outros condicionando essa distribuição ao próprio \omterm{def:b2:bayesian-games:type}{tipo}.
+\end{definition}
+
+\begin{definition}[Jogo bayesiano]\label{def:b2:bayesian-games:bayesian-game}
+Um \emph{jogo bayesiano}\index{jogo bayesiano} consiste em jogadores, suas ações, seus \omterm{def:b2:bayesian-games:type}{tipos} possíveis, uma \omterm{def:b2:bayesian-games:common-prior}{crença a priori
+comum} sobre perfis de \omterm{def:b2:bayesian-games:type}{tipos} e payoffs que dependem das ações e dos \omterm{def:b2:bayesian-games:type}{tipos}. Uma estratégia é uma função que associa uma ação a
+cada \omterm{def:b2:bayesian-games:type}{tipo} de um jogador.
+\end{definition}
+
+O condicionamento usa a regra de Bayes: a probabilidade de $A$ dado $B$ é $p(A \mid B) = p(B \mid A)\,p(A)/p(B)$. Se 30 por cento dos
+pesqueiros são ricos, e um levantamento informa ``rico'' para 80 por cento dos pesqueiros ricos e 20 por cento dos pobres,
+um relatório de ``rico'' eleva a probabilidade de um pesqueiro ser rico para $0.24/(0.24 + 0.14) = 0.63$
+(\cref{exo:b2:bayesian-games:7}). Quando os \omterm{def:b2:bayesian-games:type}{tipos} são independentes, como na maior parte deste capítulo, o \omterm{def:b2:bayesian-games:type}{tipo} próprio de um jogador
+não lhe diz nada sobre os dos outros, e suas crenças coincidem com a própria a priori.
+
+\section{Equilíbrio de Nash bayesiano}\label{sec:b2:bayesian-games:bne}
+
+\begin{definition}[Equilíbrio de Nash bayesiano]\label{def:b2:bayesian-games:bne}
+Um \emph{equilíbrio de Nash bayesiano}\index{equilíbrio de Nash bayesiano} é um \omterm{def:b2:static-games:profile}{perfil de estratégias} no qual cada
+\omterm{def:b2:bayesian-games:type}{tipo} de cada jogador escolhe uma ação que maximiza sua utilidade esperada, dadas suas crenças sobre os \omterm{def:b2:bayesian-games:type}{tipos}
+dos outros e as estratégias dos outros.
+\end{definition}
+
+O passo-chave é que um jogador deve prever o que cada \omterm{def:b2:bayesian-games:type}{tipo} de seu rival faria, porque não sabe qual \omterm{def:b2:bayesian-games:type}{tipo} enfrenta. Considerem-se duas empresas
+concorrendo em quantidades com demanda $p = 12 - Q$. O custo unitário da empresa 1 é 2 e é conhecido por ambas. O custo da
+empresa 2 é 4 ou 2, com probabilidade de metade para cada um, e somente a empresa 2 o conhece. Uma empresa 2 de custo alto responde
+com $q_2^H = (12 - 4 - q_1)/2$, uma de custo baixo com $q_2^L = (12 - 2 - q_1)/2$. A empresa 1 responde à produção
+\emph{esperada} da empresa 2, $q_1 = (12 - 2 - \tfrac12 q_2^H - \tfrac12 q_2^L)/2$. Resolvendo as três equações,
+\[
+q_1 = 3.667, \qquad q_2^H = 2.167, \qquad q_2^L = 3.167.
+\]
+Com informação completa, uma empresa 2 de custo alto enfrentaria uma empresa 1 produzindo 4 e produziria 2; aqui ela produz mais,
+porque a empresa 1, incerta, produz menos do que produziria diante de um rival de custo alto conhecido. Uma empresa 2 de custo baixo
+produz menos do que sua produção com informação completa, 3.333, pela razão oposta.
+
+\section{Leilões com valores privados}\label{sec:b2:bayesian-games:auctions}
+
+\begin{definition}[Valores privados independentes]\label{def:b2:bayesian-games:private-values}
+Em um leilão com \emph{valores privados independentes}\index{valores privados independentes} o valor de cada licitante
+pelo objeto é seu \omterm{def:b2:bayesian-games:type}{tipo}, conhecido somente por ele, sorteado de forma independente de uma distribuição que todos os licitantes conhecem, e
+não afetada pelo que os outros sabem.
+\end{definition}
+
+\begin{definition}[Leilão de primeiro preço de lance fechado]\label{def:b2:bayesian-games:first-price}
+Em um \emph{leilão de primeiro preço de lance fechado}\index{leilão de primeiro preço de lance fechado} cada licitante apresenta um único lance
+sem ver os dos outros; o maior lance vence e paga o próprio lance.
+\end{definition}
+
+\begin{definition}[Leilão de segundo preço de lance fechado]\label{def:b2:bayesian-games:second-price}
+Em um \emph{leilão de segundo preço de lance fechado}\index{leilão de segundo preço de lance fechado} cada licitante apresenta um único
+lance sem ver os dos outros; o maior lance vence e paga o segundo maior lance.
+\end{definition}
+
+\begin{proposition}[Lance igual ao próprio valor]\label{prop:b2:bayesian-games:truthful}
+Em um \omterm{def:b2:bayesian-games:second-price}{leilão de segundo preço de lance fechado} com valores privados, dar lance igual ao próprio valor é uma estratégia fracamente dominante.
+\end{proposition}
+
+\begin{proof}
+Fixam-se os lances dos outros e seja $m$ o maior deles. Um licitante com valor $v$ que oferece $v$ vence quando $v > m$, obtendo $v
+- m > 0$, e perde caso contrário, obtendo 0. Dar lance $b > v$ altera o resultado apenas quando $v < m < b$: ela então vence e obtém
+$v - m < 0$. Dar lance $b < v$ altera o resultado apenas quando $b < m < v$: ela então perde um ganho de $v - m > 0$. Seu lance define se ela
+vence, nunca o que paga, de modo que nenhum outro lance jamais é melhor que $v$, e cada um é pior para alguns lances dos outros.
+\end{proof}
+
+Em um leilão de primeiro preço, dar lance igual ao próprio valor garante payoff zero, de modo que os licitantes reduzem seus lances. Com valores
+uniformes em $[0, 1]$, suponha-se que os outros ofereçam uma participação fixa $k$ de seus valores. Um licitante com valor $v$ que oferece $b$ supera um
+concorrente com probabilidade $p(k v_j < b) = b/k$, e todos os $n - 1$ com probabilidade $(b/k)^{n-1}$. Ela maximiza $(v - b)(b/k)^{n-1}$. A
+condição de primeira ordem, $(n - 1)(v - b) = b$, dá $b = (n - 1)v/n$, que tem a forma assumida, com $k = (n - 1)/n$.
+
+\begin{proposition}[Lances de primeiro preço com valores uniformes]\label{prop:b2:bayesian-games:first-price-bids}
+Em um leilão de primeiro preço com $n$ licitantes neutros ao risco cujos valores são independentes e uniformes em $[0, 1]$, cada um oferecendo
+$b(v) = (n - 1)v/n$ é um \omterm{def:b2:bayesian-games:bne}{equilíbrio de Nash bayesiano}.
+\end{proposition}
+
+\begin{proof}
+Dadas as estratégias dos outros, a derivação mostra que $(n - 1)v/n$ maximiza o payoff esperado do licitante entre os lances
+em $[0, k]$: o objetivo é zero em $b = 0$ e em $b = v$, e cresce e depois cai entre eles. Um lance acima de $k$, o maior lance que qualquer
+concorrente faz, vence com certeza; mas um lance abaixo de $k$ também vence com certeza e custa menos. Assim, nenhum \omterm{def:b2:bayesian-games:type}{tipo} ganha ao desviar.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=1.05, ymin=0, ymax=1.05, width=0.5\linewidth,
+    height=0.5\linewidth, xlabel={Valor $v$}, ylabel={Lance}, xtick={0,0.5,1}, ytick={0,0.5,1},
+    legend style={at={(1.05,0.5)}, anchor=west}]
+  \addplot[black, thick, domain=0:1, samples=2] {x};
+  \addplot[omDef, thick, domain=0:1, samples=2] {x/2};
+  \addplot[omThm, thick, dashed, domain=0:1, samples=2] {2*x/3};
+  \addplot[omMeth, thick, dashdotted, domain=0:1, samples=2] {5*x/6};
+  \legend{Segundo preço (qualquer $n$), Primeiro preço $n = 2$, Primeiro preço $n = 3$, Primeiro preço $n = 6$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Lances de equilíbrio com valores uniformes em $[0, 1]$. No leilão de segundo preço cada licitante oferece o próprio valor. No
+leilão de primeiro preço ela oferece $(n - 1)/n$ do próprio valor: reduz menos o lance quando há mais concorrentes, pois o maior
+deles tende a estar perto dela.}
+\end{omfigure}
+
+Um licitante avesso ao risco reduz menos o lance: um lance maior reduz seu ganho se vencer, mas torna a vitória mais provável,
+e ela valoriza essa certeza. Com \omterm{def:b2:expected-utility:crra}{aversão relativa ao risco constante} $r$, o lance de equilíbrio passa a ser $(n - 1)v/(n - r)$
+(Bajari e Horta\c{c}su 2003, seguindo Cox, Smith e Walker 1988), de modo que a inclinação medida dos lances em relação aos valores revela $r$.
+Foi assim que se estimaram as inclinações do gráfico de abertura.
+
+\section{Equivalência de receita}\label{sec:b2:bayesian-games:revenue}
+
+Qual formato deve escolher um vendedor? No leilão de primeiro preço o vencedor paga o próprio lance, reduzido; no
+leilão de segundo preço ela paga o lance não reduzido de um concorrente. Os efeitos se anulam.
+
+\begin{definition}[Teorema da equivalência de receita]\label{def:b2:bayesian-games:revenue-equivalence}
+O \emph{teorema da equivalência de receita}\index{teorema da equivalência de receita} é o resultado segundo o qual, com licitantes neutros ao risco
+cujos valores são sorteios independentes de uma mesma distribuição, todo formato de leilão no qual o licitante com o
+maior valor vence e um licitante com o menor valor possível espera não pagar nada dá ao vendedor a mesma
+receita esperada.
+\end{definition}
+
+\begin{theorem}[Equivalência de receita]\label{thm:b2:bayesian-games:revenue}
+Sob as hipóteses da definição, os leilões de primeiro e de segundo preço de lance fechado dão a mesma
+receita esperada, e o mesmo vale para qualquer outro formato que as satisfaça.
+\end{theorem}
+
+\admitted
+
+A demonstração está no volume do terceiro ano. Para valores uniformes, as duas receitas podem ser calculadas diretamente. O maior de
+$n$ valores uniformes em $[0, 1]$ tem esperança $n/(n + 1)$, e o segundo maior, $(n - 1)/(n + 1)$. O leilão de primeiro preço gera o
+lance do vencedor, igual a $(n - 1)/n$ do maior valor, cuja esperança é $(n - 1)/(n + 1)$; o de segundo preço gera o
+segundo maior valor, também $(n - 1)/(n + 1)$ (veja o \cref{exo:b2:bayesian-games:11}). A listagem verifica isso por simulação e acrescenta
+licitantes avessos ao risco.
+
+\omcode{code/bachelor-2/14-bayesian-games/listings/auctions.py}{1}{19}{Receita dos leilões de primeiro e de segundo
+preço, simulada com valores uniformes entre 0 e 1.}\label{lst:b2:bayesian-games:auctions}
+
+\omoutput{code/bachelor-2/14-bayesian-games/outputs/auctions.txt}{Receitas esperadas iguais; a receita do primeiro
+preço varia menos, e sobe quando os licitantes são avessos ao risco.}\label{out:b2:bayesian-games:auctions}
+
+% code: listings/auctions.py
+Os dois formatos geram a mesma receita em média, mas não o mesmo risco para o vendedor: a receita do primeiro preço
+varia cerca da metade, já que depende de um valor e de uma redução que cai à medida que o valor sobe. A \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco}
+quebra a equivalência: eleva os lances no leilão de primeiro preço e deixa ótimo dar lance igual ao próprio valor no
+de segundo preço, de modo que o leilão de primeiro preço gera mais receita.
+
+\begin{model}{Leilão com valores privados independentes}
+\assumes Licitantes neutros ao risco, valores sorteados de forma independente de uma distribuição conhecida, jogadas em equilíbrio.
+\predicts Dar lance igual ao próprio valor no leilão de segundo preço; lances de $(n - 1)v/n$ no leilão de primeiro preço com
+valores uniformes; receita esperada igual.
+\tested Leilões de laboratório com valores atribuídos (Dyer, Kagel e Levin 1989, conforme analisados por Bajari e Horta\c{c}su
+2003).
+\breaks Lances acima da previsão nos leilões de primeiro preço, a maioria com poucos licitantes, o que a \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco} pode explicar;
+com valores comuns, lances vencedores acima do valor do objeto (a \omterm{def:b2:bayesian-games:winners-curse}{maldição do vencedor}).
+\end{model}
+
+\begin{record}[Lances acima da previsão]
+% ledger: b2:bh2003-design, b2:bh2003-t1
+Nos experimentos de Dyer, Kagel e Levin (1989), três grupos de seis estudantes de administração deram lances por um objeto cujo
+valor para cada um deles foi sorteado entre 0 e 30 dólares. Cada um apresentou dois lances, um para um leilão com 3 licitantes e
+um com 6, e uma moeda decidia qual se aplicava. Os lances ficaram acima da previsão neutra ao risco, em média por 2.55 dólares,
+em valor absoluto, com 3 licitantes, e por 0.94 com 6. As estimativas da \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco} que explicariam os lances com 3
+licitantes estão perto de 0.5, como em outros experimentos de leilão, mas os lances com 6 implicam muito menos \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco} nas mesmas
+pessoas, o que a própria \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco} não consegue explicar (Bajari e Horta\c{c}su 2003).
+\end{record}
+
+\section{Valores comuns e a maldição do vencedor}\label{sec:b2:bayesian-games:common}
+
+\begin{definition}[Leilão de valor comum]\label{def:b2:bayesian-games:common-value}
+Em um \emph{leilão de valor comum}\index{leilão de valor comum} o objeto vale o mesmo montante $V$ para todo licitante,
+mas nenhum licitante conhece $V$; cada um detém um sinal privado correlacionado a ele, como uma estimativa do petróleo sob uma área.
+\end{definition}
+
+Suponha-se que o sinal do licitante $i$ seja $s_i = V + \varepsilon_i$, com os erros $\varepsilon_i$ independentes e uniformes em $[-\bar\varepsilon, \bar\varepsilon]$. Isoladamente, um
+sinal é não viesado: o valor esperado dado $s_i$ é $s_i$. Mas um licitante que vence com o lance mais alto detém, se todos derem lances
+semelhantes, o maior sinal, aquele com o maior erro. O maior de $n$ desses erros tem valor esperado
+$\bar\varepsilon\,(n - 1)/(n + 1)$ (\cref{exo:b2:bayesian-games:12}), de modo que
+\[
+E[V \mid s_i = s \text{ e } s_i \text{ é o maior}] = s - \bar\varepsilon\,\frac{n - 1}{n + 1}.
+\]
+
+\begin{definition}[Maldição do vencedor]\label{def:b2:bayesian-games:winners-curse}
+A \emph{maldição do vencedor}\index{maldição do vencedor} é a tendência de o vencedor de um \omterm{def:b2:bayesian-games:common-value}{leilão de valor comum} ter
+superestimado o valor do objeto, de modo que paga mais do que ele vale, quando os licitantes deixam de levar em conta a
+informação que a vitória revela.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, xmin=0.5, xmax=12.5, ymin=0, ymax=1, width=0.6\linewidth, height=0.4\linewidth,
+    xlabel={Número de licitantes $n$}, ylabel={Correção, participação de $\bar\varepsilon$}, xtick={1,2,4,6,8,10,12}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, samples at={1,...,12}] {(x - 1)/(x + 1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small O montante em que o valor esperado de um objeto de valor comum fica aquém do sinal do vencedor, como participação do maior
+erro possível. Com um único licitante, vencer não revela nada; com mais, o vencedor tem maior probabilidade de deter um sinal
+muito acima do valor verdadeiro.}
+\end{omfigure}
+
+Um licitante racional dá lances como se seu sinal fosse o mais alto, o que reduz seu lance, tanto mais quanto maior for o número de rivais. Em um
+leilão de valores privados, mais rivais significam dar lances mais próximos do próprio valor; em um \omterm{def:b2:bayesian-games:common-value}{leilão de valor comum}, eles também significam que
+vencer é uma notícia pior.
+
+\begin{record}[Arrendamentos de petróleo e a maldição do vencedor]
+% ledger: b2:thaler1988-oil, b2:thaler1988-jar
+Engenheiros de uma empresa petrolífera argumentaram em 1971 que os vencedores de arrendamentos offshore de petróleo obtinham retornos ruins porque eram os
+licitantes que mais haviam superestimado o petróleo (Capen, Clapp e Campbell 1971). Os lances que eles relataram eram muito dispersos: na
+venda de 1969 das áreas do North Slope, no Alasca, os lances vencedores somaram 900 milhões de dólares e o segundo maior, de 370
+milhões, e o lance vencedor foi pelo menos o dobro do segundo em 77 por cento das áreas. Um estudo posterior sobre arrendamentos no Golfo
+do México constatou que, de 18 empresas ou consórcios que davam lances com frequência, 12 teriam ganhado mais reduzindo proporcionalmente todos os seus lances,
+com uma redução ótima mediana de 0.68 (Hendricks, Porter e Boudreau 1987). Em um experimento em sala de aula, potes de moedas valendo
+8 dólares, desconhecidos pelos licitantes, foram leiloados 48 vezes: a estimativa média do valor feita pelos licitantes foi de 5.13 dólares, mas
+o lance vencedor médio foi de 10.01, um prejuízo de 2.01 para o vencedor (Bazerman e Samuelson 1983). Os três estudos são resumidos
+por Thaler (1988).
+\end{record}
+
+\section{Um primeiro olhar sobre o equilíbrio bayesiano perfeito}\label{sec:b2:bayesian-games:pbe}
+
+Quando um jogador com informação privada joga primeiro, os demais podem aprender com o que ele faz. Considere um
+candidato a emprego que é Bom ou Ruim, com probabilidade um meio cada, e sabe qual é o seu \omterm{def:b2:bayesian-games:type}{tipo}. Ele escolhe se obtém um certificado,
+que custa 1 para um candidato Bom e 3 para um Ruim. Um empregador vê se ele tem o certificado, não o seu \omterm{def:b2:bayesian-games:type}{tipo}, e
+o contrata com salário de 2 ou o rejeita. Contratar um candidato Bom vale 1 para o empregador, um Ruim vale $-1$, e rejeitar
+vale 0.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, draw, fill=white, inner sep=1.6pt] (N) at (0,0) {};
+  \node[anchor=east] at (-0.15,-0.35) {Natureza};
+  \node[circle, fill=black, inner sep=1.4pt] (G) at (0,1.6) {};
+  \node[circle, fill=black, inner sep=1.4pt] (P) at (0,-1.6) {};
+  \draw[thick] (N) -- node[right] {Bom, $\tfrac12$} (G);
+  \draw[thick] (N) -- node[right] {Ruim, $\tfrac12$} (P);
+  \node[above] at (G.north) {candidato};
+  \node[below] at (P.south) {candidato};
+  \foreach \nm/\x/\y in {GC/-3.4/1.6, PC/-3.4/-1.6, GN/3.4/1.6, PN/3.4/-1.6}
+    \node[circle, fill=black, inner sep=1.4pt] (\nm) at (\x,\y) {};
+  \draw[thick] (G) -- node[pos=0.6, above] {Certificado} (GC);
+  \draw[thick] (P) -- node[pos=0.6, below] {Certificado} (PC);
+  \draw[thick] (G) -- node[pos=0.6, above] {Nenhum} (GN);
+  \draw[thick] (P) -- node[pos=0.6, below] {Nenhum} (PN);
+  \draw[densely dashed] (GC) -- (PC);
+  \draw[densely dashed] (GN) -- (PN);
+  \node[anchor=west] at (-3.3,0) {empregador};
+  \node[anchor=east] at (3.3,0) {empregador};
+  \node[anchor=north west] at (-3.3,1.5) {$[\mu]$};
+  \node[anchor=south west] at (-3.3,-1.5) {$[1 - \mu]$};
+  \node[anchor=north east] at (3.3,1.5) {$[\mu']$};
+  \node[anchor=south east] at (3.3,-1.5) {$[1 - \mu']$};
+  \foreach \nm/\dx/\hy/\ry/\hp/\rp/\side in {
+      GC/-1.5/2.4/0.8/{$(1, 1)$}/{$(-1, 0)$}/east, PC/-1.5/-0.8/-2.4/{$(-1, -1)$}/{$(-3, 0)$}/east,
+      GN/1.5/2.4/0.8/{$(2, 1)$}/{$(0, 0)$}/west, PN/1.5/-0.8/-2.4/{$(2, -1)$}/{$(0, 0)$}/west} {
+    \path (\nm) ++(\dx,0) coordinate (end);
+    \draw[thick] (\nm) -- node[above, sloped] {contrata} (end |- 0,\hy) node[anchor=\side] {\hp};
+    \draw[thick] (\nm) -- node[below, sloped] {rejeita} (end |- 0,\ry) node[anchor=\side] {\rp};
+  }
+\end{tikzpicture}
+
+{\small O jogo do certificado. A natureza sorteia o \omterm{def:b2:bayesian-games:type}{tipo} do candidato; ele escolhe um certificado ou nenhum; o empregador, que vê apenas
+essa escolha, contrata ou rejeita. As linhas tracejadas unem os nós que o empregador não consegue distinguir, com suas crenças $\mu$
+e $\mu'$ de que o candidato é Bom. Os payoffs são do candidato primeiro e do empregador em segundo lugar.}
+\end{omfigure}
+
+\begin{definition}[Equilíbrio bayesiano perfeito]\label{def:b2:bayesian-games:pbe}
+Um \emph{equilíbrio bayesiano perfeito}\index{equilíbrio bayesiano perfeito} de um jogo em que os jogadores observam algumas
+ações, mas não os \omterm{def:b2:bayesian-games:type}{tipos} dos outros, é um \omterm{def:b2:static-games:profile}{perfil de estratégias} junto com crenças em cada ponto em que um jogador joga
+sem conhecer os \omterm{def:b2:bayesian-games:type}{tipos}, tal que a ação de cada jogador é ótima dadas suas crenças e as estratégias dos demais,
+e as crenças decorrem das estratégias pela regra de Bayes sempre que essa regra se aplica.
+\end{definition}
+
+Em um equilíbrio, o candidato Bom obtém o certificado e o Ruim não. A regra de Bayes então dá ao
+empregador as crenças $\mu = 1$ e $\mu' = 0$, de modo que ele contrata quem tem certificado (1 é melhor que 0) e rejeita quem não tem. Cada \omterm{def:b2:bayesian-games:type}{tipo} está
+satisfeito: o candidato Bom ganha $2 - 1 = 1$ com certificado e 0 sem, o candidato Ruim $2 - 3 = -1$ e 0. O
+certificado separa os \omterm{def:b2:bayesian-games:type}{tipos}, embora não ensine nada.
+
+Há outro. Nenhum dos \omterm{def:b2:bayesian-games:type}{tipos} obtém o certificado, e o empregador, acreditando em $\mu' = \tfrac12$, espera $\tfrac12 - \tfrac12 = 0$ com
+a contratação e rejeita. Um certificado nunca é visto, de modo que a regra de Bayes nada diz sobre $\mu$; se o empregador acreditasse que um
+candidato certificado é Ruim com probabilidade acima de um meio, ele o rejeitaria também, e nenhum candidato tem
+motivo para se certificar. Crenças sobre ações que nunca são tomadas podem sustentar um equilíbrio, e os
+modelos de sinalização do \cref{ch:b2:signalling-and-screening} voltam à questão de quais crenças são razoáveis.
+
+\section{Exercícios}\label{sec:b2:bayesian-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:1}
+Três licitantes com valores 30, 50 e 80 participam de um leilão de segundo preço. Quem vence e quanto paga? Se os
+valores fossem sorteados em $[0, 100]$, quanto daria cada um de lance no equilíbrio de primeiro preço, e quem venceria a
+que preço?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:2}
+Leia o gráfico de abertura. Quantos dos dezoito participantes deram lances acima da previsão de neutralidade ao risco com três licitantes? Com
+seis? Qual foi o lance médio por dólar de valor em cada caso?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:3}
+Preveja e depois calcule: a receita esperada de um leilão de primeiro preço com valores uniformes em $[0, 1]$ e 2 licitantes, depois com 10.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:4}
+Qual resultado de laboratório refutaria a previsão de que os licitantes dão lances iguais a seus valores em um leilão de segundo preço? Qual
+resultado manteria a previsão de pé, embora os lances diferissem dos valores?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:5}
+Refaça o exemplo de Cournot apresentado na \cref{sec:b2:bayesian-games:bne} com probabilidade 0.25 de que o custo da empresa 2 seja alto.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:6}
+Mostre, por meio de um exemplo, que dar lance igual ao próprio valor não é uma estratégia dominante em um leilão de primeiro preço.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:7}
+Trinta por cento dos pesqueiros são ricos. Uma pesquisa classifica como ``rico'' 80 por cento dos pesqueiros ricos e 20 por
+cento dos pobres. Qual é a probabilidade de que um pesqueiro classificado como rico seja rico? E a de um classificado como pobre?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:8}
+No experimento do pote da caixa de registro, qual foi a perda média do vencedor? As estimativas dos licitantes sobre o valor foram, em
+média, baixas demais; por que os vencedores ainda pagaram caro demais?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:9}
+Com \omterm{def:b2:expected-utility:crra}{aversão relativa ao risco constante} $r$, o lance de primeiro preço é $(n - 1)v/(n - r)$. Encontre o lance por unidade de valor com três
+licitantes e $r = 0.5$. Que $r$ explicaria uma inclinação de 0.75 com três licitantes?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:10}
+Derive o equilíbrio de primeiro preço para valores uniformes em $[0, \bar v]$ e $n$ licitantes, supondo uma função de lance linear, e mostre
+que nenhum \omterm{def:b2:bayesian-games:type}{tipo} ganha com qualquer desvio.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:11}
+Mostre que o maior de $n$ valores independentes uniformes em $[0, 1]$ tem esperança $n/(n + 1)$ e que o segundo maior tem esperança $(n -
+1)/(n + 1)$, e deduza que os dois formatos de leilão dão a mesma receita esperada, $(n - 1)/(n + 1)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:12}
+Mostre que o maior de $n$ erros independentes uniformes em $[-\bar\varepsilon, \bar\varepsilon]$ tem esperança $\bar\varepsilon(n - 1)/(n + 1)$.
+\end{exercise}
+
+\section{Problema: leilão de licenças de pesca de Brenland}\label{sec:b2:bayesian-games:problem}
+
+\begin{problem}[{Problema de fim de semana --- o escritório de pesca de Brenland, uma economia fictícia, leiloa uma licença de um ano para
+quatro empresas de pesca: como devem dar lances, qual formato arrecada mais, e como uma empresa deve dar lance quando a
+licença vale o mesmo para todas}]
+\label{pb:b2:bayesian-games:1}
+O valor que cada empresa atribui à licença é privado e sorteado uniformemente entre 0 e 800 mil dalens. As empresas são
+neutras ao risco, salvo indicação em contrário. Os montantes estão em milhares de dalens.
+
+\medskip
+\noindent\textbf{Parte I --- Valores e tipos.}
+\begin{enumerate}
+  \item Qual é o \omterm{def:b2:bayesian-games:type}{tipo} de uma empresa neste leilão?
+  \item Qual é a probabilidade de que determinada empresa tenha o maior valor?
+  \item Qual é a esperança do maior dos quatro valores?
+  \item Qual é a esperança do segundo maior valor?
+  \item Qual é a probabilidade de que uma empresa com valor 600 tenha o maior valor?
+  \item Por que este é um leilão de valores privados?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Primeiro preço.}
+\begin{enumerate}[resume]
+  \item Encontre a função de lance de equilíbrio.
+  \item Quanto dá de lance uma empresa com valor 600?
+  \item Qual é o seu payoff esperado?
+  \item Qual é a receita esperada do escritório?
+  \item Quanto daria de lance uma empresa com valor 600 se todas as empresas tivessem \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco} $r = 0.5$?
+  \item Por que nenhuma empresa dá lance igual ao próprio valor?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Segundo preço.}
+\begin{enumerate}[resume]
+  \item Quanto deve dar de lance cada empresa?
+  \item Qual é a receita esperada do escritório?
+  \item Qual é o payoff esperado de uma empresa com valor 600?
+  \item O desvio-padrão da receita é 98 no leilão de primeiro preço. No de segundo preço, é 160.
+    Qual formato preferiria um escritório que não gosta de risco?
+  \item Qual formato arrecada mais se as empresas têm \omterm{def:b2:expected-utility:risk-aversion}{aversão ao risco}?
+  \item Em qual formato é mais fácil para uma empresa dar lance, e por que isso pode importar?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Um valor comum.} Agora a licença dá acesso a um pesqueiro cuja captura vale o mesmo montante
+$V$ para cada empresa. A pesquisa de cada empresa fornece um sinal $s_i = V + \varepsilon_i$, com erros independentes e uniformes entre
+$-100$ e $100$.
+\begin{enumerate}[resume]
+  \item O sinal de uma empresa é 500. Qual é a sua esperança de valor da licença?
+  \item Qual é a esperança de valor se o seu sinal for o maior dos quatro?
+  \item Uma empresa dá lance em um leilão de segundo preço como se o valor fosse o seu sinal. O que ela espera perder, se vencer
+    com o maior sinal, em relação a dar lance com a correção?
+  \item Em quanto uma empresa deve reduzir a sua estimativa com oito licitantes?
+  \item Por que a correção cresce com o número de licitantes?
+  \item Enuncie o resultado: a receita esperada dos dois formatos com valores privados, e a correção a um lance ingênuo com
+    valor comum e quatro licitantes.
+\end{enumerate}
+\end{problem}

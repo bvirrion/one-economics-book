@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{Valeur actuelle}\label{ch:g12:present-value}
+
+En 1981, le gouvernement américain ne pouvait emprunter à long terme qu'en promettant un rendement de 13.9~\% par an. En 2020, il versait 0.9~\%. Une promesse d'un dollar par an pour toujours, évaluée
+à ces rendements, valait 7.2 dollars en 1981 et 111.8 dollars en 2020~: plus de quinze fois autant, pour la même promesse.
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+Un dollar reçu dans le futur vaut moins qu'un dollar aujourd'hui, parce qu'un dollar aujourd'hui peut être prêté à intérêt. Ce qu'il vaut de moins dépend du taux d'intérêt,
+et de l'éloignement du paiement. Ce chapitre fait de cette idée un outil, la \omterm{def:g12:present-value:present-value}{valeur actuelle}, qui permet d'évaluer une \omterm{def:g12:present-value:bond}{obligation}, de comparer un paiement immédiat à des paiements
+ultérieurs, et de décider si un investissement vaut son coût.
+
+\begin{openingchart}{États-Unis et Royaume-Uni, 1980--2020. À gauche~: rendement des obligations d'État à long terme, en pourcentage par an. À droite~: prix d'une promesse de payer 1 par an
+pour toujours, calculé à partir de ce rendement comme $1/\text{rendement}$ (un calcul, non un prix de marché).}{Jordà--Schularick--Taylor Macrohistory Database~; prix calculé}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={pourcentage par an}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {États-Unis};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {Royaume-Uni};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={prix de 1 par an pour toujours}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Du livre des années~6 à~9~: intérêts composés et temps de doublement. Du \cref{ch:g10:price-indices}~: le \omterm{def:g10:price-indices:real-interest-rate}{taux d'intérêt réel}, proche du taux nominal diminué de l'inflation. Des
+livres de mathématiques~: la somme d'une série géométrique finie, $1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$ pour $q \ne 1$~; l'exponentielle et le logarithme~; les limites de
+suites.
+\end{recall}
+
+\section{Capitalisation}\label{sec:g12:present-value:compounding}
+
+Une somme $V$ prêtée au taux $r$ par an, les intérêts étant ajoutés une fois par an, vaut $V(1 + r)^t$ après $t$ années. Si les intérêts sont ajoutés $n$ fois par an au taux $r/n$
+à chaque fois, elle vaut $V(1 + r/n)^{nt}$~; plus les intérêts sont ajoutés souvent, plus la somme rapporte, mais il existe un plafond.
+
+\begin{proposition}[La limite de la capitalisation]\label{prop:g12:present-value:limit}
+Pour tout réel $r$, $(1 + r/n)^n \to e^r$ lorsque $n \to \infty$.
+\end{proposition}
+\begin{proof}
+Pour $n > |r|$, $(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$. En posant $x = r/n$, $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$ lorsque $r \ne 0$, et $\ln(1 + x)/x \to 1$ lorsque
+$x \to 0$, car il s'agit de la dérivée de $\ln$ en 1. L'exposant tend donc vers $r$, et comme $\exp$ est continue, le résultat en découle. (Pour $r = 0$, les deux membres valent 1.)
+\end{proof}
+
+\begin{definition}[Capitalisation continue]\label{def:g12:present-value:continuous-compounding}
+La \emph{capitalisation continue}\index{capitalisation continue} au taux $r$ est la limite de la capitalisation réalisée de plus en plus souvent~: une somme $V$ devient $Ve^{rt}$ après $t$ années.
+\end{definition}
+
+À 5~\% par an, 1000 devient en dix ans 1628.89 avec une capitalisation annuelle et $1000e^{0.5} \approx 1648.72$ avec une \omterm{def:g12:present-value:continuous-compounding}{capitalisation continue}~: l'écart est faible aux taux
+faibles.
+
+\section{Actualisation et valeur actuelle}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[Valeur actuelle et taux d'actualisation]\label{def:g12:present-value:present-value}
+La \emph{valeur actuelle}\index{valeur actuelle} d'un paiement $C$ dû dans $t$ années, au taux annuel $r$, est $C/(1 + r)^t$~: la somme qui, prêtée aujourd'hui à $r$, deviendrait
+$C$ au bout de $t$ années. Le taux $r$ utilisé est le \emph{taux d'actualisation}\index{taux d'actualisation}%
+\phantomsection\label{def:g12:present-value:discount-rate}, et calculer des valeurs actuelles est l'\emph{actualisation}\index{actualisation}%
+\phantomsection\label{def:g12:present-value:discounting}.
+\end{definition}
+
+La \omterm{def:g12:present-value:present-value}{valeur actuelle} d'un flux de paiements $C_1, C_2, \dots, C_T$, un à la fin de chaque année, est la somme de leurs \omterm{def:g12:present-value:present-value}{valeurs actuelles}~:
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {années};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small Frise temporelle des paiements. Chaque paiement $C_t$, dû à la fin de l'année $t$, est ramené à aujourd'hui en le multipliant par son facteur d'\omterm{def:g12:present-value:present-value}{actualisation} $1/(1 + r)^t$~; la
+\omterm{def:g12:present-value:present-value}{valeur actuelle} est la somme des résultats.}
+\end{omfigure}
+
+\begin{definition}[Annuité constante et rente perpétuelle]\label{def:g12:present-value:annuity}
+Une \emph{annuité constante}\index{annuité constante} verse la même somme à la fin de chaque année pendant un nombre fixe d'années. Une \emph{rente perpétuelle}\index{rente perpétuelle}%
+\phantomsection\label{def:g12:present-value:perpetuity} verse la même somme à la fin de chaque année pour toujours.
+\end{definition}
+
+\begin{proposition}[Annuité constante et rente perpétuelle]\label{prop:g12:present-value:annuity}
+Au taux $r > 0$, une \omterm{def:g12:present-value:annuity}{annuité constante} versant $C$ par an pendant $T$ années a pour \omterm{def:g12:present-value:present-value}{valeur actuelle} $C\,\dfrac{1 - (1 + r)^{-T}}{r}$, et une \omterm{def:g12:present-value:annuity}{rente perpétuelle} versant $C$ par an a pour \omterm{def:g12:present-value:present-value}{valeur actuelle}
+$C/r$.
+\end{proposition}
+\begin{proof}
+En posant $q = 1/(1 + r)$, l'annuité vaut $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$. Comme $1 - q = r/(1 + r)$, on a $q/(1 - q) = 1/r$, ce qui donne
+$C(1 - q^T)/r$. Lorsque $T \to \infty$, $q^T \to 0$ car $0 < q < 1$, et la valeur tend vers $C/r$.
+\end{proof}
+
+À 4~\%, 7 par an pendant 30 ans vaut $7 \times 17.292 \approx 121.0$ aujourd'hui, contre $7/0.04 = 175$ pour 7 par an pour toujours~: les paiements après la trentième année ne valent plus que 54
+aujourd'hui.
+
+\section{Obligations et leurs rendements}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[Obligation et coupon]\label{def:g12:present-value:bond}
+Une \emph{obligation}\index{obligation} est un prêt sous la forme d'un titre pouvant être vendu~: l'emprunteur promet des paiements fixes à des dates fixes. La plupart des obligations versent un \emph{coupon}%
+\index{coupon}\phantomsection\label{def:g12:present-value:coupon}, somme fixe versée chaque année, et remboursent leur valeur nominale à l'échéance.
+\end{definition}
+
+\begin{definition}[Rendement à l'échéance]\label{def:g12:present-value:yield}
+Le \emph{rendement à l'échéance}\index{rendement à l'échéance} d'une \omterm{def:g12:present-value:bond}{obligation} est le \omterm{def:g12:present-value:present-value}{taux d'actualisation} auquel la \omterm{def:g12:present-value:present-value}{valeur actuelle} de ses paiements est égale à son prix.
+\end{definition}
+
+\begin{measure}[Ce qu'est le rendement d'une obligation]
+Le prix d'une \omterm{def:g12:present-value:bond}{obligation} s'observe sur le marché~; son rendement se calcule à partir de ce prix et des paiements promis. Lorsque le rendement des \omterm{def:g12:present-value:bond}{obligations} d'État à long terme est publié, comme
+dans le graphique d'ouverture, c'est ce taux qui est retenu pour des \omterm{def:g12:present-value:bond}{obligations} d'une longue échéance, souvent dix ans. Un rendement est une promesse tenue si les paiements sont effectués et si l'\omterm{def:g12:present-value:bond}{obligation} est conservée jusqu'à l'échéance~;
+il ne dit rien de l'inflation qui viendra éroder ces paiements.
+\end{measure}
+
+\begin{proposition}[Le prix et le rendement évoluent en sens inverse]\label{prop:g12:present-value:price-yield}
+Le prix d'une \omterm{def:g12:present-value:annuity}{rente perpétuelle} versant $C$ baisse lorsque son rendement augmente, et il en va de même pour le prix d'une \omterm{def:g12:present-value:bond}{obligation} de deux ans versant un \omterm{def:g12:present-value:bond}{coupon} $C$ puis $C + F$.
+\end{proposition}
+\begin{proof}
+Le prix de la \omterm{def:g12:present-value:annuity}{rente perpétuelle} vaut $C/y$, décroissant en $y > 0$. Le prix de l'\omterm{def:g12:present-value:bond}{obligation} de deux ans vaut $C/(1 + y) + (C + F)/(1 + y)^2$, somme de deux termes qui décroissent chacun lorsque $y$
+augmente, puisque $C$ et $C + F$ sont positifs.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={rendement, en pourcentage par an}, ylabel={prix pour 100 de valeur nominale},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {rente perpétuelle, 5 par an};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {obligation à dix ans, coupon 5};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small Prix en fonction du rendement pour deux \omterm{def:g12:present-value:bond}{obligations} versant 5 par an pour 100 de valeur nominale~: une \omterm{def:g12:present-value:annuity}{rente perpétuelle}, et une \omterm{def:g12:present-value:bond}{obligation} qui rembourse ses 100 après dix ans. Les deux valent 100 à un rendement de 5~\%~;
+le prix de la \omterm{def:g12:present-value:annuity}{rente perpétuelle} varie beaucoup plus lorsque le rendement change, car une plus grande part de ses paiements se situe loin dans l'avenir.}
+\end{omfigure}
+
+\begin{model}{Prix de l'obligation par la valeur actuelle}
+\assumes Les paiements promis sont certains~; le prix est leur \omterm{def:g12:present-value:present-value}{valeur actuelle} au rendement du marché.
+\predicts Le prix d'une \omterm{def:g12:present-value:bond}{obligation} baisse lorsque les rendements augmentent et monte lorsqu'ils baissent, davantage pour les \omterm{def:g12:present-value:bond}{obligations} longues que pour les \omterm{def:g12:present-value:bond}{obligations} courtes.
+\tested Compatible avec ce modèle~: de 1981 à 2020, les rendements longs aux États-Unis sont passés de 13.9~\% à 0.9~\%~; un indice du rendement total des \omterm{def:g12:present-value:bond}{obligations} d'État américaines
+  prix plus \omterm{def:g12:present-value:bond}{coupons}, est passé de 100 à la fin de 1979 à 2396 en 2020, et à 718 après inflation (graphique ci-dessous). L'essentiel de
+  cette hausse provient des \omterm{def:g12:present-value:bond}{coupons} réinvestis, de sorte que l'indice n'isole pas l'effet sur les prix~; un test suivrait les prix des \omterm{def:g12:present-value:bond}{obligations} longues et courtes
+  à travers les mêmes variations de rendement.
+\breaks Lorsque les paiements ne sont pas certains~: un emprunteur susceptible de faire défaut voit ses \omterm{def:g12:present-value:bond}{obligations} baisser alors même que les rendements sûrs diminuent~; et lorsque l'inflation est plus élevée que prévu, les paiements fixes
+  achètent moins, ce que le rendement nominal ne montre pas.
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{Rendement total des obligations d'État à long terme, coupons réinvestis, États-Unis et Royaume-Uni, 1980--2020, indice fin 1979 = 100, échelle logarithmique~;
+nominal (trait plein) et après inflation des prix à la consommation (tirets).}{Base de données Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={indice}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {Royaume-Uni};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {États-Unis};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[Les obligations perpétuelles britanniques]
+% ledger: g12:consols-2015
+Une \omterm{def:g12:present-value:bond}{obligation} perpétuelle verse son \omterm{def:g12:present-value:bond}{coupon} à perpétuité et ne rembourse rien, sauf si l'emprunteur choisit de la racheter. Le 5 juillet 2015, le gouvernement britannique a remboursé à leur valeur nominale
+les quatre dernières \omterm{def:g12:present-value:bond}{obligations} perpétuelles de sa dette, dont 161.2 millions de livres d'un titre versant 2.5~\% par an, soit 2.50 pour 100 de valeur nominale~; ce remboursement a achevé
+la suppression de toutes ces \omterm{def:g12:present-value:bond}{obligations} de sa dette.
+\end{record}
+
+\section{Valeur actuelle nette}\label{sec:g12:present-value:npv}
+
+\begin{definition}[Valeur actuelle nette]\label{def:g12:present-value:npv}
+La \emph{valeur actuelle nette}\index{valeur actuelle nette} d'un investissement est la \omterm{def:g12:present-value:present-value}{valeur actuelle} de tous ses paiements et recettes, les coûts étant comptés négativement~; un investissement
+dont la \omterm{def:g12:present-value:present-value}{valeur actuelle} nette est positive au \omterm{def:g12:present-value:present-value}{taux d'actualisation} rapporte davantage que le prêt de cet argent à ce taux.
+\end{definition}
+
+Un pont qui coûte 100 aujourd'hui (graphique ci-dessous) et rapporte un revenu net de 7 par an pendant 30 ans a une \omterm{def:g12:present-value:npv}{valeur actuelle nette} de $-100 + 121.0 = 21.0$ à 4~\%, et de $-100 + 96.4 = -3.6$ à 6~\%. Le même
+projet vaut d'être entrepris ou non selon le taux~: plus le taux est élevé, moins les recettes lointaines comptent.
+
+\begin{omchart}{Valeur actuelle nette du pont en fonction du taux d'actualisation (données fictives~; problème du week-end).}{données fictives}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={taux d'actualisation, en pourcentage par an},
+  ylabel={millions de dalens}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Deux règles gardent le calcul honnête. Les paiements exprimés en monnaie du jour sont actualisés à un taux nominal~; les paiements exprimés en prix d'aujourd'hui, à un taux réel, voisin du taux nominal
+diminué de l'inflation anticipée. Les mélanger, actualiser à un taux nominal des paiements qui croissent avec les prix, ou à un taux réel des paiements fixes, donne un mauvais résultat. Et le taux
+doit être le rendement que cet argent pourrait obtenir ailleurs, pour un risque comparable.
+
+\section{Exercices}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+Calculer la valeur de 1000 prêtés à 3~\% par an pendant 10 ans, avec capitalisation annuelle.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+Calculer la valeur de 500 prêtés à 6~\% par an pendant 12 ans. Comparer avec le temps de doublement donné par la règle du 70 du volume des années 6 à 9.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+Déterminer la \omterm{def:g12:present-value:present-value}{valeur actuelle} de 1000 dus dans 5 ans à 4~\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+Déterminer la \omterm{def:g12:present-value:present-value}{valeur actuelle} de 200 dus dans un an et de 200 dus dans deux ans, à 5~\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+À partir du graphique d'ouverture, donner le rendement américain à long terme ainsi que le prix calculé d'une rente de 1 par an à perpétuité en 1981 et en 2020. De quel facteur le prix a-t-il augmenté~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+Déterminer la \omterm{def:g12:present-value:present-value}{valeur actuelle} de 1000 par an pendant 20 ans à 3~\%.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+Un prêt de 10\,000 à 5~\% est remboursé par des versements égaux, effectués à la fin de chacune des 10~années. Calculer le versement annuel.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+Calculer le prix d'une \omterm{def:g12:present-value:annuity}{rente perpétuelle} versant 50 par an à un rendement de 4~\% puis de 5~\%. De quel pourcentage ce prix baisse-t-il~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+Deux \omterm{def:g12:present-value:bond}{obligations} versent chacune 100 une seule fois, l'une dans un an et l'autre dans dix ans, et rien d'autre. Calculer leurs prix aux rendements de 3~\% et de 4~\%, ainsi que la baisse en pourcentage de chacune.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+Une machine coûte 1000 et rapporte 300 par an, aux prix d'aujourd'hui, pendant 4~ans. Le taux d'intérêt nominal est de 5~\% et l'inflation anticipée de 2~\%. En utilisant le taux réel approché,
+calculer la \omterm{def:g12:present-value:npv}{valeur actuelle nette}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+Calculer la valeur de 1000 au bout de 10 ans à 5~\%, en \omterm{def:g12:present-value:continuous-compounding}{capitalisation continue}, puis en capitalisation annuelle.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+Les prix des \omterm{def:g12:present-value:bond}{obligations} d'un gouvernement baissent alors que les rendements des \omterm{def:g12:present-value:bond}{obligations} sûres de même échéance baissent aussi. Cela contredit-il le modèle des prix des \omterm{def:g12:present-value:bond}{obligations}~? Que suggère cette situation~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+Une \omterm{def:g12:present-value:bond}{obligation} de deux ans verse un \omterm{def:g12:present-value:bond}{coupon} de 5 au bout d'un an et de 105 au bout de deux ans, et se vend 96.38. Calculer son \omterm{def:g12:present-value:yield}{rendement à l'échéance} en résolvant une équation du second degré en $x = 1/(1 + y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+Montrer que $(1 + r/n)^{nt} \to e^{rt}$ pour $t > 0$, en utilisant la proposition sur la limite de la capitalisation.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+Le projet A coûte 100 et verse 150 dans dix ans. Le projet B coûte 100 et verse 30 par an pendant 4 ans. Calculer les deux \omterm{def:g12:present-value:npv}{valeurs actuelles nettes} à 2~\% et à 5~\%, puis expliquer pourquoi
+le classement change.
+\end{exercise}
+
+\section{Problème~: financement d'un pont}
+
+\begin{problem}[{Problème du week-end --- un pont, sa valeur et son obligation}]
+\label{pb:g12:present-value:1}
+Une ville du Brenland peut construire un pont pour 100~millions de dalens, payés dès maintenant. Les péages rapporteront 8 par an, et l'entretien coûtera 1 par an, tous deux à la fin de chacune des
+30~années suivantes, après quoi le pont est hors d'usage.
+
+\medskip
+\noindent\textbf{Partie I --- Valeurs actuelles.}
+\begin{enumerate}
+\item Calculer les facteurs d'\omterm{def:g12:present-value:present-value}{actualisation} pour les années 1, 10 et 30 à 4~\%.
+\item Calculer la \omterm{def:g12:present-value:present-value}{valeur actuelle} à 4~\% des recettes nettes de 7 par an, en utilisant la formule de l'\omterm{def:g12:present-value:annuity}{annuité constante}.
+\item Calculer la \omterm{def:g12:present-value:npv}{valeur actuelle nette} du pont à 4~\%.
+\item La calculer à 2~\%.
+\item La calculer à 6~\%.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Le taux d'équilibre.}
+\begin{enumerate}[resume]
+\item Expliquer pourquoi la \omterm{def:g12:present-value:npv}{valeur actuelle nette} baisse lorsque le taux augmente.
+\item La calculer à 5~\%. Entre quels deux taux calculés s'annule-t-elle~?
+\item Procéder par dichotomie~: la calculer à 5.5~\%.
+\item La calculer à 5.75~\%, puis donner l'intervalle qui contient désormais le taux d'équilibre.
+\item À partir d'un intervalle de 2 points (de 4 à 6~\%), combien de divisions par deux donnent le taux à 0.01 point près~? Le graphique de la \omterm{def:g12:present-value:npv}{valeur actuelle nette} du pont dans ce
+  chapitre montre la courbe~; lire le taux d'équilibre sur ce graphique.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Une obligation perpétuelle.}
+\begin{enumerate}[resume]
+\item La ville emprunte les 100 en vendant une \omterm{def:g12:present-value:bond}{obligation} perpétuelle à un rendement de 4~\%. Quel \omterm{def:g12:present-value:bond}{coupon} doit-elle verser chaque année~?
+\item Chaque année pendant 30 ans, la ville verse le \omterm{def:g12:present-value:bond}{coupon} prélevé sur les péages nets. Calculer la \omterm{def:g12:present-value:present-value}{valeur actuelle} à 4~\% de ce qui reste.
+\item Après la trentième année, les \omterm{def:g12:present-value:bond}{coupons} doivent être payés au moyen des impôts. Calculer la \omterm{def:g12:present-value:present-value}{valeur actuelle} aujourd'hui de ces \omterm{def:g12:present-value:bond}{coupons}, et vérifier que les questions 12 et 13 prises ensemble donnent la \omterm{def:g12:present-value:npv}{valeur
+  actuelle nette} de la question 3.
+\item Un an après l'émission, les rendements de ces \omterm{def:g12:present-value:bond}{obligations} montent à 5~\%. Calculer le nouveau prix de l'\omterm{def:g12:present-value:bond}{obligation} pour 100. Qui y perd~?
+\item Quelle serait la valeur d'une \omterm{def:g12:present-value:bond}{obligation} de deux ans versant un \omterm{def:g12:present-value:bond}{coupon} de 4 puis 104 à 5~\%~? Pourquoi l'\omterm{def:g12:present-value:bond}{obligation} perpétuelle baisse-t-elle davantage~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Interprétation.}
+\begin{enumerate}[resume]
+\item Le 7 est donné aux prix d'aujourd'hui, les péages et l'entretien augmentant avec les prix~; le taux nominal est de 6~\% et l'inflation anticipée de 2~\%. Quel taux faut-il
+  utiliser, et quelle est la \omterm{def:g12:present-value:npv}{valeur actuelle nette}~?
+\item La fréquentation déçoit, et les recettes nettes ne sont plus que de 5 par an. Calculer la \omterm{def:g12:present-value:npv}{valeur actuelle nette} à 4~\%.
+\item Calculer les recettes nettes annuelles pour lesquelles la \omterm{def:g12:present-value:npv}{valeur actuelle nette} à 4~\% est nulle.
+\item Donner deux raisons pour lesquelles le bon \omterm{def:g12:present-value:present-value}{taux d'actualisation} du pont pourrait différer du taux des \omterm{def:g12:present-value:bond}{obligations} de la ville.
+\item Énoncer le résultat du problème~: la \omterm{def:g12:present-value:npv}{valeur actuelle nette} à 4~\% et le \omterm{def:g12:present-value:present-value}{taux d'actualisation} d'équilibre.
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

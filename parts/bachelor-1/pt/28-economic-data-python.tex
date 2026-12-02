@@ -1,0 +1,461 @@
+\chapter{Dados econômicos com Python}\label{ch:b1:economic-data-python}
+
+Três analistas são questionados sobre a \omterm{def:b1:money-and-inflation:velocity}{velocidade} com que a economia da zona do euro cresceu de 2000 a
+2023. O primeiro divide o PIB em euros correntes de 2023 pelo PIB de 2000 e obtém
+$3.24\%$ ao ano. O segundo usa o PIB em \omterm{def:b1:national-accounts-in-depth:chain-linked}{volumes encadeados} e obtém $1.23\%$. O
+terceiro divide pela população e obtém $0.95\%$. % computed: code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt
+Os três estão certos; respondem a três perguntas diferentes, e um relatório
+que apresenta um deles sem dizer qual cometeu um erro que nenhum
+leitor consegue encontrar. Este capítulo trata das etapas entre uma tabela publicada
+e um número em um relatório: carregamento, junção, conversão, ajuste
+e escrita --- cada uma feita por um script que pode ser executado novamente.
+
+\begin{openingchart}{Preços ao consumidor nos EUA, variação mensal (por cento),
+2015--2024: sem ajuste sazonal (azul) e com ajuste sazonal feito pelo
+instituto estatístico (vermelho).}{Bureau of Labor Statistics, CPI-U all items
+(CUUR0000SA0, CUSR0000SA0)}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Ano}, ylabel={Variação em relação ao mês anterior (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.38\linewidth]
+  \addplot[omDef, thin] table[x=t, y=nsa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+A série sem ajuste oscila conforme o calendário: os preços sobem mais rápido nos
+primeiros meses do ano e mais devagar no fim. Ao longo dos 120 meses, seu
+desvio-padrão é de $0.345$ pontos, contra $0.287$ da série ajustada.
+% figdata: cpi_stats
+Lida sem ajuste, uma queda em dezembro parece notícia; é o
+efeito sazonal.
+
+\begin{recall}
+Python, listas, dicionários, funções, leitura de arquivo e primeiras tabelas
+foram vistos na série de ciência da computação. Taxas de crescimento e logaritmos
+estão no \cref{ch:b1:models-and-data}; índices de preços, deflatores e
+índices encadeados estão no \cref{ch:b1:consumer-welfare}.
+\end{recall}
+
+\section{Três formas de dados}\label{sec:b1:economic-data-python:shapes}
+
+\begin{definition}[Corte transversal, série temporal, dados em painel]\label{def:b1:economic-data-python:shapes}
+\index{corte transversal}\index{série temporal}\index{dados em painel}
+Um \emph{corte transversal} observa muitas unidades em uma data; uma \emph{série temporal}
+observa uma unidade em muitas datas; \emph{dados em painel} observam muitas unidades em muitas
+datas.
+\end{definition}
+
+\begin{definition}[Unidade de observação]\label{def:b1:economic-data-python:unit}
+\index{unidade de observação}
+A \emph{unidade de observação} é aquilo que uma linha de uma tabela descreve: um
+país em um ano, um domicílio, uma empresa em um mês.
+\end{definition}
+
+\begin{definition}[Chave de junção]\label{def:b1:economic-data-python:key}
+\index{chave de junção}
+Uma \emph{chave de junção} é o conjunto de colunas que identifica uma \omterm{def:b1:economic-data-python:unit}{unidade de
+observação}, como \texttt{(iso3, year)}: nenhum par de linhas de uma tabela a compartilha,
+e duas tabelas são unidas pela correspondência dessa chave.
+\end{definition}
+
+Um painel pode ser armazenado \emph{longo}, uma linha por unidade e data, ou \emph{largo},
+uma linha por unidade e uma coluna por data. Tabelas longas são o que os programas
+unem e filtram; tabelas largas são o que as pessoas leem.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/first_look.py}{1}{8}{Primeira visão de uma
+tabela: sua forma, os tipos de suas colunas e suas primeiras linhas.}\label{lst:b1:economic-data-python:first-look}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/first_look.txt}{Dezoito linhas: dois
+países em nove anos. A chave é \texttt{(iso3, year)}.}\label{out:b1:economic-data-python:first-look}
+
+Três coisas valem a pena ler antes de qualquer cálculo. A forma indica quantas
+linhas esperar em cada etapa posterior. Os tipos indicam que
+\texttt{iso3} e \texttt{country} são texto e \texttt{year} um inteiro, de modo que um ano
+pode ser comparado e ordenado. Os números à esquerda, de 3469 a 3472, são
+posições na tabela completa, não anos. A saída não informa as unidades:
+\texttt{rgdpe} está em milhões de dólares de 2021, e \texttt{pop} e \texttt{emp} em
+milhões de pessoas. Elas vêm da documentação da fonte, e qualquer script
+que divida uma coluna por outra deve levá-las em conta.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/long_and_wide.py}{1}{16}{De longo para largo
+e de volta: \texttt{pivot} e \texttt{melt}.}\label{lst:b1:economic-data-python:long-wide}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/long_and_wide.txt}{Vinte e cinco linhas em formato longo,
+cinco por cinco em formato largo, vinte e cinco novamente após a transformação inversa.}\label{out:b1:economic-data-python:long-wide}
+
+\texttt{pivot} desfaz a chave: \texttt{iso3} torna-se as linhas e
+\texttt{year} as colunas, de modo que cada par pode aparecer apenas uma vez, ou o pandas gera
+um erro. \texttt{melt} volta a juntar a chave, com os antigos nomes de colunas
+em uma coluna própria. O percurso de ida e volta devolve as 25 linhas com que
+começou, uma verificação barata de que nada se perdeu. A tabela larga é a
+que se deve ler. O PIB per capita da Alemanha em 2023, 59\,854 dólares, ainda estava
+abaixo do nível de 2019, de 60\,283; visto na tabela longa, essa comparação
+exige um filtro.
+
+\section{Carregamento e junção}\label{sec:b1:economic-data-python:joining}
+
+Duas fontes raramente cobrem as mesmas unidades. Uma junção mantém o que corresponde, e
+o que não corresponde se perde sem aviso, a menos que se solicite isso.
+O argumento \texttt{indicator=True} acrescenta uma coluna que indica, para cada linha,
+se sua chave foi encontrada nas duas tabelas ou em apenas uma.
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[thick, omDef] (0,0) circle (1.3);
+  \draw[thick, omThm] (1.6,0) circle (1.3);
+  \node at (-0.75,0) {\shortstack{Banco Mundial\\somente: 69}};
+  \node at (0.8,0) {\shortstack{ambos\\178}};
+  \node at (2.2,0) {\shortstack{Penn\\somente: 7}};
+  \node[anchor=north] at (0.8,-1.4) {chave: \texttt{(iso3, year)}, 2019};
+\end{tikzpicture}
+
+{\small Juntando as tabelas do Banco Mundial e da Penn para 2019. As 69 chaves encontradas somente
+na tabela do Banco Mundial são, em sua maioria, agregados (regiões, grupos de renda);
+as 7 encontradas somente na tabela da Penn são economias que a série do Banco Mundial
+não cobre naquele ano.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_sources.py}{1}{13}{Uma junção externa com
+indicador: contar o que não casou.}\label{lst:b1:economic-data-python:join}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_sources.txt}{178 casamentos, 69 chaves
+somente na tabela do Banco Mundial, 7 somente na tabela da Penn.}\label{out:b1:economic-data-python:join}
+
+As primeiras chaves encontradas somente na tabela do Banco Mundial mostram do que a maioria
+delas se trata. AFE e AFW são as duas metades da África subsaariana, ARB é o
+mundo árabe e CEB é a Europa central e os Bálticos: agregados, não países.
+AFG e AND são países que a tabela da Penn não cobre. As sete chaves
+encontradas somente na tabela da Penn --- Anguilla, Montserrat, as Ilhas
+Virgens Britânicas, Taiwan, Sudão do Sul, Venezuela e Iêmen --- não têm valor nesta
+série do Banco Mundial. Uma junção interna teria descartado todas as 76 chaves sem
+dizer nada.
+
+O erro silencioso mais comum é o oposto: uma chave curta demais.
+Juntar dois painéis só pelo país, esquecendo o ano, associa
+cada ano de uma tabela com cada ano da outra.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_trap.py}{1}{13}{Uma junção com
+chaves insuficientes, e a verificação que a teria detectado.}\label{lst:b1:economic-data-python:trap}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_trap.txt}{Cinco anos por lado:
+a chave curta multiplica as linhas por cinco.}\label{out:b1:economic-data-python:trap}
+
+A aritmética mostra o que aconteceu. Nos cinco anos, a tabela do Banco Mundial
+tem 199 economias, a tabela da Penn tem 185, e 178 estão nas duas. Com a chave
+correta, a junção mantém as 890 observações país-ano encontradas nas duas. Pelo
+país apenas, cada uma dessas observações país-ano é pareada com os cinco anos da
+outra tabela: $890 \times 5 = 4\,450$ linhas, todas
+com aparência de dados válidos.
+
+O argumento \texttt{validate="one\_to\_one"} faz o pandas lançar um erro se
+uma chave aparecer duas vezes em qualquer um dos lados. Custa uma linha e transforma um
+erro silencioso em um erro ruidoso.
+
+\section{Unidades e frequências}\label{sec:b1:economic-data-python:units}
+
+Uma série é um nível (PIB em euros), uma razão (PIB per capita, uma razão dívida/PIB)
+ou uma taxa (inflação). Transformar dados mensais em dados anuais depende
+do que a série mede: um fluxo (gasto em um mês) é somado; um preço
+ou uma taxa é calculada pela média; um estoque (dívida ao fim de um mês) assume o último
+valor.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/monthly_to_yearly.py}{1}{14}{A média anual
+de um índice de preços mensal, o valor de dezembro e a
+média anual publicada.}\label{lst:b1:economic-data-python:yearly}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/monthly_to_yearly.txt}{As médias calculadas
+iguais às publicadas até três casas decimais.}\label{out:b1:economic-data-python:yearly}
+
+O valor anual publicado é a média dos doze meses, e o
+código o reencontra até a terceira casa decimal. Nesses anos de alta de preços,
+o valor de dezembro fica acima da média em todos os anos, em 1.7 pontos em
+2020 e 4.1 em 2022. Um relatório que compara o valor de dezembro de um ano com
+a média de outro ano mistura duas medidas.
+
+O auxiliar \texttt{monthly}, que esses códigos importam, descarta a linha que o
+instituto de estatística usa para a média anual (período \texttt{M13}) e
+indexa as demais por \texttt{(year, month)}.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/cpi_tools.py}{1}{19}{Uma série mensal indexada
+por ano e mês.}\label{lst:b1:economic-data-python:cpi-tools}
+
+Este arquivo é um módulo, não um script: ele não imprime nada, e os outros
+códigos importam sua função, de modo que todos filtram os códigos de período
+da mesma forma. O aviso que ele silencia diz respeito a uma coluna do arquivo do
+carregador que nenhum código lê.
+
+\begin{definition}[Taxa anualizada]\label{def:b1:economic-data-python:annualised}
+\index{taxa anualizada}
+A \emph{taxa anualizada} de uma variação em um período menor que um ano é
+a variação que ela daria em um ano se repetida: para uma variação mensal $g$,
+$(1 + g)^{12} - 1$; para uma variação trimestral, $(1 + g)^4 - 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/changes.py}{1}{13}{Três maneiras de relatar
+a inflação de um mês.}\label{lst:b1:economic-data-python:changes}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/changes.txt}{Junho de 2022: uma variação mensal
+de 1.26\% anualiza para 16\%; a variação em doze meses é de 9\%.}\label{out:b1:economic-data-python:changes}
+
+O mesmo mês dá uma alta de $1.26\%$, $8.98\%$ ou $16.16\%$, dependendo da
+pergunta feita. % computed: code/bachelor-1/28-economic-data-python/outputs/changes.txt
+Uma taxa mensal anualizada é ruidosa e amplifica a sazonalidade; uma
+variação em doze meses é suave, mas chega com seis meses de atraso, em média.
+
+\section{Ajuste sazonal}\label{sec:b1:economic-data-python:seasonal}
+
+\begin{definition}[Ajuste sazonal, fator sazonal]\label{def:b1:economic-data-python:seasonal}
+\index{ajuste sazonal}\index{fator sazonal}
+Um \emph{fator sazonal} é a razão típica entre o valor de uma série em um dado mês
+(ou trimestre) e sua tendência. O \emph{ajuste sazonal} divide cada valor pelo
+fator de seu mês, eliminando os movimentos que se repetem na mesma época
+a cada ano.
+\end{definition}
+
+O método mais simples estima a tendência por uma média móvel centrada de doze
+meses, com pesos $1/24$ nas duas extremidades e $1/12$ nos onze meses
+entre elas, de modo que cada mês do calendário conte igualmente. A razão da
+série para essa tendência, média mês a mês e reescalada para ter média 1,
+fornece os fatores.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/seasonal_by_hand.py}{1}{27}{A razão em relação a uma
+média móvel centrada, como função.}\label{lst:b1:economic-data-python:seasonal}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/seasonal_by_hand.txt}{Os preços ficam $0.43\%$ acima da
+tendência em junho e $0.63\%$ abaixo em dezembro; a série calculada à mão acompanha a
+oficial.}\label{out:b1:economic-data-python:seasonal}
+
+Os fatores variam de 0.9937 em dezembro a 1.0043 em junho, uma oscilação de cerca de
+um por cento ao longo do ano. Trata-se de algo tão grande quanto um mês inteiro da
+inflação de 2022, razão pela qual a série não ajustada do gráfico de abertura
+oscila. Na função, uma média de doze meses feita com ela mesma deslocada em um mês
+dá a tendência centrada, com pesos $1/24$ nas duas extremidades.
+Os primeiros e os últimos seis meses não têm tendência centrada e são descartados. O
+método oficial os preenche com previsões (caixa de medida abaixo).
+
+\begin{omchart}{Preços ao consumidor nos EUA, variação em relação ao mês anterior (por cento),
+2015--2024: ajustados sazonalmente pelo escritório de estatísticas (vermelho) e pela
+listagem (preto, tracejado).}{Bureau of Labor Statistics, CPI-U; ajuste conforme a
+\cref{lst:b1:economic-data-python:seasonal}}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Ano}, ylabel={Variação em relação ao mês anterior (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.36\linewidth]
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[black, thin, dashed] table[x=t, y=hand, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+As duas séries ajustadas têm correlação de $0.975$ ao longo dos 120 meses.
+% figdata: cpi_stats
+O script que escreve a tabela do gráfico importa a função da listagem, de modo que o
+gráfico e a listagem não podem se desencontrar.
+
+\begin{measure}[Ajuste sazonal]
+O escritório de estatísticas calcula seus fatores pelo método X-13ARIMA-SEATS,
+que estende a série com previsões antes de fazer a média, de modo que os meses mais
+recentes tenham uma tendência centrada, e trata valores atípicos e efeitos de
+calendário. Seus fatores são atualizados a cada fevereiro, e os
+cinco anos anteriores de dados ajustados são revisados. % ledger: b1:bls-x13
+Um dado ajustado nunca é definitivo: o dezembro do ano passado
+mudará no próximo fevereiro.
+\end{measure}
+
+\section{Deflação, indexação, logaritmos e crescimento}\label{sec:b1:economic-data-python:deflating}
+
+Uma série real divide uma série nominal por um índice de preços e multiplica pelo seu
+valor no ano-base. Um índice reescalonado para o ano $b$ divide-se pelo seu valor em $b$
+e multiplica-se por 100. A diferença de logaritmos é uma taxa de crescimento em pontos
+logarítmicos; sua média em um intervalo é o crescimento logarítmico médio, próximo da
+taxa composta quando o crescimento é pequeno.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/deflate_and_index.py}{1}{14}{PIB real de Brenland,
+um índice com 2020 = 100, e seu crescimento logarítmico médio.}\label{lst:b1:economic-data-python:deflate}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/deflate_and_index.txt}{O PIB real cresceu
+$14.3\%$ de 2020 a 2025; a série recalculada é igual à publicada.}\label{out:b1:economic-data-python:deflate}
+
+A última linha é uma verificação: recalcular uma série publicada e não encontrar
+diferença é a maneira de constatar que o deflator e o ano-base eram os
+supostos. Um deflator encadeado ano a ano (\cref{ch:b1:consumer-welfare})
+produz componentes reais que não somam o PIB real: uma verificação que soma consumo real,
+investimento, compras governamentais e exportações líquidas então falha, por uma razão que
+precisa ser declarada. A verificação da listagem não pode falhar desse modo, porque o
+PIB real é recalculado a partir do seu próprio deflator.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/per_person_growth.py}{1}{19}{As três
+taxas de crescimento da abertura do capítulo.}\label{lst:b1:economic-data-python:per-person}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt}{Os preços, depois a
+população, tiram dois pontos e depois um quarto de ponto do
+primeiro número.}\label{out:b1:economic-data-python:per-person}
+
+Cada linha divide por mais uma coisa. Os preços tiram 2.01 pontos por ano do crescimento
+nominal, de 3.24 para 1.23, e o crescimento da população tira outros 0.28 ponto,
+deixando 0.95. A função \texttt{yearly} calcula uma taxa composta apenas a partir dos
+dois anos extremos, de modo que uma recessão dentro do intervalo não aparece nela.
+Trata-se de uma escolha de método, e ela deve figurar ao lado do número quando o
+número for impresso.
+
+\section{Um gráfico é uma tabela que um script escreveu}\label{sec:b1:economic-data-python:reproducible}
+
+\begin{definition}[Computação reprodutível]\label{def:b1:economic-data-python:reproducible}
+\index{computação reprodutível}
+Uma computação é \emph{reprodutível} quando executar novamente seus scripts com as
+mesmas entradas produz as mesmas saídas, byte a byte, sem nenhuma etapa feita
+à mão.
+\end{definition}
+
+Todo gráfico deste livro é desenhado a partir de um arquivo CSV que um script testado
+escreveu; nenhum número de gráfico foi digitado. Quando uma fonte é revisada, os scripts
+são executados novamente, e todos os gráficos e números citados acompanham a mudança.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/write_chart_table.py}{2}{15}{Escrever a tabela
+de um gráfico duas vezes e comparar os bytes.}\label{lst:b1:economic-data-python:write}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/write_chart_table.txt}{O mesmo resumo duas
+vezes: o arquivo é o mesmo.}\label{out:b1:economic-data-python:write}
+
+Um resumo (digest) é uma impressão digital dos bytes de um arquivo: uma mudança de um único
+caractere em qualquer ponto gera outro resumo. Duas execuções que imprimem os mesmos
+dezesseis dígitos hexadecimais gravaram o mesmo arquivo. O fim de linha fixo importa
+aqui. Se deixado ao padrão, o sistema operacional escolhe o caractere de fim de linha,
+e duas máquinas poderiam gravar os mesmos números em bytes
+diferentes.
+
+\begin{record}[Uma planilha e duas escolhas]
+Um estudo muito citado sobre dívida pública e crescimento (Reinhart e Rogoff 2010)
+em 20 economias avançadas
+entre 1946--2009 relatou que anos-país com dívida pública acima de $90\%$ do
+PIB tinham crescimento médio de $-0.1\%$. Trabalhando a partir da própria planilha dos autores,
+uma replicação constatou que um erro de codificação deixou cinco países de fora de uma média,
+que alguns anos disponíveis foram excluídos e que as médias tinham pesos incomuns;
+corrigida, a taxa de crescimento foi de $2.2\%$
+(Herndon, Ash e Pollin 2014). % ledger: b1:herndon2014
+Uma fórmula digitada em uma célula é invisível na página que cita o seu resultado. Um
+script que pode ser executado de novo, e uma verificação que recalcula um número
+publicado, são o que permite encontrar tais erros.
+\end{record}
+
+\section*{Exercícios}\label{sec:b1:economic-data-python:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:shapes-ex}
+Indique a forma, a \omterm{def:b1:economic-data-python:unit}{unidade de observação} e a chave das tabelas impressas
+pelas \cref{out:b1:economic-data-python:first-look,out:b1:economic-data-python:long-wide},
+e da série mensal da \cref{lst:b1:economic-data-python:cpi-tools}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:yoy}
+A partir da \cref{out:b1:economic-data-python:changes}, calcule a variação em doze meses do
+índice não ajustado e do índice ajustado em junho de 2022. Por que eles diferem?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:annualise}
+Os preços sobem $0.4\%$ em um mês. Calcule a \omterm{def:b1:economic-data-python:annualised}{taxa anualizada}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:aggregate}
+Qual agregação de meses para anos --- média, soma ou último valor --- é adequada
+para a taxa de desemprego, as exportações, o índice de preços ao consumidor, a população
+e a dívida pública?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:maddison}
+Una a Penn World Table e a tabela do Maddison Project de 2019 por
+\texttt{(iso3, year)}. Quantas chaves coincidem e quantas são encontradas em apenas
+uma tabela? Cite dois tipos de unidade em cada grupo.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:rebase}
+Refaça a base do índice de preços ao consumidor de Brenland para 2025 = 100 e calcule a média
+do crescimento logarítmico de 2016 a 2025.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:toy}
+Uma série trimestral é $x_t = 100 + t + s_t$ para $t = 0, \dots, 11$, com um componente sazonal $s$ de
+$+2$, $-1$, $-2$ e $+1$ nos trimestres 1 a 4. Usando as diferenças em relação a uma média móvel centrada
+de quatro trimestres, recupere o componente sazonal.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:falling}
+A população de um país diminui. Preveja o sinal da diferença entre
+o crescimento do PIB per capita e o crescimento do PIB.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:hook}
+Recalcule as três taxas de crescimento da \cref{lst:b1:economic-data-python:per-person} para
+2000--2019. Qual das três muda mais quando os anos da pandemia
+são deixados de fora?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:quarterly}
+Escreva \texttt{adjust\_q}, a versão trimestral de \texttt{adjust}, e teste-a em uma
+série com um \omterm{def:b1:economic-data-python:seasonal}{fator sazonal} multiplicativo conhecido de $0.98$, $1.01$, $1.03$ e $0.98$ e uma
+tendência de $0.5\%$ por trimestre.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:silent}
+A versão exportada da tabela de Penn por um colega escreve os códigos de países em
+minúsculas. Um left join da tabela do Banco Mundial com ela roda sem erro. O que
+ele retorna, e qual verificação detectaria o erro?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:base}
+Uma série de PIB real foi calculada com um deflator cujo ano-base não é o
+declarado. Que verificação simples revelaria isso?
+\end{exercise}
+
+\section{Problema: Portal de Dados Abertos de Brenland}\label{sec:b1:economic-data-python:problem}
+
+\begin{problem}[{Problema de fim de semana --- verificando os números de um portal}]\label{pb:b1:economic-data-python:portal}
+O instituto de estatística de Brenland (fictício) publica suas contas, seu comércio
+com Kestria e sua cesta de consumo, e uma manchete: ``\omterm{prop:b1:models-and-data:real-growth}{crescimento real},
+2015--2025: $4.7\%$ ao ano''. Seu arquivo de comércio tem um ano digitado errado. O índice mensal
+de preços ao consumidor de 2015--2024 é construído a partir do índice anual, com um
+\omterm{def:b1:economic-data-python:seasonal}{fator sazonal} de $1 + 0.004\sin(2\pi(m - 3)/12)$ no mês $m$ e um pouco de ruído. Cada
+resposta vem de um script.
+
+\medskip\noindent\textbf{Parte I --- Carregamento e verificação.}
+\begin{enumerate}
+  \item Quantas linhas tem a tabela de contas e quais são os anos?
+  \item Verifique que $GDP = C + I + G + X - M$ em todos os anos.
+  \item Verifique se o déficit é igual aos gastos menos a receita.
+  \item Quantas linhas têm as tabelas de comércio e de cesta, e por que 130?
+  \item Qual é o índice de preços em 2015, e por que verificá-lo?
+  \item Por que executar essas verificações antes de qualquer análise?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Junção.}
+\begin{enumerate}[resume]
+  \item Faça a junção das contas e do arquivo de comércio do portal pela chave \texttt{year}, com um
+    indicador. Qual ano das contas não encontra correspondência?
+  \item Qual ano aparece duas vezes no arquivo de comércio?
+  \item O que \texttt{validate="one\_to\_one"} teria feito?
+  \item Corrija o arquivo e refaça a junção.
+  \item Qual foi a participação das exportações de Brenland destinadas a Kestria em 2025?
+  \item Quanto valeram essas exportações em kests?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- O índice mensal.}
+\begin{enumerate}[resume]
+  \item Qual é o \omterm{def:b1:economic-data-python:seasonal}{fator sazonal} verdadeiro de junho?
+  \item Que fator \texttt{adjust} recupera para junho?
+  \item E para dezembro?
+  \item Qual é o maior erro dos fatores recuperados?
+  \item Compare a variação em doze meses de dezembro de 2024 com a variação
+    da média anual de 2023 para 2024.
+  \item Qual dos dois deveria ser divulgado para 2024, e por quê?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- A manchete.}
+\begin{enumerate}[resume]
+  \item Como o portal obteve $4.7\%$?
+  \item Calcule o \omterm{prop:b1:models-and-data:real-growth}{crescimento real} com o deflator.
+  \item Calcule a média do crescimento logarítmico e explique por que ela é um pouco menor.
+  \item Calcule o crescimento do PIB real per capita.
+  \item Calcule o crescimento do PIB nominal dividido pelo índice de preços ao consumidor,
+    e explique por que ele difere da resposta à questão 20.
+  \item Enuncie o resultado: o \omterm{prop:b1:models-and-data:real-growth}{crescimento real} corrigido de Brenland, 2015--2025.
+\end{enumerate}
+\end{problem}

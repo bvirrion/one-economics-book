@@ -1,0 +1,287 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-12. Laspeyres and Paasche indices, substitution
+% bias, quality adjustment and new goods, CPI against the deflator, indexation, the real interest rate. Real
+% numbers: figdata/grade-10/12-price-indices/ (BLS CPI-U item indexes, annual averages). Ledger: the 1996
+% US commission's bias estimate. Brenland basket invented (code/shared/country basket.csv); the 2025
+% quantities of the weekend problem are invented in the problem itself.
+\chapter{Prijsindexen en de kosten van levensonderhoud}\label{ch:g10:price-indices}
+
+Tussen 2000 en 2025 stegen de prijzen die Amerikaanse consumenten gemiddeld betaalden met 87\,\%. Collegegeld en andere kosten stegen met 188\,\%, en de prijs
+van kleding steeg met 1.3\,\%. De prijsindex voor computers daalde van 100 naar 7.6: volgens deze maatstaf kosten computers in 2025 92\,\% minder dan in 2000. Dat betekent niet dat
+de prijskaartjes in winkels met 92\,\% zijn gedaald. De index meet de prijs van rekenkracht, niet van een doos: een computer uit
+2025 doet veel meer dan die van 2000, en de index telt dat als een daling van de prijs.
+% figdata: us_summary (all 187.0, tuition 287.8, apparel 101.3, computers 7.6; 2000 = 100)
+
+Een prijsindex lijkt een eenvoudig ding, één getal dat zegt hoeveel de prijzen zijn gestegen. Dit hoofdstuk laat zien hoe hij wordt opgebouwd, waarom elke manier om hem op te bouwen
+een keuze inhoudt, welke kant elke keuze de uitkomst op scheeft, en hoe de index wordt gebruikt om lonen, pensioenen en leningen tegen inflatie te beschermen.
+
+\begin{openingchart}{Consumentenprijzen in de Verenigde Staten, 2000--2025, jaargemiddelden, 2000 = 100, op een schaal van machten van tien: alle posten en drie van de
+posten in de index.}{US Bureau of Labor Statistics, consumentenprijsindex voor alle stedelijke consumenten (CPI-U), gemiddelde voor de Verenigde Staten: alle posten; computers,
+randapparatuur en slimme huisassistenten; collegegeld en andere kosten; kleding}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.72\linewidth, height=6.4cm, xmin=2000, xmax=2025, ymin=5, ymax=400, log basis y=10,
+  log ticks with fixed point, ytick={10,100}, ylabel={indexcijfer, 2000 = 100}, xtick={2000,2005,...,2025},
+  legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+\addplot[black, thick] table[x=year, y=all] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{alle posten}
+\addplot[omThm, thick] table[x=year, y=tuition] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{collegegeld}
+\addplot[omMeth, thick] table[x=year, y=apparel] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{kleding}
+\addplot[omDef, thick] table[x=year, y=computers] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{computers}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Uit het deel voor de leerjaren 6--9: een \emph{prijsindex} vergelijkt de kosten van een mandje goederen met hun kosten in een basisjaar dat op 100 is gezet; het \emph{inflatiepercentage}
+is het jaarlijkse veranderingspercentage van een prijsindex; de \emph{consumentenprijsindex} gebruikt het mandje dat huishoudens kopen; een \emph{reële} waarde is een nominale waarde
+gedeeld door een prijsindex. Uit \cref{ch:g10:national-accounts}: de \omterm{def:g10:national-accounts:nominal-gdp}{bbp-deflator}. Uit de wiskunde: gewogen gemiddelden.
+\end{recall}
+
+\section{Een vast mandje en een actueel mandje}\label{sec:g10:price-indices:baskets}
+
+Schrijf $p_{0,i}$ en $q_{0,i}$ voor de prijs en de hoeveelheid van goed $i$ in het basisjaar, en $p_{t,i}$, $q_{t,i}$ voor jaar $t$.
+
+\begin{definition}[Laspeyres-index en Paasche-index]\label{def:g10:price-indices:laspeyres}
+De \emph{Laspeyres-index}\index{Laspeyres-index} waardeert het mandje van het basisjaar: $L_t = 100 \times \sum_i p_{t,i}\,q_{0,i} \big/ \sum_i p_{0,i}\,q_{0,i}$. De
+\emph{Paasche-index}\index{Paasche-index} waardeert het mandje van het lopende jaar: $P_t = 100 \times \sum_i p_{t,i}\,q_{t,i} \big/ \sum_i p_{0,i}\,q_{t,i}$.
+\end{definition}
+\phantomsection\label{def:g10:price-indices:paasche}
+
+\begin{example}[Appels en peren]\label{ex:g10:price-indices:two-goods}
+In het basisjaar kostten appels en peren allebei 1 dalen per kilogram, en een huishouden koopt van elk 10 kilogram. Een jaar later kosten appels 2 en peren nog steeds 1;
+het huishouden koopt 6 kilogram appels en 14 van peren. Dan geldt $L = 100 \times (2 \times 10 + 1 \times 10)/(10 + 10) = 150$, en $P = 100 \times (2 \times 6 + 1 \times
+14)/(6 + 14) = 130$. De twee indexen beantwoorden twee verschillende vragen: hoeveel duurder het oude mandje is, en hoeveel duurder het nieuwe mandje is dan het
+zou kosten bij ongewijzigde prijzen.
+\end{example}
+
+Een \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} is een gewogen gemiddelde van de prijsrelaties $r_i = p_{t,i}/p_{0,i}$, met als gewichten het aandeel van elk goed in de uitgaven in het basisjaar:
+$\sum_i p_{t,i} q_{0,i} / \sum_i p_{0,i} q_{0,i} = \sum_i w_i\, r_i$ met $w_i = p_{0,i} q_{0,i} / \sum_j p_{0,j} q_{0,j}$. De \omterm{def:g10:price-indices:laspeyres}{Paasche-index} is hetzelfde soort gemiddelde,
+maar met gewichten $v_i = p_{0,i} q_{t,i} / \sum_j p_{0,j} q_{t,j}$ ontleend aan het actuele mandje, gewaardeerd tegen basisprijzen.
+
+\begin{proposition}[Substitutie drukt de Paasche-index onder de Laspeyres-index]\label{prop:g10:price-indices:substitution}
+Neem bij twee goederen aan dat de prijs van goed 1 stijgt ten opzichte van goed 2 ($r_1 > r_2$), en dat kopers overstappen naar goed 2, zodat het gewicht van goed 1 in het actuele
+mandje tegen basisprijzen kleiner is dan in het basismandje ($v_1 < w_1$). Dan geldt $P_t < L_t$.
+\end{proposition}
+\begin{proof}
+$L_t/100 = w_1 r_1 + (1 - w_1) r_2 = r_2 + w_1 (r_1 - r_2)$ en op dezelfde manier $P_t/100 = r_2 + v_1 (r_1 - r_2)$. Omdat $r_1 - r_2 > 0$ en $v_1 < w_1$, geldt $P_t < L_t$.
+\end{proof}
+
+\begin{definition}[Substitutiebias]\label{def:g10:price-indices:substitution-bias}
+De \emph{substitutiebias}\index{substitutiebias} van een index met een vast mandje is het bedrag waarmee die de stijging van de kosten van levensonderhoud overschat, omdat hij negeert
+dat kopers overstappen naar goederen waarvan de prijs minder is gestegen.
+\end{definition}
+
+In het voorbeeld had het huishouden zijn oude mandje voor 30 dalen kunnen kopen; het koos een ander mandje, dat 26 kostte en dat het naar alle waarschijnlijkheid minstens zo
+goed beviel bij de nieuwe prijzen. De \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index}, 150, zegt dat het huishouden 50\,\% meer geld nodig heeft om er even goed voor te staan; het heeft er iets minder nodig, omdat het kan overstappen.
+
+\begin{definition}[Kettingindex]\label{def:g10:price-indices:chain-linked}
+Een \emph{kettingindex}\index{kettingindex} past het mandje elk jaar aan: hij meet de verandering van het ene jaar naar het volgende met het mandje van dat jaar,
+en vermenigvuldigt de jaarlijkse veranderingen met elkaar.
+\end{definition}
+
+Door te ketenen blijft het mandje dicht bij wat mensen kopen, zodat de \omterm{def:g10:price-indices:substitution-bias}{substitutiebias} van elke schakel klein is.
+
+\begin{omchart}{Brenland: prijzen van de vijf goederen uit het consumentenmandje, 2000--2025, elk met 2015 = 100.}{Brenland-prijsonderzoek (verzonnen gegevens)}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.84\linewidth, height=5.6cm, xmin=2000, xmax=2025, ymin=50, ymax=200, ylabel={2015 = 100}, xtick={2000,2005,...,2025},
+  legend pos=north west, legend columns=2, legend style={font=\scriptsize}]
+\addplot[omThm, thick] table[x=year, y=energy] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{energie}
+\addplot[omDef, thick] table[x=year, y=rent] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{huur}
+\addplot[omProp, thick] table[x=year, y=bread] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{brood}
+\addplot[omMeth, thick] table[x=year, y=transport] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{vervoer}
+\addplot[omExo, thick] table[x=year, y=clothing] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{kleding}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De consumentenprijsindex van Brenland is de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} van het mandje dat een huishouden in 2015 kocht: 300 broden, 12 maanden huur, 100 vervoerbewijzen,
+20 kledingstukken en 3000 eenheden energie, die \dal{10850} kostten tegen de prijzen van 2015. In 2025 kostte hetzelfde mandje \dal{15565.68}, dus stond de index op 143.46.
+In 2015 had huur een budgetaandeel van 77.4\,\%, dus de stijging van de huren met 42.9\,\% doet het meeste werk; energie, waarvan de prijs met 84\,\% steeg, weegt maar 6.9\,\%.
+% figdata: bren_laspeyres (2015 cost 10850, 2025 cost 15565.7, cpi 143.46); bren_goods (rent 142.9, energy 184.0)
+
+\section{Nieuwe goederen en betere goederen}\label{sec:g10:price-indices:quality}
+
+Substitutie is één reden waarom een index met een vast mandje misleidend kan zijn. Twee andere hebben betrekking op de goederen zelf.
+
+\begin{definition}[Kwaliteitscorrectie]\label{def:g10:price-indices:quality-adjustment}
+\emph{Kwaliteitscorrectie}\index{kwaliteitscorrectie} haalt uit een prijsverandering het deel weg dat het gevolg is van een verandering in wat het goed doet: wanneer een nieuw model
+het oude vervangt, schat de statisticus hoeveel van het prijsverschil de betere kenmerken vertegenwoordigt, en telt alleen het restant als prijsverandering.
+\end{definition}
+
+Een nieuwe telefoon kost 600 dalen en vervangt een model dat 500 kostte. Als de snellere processor en de betere camera 80 dalen waard zijn, door de prijzen van
+modellen met en zonder die kenmerken te vergelijken, is de kwaliteitsgecorrigeerde prijs $600 - 80 = 520$, een stijging van 4\,\%, niet van 20\,\%. Het schatten van de waarde van elk kenmerk uit de prijzen
+van vele modellen tegelijk, met een statistische regressie, is het idee achter de lijn voor computers in de openingsgrafiek.
+
+Nieuwe goederen leveren een moeilijker probleem op. Een goed komt pas in het mandje terecht wanneer genoeg mensen het kopen, vaak nadat de prijs flink is gedaald. De winst voor de eerste
+kopers, die het jaar ervoor nog helemaal niet konden kopen, wordt nooit geregistreerd als een daling van de kosten van levensonderhoud.
+
+\begin{record}[De gemeten bias van een prijsindex]
+% ledger: g10:boskin-1996
+In 1996 schatte de Advisory Commission to Study the Consumer Price Index, in de Verenigde Staten, dat de index de inflatie met ongeveer
+1.1 procentpunt per jaar overschatte in 1996, en met ongeveer 1.3 procentpunt per jaar daarvoor. Er werden vier bronnen genoemd: substitutie tussen goederen, substitutie tussen winkels,
+kwaliteitsverandering en nieuwe producten. Het eindrapport dateert van 4 december 1996. De schatting was belangrijk omdat veel betalingen waren geïndexeerd op de cpi: een bias van één
+procentpunt per jaar, samengesteld over een decennium, voegt ongeveer een tiende toe aan elk geïndexeerd pensioen.
+\end{record}
+
+\begin{measure}[Hoe een consumentenprijsindex wordt opgebouwd]
+Een statistisch bureau meet eerst wat huishoudens kopen, op basis van een enquête onder huishoudbudgetten: dit levert de gewichten op. Vervolgens verzamelt het elke maand de prijzen
+van enkele honderden soorten goederen en diensten, in winkels, online en bij dienstverleners, door het hele land, en volgt steeds dezelfde producten van maand tot
+maand. Als een product verdwijnt, wordt het vervangen door het meest vergelijkbare, en de \omterm{def:g10:price-indices:quality-adjustment}{kwaliteitscorrectie} hierboven bepaalt hoeveel van het prijsverschil meetelt. Huren
+komen uit een enquête onder huurders. De prijzen worden samengevoegd, eerst binnen elke soort goed, daarna over alle goederen heen met de budgetgewichten.
+\end{measure}
+
+\section{De consumentenprijsindex en de deflator}\label{sec:g10:price-indices:cpi-deflator}
+
+De cpi van Brenland bedroeg in 2025 143.5 en de \omterm{def:g10:national-accounts:nominal-gdp}{bbp-deflator} 134.5, beide met 2015 = 100. De twee meten verschillende dingen. De cpi bekijkt de prijzen van wat huishoudens kopen,
+inclusief ingevoerde goederen, en laat investeringsgoederen en overheidsuitgaven buiten beschouwing. De deflator bekijkt alles wat in het land wordt geproduceerd, inclusief export
+en investeringsgoederen, en laat import buiten beschouwing. De cpi werkt met een vast mandje; de deflator, die is opgebouwd uit het reële bbp, gebruikt de huidige samenstelling van de productie. Wanneer de prijzen van
+goederen die huishoudens kopen sneller stijgen dan die van de overige productie van het land, loopt de cpi voor, zoals dat in Brenland het geval was.
+% figdata: code/shared/country accounts.csv (cpi 2025 143.5, deflator 134.5)
+
+\section{Indexering en de reële rente}\label{sec:g10:price-indices:indexation}
+
+\begin{definition}[Indexering]\label{def:g10:price-indices:indexation}
+\emph{Indexering}\index{indexering} koppelt een betaling die in een contract of een wet is vastgelegd (een loon, een pensioen, een huur, de aflossingen op een lening) aan een prijsindex, zodat het
+bedrag in dezelfde verhouding stijgt als de index.
+\end{definition}
+
+Een huur van \dal{700} per maand, in 2015 vastgesteld en geïndexeerd op de cpi van Brenland, bedraagt in 2025 $700 \times 143.46/100 \approx \text{\dal{1004}}$: de huurder betaalt dezelfde reële huur.
+
+\begin{definition}[Reële rente]\label{def:g10:price-indices:real-interest-rate}
+Als een lening over een jaar een nominale rentevoet $i$ betaalt, waarin de prijzen stijgen met het percentage $\pi$, is de \emph{reële rente}\index{reële rente} het percentage
+waarmee de koopkracht van de geldverstrekker groeit: $1 + r = (1 + i)/(1 + \pi)$, dus $r \approx i - \pi$ wanneer de percentages klein zijn.
+\end{definition}
+
+Een lening van 100~dalen tegen 5\,\% levert, wanneer de prijzen met 3\,\% stijgen, 105~dalen op, die evenveel waard zijn als $105/1.03 \approx 101.94$~dalen een jaar eerder: een reëel rendement van
+1.94\,\%, dicht bij $5 - 3 = 2$\,\%. Wanneer de inflatie hoger is dan de rentevoet, is de \omterm{def:g10:price-indices:real-interest-rate}{reële rente} negatief: de geldverstrekker krijgt in goederen minder terug dan
+zij heeft uitgeleend.
+
+\section{Oefeningen}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:1}
+Een brood kostte in 2015 2.00~dalen en in 2025 2.71~dalen. Bereken de prijsindex voor 2025 met 2015 = 100.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:2}
+Een bioscoopkaartje kost 8~dalen in het basisjaar, 9~dalen het jaar erop en 10~dalen het jaar daarna. Bereken voor elk jaar de index en de inflatie van dat jaar.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:3}
+Lees de openingsgrafiek. Welk item steeg het meest in prijs tussen 2000 en 2025, en welk item daalde? Met hoeveel zijn de prijzen van alle items samen gestegen?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:4}
+Een mandje heeft gewichten van 50\,\% voor voeding, 30\,\% voor wonen en 20\,\% voor vervoer. De prijsindexen van de drie zijn 120, 110 en 95. Bereken de index van het
+mandje.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:5}
+Een loon stijgt van \dal{2000} naar \dal{2600} per maand, terwijl de cpi stijgt van 100 naar 120. Bereken het reële loon tegen prijzen van het basisjaar en de procentuele stijging ervan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:6}
+In het basisjaar kost kaas 2 en wijn 5; een huishouden koopt 10 kazen en 4 flessen wijn. Volgend jaar kost kaas 3 en wijn 5, en het huishouden koopt 7 kazen en 5
+flessen wijn. Bereken de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} en de \omterm{def:g10:price-indices:laspeyres}{Paasche-index}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:7}
+Gebruik de budgetaandelen van het mandje van Brenland in 2015 (brood 5.53\,\%, huur 77.42\,\%, vervoer 2.76\,\%, kleding 7.37\,\%, energie 6.91\,\%) en de prijsrelatieven van 2025
+uit de tweede grafiek (135.5, 142.9, 130.3, 122.5, 184.0). Bereken de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} als gewogen gemiddelde en vergelijk die met 143.46.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:8}
+Een \omterm{def:g10:price-indices:chain-linked}{kettingindex} stijgt in het eerste jaar met 2\,\%, in het tweede met 3\,\% en in het derde met 2.5\,\%. Bereken de waarde na drie jaar, uitgaande van 100.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:9}
+De prijs van rundvlees verdubbelt terwijl de prijs van kip gelijk blijft, en huishoudens stappen over van rundvlees op kip. Welke index stijgt meer, de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} of de \omterm{def:g10:price-indices:laspeyres}{Paasche-index}?
+Welke van de twee overschat de stijging van de kosten van levensonderhoud, en waarom?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:10}
+Bereken de \omterm{def:g10:price-indices:real-interest-rate}{reële rente} exact en bij benadering: (a) $i = 6\,\%$, $\pi = 4\,\%$; (b) $i = 20\,\%$, $\pi = 15\,\%$. Wanneer is de benadering slecht?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:11}
+Een huurcontract uit 2020 stelt de huur vast op 800~dalen en indexeert die op de cpi, die in 2020 110 was en in 2025 132. Wat is de huur in 2025?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:12}
+Construeer een voorbeeld met twee goederen waarin de \omterm{def:g10:price-indices:laspeyres}{Paasche-index} hoger uitvalt dan de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index}. Wat moeten kopers hebben gedaan, en wat kan dat verklaren?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:13}
+Een nieuwe laptop kost 1100~dalen en vervangt een model dat 1000 kostte. Door veel modellen te vergelijken, schat de statisticus dat een geheugen dat twee keer zo groot is, 150
+dalen waard is. Bereken de kwaliteitsgecorrigeerde prijsverandering. Wat zou de index zonder correctie registreren?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:14}
+Leg uit waarom een goed dat nieuw is en waarvan de prijs in de eerste jaren snel daalt, ervoor zorgt dat een index met een vast mandje de stijging van de kosten van levensonderhoud overschat, ook als het
+mandje elke vijf jaar wordt bijgewerkt.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:15}
+Het \omterm{def:g10:national-accounts:nominal-gdp}{nominaal bbp} van Brenland groeide van \num{248438} miljoen dalen in 2015 naar \num{393264} miljoen in 2025. Deflateer het eenmaal met de \omterm{def:g10:national-accounts:nominal-gdp}{bbp-deflator} (134.5 in 2025) en eenmaal
+met de cpi (143.5). Welke geeft de reële groei van de productie, en waarom is de andere voor dit doel fout?
+\end{exercise}
+
+\section{Probleem: Brenlands mandje, 2015--2025}
+
+\begin{problem}[{Weekendprobleem --- een vast mandje, een actueel mandje en de substitutiebias}]
+\label{pb:g10:price-indices:1}
+De aankopen en prijzen van een Brenlands huishouden in 2015 en 2025 (prijzen in dalen per eenheid):
+\begin{center}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+goed & hoeveelheid 2015 & prijs 2015 & prijs 2025 & hoeveelheid 2025 \\
+\midrule
+brood (broden) & 300 & 2.00 & 2.71 & 310 \\
+huur (maanden) & 12 & 700 & 1000.14 & 11 \\
+vervoer (kaartjes) & 100 & 3.00 & 3.91 & 105 \\
+kleding (stuks) & 20 & 40 & 49 & 22 \\
+energie (eenheden) & 3000 & 0.25 & 0.46 & 2000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+In 2025 huurt het huishouden een kleinere woning, die gelijkstaat aan 11 maanden van de standaardwoning die de huurenquête prijst, en het heeft zijn woning geïsoleerd.
+% figdata: bren_laspeyres; quantities 2025 invented for the problem
+
+\medskip
+\noindent\textbf{Deel I --- Het vaste mandje.}
+\begin{enumerate}
+\item Bereken de kosten van het mandje van 2015 tegen prijzen van 2015.
+\item Bereken de kosten ervan tegen prijzen van 2025.
+\item Bereken de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} voor 2025 en vergelijk die met de gepubliceerde cpi van Brenland, 143.5.
+\item Bereken het aandeel van elk goed in het budget van 2015.
+\item Welk goed steeg het sterkst in prijs? Welk goed steeg het minst?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Het actuele mandje.}
+\begin{enumerate}[resume]
+\item Zeg voor elk goed of het huishouden in 2025 meer of minder kocht, en relateer dat aan de prijsveranderingen.
+\item Bereken de kosten van het mandje van 2025 tegen prijzen van 2025.
+\item Bereken de kosten ervan tegen prijzen van 2015.
+\item Bereken de \omterm{def:g10:price-indices:laspeyres}{Paasche-index} voor 2025.
+\item Bereken het verschil tussen de twee indexen, in indexpunten.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Per jaar, en voor een loon.}
+\begin{enumerate}[resume]
+\item Bereken de gemiddelde jaarlijkse inflatie over de tien jaar volgens elke index.
+\item Druk het verschil uit als procentpunten inflatie per jaar.
+\item Een loon van \dal{30000} per jaar in 2015 wordt geïndexeerd op de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index}. Hoeveel is het in 2025? Hoeveel zou het zijn als het op de \omterm{def:g10:price-indices:laspeyres}{Paasche-index} werd geïndexeerd?
+\item Kan het huishouden met het loon dat op de \omterm{def:g10:price-indices:laspeyres}{Laspeyres-index} is geïndexeerd, in 2025 nog zijn mandje van 2015 kopen? Gaat het er beter, even goed of slechter aan toe dan in 2015?
+\item Vergelijk het verschil per jaar met de schatting uit 1996 van de totale bias van de Amerikaanse index. Welke van de vier bronnen meet het verschil?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Prijzen en rente.}
+\begin{enumerate}[resume]
+\item De cpi van Brenland was 140.0 in 2024 en 143.5 in 2025. Bereken de inflatie in 2025.
+\item De rentevoet van de centrale bank was 4.62\,\% in 2025. Bereken de \omterm{def:g10:price-indices:real-interest-rate}{reële rente} exact en benaderend.
+\item De \omterm{def:g10:national-accounts:nominal-gdp}{bbp-deflator} was 134.5 in 2025. Geef één reden waarom die lager ligt dan de cpi.
+\item De isolatie van de woning van het huishouden kostte in 2020 geld en bespaart sindsdien elk jaar energie. Telt de cpi dit als een verandering in de kosten van levensonderhoud? Leg uit.
+\item Geef het resultaat van het probleem: de \omterm{def:g10:price-indices:substitution-bias}{substitutiebias} van de cpi van Brenland over tien jaar, in indexpunten en per jaar.
+\end{enumerate}
+\end{problem}

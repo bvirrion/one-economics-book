@@ -1,0 +1,425 @@
+\chapter{Tijdreeksen: een eerste cursus}\label{ch:b2:time-series}
+
+De meeste macro-economische gegevens zijn tijdreeksen: één land, waargenomen kwartaal na kwartaal. Elke waarneming lijkt op de
+voorgaande, de steekproeven zijn kort, en veel reeksen dwalen weg zonder ooit terug te keren naar een vast niveau. De regressiemethoden van de
+laatste vier hoofdstukken gingen uit van onafhankelijke waarnemingen; dit hoofdstuk laat zien wat er verandert wanneer dat niet het geval is. De grafiek
+toont het voornaamste gevaar: twee reeksen die niets met elkaar te maken hebben.
+
+\begin{openingchart}{Twee onafhankelijke gesimuleerde random walks van 200 stappen (elke stap een standaardnormale trekking), en de
+  regressie van de ene op de andere: $R^2 = 0.548$, $t = -15.5$.}{Gesimuleerd (met vaste seed); eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={Stap}, ylabel={Niveau},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{random walk A}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{random walk B}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+Elke random walk voegt een onafhankelijke willekeurige stap toe aan zijn vorige waarde; de twee zijn afzonderlijk getrokken. Toch heeft de regressie van B op
+A een $R^2$ van 0.55 en een $t$-waarde van $-15.5$. Het paar is gekozen om het punt te maken; het eerste programma van dit hoofdstuk
+meet hoe vaak zo'n resultaat door toeval voorkomt.
+
+\begin{recall}
+Uit het deel van jaar~1: logaritmen en groeipercentages, de OLS-schatter, $R^2$, toetsen en betrouwbaarheidsintervallen. Uit
+\cref{ch:b2:regression-inference}: robuuste standaardfouten en de omvang van een toets. Uit \cref{ch:b2:business-cycles}:
+het verwijderen van de trend en de \omterm{def:b2:business-cycles:cyclical-component}{cyclische component}.
+\end{recall}
+
+\section{Trend en seizoen}\label{sec:b2:time-series:trend}
+
+Een reeks $y_t$, $t = 1, \dots, T$, heeft vaak een \emph{trend}, een langzame, aanhoudende beweging zoals de groei van het reële bbp,
+en een \emph{seizoen}, een patroon dat elk jaar terugkeert, zoals detailhandelsomzet die in december pieken. Officiële statistieken
+publiceren meestal seizoengecorrigeerde reeksen, waaruit het seizoen is geschat en verwijderd; de reeksen die hieronder worden gebruikt,
+zijn allemaal seizoengecorrigeerd. Een trend wordt behandeld door logaritmen en differenties te nemen: $100\Delta\ln y_t$ is het groeipercentage
+in procenten, en vier keer die waarde, voor een kwartaalreeks, het geannualiseerde tarief. De afwijking van een gladde trend was de
+conjunctuurcyclus van \cref{ch:b2:business-cycles}.
+
+\section{Autocorrelatie}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[Autocorrelatiefunctie]\label{def:b2:time-series:acf}
+De \emph{autocorrelatiefunctie}\index{autocorrelatiefunctie} van een reeks geeft voor elke vertraging $k$ de correlatie
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$ tussen de reeks en zichzelf $k$ perioden eerder. Haar
+steekproefversie is $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$.
+\end{definition}
+
+\begin{omchart}{Steekproefautocorrelaties van de Amerikaanse kwartaalinflatie (geannualiseerd) en van het werkloosheidspercentage, vertragingen 1 tot 12
+  kwartalen, 1959--2009. Gestreepte lijnen: $\pm1.96/\sqrt{T}$, de 95 procent band voor een reeks zonder
+  autocorrelatie.}{statsmodels macrodata (FRED en Bureau of Labor Statistics); eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={Vertraging (kwartalen)}, ylabel={Autocorrelatie},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{inflatie}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{werkloosheid}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{Steekproefautocorrelaties, met vertraging 1 ook
+met de hand berekend.}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{Beide reeksen onthouden hun verleden: de werkloosheid vrijwel perfect van het ene
+kwartaal naar het volgende.}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+De inflatie heeft een eerste autocorrelatie van 0.64, de werkloosheid van 0.96, en beide blijven twaalf kwartalen boven de band. Een
+regressie op zulke gegevens heeft veel minder onafhankelijke waarnemingen dan de 203 kwartalen doen vermoeden.
+
+\section{Stationariteit}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[Zwakke stationariteit]\label{def:b2:time-series:stationarity}
+Een reeks is \emph{zwak stationair}\index{zwak stationair} als haar gemiddelde $E[y_t]$ en variantie $\operatorname{Var}(y_t)$
+niet van $t$ afhangen, en de covariantie $\operatorname{Cov}(y_t, y_{t-k})$ alleen van de vertraging $k$ afhangt.
+\end{definition}
+
+\begin{definition}[Witte ruis]\label{def:b2:time-series:white-noise}
+Een \emph{witte ruis}\index{witte ruis} is een reeks $\varepsilon_t$ met gemiddelde nul, constante variantie $\sigma^2$ en geen
+autocorrelatie bij enige vertraging.
+\end{definition}
+
+Een stationaire reeks keert terug naar haar gemiddelde; haar verleden zegt iets over haar toekomst, maar steeds minder op
+langere horizonnen. Een reeks met een trend is niet stationair, en een random walk ook niet (\cref{sec:b2:time-series:unit-roots}). De
+kleinste kwadraten, hun standaardfouten en hun toetsen behouden hun gebruikelijke grootesteekproefgedrag wanneer de betrokken reeksen
+stationair zijn en hun autocorrelaties snel genoeg uitdoven; dat gedrag gaat verloren wanneer de reeksen dat niet zijn.
+
+\section{Autoregressieve en moving-average-modellen}\label{sec:b2:time-series:arma}
+
+\begin{definition}[Autoregressief proces]\label{def:b2:time-series:ar}
+Een \emph{autoregressief proces}\index{autoregressief proces} van orde $p$, AR($p$), is $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$ met $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{witte ruis}.
+\end{definition}
+
+\begin{definition}[Moving-average-proces]\label{def:b2:time-series:ma}
+Een \emph{moving-average-proces}\index{moving-average-proces} van orde $q$, MA($q$), is $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$ met $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{witte ruis}.
+\end{definition}
+
+\begin{proposition}[Momenten van een AR(1)]\label{prop:b2:time-series:ar1}
+Als $y_t = c + \phi y_{t-1} + \varepsilon_t$ met $|\phi| < 1$ en $y_t$ stationair, dan geldt
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+Neem verwachtingen: $\mu = c + \phi\mu$, dus $\mu = c/(1 - \phi)$. Neem varianties, waarbij gebruik wordt gemaakt van het feit dat $\varepsilon_t$
+niet gecorreleerd is met $y_{t-1}$ (die alleen van eerdere schokken afhangt): $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. Vermenigvuldig $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ met $y_{t-k} - \mu$ en neem verwachtingen: $\gamma_k = \phi\gamma_{k-1}$ voor $k
+\ge 1$, dus $\gamma_k = \phi^k\gamma_0$ en $\rho_k = \phi^k$.
+\end{proof}
+
+Een schok in een AR(1) vervalt geometrisch: na $h$ perioden blijft een fractie $\phi^h$ over, en de helft ervan is na
+$\ln 0.5/\ln\phi$ perioden verdwenen; dit is de \emph{halveringstijd} van de schok. Een MA(1) onthoudt slechts één periode: $\rho_1 = \theta/(1 +
+\theta^2)$ en $\rho_k = 0$ voor $k \ge 2$ (Oefening 10). Een AR-model wordt geschat door $y_t$ met kleinste kwadraten te regresseren op de eigen vertragingen.
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{AR(1) en AR(2) voor de Amerikaanse werkloosheid, met kleinste kwadraten en met
+de AutoReg-functie van statsmodels.}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{De twee routes komen overeen. De AR(1)-coëfficiënt ligt dicht bij één;
+de AR(2) heeft een grote negatieve tweede vertraging.}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+De AR(1)-coëfficiënt van 0.988 impliceert een halveringstijd van 58 kwartalen, meer dan veertien jaar, wat geen geloofwaardige
+beschrijving is van hoe de werkloosheid herstelt van een recessie. De AR(2) vertelt een ander verhaal: een stijging van de werkloosheid wordt
+gevolgd door verdere stijgingen ($\phi_1 = 1.64$), daarna door een daling ($\phi_2 = -0.68$, $t = -12.9$), de bult van een recessie en
+het herstel ervan. Een coëfficiënt die zo dicht bij één ligt, roept ook de vraag op die in de volgende paragraaf centraal staat.
+
+\section{Eenheidswortels en schijnregressie}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[Eenheidswortel]\label{def:b2:time-series:unit-root}
+Een reeks heeft een \emph{eenheidswortel}\index{eenheidswortel} als het een autoregressie is waarvan de coëfficiënten optellen tot één; het eenvoudigste
+geval is de random walk $y_t = y_{t-1} + \varepsilon_t$. Zijn schokken vervallen nooit, en zijn variantie groeit met $t$.
+\end{definition}
+
+\begin{definition}[Schijnregressie]\label{def:b2:time-series:spurious}
+Een \emph{schijnregressie}\index{schijnregressie} is een regressie tussen reeksen met \omterm{def:b2:time-series:unit-root}{eenheidswortels} die een grote
+$R^2$ en significante $t$-statistieken tonen, hoewel de reeksen niet met elkaar samenhangen.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{Tweeduizend paren onafhankelijke random walks,
+geregresseerd in niveaus en in verschillen.}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{In niveaus verwerpt een toets met omvang 5 procent in 84 procent
+van de gevallen; in verschillen 6 procent.}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+In niveaus verwerpt de $t$-toets de ware hypothese van geen verband in 84 procent van de steekproeven, en de mediane $R^2$ is
+0.17. De residuen van zo'n regressie zijn zelf een random walk, en de formules voor de standaardfouten gaan ervan uit
+dat dat niet zo is. Bij verschillen, waar elke reeks \omterm{def:b2:time-series:white-noise}{witte ruis} is, verwerpt de toets in 5.9 procent van de gevallen, zoals het hoort.
+
+\begin{definition}[Dickey-Fuller-test]\label{def:b2:time-series:dickey-fuller}
+De \emph{Dickey-Fuller-test}\index{Dickey-Fuller-test} toetst de nulhypothese van een \omterm{def:b2:time-series:unit-root}{eenheidswortel} door $\Delta y_t$ te regresseren
+op een constante (en eventueel een trend), $y_{t-1}$, en vertragingen van $\Delta y_t$; de toetsingsgrootheid is de $t$-ratio van de coëfficiënt
+op $y_{t-1}$, vergeleken met kritieke waarden die onder de nulhypothese van een \omterm{def:b2:time-series:unit-root}{eenheidswortel} zijn afgeleid en die negatiever zijn dan die van de
+normale verdeling.
+\end{definition}
+
+Onder een \omterm{def:b2:time-series:unit-root}{eenheidswortel} volgt de $t$-ratio niet de gebruikelijke verdeling: de kritieke waarde van 5 procent is ongeveer $-2.9$ met een
+constante en $-3.4$ met een constante en een trend, tegen $-1.65$ voor een eenzijdige normale toets. De versie met vertragingen van
+$\Delta y_t$ heet uitgebreid.
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{Uitgebreide Dickey-Fuller-toetsen op het logaritme van het Amerikaanse reële bbp (met een
+trend) en op het groeipercentage ervan.}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{Een \omterm{def:b2:time-series:unit-root}{eenheidswortel} wordt niet verworpen in het niveau van het logaritme van het bbp, en
+duidelijk verworpen in het groeipercentage.}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+Het logaritme van het reële bbp levert $-2.38$ op, wat boven de kritieke waarde van $-3.43$ ligt: de gegevens kunnen geen \omterm{def:b2:time-series:unit-root}{eenheidswortel} rond een trend verwerpen.
+Het groeipercentage levert $-6.97$ op, ruim onder $-2.88$. De toets heeft een laag onderscheidend vermogen: hij verwerpt vaak niet dat er een \omterm{def:b2:time-series:unit-root}{eenheidswortel} is in reeksen
+die stationair maar persistent zijn, en 50 jaar kwartaalgegevens beslechten de vraag zelden. De praktische les is
+beperkter: een regressie in niveaus van persistente reeksen heeft een geloofwaardige onderbouwing nodig, en regressies in groeipercentages zijn
+de veiligere standaardkeuze.
+
+\section{Gespreide vertragingen}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[Distributed-lag-model]\label{def:b2:time-series:distributed-lag}
+Een \emph{distributed-lag-model}\index{distributed-lag-model} relateert $y_t$ aan huidige en verleden waarden van een regressor:
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$.
+\end{definition}
+
+\begin{definition}[Dynamische multiplicator]\label{def:b2:time-series:dynamic-multiplier}
+In een \omterm{def:b2:time-series:distributed-lag}{distributed-lag-model} is de \emph{dynamische multiplicator}\index{dynamische multiplicator} op horizon $h$ gelijk aan $\beta_h$, het effect
+op $y_{t+h}$ van een verandering van één eenheid in $x_t$ alleen; de \emph{langetermijnmultiplicator} is $\beta_0 + \beta_1 + \dots + \beta_q$,
+het effect van een blijvende verandering van één eenheid in $x$.
+\end{definition}
+
+Als een stijging van één procentpunt in een belastingtarief de verkoop in hetzelfde kwartaal met 0.2 procent verlaagt, met 0.3 in het volgende en met 0.1 in het
+kwartaal daarna: de \omterm{def:b2:time-series:dynamic-multiplier}{dynamische multiplicatoren} zijn $-0.2$, $-0.3$ en $-0.1$, en het langetermijneffect van een blijvende stijging is $-0.6$ procent.
+De coëfficiënten hebben alleen een causale lezing als $x$ in alle periodes ervoor en erna niet samenhangt met de fout, de voorwaarden van
+\cref{ch:b2:causality-and-experiments} in de tijd geformuleerd; en omdat $u_t$ meestal geautocorreleerd is, vereisen de standaardfouten
+de correctie van \cref{sec:b2:time-series:hac}.
+
+\section{Voorspellingen en hoe ze te beoordelen}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[Out-of-sample-voorspelling]\label{def:b2:time-series:oos}
+Een \emph{out-of-sample-voorspelling}\index{out-of-sample-voorspelling} van $y_{t+h}$ wordt gemaakt met een model dat alleen is geschat op gegevens
+die op datum $t$ beschikbaar zijn; een \emph{pseudo-out-of-sample}-exercitie herhaalt dit voor elke $t$ in een eerdere periode en schat het model
+elke keer opnieuw, en vergelijkt de voorspellingen met wat er werkelijk is gebeurd.
+\end{definition}
+
+\begin{definition}[Wortel van de gemiddelde gekwadrateerde voorspellingsfout]\label{def:b2:time-series:rmse}
+De \emph{wortel van de gemiddelde gekwadrateerde voorspellingsfout}\index{wortel van de gemiddelde gekwadrateerde voorspellingsfout} van de voorspellingen $\hat y_{t+h}$ is
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$ over de $m$ gemaakte voorspellingen.
+\end{definition}
+
+De aanpassing van een model binnen de eigen steekproef geeft een te rooskleurig beeld: het is gekozen om precies die gegevens te passen. De eerlijke toets is out-of-sample, tegen
+een eenvoudige benchmark. Voor inflatie is de benchmark de \emph{random walk}: de inflatie over de komende vier kwartalen is gelijk aan
+de inflatie over de afgelopen vier kwartalen.
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{Elk kwartaal vanaf 1985, een regressievoorspelling van de inflatie
+vier kwartalen vooruit, opnieuw geschat op de gegevens die dan beschikbaar waren, tegenover de random walk.}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{De random walk wint.}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{Amerikaanse consumentenprijsinflatie over vier kwartalen, 1986--2009, en de voorspellingen die vier kwartalen eerder werden gemaakt:
+  door een regressie op eerdere inflatie, elk kwartaal opnieuw geschat, en door de random walk (inflatie over de afgelopen vier kwartalen), in
+  procent.}{statsmodels macrodata (FRED); eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={Procent},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{werkelijk}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{regressie}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{willekeurige wandeling}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+Over 95 voorspellingen mist de regressie met 1.77 procentpunt in de wortel van de gemiddelde gekwadrateerde fout, de random walk met 1.62.
+De regressievoorspellingen liggen gemiddeld boven de uitkomst (een gemiddelde fout van $-0.72$): geschat op gegevens met de hoge inflatie van de
+jaren 1970, blijft het model een terugkeer naar een hoger gemiddelde voorspellen die niet kwam. Beide missen de daling van 2009 met meerdere procentpunten.
+
+\begin{record}[Inflatievoorspellingen tegen een random walk]
+% ledger: b2:atkeson-ohanian2001
+Atkeson en Ohanian (2001) vergeleken drie reeksen inflatievoorspellingen die zijn gebaseerd op het verband tussen inflatie en
+werkloosheid (een leerboekmodel, twee modellen van een type dat toen gangbaar was in het onderzoek, en de voorspellingen van de Federal Reserve
+Board) met de naïeve voorspelling dat de inflatie in het komende jaar gelijk is aan de inflatie in het afgelopen jaar, over de voorgaande 15
+jaar. Geen enkele was nauwkeuriger dan de naïeve voorspelling, en ze voorspelden de richting van de verandering in inflatie niet
+beter dan een muntworp.
+\end{record}
+
+\section{Wat Granger-causaliteit wel en niet betekent}\label{sec:b2:time-series:granger}
+
+\begin{definition}[Granger-causaliteit]\label{def:b2:time-series:granger}
+Een reeks $x$ \emph{Granger-veroorzaakt}\index{Granger-veroorzaakt} een reeks $y$ als eerdere waarden van $x$ helpen bij het voorspellen van $y_t$, gegeven
+eerdere waarden van $y$; de toets is een $F$-toets dat de coëfficiënten op de vertraagde waarden van $x$ allemaal nul zijn in een regressie van $y_t$
+op vertraagde waarden van $y$ en van $x$.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{Helpt geldgroei bij het voorspellen van inflatie, en
+andersom? Telkens vier vertragingen.}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{Geen van beide toetsen verwerpt op 5 procent.}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+Met vier kwartaalvertragingen helpt geldgroei niet bij het voorspellen van inflatie op het niveau van 5 procent ($p = 0.076$), en
+inflatie helpt niet bij het voorspellen van geldgroei ($p = 0.213$). De naam belooft meer dan de toets levert. Granger-causaliteit gaat over
+voorspelling, niet over effecten in de zin van \cref{ch:b2:causality-and-experiments}: een variabele die reageert op verwachtingen over de toekomst,
+zoals een vermogensprijs, kan een uitkomst voorspellen die zij niet veroorzaakt, en een beleid dat schokken opvangt
+kan een uitkomst veroorzaken terwijl het die niet voorspelt. De toets beantwoordt een voorspellingsvraag; voor die vraag is het de
+juiste.
+
+\section{Seriële correlatie in regressies}\label{sec:b2:time-series:hac}
+
+Wanneer de fouten van een regressie geautocorreleerd zijn, blijft de kleinstekwadratenschatter zuiver als de regressoren niet samenhangen met de
+fouten, maar de klassieke en de \omterm{def:b2:regression-inference:robust-se}{heteroskedasticiteitsrobuuste standaardfouten} zijn beide onjuist: ze negeren dat naburige
+fouten samen bewegen. Overlappende gegevens maken het probleem onmiskenbaar: de verandering in inflatie over de komende vier kwartalen, elk kwartaal gemeten,
+deelt drie kwartalen met zijn buur.
+
+\begin{definition}[HAC-standaardfout]\label{def:b2:time-series:hac}
+Een \emph{HAC-standaardfout}\index{HAC-standaardfout} (heteroskedasticiteit- en autocorrelatieconsistent) vervangt de
+middelste term van de sandwichformule door $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$ met gewichten $w_j = 1 - j/(L + 1)$; dit is de Newey-West-schatter.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{De verandering in inflatie over de komende vier kwartalen tegen
+werkloosheid nu: klassieke en Newey-West-standaardfouten.}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{De residuen zijn sterk geautocorreleerd, en de eerlijke standaardfout
+is 60 procent groter.}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+De helling is $-0.29$: hogere werkloosheid wordt gevolgd door dalende inflatie. De residuen hebben een eerste autocorrelatie van
+0.78, en de Newey-West-standaardfout, 0.151, is 1.6 keer de klassieke 0.095. De $t$-waarde daalt van $-3.0$ naar
+$-1.9$: significant op 5 procent met de verkeerde standaardfout, net niet met de juiste.
+
+\begin{model}{AR(1)-model}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$ met $|\phi| < 1$ en witte-ruisschokken: de reeks keert terug naar een vast
+gemiddelde, en een schok neemt elke periode af met de factor $\phi$.
+\predicts Autocorrelaties $\phi^k$; een voorspelling die vanaf de laatste waarde naar het gemiddelde $c/(1 - \phi)$ beweegt; voorspellingsintervallen
+die met de horizon breder worden richting de eigen spreiding van de reeks.
+\tested De Amerikaanse werkloosheid past op een AR(1) met $\phi = 0.988$, een halveringstijd van 58 kwartalen, die niet strookt met haar herstellen; een AR(2)
+past haar bult veel beter. Inflatievoorspellingen uit regressies op eerdere inflatie deden het niet beter dan een random walk van 1986 tot
+2009, zoals Atkeson en Ohanian (2001) vonden voor rijkere modellen.
+\breaks Wanneer het gemiddelde verschuift (inflatie in de jaren 1970 en na 1985) of de reeks een \omterm{def:b2:time-series:unit-root}{eenheidswortel} heeft, beschrijven de geschatte $\phi$ en
+het impliciete gemiddelde de steekproef, niet de toekomst; korte steekproeven kunnen een grote $\phi$ niet van een \omterm{def:b2:time-series:unit-root}{eenheidswortel} onderscheiden.
+\end{model}
+
+\section{Oefeningen}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+Lees de openingsgrafiek. Als men niets wist over hoe de wandelingen zijn gemaakt, wat zou de regressie dan suggereren? Waarom is de
+suggestie fout?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+Geef uit de ACF-grafiek de eerste en de twaalfde autocorrelatie van inflatie en van werkloosheid, en de band. Welke
+reeks is persistenter?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+Een \omterm{def:b2:time-series:distributed-lag}{distributed-lag-model} heeft $\beta_0 = 0.4$, $\beta_1 = 0.3$, $\beta_2 = 0.2$, $\beta_3 = 0.1$. Bereken de \omterm{def:b2:time-series:dynamic-multiplier}{dynamische
+multiplicatoren} en de langetermijnmultiplicator.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+Een aandelenkoers voorspelt het bbp van het volgende kwartaal. \omterm{def:b2:time-series:granger}{Granger-veroorzaakt} zij het bbp? Veroorzaakt zij het bbp?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+Bereken voor een AR(1) met $\phi = 0.5$, $c = 1$, $\sigma = 1$: het gemiddelde, de variantie, de eerste drie autocorrelaties en
+de halveringstijd van een schok.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+Bereken uit de AR(1)-uitvoer voor werkloosheid het impliciete gemiddelde en de halveringstijd. Vergelijk het impliciete gemiddelde met het
+steekproefgemiddelde van het werkloosheidspercentage (5.9 procent). Wat verklaart het verschil?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(D)} Voeg het werkloosheidspercentage op het voorspellingsmoment toe aan de voorspellingsregressie uit de notering en herhaal de
+oefening. Daalt de \omterm{def:b2:time-series:rmse}{wortel van de gemiddelde gekwadrateerde voorspellingsfout}?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+Waarom verwerpt de regressie in differenties van de random-walk-notering op het nominale niveau, terwijl de regressie in
+niveaus dat niet doet?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+Bereken uit de HAC-uitvoer de $t$-waarde van de helling met elke standaardfout. Welke conclusie verandert op het
+5-procentniveau, en welke niet?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+Leid voor de MA(1) $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$ de variantie en de autocorrelaties af. Welke
+waarde van $\theta$ geeft de grootste eerste autocorrelatie?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+Toon voor een random walk met startwaarde $y_0 = 0$ aan dat $\operatorname{Var}(y_t) = t\sigma^2$ en dat de correlatie van $y_t$
+met $y_{t-k}$ gelijk is aan $\sqrt{(t - k)/t}$. Waarom sluit dit stationariteit uit?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+Leid voor een AR(1) met bekende $c$, $\phi$ en $\sigma$ de $h$-stapsvoorspelling $E[y_{t+h} \mid y_t]$ en de bijbehorende foutvariantie af.
+Waar neigen ze naar naarmate $h$ groter wordt?
+\end{exercise}
+
+\section{Probleem: Brenlands inflatie}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{Weekendprobleem --- Brenlands inflatie: groeipercentages en autocorrelatie, een AR(1), een eenheidswortelstest,
+en een tweejarige voorspelling}]
+\label{pb:b2:time-series:1}
+De consumentenprijsindex van Brenland voor 2000--2025 staat in de nationale rekeningen van het land (\texttt{accounts}, kolom
+\texttt{cpi}, 2015 = 100). Gebruik de jaarlijkse inflatie $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$, 2001--2025.
+
+\medskip
+\noindent\textbf{Deel I --- Groeipercentages en autocorrelatie.}
+\begin{enumerate}
+  \item Hoeveel waarnemingen van $\pi_t$ zijn er?
+  \item Geef het gemiddelde en de standaardafwijking van de inflatie.
+  \item In welk jaar was de inflatie het hoogst, en hoe hoog was ze?
+  \item Geef de inflatie in 2025.
+  \item Geef de eerste steekproefautocorrelatie.
+  \item Ligt die buiten de 95-procentband voor \omterm{def:b2:time-series:white-noise}{witte ruis}?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Een AR(1).}
+\begin{enumerate}[resume]
+  \item Schat $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$ met kleinste kwadraten: geef $c$ en $\phi$.
+  \item Geef de standaardfout van $\phi$ en zijn $t$-waarde ten opzichte van nul.
+  \item Geef het impliciete gemiddelde en vergelijk het met het steekproefgemiddelde.
+  \item Geef de halveringstijd van een inflatieschok.
+  \item Geef de standaardafwijking van de residuen.
+  \item Wat zegt de AR(1) over de piek van 2022?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Een eenheidswortelstest.}
+\begin{enumerate}[resume]
+  \item Schrijf de Dickey--Fuller-regressie met een constante en zonder vertragingen op.
+  \item Geef de toetsgrootheid.
+  \item Geef de kritieke waarde van 5 procent voor deze steekproef.
+  \item Wordt een \omterm{def:b2:time-series:unit-root}{eenheidswortel} verworpen op 5 procent? Op 10 procent?
+  \item Hoe kan $\hat\phi = 0.48$ er toe leiden dat $\phi = 1$ niet wordt verworpen?
+  \item Wat betekent dit voor Deel IV?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Een voorspelling en het interval ervan.}
+\begin{enumerate}[resume]
+  \item Voorspel de inflatie voor 2026.
+  \item Voorspel de inflatie voor 2027.
+  \item Geef de standaardfout van elke voorspelling, waarbij de onzekerheid in $c$ en $\phi$ buiten beschouwing blijft.
+  \item Geef het 95-procentinterval voor 2027.
+  \item Waarom is het interval voor 2027 breder dan dat voor 2026, en tot welke breedte neigt het?
+  \item Wat zou een random-walkvoorspelling voor 2027 opleveren?
+  \item Formuleer het resultaat: de persistentie van de AR(1), de halveringstijd van een inflatieschok en de tweejarige voorspelling met het
+  bijbehorend interval.
+\end{enumerate}
+\end{problem}

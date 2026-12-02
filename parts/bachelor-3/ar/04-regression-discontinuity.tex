@@ -1,0 +1,574 @@
+\chapter{الانحدار ذو الانقطاع}\label{ch:b3:regression-discontinuity}
+
+المرشّح الذي يفوز في انتخابات بفارق مئة صوت، والذي يخسر بفارق مئة صوت،
+متماثلان في أغلب الأغراض: الدائرة من النوع نفسه، والحملة نفسها،
+ويتولّى أحدهما المنصب ولا يتولّاه الآخر. فإذا
+حقّق الحزب الذي فاز بفارق ضئيل نتيجةً أفضل في الانتخاب التالي من الحزب الذي
+خسر بفارق ضئيل، كان الفرق أثرَ شغل المقعد، ولا شيء تقريبًا
+غير ذلك. قاعدةٌ تُفعِّل معالجةً عند عتبة --- هامشُ تصويتٍ
+صفريّ، أو درجة النجاح، أو سنٌّ، أو تسجيلٌ يُلزِم المدرسةَ بفتح
+صفٍّ جديد --- تُنشئ، حول العتبة، شيئًا قريبًا من تجربة
+عشوائية. يبيّن هذا الفصل كيف تُقرأ هذه التجربة، وكيف يُقدَّر القفز،
+وكيف يمكن أن يُخدع تصميمٌ يبدو بهذا النقاء.
+
+\begin{openingchart}{محاكاة الانتخابات المتقاربة: حصة الحزب من الأصوات في الانتخاب التالي
+مقابل هامش فوزه في هذا الانتخاب (6\,000 انتخاب؛ النقاط
+متوسطات لفئات عرضها 0.02 في الهامش؛ والخطوط انحدارات خطية محلية ضمن
+0.25 من العتبة). تُعايَر المحاكاة على تقدير منشور:
+قفزةً مقدارها 0.077 في حصة الأصوات في الانتخاب التالي لحزب فاز بفارق ضئيل
+فاز.}{بيانات محاكاة معايَرة على لي (2008)، الجدول II؛ برنامج الفصل
+ذو البذرة العشوائية}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={هامش الفوز في هذا الانتخاب},
+  ylabel={حصة الأصوات في الانتخاب التالي},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+ترتفع النقاط بسلاسة مع الهامش على الجانبين: الأحزاب التي تفوز بفارق كبير في
+انتخاب واحد تميل إلى الأداء الجيد في الانتخاب التالي. عند الصفر ينكسر المنحنى. والخطّان
+المُلائمان يصلان إلى العتبة عند 0.4597 و0.5353، أي قفزةً مقدارها 0.0756 في
+حصة الأصوات. % figdata: elections_fit_left, elections_fit_right
+التقدير المنشور الذي تُعايَر عليه المحاكاة هو 0.077، والخطأ المعياري
+قدره 0.011، من الانتخابات المتقاربة لمجلس النواب الأمريكي؛ والدراسة نفسها تجد
+أنّ حصة أصوات الحزب في الانتخاب السابق
+\emph{لا} تقفز عند العتبة، بتقدير $-0.002$ (0.011). % ledger: b3rd:lee08.vote
+ويُعدّ الرقم الثاني مسوِّغًا للثقة في الأول: مباشرةً فوق العتبة
+ومباشرةً تحتها، كانت الدوائر متماثلة قبل الانتخاب.
+
+\begin{recall}
+عرّف \Cref{ch:b3:instrumental-variables} مقدِّرَ والد، وهو نسبة
+أثر الأداة في النتيجة إلى أثرها في المعالجة،
+وبيّن أنّه يقدّر \omterm{def:b3:instrumental-variables:late}{أثر المعالجة المتوسط المحلي}: الأثر في
+الوحدات التي تُغيِّر الأداةُ معالجتها.
+\end{recall}
+
+\begin{notation}[رموز هذا الفصل]\label{not:b3:regression-discontinuity:symbols}
+\omterm{def:b3:regression-discontinuity:running-variable}{المتغير الموجِّه} هو $x$، \omterm{def:b3:regression-discontinuity:running-variable}{وعتبة القطع} $c$، و$D_i = 1$ يدلّ على المعالجة.
+النتائج الكامنة هي $Y_i(1)$ و$Y_i(0)$، و$\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ متوسطُها عند قيمة للمتغير الموجِّه. النافذة هي $h$.
+\end{notation}
+
+\section{قاعدة تُحدث قفزة}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[المتغير الموجِّه؛ عتبة القطع]\label{def:b3:regression-discontinuity:running-variable}
+\index{المتغير الموجِّه}\index{عتبة القطع}
+في تصميم تُسنِد فيه قاعدةٌ المعالجةَ وفق ما إذا كان متغيّرٌ مُشاهَد
+يتجاوز عتبةً، فإنّ المتغير هو \emph{المتغير الموجِّه}
+والعتبة هي \emph{عتبة القطع}.
+\end{definition}
+
+الأمثلة كثيرة لأنّ المؤسسات تحبّ العتبات. تُمنح المنح الدراسية لمن
+يتجاوزون درجةً معيّنة، والمنافع لمن هم دون دخلٍ معيّن، والشرب المشروع لمن
+تجاوزوا سنًّا معيّنة، وصفٌّ إضافي للمدارس التي يتجاوز تسجيلها حدًّا معيّنًا. وفي كل حالة
+تختلف الوحدات على جانبي العتبة في متغيّرها الموجِّه،
+وفي كل ما يرتبط به، لكن بالتدرّج فقط؛ وتختلف في
+المعالجة فجأةً. فإذا لم يقفز شيءٌ آخر عند العتبة، فإنّ القفزة في النتيجة
+هناك هي أثر المعالجة.
+
+\section{التصميم الحادّ}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[الانحدار ذو الانقطاع الحاد]\label{def:b3:regression-discontinuity:sharp}
+\index{الانحدار ذو الانقطاع الحاد}
+تصميمُ \emph{الانحدار ذو الانقطاع الحاد} هو تصميمٌ تكون فيه المعالجة دالةً
+حتميةً للمتغير الموجِّه: $D_i = 1$ إذا كان $x_i \ge c$
+و$D_i = 0$ في غير ذلك. والكمية المستهدفة هي القفزة $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$.
+\end{definition}
+
+\begin{proposition}[الاستمرارية تحدّد الأثر عند العتبة]\label{prop:b3:regression-discontinuity:continuity}
+في تصميم حادّ، إذا كانت $\mu_0(x)$ و$\mu_1(x)$ مستمرّتين عند $x = c$، فإنّ
+القفزة في متوسط النتيجة عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} تساوي متوسط أثر المعالجة عند
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}، $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$.
+\end{proposition}
+
+\begin{proof}
+وعند $x \ge c$ تُعالَج كل وحدة، ومنه $\E[Y_i \mid x_i = x] = \mu_1(x)$؛ وعند $x <
+c$، فإنّ $\E[Y_i \mid x_i = x] = \mu_0(x)$. النهاية من الأعلى هي $\mu_1(c)$
+والنهاية من الأسفل $\mu_0(c)$، وكلتاهما بالاستمرارية. وفرقهما هو
+$\mu_1(c) - \mu_0(c)$، وهو $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ بحسب
+تعريف $\mu_d$.
+\end{proof}
+
+لا يستعمل البرهانُ شيئًا عن كيفية وصول الوحدات إلى أحد الجانبين: إذ يمكنها
+أن تختار متغيّرها الموجِّه، كما يختار المرشّحون مدى جهدهم في
+الحملة. ولا يُشترط سوى ألّا تستطيع الوحدات اختياره \emph{بدقّة}. فالمرشّح
+يستطيع أن يرفع الهامش المتوقَّع، لكنّ عدّ الأصوات ليلةَ الانتخاب يتضمّن
+عنصرًا عشوائيًّا، فبين السباقات التي تقع في نطاق بضعة أصوات من التعادل، يكون
+أيّ الجانبين فاز فيه أشبه برمية عملة. وحين تستطيع الوحدات أن تفرز نفسها بدقّة حول \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}،
+تنتفي استمرارية $\mu_0$ و$\mu_1$، وينتفي معها التصميم
+(انظر \cref{sec:b3:regression-discontinuity:manipulation}).
+
+ويكمن الثمن الآخر في الكمية المستهدفة: الأثر عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}، للوحدات
+هناك. فأثر شغل المقعد في الأحزاب التي تفوز بفارق أربعين نقطة، أو أثرُ
+منحة دراسية في التلاميذ الذين يتجاوزون الحدّ بعشرين درجة، لا يكون
+مُعرَّفًا.
+
+\section{التقدير: الانحدار الخطي المحلي والنافذة}\label{sec:b3:regression-discontinuity:estimation}
+
+القفزةُ فرقٌ بين نهايتين، والبيانات لا تقع أبدًا عند النهاية.
+ويجب أن يستخدم المقدِّر مشاهدات تبعد عن \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} مسافةً ما، وأن
+لا يخلط بين ميل المنحنى والقفزة.
+
+\begin{definition}[النافذة؛ الانحدار الخطي المحلي]\label{def:b3:regression-discontinuity:local-linear}
+\index{النافذة (الانحدار ذو الانقطاع)}\index{الانحدار الخطي المحلي}
+\emph{النافذة} (أو عرض النطاق) $h$ هي المسافة عن \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} التي
+تُستخدم داخلها المشاهدات. و\emph{الانحدار الخطي المحلي} يقدّر كلًّا من النهايتين
+بالجزء المقطوع عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} من خطّ مربعات صغرى موزون يُلاءَم على ذلك
+الجانب من \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} على المشاهدات الواقعة داخل النافذة. وبالأوزان المثلثية،
+تأخذ المشاهدةُ التي تبعد $|x_i - c|$ عن العتبة وزنًا قدره $1 - |x_i -
+c|/h$.
+\end{definition}
+
+أبسط مقدِّر، وهو \emph{الثابت المحلي}، يقارن متوسطي النتائج على
+جانبَي العتبة داخل النافذة. فإذا كان المنحنى صاعدًا، يعلو المتوسط الواقع مباشرةً
+فوق العتبة قيمةَ المنحنى عندها، ويقع المتوسط الواقع مباشرةً دونها أسفلَ تلك القيمة:
+يبالغ فرق المتوسطين في تقدير القفزة بنحو الميل مضروبًا
+في النافذة. ويزيل \omterm{def:b3:regression-discontinuity:local-linear}{الانحدار الخطي المحلي} هذا الخطأ من الدرجة الأولى، ويبقى
+خطأٌ يعتمد على التحدّب، وهو من مرتبة $h^2$.
+
+\admitted
+العبارات الدقيقة --- أنّ انحياز المقدِّر الثابت المحلي متناسب مع $h$، وانحياز
+المقدِّر الخطي المحلي متناسب مع $h^2$، تحت افتراض سلاسة $\mu_0$ و$\mu_1$ ---
+هي مفكوكات تايلور للنهايتين؛
+أمّا تباين كليهما فمتناسب مع $1/(nh)$، أي عدد المشاهدات
+داخل النافذة.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{تصميم الانحدار ذي الانقطاع الحاد على الانتخابات المحاكاة؛ \texttt{local\_linear} يُلائم كل جانب بأوزان مثلثية.}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{القفزة الحقيقية 0.077؛ أخطاء معيارية متينة.}\label{out:b3:regression-discontinuity:sharp}
+
+المقدِّرات الخطية المحلية الثلاثة هي 0.078 و0.081 و0.076؛ وفرق المتوسطين
+داخل النافذة 0.05 يبلغ 0.102، أي إنه أكبر بمقدار الثلث. % output: rd_sharp
+والسطر الأخير هو \omterm{def:b3:regression-discontinuity:tests}{اختبار توازن المتغيرات المصاحبة}: حصة الأصوات في الانتخاب \emph{السابق}،
+الذي حُسم قبل أن يحدث أي شيء عند العتبة، لا يُظهر قفزة.
+
+\begin{definition}[اختبار التلاعب؛ اختبار توازن المتغيرات المصاحبة]\label{def:b3:regression-discontinuity:tests}
+\index{اختبار توازن المتغيرات المصاحبة}\index{اختبار التلاعب}
+يقدّر \emph{اختبار توازن المتغيرات المصاحبة} القفزةَ عند العتبة في متغيّر
+يُحدَّد قبل المعالجة، وتحت افتراضات التصميم تكون القفزة صفرًا.
+\emph{اختبار التلاعب} (أو اختبار الكثافة) يقدّر القفزةَ عند العتبة في
+كثافة المتغيّر الموجِّه؛ والتصميم الذي لا تستطيع فيه الوحدات أن تفرز نفسها
+بدقّة لا تظهر فيه هذه القفزة.
+\end{definition}
+
+ما مدى اتساع النافذة؟ تستخدم النافذة الواسعة بيانات أكثر وتكون أقلّ تشويشًا، والنافذة الضيقة
+أقلّ انحيازًا. وتبيّن المفاضلة بين الأمرين على 300 عيّنة محاكاة من
+انتخابات المخطط الافتتاحي.
+
+\begin{omchart}{تقديرات قفزة قدرها 0.077 بدلالة النافذة، على 300
+عيّنة محاكاة من 6\,000 انتخاب: متوسط التقدير (خطوط) وانحراف معياري واحد
+على كل جانب (نطاقات) لفرق المتوسطين وللانحدار الخطي المحلي.
+}{بيانات محاكاة، البرنامج ذو البذرة الثابتة للفصل}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={النافذة $h$ (هامش الأصوات)}, ylabel={القفزة المقدَّرة},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{{فرق المتوسطين}, {الانحدار الخطي المحلي}}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+ينحرف فرق المتوسطين عن الحقيقة بصورة شبه خطية كلما اتّسعت
+النافذة؛ ويبقى \omterm{def:b3:regression-discontinuity:local-linear}{الانحدار الخطي المحلي} عليها حتى نحو 0.2، ثم
+ينحني إلى الأسفل حين يلحقه تحدّبُ الدالة التكعيبية. أمّا نطاقه، الواسع عند النوافذ الصغيرة،
+يضيق باطّراد. وتُقدَّم الأرقام المقابلة للمخطط في
+\Cref{lst:b3:regression-discontinuity:bandwidth}.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{الانحياز والتشويش ومجموعهما بدلالة النافذة.}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 عيّنة؛ القفزة الحقيقية 0.077.}\label{out:b3:regression-discontinuity:bandwidth}
+
+للانحدار الخطي المحلي أصغر جذر متوسط مربع الخطأ، وهو 0.006، عند نافذة
+قدرها 0.25؛ أمّا فرق المتوسطين فأصغر قيمة له عند أضيق نافذة،
+وهي 0.02، وحتى هناك يكون أداؤه أسوأ من أداء \omterm{def:b3:regression-discontinuity:local-linear}{الانحدار الخطي المحلي} عند أفضل نافذة له.
+% output: rd_bandwidth
+
+\begin{measure}[اختيار النافذة]
+يوازن جذر متوسط مربع الخطأ بين انحياز يزداد مع $h$ وتباين يتناقص معه،
+ويتوقف حدّه الأدنى على تحدّب $\mu_0$
+و$\mu_1$ قرب العتبة وعلى التشويش --- وكلاهما قابل للتقدير.
+اشتقّ إمبنز وكاليانارامان (2012) نافذةً تُصغّر تقديرًا لذلك الخطأ؛
+بيّن كالونيكو وكاتانيو وتيتيونيك (2014) أنّ فترات الثقة المبنيّة حول نافذة
+تُصغّر الخطأ تتمركز حول تقدير متحيّز، وأنها تغطّي القيمة الحقيقية نادرًا جدًّا،
+فصحّحاها بتقدير الانحياز وطرحه، مع خطأ معياري يراعي
+التصحيح. ومن ذلك تنشأ عادتان.
+الأولى: يُذكَر التقدير عند النافذة المختارة وعند نصفها وضعفها، إذ إنّ التقدير الذي
+يتحرّك كثيرًا لا يُعتمد عليه. والثانية: لا تُلاءِم أبدًا كثيرةَ حدود من درجة عالية
+على جميع البيانات في كل جانب؛ فمثل هذه الملاءمات تعطي وزنًا كبيرًا للمشاهدات
+البعيدة عن \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}، وتُنتج قفزات مضطربة
+(انظر \cref{exo:b3:regression-discontinuity:5}).
+\end{measure}
+
+\section{التصميم الضبابي}\label{sec:b3:regression-discontinuity:fuzzy}
+
+كثيرٌ من القواعد لا يُلزِم تمامًا. تُعرض منحةٌ دراسية فوق درجة معيّنة، لكنْ لا
+يقبلها الجميع، ويجد بعضُ من هم دون الدرجة تمويلًا من مصدر آخر.
+وعندئذٍ تقفز احتمالية المعالجة عند العتبة بأقل من الواحد.
+
+\begin{definition}[الانحدار ذو الانقطاع الضبابي]\label{def:b3:regression-discontinuity:fuzzy}
+\index{الانحدار ذو الانقطاع الضبابي}
+\emph{الانحدار ذو الانقطاع الضبابي} هو التصميم الذي تقفز فيه احتمالية
+المعالجة عند العتبة بأقل من الواحد: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$. ومقدِّره
+هو نسبةُ القفزة في متوسط النتيجة إلى القفزة في احتمالية
+المعالجة.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {حادّ};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {\foreignlanguage{arabic}{قفزة $<1$}} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {ضبابي};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small احتمالية المعالجة بدلالة \omterm{def:b3:regression-discontinuity:running-variable}{المتغير الموجِّه}.
+ففي الانحدار ذي الانقطاع الحاد تقفز من 0 إلى 1 عند العتبة؛ وفي الانحدار ذي الانقطاع الضبابي تقفز
+بمقدار أقل.}
+\end{omfigure}
+
+\begin{proposition}[الانحدار ذو الانقطاع الضبابي بوصفه مقدِّر والد]\label{prop:b3:regression-discontinuity:fuzzy}
+لنفترض أنّ القفزة في المعالجة قرب العتبة ناتجةٌ عن القاعدة، وأنّ
+عبورَ العتبة يؤثّر في النتيجة من خلال المعالجة وحدها، وأنّه لا توجد وحدةٌ
+تُعالَج دون العتبة ولا تُعالَج فوقها، ممّن كان سيسلك على النحو المعاكس
+(الرتابية)، وأنّ متوسطات النتائج الكامنة وأنصبةَ المعالجة لكل نوع من الوحدات
+متصلةٌ عند $c$. وعندئذٍ يساوي المقدِّرُ الضبابي
+متوسطَ أثر المعالجة عند العتبة للمتأثّرين بالمعالجة الممتثلين،
+أي الوحداتِ التي تُعالَج إذا وفقط إذا كانت فوق العتبة.
+\end{proposition}
+
+\begin{proof}
+لتكن $Z_i = 1$ إذا كان $x_i \ge c$: فإنّ $Z$ هو \omterm{def:b3:instrumental-variables:instrument}{المتغير الأداتي} للمتغير $D$ بالنسبة إلى الوحدات
+الواقعة عند العتبة. ويقوم أخذ النهايات من كل جانب مقام مقارنة $Z = 1$ مع
+$Z = 0$ بين الوحدات التي لها $x = c$ نفسه. ويُطبَّق برهانُ نظرية \omterm{def:b3:instrumental-variables:late}{أثر المعالجة المتوسط المحلي} الوارد في
+\cref{ch:b3:instrumental-variables} حدًّا بحدٍّ، مع
+استبدال التوقعات بهذه النهايات: فالقفزة في $\E[Y]$ هي حصة
+الممتثلين عند $c$ مضروبةً في أثرهم المتوسط، والقفزة في $\Pr(D = 1)$ هي حصة
+الممتثلين، والنسبة هي أثرهم المتوسط.
+\end{proof}
+
+يتمثّل التصميم الضبابي الكلاسيكي في المدارس. لاحظ أنغريست ولافي (1999) أنّ
+المدارس الإسرائيلية تقسّم الصف الدراسي إلى فصول لا يزيد حجمها على 40، فيجلس صفٌّ من 40
+تلميذًا في فصل واحد من 40، ويُقسَم صفٌّ من 41 تلميذًا إلى فصلين يضمّان 20 أو 21 تلميذًا.
+% ledger: b3rd:al.rule
+ينخفض حجم الفصل المتوقَّع من القاعدة فجأةً عند أعداد التلاميذ المسجَّلين 41 و81
+و121، ويتبعه حجم الفصل الفعلي، وإن لم يكن تمامًا.
+
+\begin{omchart}{حجم الفصل مقابل عدد التلاميذ المسجَّلين في الصف. الخط: الحجم المتوقَّع بحدّ
+أقصى قدره 40 لكل فصل، $r/(\lfloor (r-1)/40 \rfloor + 1)$. النقاط: متوسط حجم الفصل عند
+كل عدد تسجيل في 4\,000 مدرسة مُحاكاة، ثلاثة أرباعها تتبع
+القاعدة، والباقي حجم هدف خاص بها.}{القاعدة كما وردت في
+أنغريست ولافي وليدر-لويس وشاني (2019)؛ مدارس مُحاكاة، نص الفصل
+ذو البذرة الثابتة}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={عدد التلاميذ المسجَّلين في الصف}, ylabel={عدد التلاميذ في الفصل},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{{القاعدة}, {مدارس مُحاكاة}}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{تصميم ضبابي عند العتبة الأولى: \omterm{def:b3:instrumental-variables:tsls}{المرحلة الأولى} \omterm{def:b3:instrumental-variables:tsls}{والصيغة المختزلة} ونسبتهما.}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{الأثر الحقيقي $-0.25$ نقطة لكل تلميذ.}\label{out:b3:regression-discontinuity:fuzzy}
+
+الانتقال من 40 إلى 41 تلميذًا يخفّض حجم الفصل بمقدار 14.0 تلميذًا، ويرفع متوسط
+الدرجة بمقدار 4.0 نقطة؛ فالنسبة $-0.29$ نقطة لكل تلميذ إضافي، في مقابل
+قيمة حقيقية $-0.25$. % output: rd_fuzzy
+(من الأعداد المطبوعة، $4.04/(-14.01) = -0.288$؛ ويقسم البرنامج
+القفزتين غير المقرَّبتين.)
+
+\begin{record}[حجم الفصل في إسرائيل]
+في بيانات اختبارات إسرائيلية من عام 1991، وجد أنغريست ولافي (1999) أنّ نمط حجم الفصل
+الصعودي والهبوطي الذي تُحدثه القاعدة يقابله نمط هبوطي صعودي
+في درجات الاختبارات: الفصول الأصغر رفعت درجتَي القراءة والرياضيات لتلاميذ الصف الخامس،
+مع مكاسب أصغر لتلاميذ الصف الرابع، وشبه معدومة لتلاميذ
+الصف الثالث. % ledger: b3rd:al99.result
+بعد عشرين عامًا كرّر المؤلفان أنفسهما ومعهما زميلان آخران الدراسةَ على
+بيانات إسرائيلية للفترة 2002--2011. ظلّت القاعدة تحرّك حجم الفصل بقوة، لكنّ
+الأثر المقدَّر لحجم الفصل في التحصيل صار صفرًا. ووجدوا أيضًا
+عددًا مفرطًا من المدارس ذات أعداد تسجيل تقع فوق العتبات مباشرةً --- فتلميذ إضافي واحد
+يشتري فصلًا إضافيًا كاملًا --- وتحقّقوا من أنّ هذا الفرز لم يفسّر
+لا الأثر القديم ولا الصفر الجديد. % ledger: b3rd:alls.redux
+\end{record}
+
+\section{هل يمكن التلاعب بالمتغير الموجِّه؟}\label{sec:b3:regression-discontinuity:manipulation}
+
+نقطة الضعف في التصميم هي الفرز. فإن كان من يقعون فوق العتبة مباشرةً قد وصلوا إليها
+عمدًا --- تلميذٌ يتوسّل درجةً إضافية، ومدرسةٌ تسجّل
+طفلًا إضافيًا، وأسرة معيشية تكسب أقلّ بقليل لتبقى دون عتبة الاستحقاق
+--- فإنّ من يقعون فوق العتبة مباشرةً يختلفون عمّن دونها في رغبتهم
+وقدرتهم على الفرز، فيفشل شرط الاتصال. ويترك الفرز أثرًا: عددٌ مفرط من الوحدات
+فوق العتبة مباشرةً، وعددٌ قليل دونها مباشرةً.
+
+\begin{omchart}{درجات الامتحان (علامات صحيحة) لعدد 20\,000 مرشّح محاكًى، مع
+علامة النجاح 70، بعد أن رفع المصحِّح نصف الأوراق ذات الدرجات من 66 حتى 69 إلى
+70. الأعمدة: الدرجات بعد إعادة التصحيح؛ الخط: الدرجات قبل إعادة التصحيح.}{بيانات
+محاكاة، برنامج الفصل المُهيَّأ ببذرة عشوائية}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={الدرجة}, ylabel={المرشّحون}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{{بعد إعادة التصحيح}, {قبل إعادة التصحيح}}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+يُقدِّر اختبار ماكرِري (2008) كثافةَ \omterm{def:b3:regression-discontinuity:running-variable}{المتغير الموجِّه}
+فوق \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} مباشرةً وتحتها بملاءمات خطية محلية للمدرّج التكراري،
+ويختبر ما إذا كان لوغاريتم نسبتهما يساوي صفرًا.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{اختبار الكثافة على الدرجات الأصلية والدرجات بعد إعادة التصحيح.}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{لوغاريتم نسبة الكثافتين مباشرةً فوق 70 وتحته.}\label{out:b3:regression-discontinuity:density}
+
+على الدرجات الأصلية لا يجد الاختبار شيئًا، $t = -1.1$؛ وبعد نقل 982 ورقةً
+يقفز لوغاريتم الكثافة بمقدار 1.86، $t = 29.9$. % output: density_test
+والتلاعب الحقيقي نادرًا ما يكون فاضحًا إلى هذا الحد، وللاختبار نقطة
+عمياء واضحة: إن دُفعت بعض الوحدات إلى الأعلى ودُفع عدد مساوٍ منها إلى الأسفل، فتبقى الكثافة
+ملساء بينما لا يبقى التركيب على كل جانب كذلك. وتكمّله اختبارات توازن
+المتغيرات المصاحبة المحدَّدة سلفًا. ولا يمكن لأيٍّ منهما أن يُثبت صحة التصميم؛ فإخفاق
+أيٍّ منهما يصعب تبريره. وحين يقتصر الفرز على عدد قليل من
+الوحدات عند العتبة، يُسقط تصميم \emph{الحلقة} الملاحظات الأقرب إليها
+ويُقدَّر من الباقي (انظر \cref{exo:b3:regression-discontinuity:8}).
+
+\section{تطبيقات العتبات}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[الحدّ الأدنى القانوني لسنّ الشرب]
+في الولايات المتحدة الحدّ الأدنى القانوني لسنّ الشرب هو 21، والسنّ هو \omterm{def:b3:regression-discontinuity:running-variable}{المتغير
+الموجِّه} الذي لا يستطيع أحد التلاعب به. وجد كاربنتر ودوبكن (2009) أنّه عند 21 يقفز
+عدد الأيام التي يشرب فيها الشباب بنسبة 21~\%، ويقفز معدّل
+الوفيات بنسبة 9~\%. % ledger: b3rd:cd09.mortality
+يجيب التصميم بوضوح عن سؤال واحد: ماذا يحدث لمن يبلغون 21 عامًا
+في ظلّ قانون يحدّد 21 عامًا سنًّا للشرب؟ أمّا إن كان سنٌّ آخر سيغيّر إجمالي الوفيات، أم
+سيقتصر الأمر على نقلها، فهذا سؤال لا تستطيع العتبة الإجابة عنه.
+\end{record}
+
+\begin{model}{الانحدار ذو الانقطاع}
+\assumes تقفز المعالجة أو احتمالها عند عتبة قطع معلومة من متغيّر
+موجِّه مُلاحَظ؛ ولا تستطيع الوحدات تحديد موقعها بدقة على أحد جانبي العتبة؛ وتكون
+متوسطات النتائج الكامنة متصلةً عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}؛ وفي التصميم الضبابي يؤثّر عبور
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} في النتيجة من خلال المعالجة وحدها.
+\predicts قفزة في النتيجة عند العتبة تساوي الأثر عندها؛ لا قفزة
+في المتغيرات المصاحبة المحدَّدة سلفًا؛ وكثافة ملساء للمتغير الموجِّه؛ ولا قفزة عند
+عتبات وهمية حيث لا يتغيّر شيء.
+\tested في الانتخابات المتقاربة، لا تقفز حصة الأصوات قبل الانتخاب
+بينما تقفز بعده؛ وقد رصدت مدرّجات \omterm{def:b3:regression-discontinuity:running-variable}{المتغير الموجِّه} فرزًا حقيقيًا،
+كما في عتبات التسجيل في المدارس الإسرائيلية.
+\breaks حين تفرز الوحدات بدقة (التسجيلات، والامتحانات المعادُ تصحيحها، والدخل الواقع
+دون عتبة بقليل)؛ وحين تستعمل سياسة أخرى العتبة نفسها (قد يغيّر سنّ 21 قواعد أخرى
+أيضًا)؛ وحين يُلاءَم المنحنى بعيدًا جدًّا عن العتبة؛
+وللأسئلة عن وحدات بعيدة عن العتبة، حيث لا يقول شيئًا.
+\end{model}
+
+\section{تمارين}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+اقرأ المخطط الافتتاحي: قيمة الخطّين المُلاءَمين عند العتبة والقفزة
+القفزة. لماذا تكون النقاط القريبة من $\pm 0.4$ أكثر تشتّتًا من تلك القريبة من
+العتبة؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+احسب حجم الصف الذي تتنبّأ به قاعدة ميمونيدس عند تسجيلات 40 و41 و80،
+و81 و121. عند أيّ من التسجيلات يقفز، وبمقدار كم عند كلٍّ منها؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+من بين المتقدّمين الذين نالوا 68 أو 69 في اختبار القبول، يجد 40\,\% منهم عملًا خلال
+سنة؛ ومن بين من نالوا 70 أو 71 ثم قُبلوا في برنامج تدريب، بلغت النسبة 52\,\%.
+قدّر أثر البرنامج في التشغيل. ما الذي يفترضه التقدير،
+ولماذا قد يبالغ في الأثر إذا كان معدل التشغيل يرتفع مع الدرجة؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+يجد اختبار التوازن أن دخل الوالدين يقفز بنسبة 8~\% عند عتبة
+قطع المنحة الدراسية. ماذا يوحي ذلك، وما الذي ينبغي فحصه بعد ذلك؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+على 300 عيّنة من 800 انتخاب محاكًى، قارن كثيرات الحدود الشاملة من الرتبة
+1 و2 و4 و6 على كل جانب، مُلاءَمةً على كامل البيانات، مع \omterm{def:b3:regression-discontinuity:local-linear}{الانحدار الخطي المحلي}
+ضمن نطاق 0.25. أورِد التحيّز والانحراف المعياري لكلٍّ منها، وبيّن أيّها
+ينبغي استخدامه.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+عند عتبة السنّ، تقفز حصة الأشخاص المشمولين بالتأمين الصحي من 0.60
+إلى 0.85، وتقفز حصة من يزورون الطبيب في السنة من 0.70 إلى 0.75.
+\begin{enumerate}
+\item قدّر أثر التأمين في الزيارات، وبيّن لمن يكون ذلك.
+\item لماذا لا تمثّل هذه النسبة أثر التأمين على 60~\% المؤمَّن عليهم أصلًا
+دون العتبة؟
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+يحقّ للطلبة الذين يحصلون على درجات دون عتبة قطع المنحة الدراسية مباشرةً أن يطلبوا
+إعادة تصحيح امتحانهم، ويفعل ذلك أكثرهم عزمًا. فإن كان العزم يرفع
+الدخل اللاحق، ففي أيّ اتجاه يكون التقدير الحادّ لأثر المنحة
+متحيزًا؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+أعطِ الامتحانات المعاد تصحيحها في \cref{lst:b3:regression-discontinuity:density} متغيّرًا تابعًا:
+لوغاريتم الدخل الذي يرتفع مع الدرجة الحقيقية بمقدار 0.01 لكل درجة، ويقفز بمقدار 0.10 لمن ينجحون.
+احسب القفزة باستخدام جميع الدرجات المسجّلة ومع
+«الحلقات الفارغة» التي تُسقط الدرجة الواحدة والدرجتين على كل جانب من \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}. فسّر
+النتائج.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+تُعلن مدينةٌ أنّ الأسر المعيشية الواقعة دون خطّ دخلٍ ستتلقّى دعمًا،
+لكنها لا تحدّد هذا الخطّ إلا بعد الإبلاغ عن دخول السنة. أيّ نمط
+في البيانات يدلّ على أنّ الخطّ اختير ليشمل
+أسرًا بعينها، ولماذا يهمّ ذلك في دراسة الانحدار ذي الانقطاع؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+أثبِت أنّه مع أوزان متساوية، فإنّ تقدير \omterm{def:b3:regression-discontinuity:local-linear}{الانحدار الخطي المحلي} لنهاية الدالة من
+الأعلى، $\hat a_1$، هو متوسط مرجَّح للمتغير التابع في النافذة الواقعة فوق
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}، $\hat a_1 = \sum_i \omega_i Y_i$، بأوزان $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$، حيث تُقاس $x_i$ من \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}، و$n_1$ هو
+عدد المشاهدات، و$S_k = \sum_i x_i^k$. أثبِت أنّ مجموع الأوزان يساوي
+الواحد، وأنّ بعضها سالب، وأيّها.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+احسب، على 500 عينة مُحاكاة من انتخابات الرسم البياني الافتتاحي، عدد المرات التي
+تشتمل فيها فترة الثقة 95~\% للتقدير الخطي المحلي القفزةَ الحقيقية، عند النوافذ
+0.02، 0.10، 0.25 و0.50. فسّر النمط باستخدام \cref{out:b3:regression-discontinuity:bandwidth}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+تجد دراسةُ الانحدار ذي الانقطاع أنّ منحةً دراسية تُعرض ابتداءً من درجة
+70 ترفع الدخل بنسبة 12~\% للتلاميذ عند 70. يقترح وزير خفض
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} إلى 50. اذكر سببين قد يختلف لأجلهما الأثر عند 50،
+وصِف تصميمًا يمكن أن يُقدِّره.
+\end{exercise}
+
+\section{مسألة: منحة Brenmoor}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- منحة Brenmoor}]\label{pb:b3:regression-discontinuity:scholarship}
+تقدّم مدينةُ Brenmoor، عاصمةُ Brenland (المختلَقة)، منحةً دراسية لكل
+خريج مدرسة يحصل على 70 درجة فأكثر من أصل 100 في الامتحان النهائي. الدرجات
+أعدادٌ صحيحة. تتبّع دراسةٌ 6\,000 من خريجي المدارس حتى سنّ الثلاثين وتسجّل
+لوغاريتم دخلهم، وما إذا كانوا قد تلقّوا المنحة الدراسية أو منحةً مكافئةً
+من جهة أخرى، ولوغاريتم دخل والديهم وقت الامتحان. يُجري
+إحصائيٌّ انحدارات خطية محلية بأوزان مثلثية، مع وضع
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} عند 69.5، أولًا لجميع التلاميذ، ثم لجميع التلاميذ ما عدا
+تلاميذ مدرسةٍ واحدةٍ، تبيّن فيها أنّ معلّمًا أعاد تصحيح أوراق، فرفع بعضَ
+الأوراقِ المرصودةِ 67--69 إلى 70. الأخطاء
+المعيارية المتينة توضع بين قوسين. % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={القفزة في}, column type=l, string replace={award}{المنحة}, string replace={earnings}{الدخل من العمل}, string replace={earnings at 60}{الدخل من العمل عند 60}, string replace={parents' income}{دخل الوالدين}},
+  columns/window/.style={column name={النافذة}, column type=c},
+  columns/all/.style={column name={جميع التلاميذ}, column type=l},
+  columns/without/.style={column name={بدون المدرسة}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+«الدخل» و«الحصول على المنحة» عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} 70؛ و«الدخل عند 60» يضع
+\omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} عند 59.5 بدلًا من ذلك، حيث لا يحدث شيء. يجري اختبار الكثافة عند \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع}
+(النافذة 10) يعطي قفزةً لوغاريتمية في كثافة الدرجات قدرها 0.3036 (0.0798) لجميع
+التلاميذ و0.0623 (0.0841) بدون المدرسة. % figdata: scholarship_density
+
+\medskip\noindent\textbf{الجزء الأول --- عرض المنحة.}
+\begin{enumerate}
+\item هل التصميم حادّ أم ضبابي بالنسبة إلى عرض المنحة؟ وبالنسبة إلى الحصول عليها؟
+\item فسّر القفزة في الدخل عند نافذة بعرض 10، لجميع التلاميذ، بوصفها
+أثرًا لعرض المنحة الدراسية عليهم.
+\item أعطِ فترة الثقة 95~\% لهذا الأثر. هل أثر العرض
+يمكن تمييزه عن الصفر؟
+\item قارن التقديرات عند النوافذ 5 و10 و20. ما الذي يوحي به ثباتها،
+ولماذا تنخفض الأخطاء المعيارية؟
+\item فسّر القفزة في دخل الوالدين. لماذا يُعدّ ذلك مطمئنًا؟
+\item لماذا يكون أثر العرض أصغر من أثر
+المنحة الدراسية نفسها؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- الإقبال.}
+\begin{enumerate}[resume]
+\item فسّر القفزة في الحصول على المنحة عند نافذة بعرض 10.
+\item احسب التقدير الضبابي لأثر الحصول على المنحة في لوغاريتم الدخل عند
+نافذة بعرض 10، وحوّله إلى نسبة مئوية.
+\item احسبه عند النافذتين 5 و20.
+\item قرّب الخطأ المعياري للتقدير الضبابي عند نافذة بعرض 10 بقسمة
+الخطأ المعياري للقفزة في الدخل على القفزة في الحصول على المنحة، وأعطِ
+فترةَ ثقةٍ بنسبة 95~\%.
+\item لمن يكون التقدير الضبابي أثرًا؟ صِف نوعَي التلاميذ
+اللذين يستبعدهما التقدير.
+\item اذكر الافتراض القائل بأنّ العرض يؤثّر في الدخل فقط عبر
+الحصول على المنحة، وأعطِ طريقةً واحدةً قد يفشل بها هذا الافتراض.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- الفحوص.}
+\begin{enumerate}[resume]
+\item فسّر القفزة في الدخل عند 60.
+\item يستخدم \omterm{def:b3:difference-in-differences:placebo}{الاختبار الوهمي} الدرجات من 50 إلى 69 فقط. لماذا يجب أن تتوقّف
+نافذةُ \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} الوهمية دون \omterm{def:b3:regression-discontinuity:running-variable}{عتبة القطع} الحقيقية؟
+\item عند أيّ نافذة تُبلِّغ عن التقدير الرئيسي، وما الذي
+تُبلِّغ عنه إلى جانبه؟
+\item يقول منتقدو الدراسة إنّ أثر المنحة الدراسية هو في معظمه أثر
+اجتياز عتبة مرموقة يلاحظه أصحاب العمل. أيُّ دليل يمكن أن
+يفصل بين الاثنين؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- المعلّم.}
+\begin{enumerate}[resume]
+\item احسب إحصاءة $t$ لاختبار الكثافة لجميع التلاميذ وبدون
+المدرسة. ماذا تُظهران؟
+\item حوّل القفزة اللوغاريتمية لجميع التلاميذ إلى نسبة بين الكثافتين.
+\item من هم التلاميذ الذين أُعيد تصحيح أوراقهم، وكيف يختلفون عن الآخرين
+الواقعين مباشرةً فوق 70؟
+\item في أيّ اتجاه يُفترض أن تُحرّف إعادة التصحيح القفزةَ في الدخل؟ قارن
+التقديرات بوجود المدرسة وبدونها عند كل نافذة.
+\item لماذا لا تكشف القفزة في دخل الوالدين إعادة التصحيح؟
+\item استبعاد المدرسة يزيل التلاعب، لكنه يزيل أيضًا بعض التلاميذ
+النزيهين. متى يكون ذلك مشكلةً؟
+\item اقترح تصميم «الحلقات الفارغة» للعينة الكاملة، وبيّن ما الذي سيُسقطه.
+\item اذكر النتيجة: أثر المنحة الدراسية في الدخل عند
+العتبة، مع فترة ثقته والدليل المستمد من اختبار الكثافة.
+\end{enumerate}
+\end{problem}

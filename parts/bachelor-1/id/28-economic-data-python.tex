@@ -1,0 +1,461 @@
+\chapter{Data Ekonomi dengan Python}\label{ch:b1:economic-data-python}
+
+Tiga analis ditanya seberapa cepat perekonomian zona euro tumbuh dari 2000 sampai
+2023. Analis pertama membagi PDB dalam euro menurut harga berlaku 2023 dengan PDB 2000 dan memperoleh
+$3.24\%$ per tahun. Analis kedua memakai PDB dalam \omterm{def:b1:national-accounts-in-depth:chain-linked}{volume berantai} dan memperoleh $1.23\%$. Analis
+ketiga membagi dengan populasi dan memperoleh $0.95\%$. % computed: code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt
+Ketiganya benar; mereka menjawab tiga pertanyaan yang berbeda, dan laporan
+yang mencetak salah satunya tanpa menyebut yang mana telah membuat kesalahan yang tidak
+dapat ditemukan pembaca. Bab ini membahas langkah-langkah dari tabel terbitan
+ke sebuah angka dalam laporan: memuat, menggabungkan, mengonversi, menyesuaikan
+dan menulis, masing-masing dilakukan oleh skrip yang dapat dijalankan ulang.
+
+\begin{openingchart}{Indeks harga konsumen AS, perubahan bulan-ke-bulan (persen),
+2015--2024: tanpa penyesuaian musiman (biru) dan disesuaikan musiman oleh
+badan statistik (merah).}{Bureau of Labor Statistics, CPI-U semua item
+(CUUR0000SA0, CUSR0000SA0)}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Tahun}, ylabel={Perubahan dari bulan sebelumnya (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.38\linewidth]
+  \addplot[omDef, thin] table[x=t, y=nsa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Seri yang tidak disesuaikan berayun mengikuti kalender: harga naik lebih cepat pada
+bulan pertama tahun dan lebih lambat menjelang akhirnya. Selama 120 bulan
+simpangan bakunya $0.345$ poin, dibandingkan $0.287$ untuk seri yang disesuaikan.
+% figdata: cpi_stats
+Dibaca tanpa penyesuaian, penurunan pada Desember tampak seperti berita;
+itu sekadar pengaruh musim.
+
+\begin{recall}
+Python, list, kamus, fungsi, membaca berkas, dan tabel pertama
+telah dibahas dalam seri ilmu komputer. Laju pertumbuhan dan logaritma
+dibahas pada \cref{ch:b1:models-and-data}; indeks harga, deflator, dan indeks
+berantai dibahas pada \cref{ch:b1:consumer-welfare}.
+\end{recall}
+
+\section{Tiga bentuk data}\label{sec:b1:economic-data-python:shapes}
+
+\begin{definition}[Potong lintang, deret waktu, data panel]\label{def:b1:economic-data-python:shapes}
+\index{potong lintang}\index{deret waktu}\index{data panel}
+Data \emph{potong lintang} mengamati banyak unit pada satu tanggal; data \emph{deret waktu}
+mengamati satu unit pada banyak tanggal; \emph{data panel} mengamati banyak unit pada banyak
+tanggal.
+\end{definition}
+
+\begin{definition}[Unit observasi]\label{def:b1:economic-data-python:unit}
+\index{unit observasi}
+Yang disebut \emph{unit observasi} adalah hal yang digambarkan oleh satu baris tabel: sebuah
+negara pada satu tahun, sebuah rumah tangga, sebuah perusahaan pada satu bulan.
+\end{definition}
+
+\begin{definition}[Kunci penggabungan]\label{def:b1:economic-data-python:key}
+\index{kunci penggabungan}
+Yang disebut \emph{kunci penggabungan} adalah himpunan kolom yang mengenali satu \omterm{def:b1:economic-data-python:unit}{unit
+observasi}, misalnya \texttt{(iso3, year)}: tidak ada dua baris tabel yang memilikinya,
+dan dua tabel digabungkan dengan mencocokkannya.
+\end{definition}
+
+Panel dapat disimpan dalam format \emph{panjang}, yaitu satu baris per unit dan tanggal,
+atau format \emph{lebar}, yaitu satu baris per unit dan satu kolom per tanggal. Tabel panjang
+adalah yang digabungkan dan disaring oleh program; tabel lebar adalah yang dibaca orang.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/first_look.py}{1}{8}{Tampilan pertama sebuah
+tabel: bentuknya, tipe kolomnya, dan baris pertamanya.}\label{lst:b1:economic-data-python:first-look}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/first_look.txt}{Delapan belas baris: dua
+negara selama sembilan tahun. Kuncinya adalah \texttt{(iso3, year)}.}\label{out:b1:economic-data-python:first-look}
+
+Tiga hal patut dibaca sebelum perhitungan apa pun. Bentuk tabel menunjukkan berapa
+baris yang perlu diharapkan dari setiap langkah berikutnya. Tipe data menunjukkan bahwa
+\texttt{iso3} dan \texttt{country} berupa teks dan \texttt{year} berupa bilangan bulat, sehingga tahun
+dapat dibandingkan dan diurutkan. Angka di sebelah kiri, 3469 sampai 3472, adalah
+posisi dalam tabel lengkap, bukan tahun. Keluaran tidak memberi satuannya:
+\texttt{rgdpe} dalam juta dolar 2021 dan \texttt{pop} serta \texttt{emp} dalam
+juta orang. Satuan itu berasal dari dokumentasi sumber, dan skrip apa pun yang membagi satu kolom
+dengan kolom lain harus memakainya.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/long_and_wide.py}{1}{16}{Dari format panjang ke lebar
+dan sebaliknya: \texttt{pivot} dan \texttt{melt}.}\label{lst:b1:economic-data-python:long-wide}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/long_and_wide.txt}{Dua puluh lima baris panjang,
+lima kali lima lebar, dua puluh lima lagi setelah dikembalikan ke format panjang.}\label{out:b1:economic-data-python:long-wide}
+
+\texttt{pivot} memecah kunci: \texttt{iso3} menjadi baris dan
+\texttt{year} menjadi kolom, sehingga setiap pasangan hanya boleh muncul sekali, atau pandas
+menimbulkan galat. \texttt{melt} menyatukan kembali kunci, dengan nama kolom lama
+dalam kolom tersendiri. Proses bolak-balik mengembalikan 25 baris yang
+menjadi asal, sebuah pemeriksaan murah bahwa tidak ada yang hilang. Tabel lebar adalah
+yang sebaiknya dibaca. PDB per orang Jerman pada 2023, 59\,854 dolar, masih
+di bawah tingkat 2019 sebesar 60\,283; dilihat dari tabel panjang, perbandingan itu
+memerlukan penyaringan.
+
+\section{Memuat dan menggabungkan}\label{sec:b1:economic-data-python:joining}
+
+Dua sumber jarang mencakup unit yang sama. Penggabungan hanya menyimpan yang cocok, dan
+apa pun yang tidak cocok hilang tanpa pemberitahuan, kecuali kita memintanya.
+Argumen \texttt{indicator=True} menambahkan kolom yang menyatakan, untuk setiap baris,
+apakah kuncinya ditemukan di kedua tabel atau hanya di salah satunya.
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[thick, omDef] (0,0) circle (1.3);
+  \draw[thick, omThm] (1.6,0) circle (1.3);
+  \node at (-0.75,0) {\shortstack{Bank Dunia\\hanya: 69}};
+  \node at (0.8,0) {\shortstack{keduanya\\178}};
+  \node at (2.2,0) {\shortstack{Penn\\hanya: 7}};
+  \node[anchor=north] at (0.8,-1.4) {kunci: \texttt{(iso3, year)}, 2019};
+\end{tikzpicture}
+
+{\small Menggabungkan tabel Bank Dunia dan Penn untuk 2019. Sebanyak 69 kunci yang hanya
+ditemukan di tabel Bank Dunia sebagian besar adalah agregat (kawasan, kelompok pendapatan);
+7 kunci yang hanya ditemukan di tabel Penn adalah perekonomian yang tidak dicakup
+seri Bank Dunia pada tahun itu.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_sources.py}{1}{13}{Penggabungan luar
+dengan indikator: hitung yang tidak cocok.}\label{lst:b1:economic-data-python:join}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_sources.txt}{178 kecocokan, 69 kunci
+hanya di tabel Bank Dunia, 7 hanya di tabel Penn.}\label{out:b1:economic-data-python:join}
+
+Kunci pertama yang hanya ditemukan di tabel Bank Dunia menunjukkan sebagian besar
+isinya. AFE dan AFW adalah dua bagian Afrika sub-Sahara, ARB adalah dunia Arab,
+dan CEB adalah Eropa Tengah dan negara-negara Baltik: agregat, bukan negara.
+AFG dan AND adalah negara yang tidak dicakup tabel Penn. Ketujuh kunci
+yang hanya ditemukan di tabel Penn --- Anguilla, Montserrat, Kepulauan Virgin Britania,
+Taiwan, Sudan Selatan, Venezuela, dan Yaman --- tidak memiliki nilai dalam
+seri Bank Dunia ini. Penggabungan dalam akan membuang seluruh 76 kunci tanpa
+peringatan.
+
+Kesalahan senyap yang paling sering justru kebalikannya: kunci yang terlalu pendek.
+Menggabungkan dua panel hanya menurut negara, tanpa tahun, memasangkan setiap
+tahun dari satu tabel dengan setiap tahun dari tabel lainnya.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_trap.py}{1}{13}{Penggabungan dengan kunci
+terlalu sedikit, dan pemeriksaan yang seharusnya menangkapnya.}\label{lst:b1:economic-data-python:trap}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_trap.txt}{Lima tahun untuk masing-masing sisi:
+kunci pendek melipatgandakan jumlah baris sebanyak lima.}\label{out:b1:economic-data-python:trap}
+
+Hitungannya menunjukkan apa yang terjadi. Selama lima tahun, tabel Bank Dunia
+memiliki 199 perekonomian dan tabel Penn 185, dan 178 ada di keduanya. Dengan kunci yang
+benar, penggabungan mempertahankan 890 pengamatan negara-tahun yang ditemukan di keduanya.
+Jika hanya menurut negara, setiap pengamatan negara-tahun itu dipasangkan dengan kelima
+tahun dari tabel lainnya: $890 \times 5 = 4\,450$ baris, yang masing-masing tampak
+sebagai data yang valid.
+
+Argumen \texttt{validate="one\_to\_one"} membuat pandas memunculkan galat jika
+suatu kunci muncul dua kali di salah satu sisi. Hanya butuh satu baris, dan
+galat senyap berubah menjadi galat yang jelas.
+
+\section{Satuan dan frekuensi}\label{sec:b1:economic-data-python:units}
+
+Suatu seri adalah tingkat (PDB dalam euro), rasio (PDB per orang, rasio utang),
+atau laju (inflasi). Mengubah data bulanan menjadi data tahunan bergantung pada
+apa yang diukur seri tersebut: arus (belanja dalam sebulan) dijumlahkan; harga
+atau laju dirata-ratakan; stok (utang pada akhir bulan) mengambil
+nilai terakhir.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/monthly_to_yearly.py}{1}{14}{Rata-rata tahunan
+dari indeks harga bulanan, nilai Desember, dan rata-rata tahunan yang
+dipublikasikan.}\label{lst:b1:economic-data-python:yearly}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/monthly_to_yearly.txt}{Rata-rata yang dihitung
+sama dengan yang dipublikasikan hingga tiga desimal.}\label{out:b1:economic-data-python:yearly}
+
+Angka tahunan yang dipublikasikan adalah rata-rata dari dua belas bulan, dan
+daftar program menemukannya kembali hingga desimal ketiga. Dalam tahun-tahun kenaikan
+harga ini, nilai Desember selalu berada di atas rata-rata setiap tahun, sebesar 1.7 poin
+pada 2020 dan 4.1 pada 2022. Laporan yang membandingkan nilai Desember satu tahun
+dengan rata-rata tahun lain mencampuradukkan dua ukuran.
+
+Fungsi pembantu \texttt{monthly} yang diimpor daftar-daftar program ini membuang
+baris yang dipakai kantor statistik untuk rata-rata tahunan (periode \texttt{M13}) dan
+mengindeks baris lainnya menurut \texttt{(year, month)}.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/cpi_tools.py}{1}{19}{Seri bulanan
+yang diindeks menurut tahun dan bulan.}\label{lst:b1:economic-data-python:cpi-tools}
+
+Berkas ini adalah modul, bukan skrip: ia tidak mencetak apa pun, dan daftar-daftar
+program lain mengimpor fungsinya, sehingga semuanya menyaring kode periode dengan cara
+yang sama. Peringatan yang dibungkamnya menyangkut sebuah kolom berkas pemuat yang
+tidak dibaca oleh daftar program mana pun.
+
+\begin{definition}[Tingkat tahunan]\label{def:b1:economic-data-python:annualised}
+\index{tingkat tahunan}
+\emph{Tingkat tahunan} dari suatu perubahan dalam periode yang lebih pendek dari setahun adalah
+perubahan yang akan diberikan selama setahun jika diulang: untuk perubahan bulanan $g$,
+$(1 + g)^{12} - 1$; untuk perubahan kuartalan, $(1 + g)^4 - 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/changes.py}{1}{13}{Tiga cara melaporkan
+inflasi satu bulan.}\label{lst:b1:economic-data-python:changes}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/changes.txt}{Juni 2022: perubahan bulanan
+sebesar 1.26\% menjadi 16\% tahunan; perubahan dua belas bulan adalah 9\%.}\label{out:b1:economic-data-python:changes}
+
+Bulan yang sama memberikan kenaikan sebesar $1.26\%$, $8.98\%$ atau $16.16\%$, bergantung pada
+pertanyaannya. % computed: code/bachelor-1/28-economic-data-python/outputs/changes.txt
+Laju bulanan yang dinyatakan tahunan itu bergejolak dan memperbesar pengaruh musim;
+perubahan dua belas bulan lebih halus, tetapi rata-rata terlambat enam bulan.
+
+\section{Penyesuaian musiman}\label{sec:b1:economic-data-python:seasonal}
+
+\begin{definition}[Penyesuaian musiman, faktor musiman]\label{def:b1:economic-data-python:seasonal}
+\index{penyesuaian musiman}\index{faktor musiman}
+\emph{Faktor musiman} adalah rasio khas suatu seri pada bulan (atau kuartal) tertentu
+terhadap tren-nya. \emph{Penyesuaian musiman} membagi setiap nilai dengan
+faktor bulannya, sehingga gerakan yang berulang pada waktu yang sama setiap
+tahun dihilangkan.
+\end{definition}
+
+Metode yang paling sederhana memperkirakan tren dengan rata-rata bergerak terpusat
+dua belas bulan, dengan bobot $1/24$ pada kedua ujung dan $1/12$ pada sebelas bulan
+di antaranya, sehingga setiap bulan kalender dihitung sama. Rasio seri
+terhadap tren itu, dirata-ratakan bulan demi bulan dan diskalakan agar rata-ratanya 1,
+menghasilkan faktornya.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/seasonal_by_hand.py}{1}{27}{Rasio terhadap
+rata-rata bergerak terpusat, sebagai fungsi.}\label{lst:b1:economic-data-python:seasonal}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/seasonal_by_hand.txt}{Harga berada $0.43\%$ di atas
+tren pada Juni dan $0.63\%$ di bawah pada Desember; seri hitungan tangan bergerak
+sejalan dengan seri resmi.}\label{out:b1:economic-data-python:seasonal}
+
+Faktornya berkisar dari 0.9937 pada Desember hingga 1.0043 pada Juni, dengan ayunan sekitar
+satu persen dalam setahun. Ayunan itu setara dengan satu bulan penuh
+inflasi tahun 2022, sebab itulah seri tanpa penyesuaian pada grafik pembuka
+berayun. Dalam fungsi, rata-rata dua belas bulan yang dirata-ratakan dengan dirinya sendiri yang digeser
+sebesar satu bulan menghasilkan tren terpusat, dengan bobot $1/24$ pada kedua ujung.
+Enam bulan pertama dan enam bulan terakhir tidak memiliki tren terpusat dan dibuang. Metode
+resmi mengisinya dengan proyeksi (kotak ukuran di bawah).
+
+\begin{omchart}{Inflasi harga konsumen AS, perubahan bulan ke bulan (persen),
+2015--2024: disesuaikan secara musiman oleh badan statistik (merah) dan oleh
+daftar kode (hitam, putus-putus).}{Biro Statistik Tenaga Kerja, CPI-U; penyesuaian oleh
+\cref{lst:b1:economic-data-python:seasonal}}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Tahun}, ylabel={Perubahan dari bulan sebelumnya (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.36\linewidth]
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[black, thin, dashed] table[x=t, y=hand, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Kedua seri yang telah disesuaikan memiliki korelasi $0.975$ selama 120 bulan.
+% figdata: cpi_stats
+Tabel grafik ditulis oleh skrip yang mengimpor fungsi dalam daftar kode,
+sehingga grafik dan daftar kode tidak mungkin berbeda.
+
+\begin{measure}[Penyesuaian musiman]
+Badan statistik menghitung faktornya dengan metode X-13ARIMA-SEATS,
+yang memperpanjang seri dengan proyeksi sebelum dirata-ratakan, sehingga
+bulan-bulan terbaru memiliki tren terpusat, dan menangani pencilan serta
+efek kalender. Faktornya diperbarui setiap Februari, dan
+data yang telah disesuaikan selama lima tahun sebelumnya direvisi. % ledger: b1:bls-x13
+Oleh karena itu, angka yang telah disesuaikan tidak pernah final: Desember tahun lalu
+akan berubah pada Februari depan.
+\end{measure}
+
+\section{Deflasi, pengindeksan, logaritma dan pertumbuhan}\label{sec:b1:economic-data-python:deflating}
+
+Seri riil membagi seri nominal dengan indeks harga dan mengalikannya dengan
+nilai tahun dasarnya. Indeks yang dibasiskan ulang ke tahun $b$ dibagi dengan nilainya
+pada $b$ lalu dikalikan 100. Selisih logaritma adalah laju pertumbuhan dalam
+poin log; rata-ratanya selama suatu rentang adalah laju pertumbuhan log rata-rata, yang
+mendekati laju majemuk ketika pertumbuhannya kecil.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/deflate_and_index.py}{1}{14}{PDB riil Brenland,
+indeks dengan 2020 = 100, dan laju pertumbuhan log rata-ratanya.}\label{lst:b1:economic-data-python:deflate}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/deflate_and_index.txt}{PDB riil tumbuh
+$14.3\%$ dari 2020 hingga 2025; seri hasil hitung ulang sama dengan seri yang dipublikasikan.}\label{out:b1:economic-data-python:deflate}
+
+Baris terakhir adalah pemeriksaan: menghitung ulang seri yang dipublikasikan dan tidak menemukan
+selisih adalah cara kita mengetahui bahwa deflator dan tahun dasarnya sama dengan yang diasumsikan.
+Deflator yang dirantai tahun demi tahun (lihat \cref{ch:b1:consumer-welfare})
+menghasilkan komponen riil yang tidak menjumlah ke PDB riil: pemeriksaan yang menjumlahkan
+konsumsi riil, investasi, belanja pemerintah, dan ekspor neto, lalu
+gagal, dengan alasan yang harus dinyatakan. Pemeriksaan dalam daftar kode tidak dapat
+gagal seperti itu, karena PDB riil dihitung ulang dari deflatornya sendiri.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/per_person_growth.py}{1}{19}{Tiga laju
+pertumbuhan dari pembuka bab.}\label{lst:b1:economic-data-python:per-person}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt}{Harga, lalu
+jumlah penduduk, masing-masing mengurangi dua poin dan kemudian seperempat poin dari
+angka pertama.}\label{out:b1:economic-data-python:per-person}
+
+Setiap baris membagi dengan satu hal lagi. Harga mengurangi 2.01 poin per tahun dari
+pertumbuhan nominal, dari 3.24 menjadi 1.23, dan pertumbuhan penduduk mengurangi 0.28 poin lagi,
+menyisakan 0.95. Fungsi \texttt{yearly} menghitung laju majemuk dari
+dua tahun ujung saja, sehingga resesi di dalam rentang tidak tampak di dalamnya.
+Itu adalah pilihan metode, dan ia harus dicantumkan di samping angka ketika
+angka itu dicetak.
+
+\section{Grafik adalah tabel yang ditulis skrip}\label{sec:b1:economic-data-python:reproducible}
+
+\begin{definition}[Komputasi dapat direproduksi]\label{def:b1:economic-data-python:reproducible}
+\index{komputasi dapat direproduksi}
+Sebuah komputasi \emph{dapat direproduksi} apabila menjalankan ulang skripnya pada
+masukan yang sama menghasilkan keluaran yang sama, byte demi byte, tanpa langkah yang dikerjakan
+dengan tangan.
+\end{definition}
+
+Setiap grafik dalam buku ini digambar dari berkas CSV yang
+ditulis oleh skrip yang telah diuji; tidak ada angka dalam grafik yang diketik. Ketika sumber direvisi, skrip
+dijalankan ulang, dan setiap grafik serta setiap angka yang dikutip ikut berubah.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/write_chart_table.py}{2}{15}{Menulis tabel
+grafik dua kali dan membandingkan byte-nya.}\label{lst:b1:economic-data-python:write}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/write_chart_table.txt}{Digest yang sama dua kali:
+berkasnya sama.}\label{out:b1:economic-data-python:write}
+
+Digest adalah sidik jari dari byte sebuah berkas: perubahan satu karakter di mana pun
+menghasilkan digest yang berbeda. Dua kali menjalankan yang mencetak enam belas digit
+heksadesimal yang sama menulis berkas yang sama. Akhir baris yang tetap penting
+di sini. Jika dibiarkan pada bawaannya, sistem operasi memilih karakter
+akhir baris, dan dua mesin dapat menulis angka yang sama dalam
+byte yang berbeda.
+
+\begin{record}[Sebuah lembar kerja dan dua pilihan]
+Sebuah studi yang banyak dikutip tentang utang publik dan pertumbuhan (Reinhart dan Rogoff 2010)
+di 20 perekonomian maju
+selama 1946--2009 melaporkan bahwa tahun-negara dengan utang publik di atas $90\%$ dari
+PDB memiliki laju pertumbuhan rata-rata $-0.1\%$. Dengan bekerja dari lembar kerja milik penulisnya,
+sebuah replikasi menemukan bahwa kesalahan pengkodean membuat lima negara tertinggal dari sebuah
+rata-rata, bahwa beberapa tahun yang tersedia dikecualikan, dan bahwa rata-ratanya dibobot secara tidak lazim;
+setelah dikoreksi, laju pertumbuhannya $2.2\%$
+(Herndon, Ash dan Pollin 2014). % ledger: b1:herndon2014
+Rumus yang diketik ke dalam sel tidak terlihat pada halaman yang mengutip
+hasilnya. Skrip yang dapat dijalankan ulang, dan pemeriksaan yang menghitung ulang angka yang
+angka yang dipublikasikan, adalah cara kesalahan seperti itu ditemukan.
+\end{record}
+
+\section*{Latihan}\label{sec:b1:economic-data-python:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:shapes-ex}
+Berikan bentuk, \omterm{def:b1:economic-data-python:unit}{unit observasi}, dan kunci dari tabel yang dicetak
+oleh \cref{out:b1:economic-data-python:first-look,out:b1:economic-data-python:long-wide},
+dan dari deret bulanan pada \cref{lst:b1:economic-data-python:cpi-tools}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:yoy}
+Dari \cref{out:b1:economic-data-python:changes}, berikan perubahan dua belas bulan
+dari indeks yang tidak disesuaikan dan yang disesuaikan pada Juni 2022. Mengapa keduanya berbeda?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:annualise}
+Harga naik sebesar $0.4\%$ dalam sebulan. Berikan \omterm{def:b1:economic-data-python:annualised}{tingkat tahunannya}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:aggregate}
+Agregasi dari bulan ke tahun yang mana --- rata-rata, jumlah, atau nilai terakhir --- yang paling sesuai
+untuk tingkat pengangguran, ekspor, indeks harga konsumen, populasi
+dan utang pemerintah?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:maddison}
+Gabungkan tabel Penn World Table dan tabel Maddison Project untuk 2019 menurut
+\texttt{(iso3, year)}. Berapa kunci yang cocok, dan berapa yang hanya ditemukan di salah satu
+tabel saja? Sebutkan dua jenis unit pada setiap kelompok.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:rebase}
+Ubah dasar indeks harga konsumen Brenland ke 2025 = 100 dan hitung rata-rata
+laju pertumbuhan log dari 2016 hingga 2025.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:toy}
+Sebuah deret kuartalan adalah $x_t = 100 + t + s_t$ untuk $t = 0, \dots, 11$, dengan musim $s$ sebesar
+$+2$, $-1$, $-2$ dan $+1$ pada kuartal 1 sampai 4. Dengan menggunakan selisih dari rata-rata bergerak
+empat kuartal terpusat, pulihkan musimnya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:falling}
+Populasi suatu negara menurun. Prediksikan tanda dari selisih antara
+pertumbuhan PDB per orang dan pertumbuhan PDB negara tersebut.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:hook}
+Hitung ulang ketiga laju pertumbuhan dari \cref{lst:b1:economic-data-python:per-person} untuk
+2000--2019. Yang mana dari ketiganya berubah paling banyak ketika tahun-tahun pandemi
+dikeluarkan?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:quarterly}
+Tulis \texttt{adjust\_q}, versi kuartalan dari \texttt{adjust}, dan uji pada sebuah
+deret dengan musim multiplikatif yang diketahui sebesar $0.98$, $1.01$, $1.03$ dan $0.98$ serta
+tren sebesar $0.5\%$ per kuartal.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:silent}
+Berkas ekspor tabel Penn milik seorang rekan menuliskan kode negara dengan huruf
+kecil. Penggabungan kiri tabel Bank Dunia dengannya berjalan tanpa galat. Apa
+yang dikembalikannya, dan pemeriksaan apa yang akan menangkap galat tersebut?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:base}
+Deret PDB riil dihitung dengan deflator yang tahun dasarnya tidak sama dengan
+yang dinyatakan. Pemeriksaan sederhana apa yang akan mengungkapkannya?
+\end{exercise}
+
+\section{Soal: Portal Data Terbuka Brenland}\label{sec:b1:economic-data-python:problem}
+
+\begin{problem}[{Soal akhir pekan --- memeriksa angka sebuah portal}]\label{pb:b1:economic-data-python:portal}
+Kantor statistik Brenland (fiktif) menerbitkan neracanya, perdagangannya
+dengan Kestria, dan keranjang konsumsinya, serta sebuah judul: ``\omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil},
+2015--2025: $4.7\%$ per tahun''. Berkas perdagangannya memiliki satu tahun yang salah ketik. Indeks harga konsumen bulanannya
+untuk 2015--2024 dibangun dari indeks tahunan, dengan \omterm{def:b1:economic-data-python:seasonal}{faktor musiman}
+$1 + 0.004\sin(2\pi(m - 3)/12)$ pada bulan $m$ dan sedikit derau. Setiap
+jawaban berasal dari skrip.
+
+\medskip\noindent\textbf{Bagian I --- Memuat dan memeriksa.}
+\begin{enumerate}
+  \item Berapa baris yang dimiliki tabel neraca, dan tahun-tahun yang mana?
+  \item Periksa bahwa $GDP = C + I + G + X - M$ pada setiap tahun.
+  \item Periksa bahwa defisit sama dengan belanja dikurangi penerimaan.
+  \item Berapa baris yang dimiliki tabel perdagangan dan keranjang, dan mengapa 130?
+  \item Berapa indeks harga pada 2015, dan mengapa perlu diperiksa?
+  \item Mengapa pemeriksaan ini dijalankan sebelum analisis apa pun?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Penggabungan.}
+\begin{enumerate}[resume]
+  \item Gabungkan neraca dan berkas perdagangan portal menurut \texttt{year} dengan
+    indikator. Tahun mana dari neraca yang tidak menemukan pasangan?
+  \item Tahun mana yang muncul dua kali dalam berkas perdagangan?
+  \item Apa yang akan dilakukan \texttt{validate="one\_to\_one"}?
+  \item Perbaiki berkasnya, lalu gabungkan lagi.
+  \item Berapa bagian ekspor Brenland yang dikirim ke Kestria pada 2025?
+  \item Berapa nilai ekspor tersebut dalam kest?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Indeks bulanan.}
+\begin{enumerate}[resume]
+  \item Berapa \omterm{def:b1:economic-data-python:seasonal}{faktor musiman} yang sebenarnya untuk Juni?
+  \item Faktor apa yang dipulihkan \texttt{adjust} untuk Juni?
+  \item Bagaimana dengan Desember?
+  \item Berapa galat terbesar dari faktor yang dipulihkan?
+  \item Bandingkan perubahan dua belas bulan pada Desember 2024 dengan perubahan
+    rata-rata tahunan dari 2023 ke 2024.
+  \item Yang mana dari keduanya akan kamu laporkan untuk 2024, dan mengapa?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Judul.}
+\begin{enumerate}[resume]
+  \item Bagaimana portal memperoleh $4.7\%$?
+  \item Hitung \omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil} dengan deflator.
+  \item Hitung rata-rata pertumbuhan log, dan jelaskan mengapa sedikit lebih rendah.
+  \item Hitung pertumbuhan PDB riil per orang.
+  \item Hitung pertumbuhan PDB nominal dibagi indeks harga konsumen,
+    dan jelaskan mengapa hasilnya berbeda dari jawaban pertanyaan 20.
+  \item Nyatakan hasilnya: \omterm{prop:b1:models-and-data:real-growth}{pertumbuhan riil} Brenland yang terkoreksi, 2015--2025.
+\end{enumerate}
+\end{problem}

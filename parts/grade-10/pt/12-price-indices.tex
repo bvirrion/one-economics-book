@@ -1,0 +1,287 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-12. Laspeyres and Paasche indices, substitution
+% bias, quality adjustment and new goods, CPI against the deflator, indexation, the real interest rate. Real
+% numbers: figdata/grade-10/12-price-indices/ (BLS CPI-U item indexes, annual averages). Ledger: the 1996
+% US commission's bias estimate. Brenland basket invented (code/shared/country basket.csv); the 2025
+% quantities of the weekend problem are invented in the problem itself.
+\chapter{Índices de preços e o custo de vida}\label{ch:g10:price-indices}
+
+Entre 2000 e 2025, os preços que os consumidores americanos pagaram subiram 87\,\% em média. As mensalidades e taxas universitárias subiram 188\,\%, e o preço
+das roupas subiu 1.3\,\%. O índice de preços de computadores caiu de 100 para 7.6: por essa medida, os computadores custam 92\,\% menos em 2025 do que em 2000. Isso não significa que
+as etiquetas de preço nas lojas caíram 92\,\%. O índice mede o preço da capacidade de computação, e não o de uma caixa: um computador de
+2025 faz muito mais do que um de 2000, e o índice conta isso como uma queda de preço.
+% figdata: us_summary (all 187.0, tuition 287.8, apparel 101.3, computers 7.6; 2000 = 100)
+
+Um índice de preços parece algo simples, um único número que diz quanto os preços subiram. Este capítulo mostra como ele é construído, por que todo modo de
+construí-lo envolve uma escolha, em que sentido cada escolha enviesa o resultado, e como o índice é usado para proteger salários, pensões e empréstimos da inflação.
+
+\begin{openingchart}{Preços ao consumidor nos Estados Unidos, 2000--2025, médias anuais, 2000 = 100, em escala de potências de dez: todos os itens e três dos
+itens do índice.}{US Bureau of Labor Statistics, índice de preços ao consumidor para todos os consumidores urbanos (CPI-U), média das cidades dos EUA: todos os itens; computadores,
+periféricos e assistentes residenciais inteligentes; mensalidades e taxas universitárias; vestuário}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.72\linewidth, height=6.4cm, xmin=2000, xmax=2025, ymin=5, ymax=400, log basis y=10,
+  log ticks with fixed point, ytick={10,100}, ylabel={índice, 2000 = 100}, xtick={2000,2005,...,2025},
+  legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+\addplot[black, thick] table[x=year, y=all] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{todos os itens}
+\addplot[omThm, thick] table[x=year, y=tuition] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{mensalidades}
+\addplot[omMeth, thick] table[x=year, y=apparel] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{vestuário}
+\addplot[omDef, thick] table[x=year, y=computers] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{computadores}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Do livro dos anos 6--9: um \emph{índice de preços} compara o custo de uma cesta de bens com seu custo em um ano-base fixado em 100; a
+\emph{taxa de inflação} é a taxa anual de variação de um índice de preços; o \emph{índice de preços ao consumidor} usa a cesta comprada pelos domicílios; um valor \emph{real} é um valor nominal
+dividido por um índice de preços. Do \cref{ch:g10:national-accounts}: o \omterm{def:g10:national-accounts:nominal-gdp}{deflator do PIB}. Da matemática: médias ponderadas.
+\end{recall}
+
+\section{Uma cesta fixa e uma cesta atual}\label{sec:g10:price-indices:baskets}
+
+Denotam-se por $p_{0,i}$ e $q_{0,i}$ o preço e a quantidade do bem $i$ no ano-base, e por $p_{t,i}$, $q_{t,i}$ os do ano $t$.
+
+\begin{definition}[Índices de Laspeyres e de Paasche]\label{def:g10:price-indices:laspeyres}
+O \emph{índice de Laspeyres}\index{índice de Laspeyres} valora a cesta do ano-base: $L_t = 100 \times \sum_i p_{t,i}\,q_{0,i} \big/ \sum_i p_{0,i}\,q_{0,i}$. O
+\emph{índice de Paasche}\index{índice de Paasche} valora a cesta do ano corrente: $P_t = 100 \times \sum_i p_{t,i}\,q_{t,i} \big/ \sum_i p_{0,i}\,q_{t,i}$.
+\end{definition}
+\phantomsection\label{def:g10:price-indices:paasche}
+
+\begin{example}[Maçãs e peras]\label{ex:g10:price-indices:two-goods}
+No ano-base, maçãs e peras custavam, ambas, 1 dalen o quilo, e um domicílio compra 10 quilos de cada uma. Um ano depois, as maçãs custam 2 e as peras continuam custando 1;
+o domicílio compra 6 quilos de maçãs e 14 de peras. Então $L = 100 \times (2 \times 10 + 1 \times 10)/(10 + 10) = 150$, e $P = 100 \times (2 \times 6 + 1 \times
+14)/(6 + 14) = 130$. Os dois índices respondem a duas perguntas diferentes: quanto mais custa a cesta antiga, e quanto mais custa a cesta nova
+do que custaria aos preços do ano-base.
+\end{example}
+
+Um \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres} é uma média ponderada dos preços relativos $r_i = p_{t,i}/p_{0,i}$, com pesos iguais à participação de cada bem nos gastos do ano-base:
+$\sum_i p_{t,i} q_{0,i} / \sum_i p_{0,i} q_{0,i} = \sum_i w_i\, r_i$ com $w_i = p_{0,i} q_{0,i} / \sum_j p_{0,j} q_{0,j}$. O \omterm{def:g10:price-indices:laspeyres}{índice de Paasche} é o mesmo tipo de média,
+com pesos $v_i = p_{0,i} q_{t,i} / \sum_j p_{0,j} q_{t,j}$ tomados da cesta atual avaliada a preços do ano-base.
+
+\begin{proposition}[A substituição faz Paasche ficar abaixo de Laspeyres]\label{prop:g10:price-indices:substitution}
+Com dois bens, suponha-se que o preço do bem 1 suba em relação ao bem 2 ($r_1 > r_2$), e os compradores migrem para o bem 2, de modo que o peso do bem 1 na cesta atual
+avaliada a preços do ano-base é menor do que na cesta do ano-base ($v_1 < w_1$). Então $P_t < L_t$.
+\end{proposition}
+\begin{proof}
+$L_t/100 = w_1 r_1 + (1 - w_1) r_2 = r_2 + w_1 (r_1 - r_2)$ e, de modo análogo, $P_t/100 = r_2 + v_1 (r_1 - r_2)$. Como $r_1 - r_2 > 0$ e $v_1 < w_1$, $P_t < L_t$.
+\end{proof}
+
+\begin{definition}[Viés de substituição]\label{def:g10:price-indices:substitution-bias}
+O \emph{viés de substituição}\index{viés de substituição} de um índice de cesta fixa é o montante pelo qual ele superestima a alta do custo de vida, porque ignora
+que os compradores passam para bens cujos preços subiram menos.
+\end{definition}
+
+No exemplo, o domicílio poderia ter comprado sua cesta antiga por 30 dalens; escolheu outra cesta, custando 26, que provavelmente lhe agradava pelo menos tanto
+quanto a antiga, aos novos preços. O \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres}, 150, diz que o domicílio precisa de 50\,\% a mais de dinheiro para estar igualmente bem; ele precisa de um pouco menos, porque pode trocar de cesta.
+
+\begin{definition}[Índice encadeado]\label{def:g10:price-indices:chain-linked}
+Um \emph{índice encadeado}\index{índice encadeado} atualiza a cesta a cada ano: mede a variação de um ano para o seguinte com a cesta daquele ano,
+e multiplica as variações anuais entre si.
+\end{definition}
+
+O encadeamento mantém a cesta próxima do que as pessoas compram, e por isso o \omterm{def:g10:price-indices:substitution-bias}{viés de substituição} de cada elo é pequeno.
+
+\begin{omchart}{Brenland: preços dos cinco bens da cesta de consumo, 2000--2025, cada um com 2015 = 100.}{Levantamento de preços de Brenland (dados fictícios)}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.84\linewidth, height=5.6cm, xmin=2000, xmax=2025, ymin=50, ymax=200, ylabel={2015 = 100}, xtick={2000,2005,...,2025},
+  legend pos=north west, legend columns=2, legend style={font=\scriptsize}]
+\addplot[omThm, thick] table[x=year, y=energy] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{energia}
+\addplot[omDef, thick] table[x=year, y=rent] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{aluguel}
+\addplot[omProp, thick] table[x=year, y=bread] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{pão}
+\addplot[omMeth, thick] table[x=year, y=transport] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{transporte}
+\addplot[omExo, thick] table[x=year, y=clothing] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{vestuário}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+O índice de preços ao consumidor de Brenland é o \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres} da cesta que um domicílio comprou em 2015: 300 pães, 12 meses de aluguel, 100 bilhetes de transporte,
+20 peças de vestuário e 3000 unidades de energia, que custaram \dal{10850} a preços de 2015. Em 2025 a mesma cesta custou \dal{15565.68}, e o índice ficou em 143.46.
+O aluguel representou 77.4\,\% do orçamento de 2015, de modo que a alta de 42.9\,\% nos aluguéis explica a maior parte do resultado; a energia, cujo preço subiu 84\,\%, pesa apenas 6.9\,\%.
+% figdata: bren_laspeyres (2015 cost 10850, 2025 cost 15565.7, cpi 143.46); bren_goods (rent 142.9, energy 184.0)
+
+\section{Bens novos e bens melhores}\label{sec:g10:price-indices:quality}
+
+A substituição é uma razão pela qual um índice de cesta fixa pode induzir ao erro. Outras duas dizem respeito aos próprios bens.
+
+\begin{definition}[Ajuste de qualidade]\label{def:g10:price-indices:quality-adjustment}
+O \emph{ajuste de qualidade}\index{ajuste de qualidade} retira de uma variação de preço a parcela devida a uma mudança no que o bem faz: quando um modelo novo substitui um
+antigo, o estatístico estima quanto da diferença de preço paga pelos recursos melhores, e considera como variação de preço apenas o restante.
+\end{definition}
+
+Um celular novo custa 600 dalens e substitui um modelo que custava 500. Se o processador mais rápido e a câmera melhor valem 80 dalens, comparando os preços de
+modelos com e sem eles, o preço ajustado pela qualidade é $600 - 80 = 520$, uma alta de 4\,\%, e não de 20\,\%. Estimar o valor de cada recurso a partir dos preços
+de muitos modelos ao mesmo tempo, com uma regressão estatística, é a ideia por trás da linha dos computadores no gráfico de abertura.
+
+Novos bens criam um problema mais difícil. Um bem entra na cesta somente quando um número suficiente de pessoas o compra, muitas vezes depois de o preço ter caído bastante. O ganho dos primeiros
+compradores, que não conseguiam comprá-lo de forma alguma no ano anterior, nunca é registrado como uma queda no custo de vida.
+
+\begin{record}[O viés medido de um índice de preços]
+% ledger: g10:boskin-1996
+Em 1996, a Comissão Consultiva para o Estudo do Índice de Preços ao Consumidor, nos Estados Unidos, estimou que o índice superestimava a inflação em cerca de
+1.1 ponto percentual ao ano em 1996, e em cerca de 1.3 ponto ao ano antes disso. Ela nomeou quatro fontes: substituição entre bens, substituição entre lojas,
+mudança de qualidade e produtos novos. Seu relatório final é datado de 4 de dezembro de 1996. A estimativa teve importância porque muitos pagamentos eram indexados ao IPC: um viés de
+um ponto ao ano, composto ao longo de uma década, acrescenta cerca de um décimo a cada pensão indexada.
+\end{record}
+
+\begin{measure}[Como se constrói um índice de preços ao consumidor]
+Um órgão estatístico primeiro mede o que os domicílios compram, a partir de uma pesquisa de orçamentos domiciliares: isso fornece os pesos. Em seguida, coleta-se, todo mês, os preços
+de várias centenas de tipos de bens e serviços, em lojas, na internet e com prestadores de serviços, em todo o país, acompanhando os mesmos produtos de mês a
+mês. Quando um produto desaparece, ele é substituído pelo mais próximo, e o \omterm{def:g10:price-indices:quality-adjustment}{ajuste de qualidade} descrito acima decide quanto da diferença de preço conta. Os aluguéis
+vêm de uma pesquisa com inquilinos. Os preços são combinados, primeiro dentro de cada tipo de bem e depois entre os bens, com os pesos do orçamento.
+\end{measure}
+
+\section{O índice de preços ao consumidor e o deflator}\label{sec:g10:price-indices:cpi-deflator}
+
+O IPC de Brenland atingiu 143.5 em 2025, e seu \omterm{def:g10:national-accounts:nominal-gdp}{deflator do PIB}, 134.5, ambos com 2015 = 100. Os dois medem coisas diferentes. O IPC precifica o que os domicílios compram,
+inclusive bens importados, e deixa de fora os bens de investimento e as \omterm{def:g10:national-accounts:investment}{compras governamentais}. O deflator precifica tudo o que é produzido no país, inclusive as exportações
+e bens de investimento, e deixa de fora as importações. O IPC usa uma cesta fixa; o deflator, construído a partir do PIB real, usa a composição atual da produção. Quando os preços dos
+bens que os domicílios compram sobem mais depressa que os demais produtos do país, o IPC fica à frente, como ocorreu em Brenland.
+% figdata: code/shared/country accounts.csv (cpi 2025 143.5, deflator 134.5)
+
+\section{Indexação e a taxa de juros real}\label{sec:g10:price-indices:indexation}
+
+\begin{definition}[Indexação]\label{def:g10:price-indices:indexation}
+\emph{indexação}\index{indexação} vincula um pagamento previsto em um contrato ou em uma lei (um salário, uma pensão, um aluguel, as prestações de um empréstimo) a um índice de preços, de modo que ele
+cresce na mesma proporção do índice.
+\end{definition}
+
+Um aluguel de \dal{700} por mês fixado em 2015 e indexado ao IPC de Brenland é $700 \times 143.46/100 \approx \text{\dal{1004}}$ em 2025: o inquilino paga o mesmo aluguel real.
+
+\begin{definition}[Taxa de juros real]\label{def:g10:price-indices:real-interest-rate}
+Se um empréstimo paga uma taxa de juros nominal $i$ ao longo de um ano em que os preços sobem à taxa $\pi$, a \emph{taxa de juros real}\index{taxa de juros real} é a taxa à qual
+o poder de compra do credor cresce: $1 + r = (1 + i)/(1 + \pi)$, logo $r \approx i - \pi$ quando as taxas são pequenas.
+\end{definition}
+
+Emprestar 100 dalens a 5\,\% quando os preços sobem 3\,\% devolve 105 dalens, que compram o que $105/1.03 \approx 101.94$ dalens compravam um ano antes: um retorno real de
+1.94\,\%, próximo de $5 - 3 = 2$\,\%. Quando a inflação é maior que a taxa de juros, a taxa real é negativa: a credora recebe de volta, em bens, menos do que
+emprestou.
+
+\section{Exercícios}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:1}
+Um pão custava 2.00 dalens em 2015 e 2.71 em 2025. Calcule o índice de preços desse pão para 2025, com 2015 = 100.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:2}
+Um ingresso de cinema custa 8 dalens no ano-base, 9 no ano seguinte e 10 no ano posterior. Calcule o índice de cada ano e a inflação de cada ano.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:3}
+Leia o gráfico de abertura. Qual item teve o preço que mais subiu entre 2000 e 2025, e qual teve queda? Em quanto subiram os preços de todos os itens?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:4}
+Uma cesta atribui pesos de 50\,\% à alimentação, 30\,\% à moradia e 20\,\% aos transportes. Os índices de preços desses três são 120, 110 e 95. Calcule o índice da
+cesta.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:5}
+Um salário sobe de \dal{2000} para \dal{2600} por mês enquanto o IPC sobe de 100 para 120. Calcule o salário real a preços do ano-base e seu aumento percentual.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:6}
+No ano-base, o queijo custa 2 e o vinho, 5; um domicílio compra 10 queijos e 4 garrafas. No ano seguinte, o queijo custa 3 e o vinho, 5, e o domicílio compra 7 queijos e 5
+garrafas. Calcule os \omterm{def:g10:price-indices:laspeyres}{índices de Laspeyres} e de Paasche.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:7}
+Usando as participações no orçamento de 2015 da cesta de Brenland (pão 5.53\,\%, aluguel 77.42\,\%, transporte 2.76\,\%, vestuário 7.37\,\%, energia 6.91\,\%) e os preços relativos de 2025 do
+segundo gráfico (135.5, 142.9, 130.3, 122.5, 184.0), calcule o \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres} como média ponderada e compare com 143.46.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:8}
+Um \omterm{def:g10:price-indices:chain-linked}{índice encadeado} sobe 2\,\% no primeiro ano, 3\,\% no segundo e 2.5\,\% no terceiro. Calcule seu valor após três anos, partindo de 100.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:9}
+O preço da carne bovina dobra enquanto o preço do frango não muda, e os domicílios trocam carne bovina por frango. Qual índice, Laspeyres ou Paasche, sobe mais?
+Qual deles superestima a alta do custo de vida, e por quê?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:10}
+Calcule a \omterm{def:g10:price-indices:real-interest-rate}{taxa de juros real} exatamente e de forma aproximada: (a) $i = 6\,\%$, $\pi = 4\,\%$; (b) $i = 20\,\%$, $\pi = 15\,\%$. Quando a aproximação é ruim?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:11}
+Um contrato de locação assinado em 2020 fixa o aluguel em 800 dalens e o indexa ao IPC, que era 110 em 2020 e 132 em 2025. Qual é o aluguel em 2025?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:12}
+Construa um exemplo com dois bens em que o \omterm{def:g10:price-indices:laspeyres}{índice de Paasche} supere o \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres}. O que os compradores devem ter feito, e o que poderia explicá-lo?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:13}
+Um notebook novo custa 1100 dalens e substitui um modelo que custava 1000. Comparando muitos modelos, o estatístico estima que a memória duas vezes maior vale 150
+dalens. Calcule a variação de preço ajustada pela qualidade. O que o índice registraria sem o ajuste?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:14}
+Explique por que um bem novo, cujo preço cai rapidamente nos primeiros anos, faz um índice de cesta fixa superestimar a alta do custo de vida, mesmo que a
+cesta seja atualizada a cada cinco anos.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:15}
+O \omterm{def:g10:national-accounts:nominal-gdp}{PIB nominal} de Brenland cresceu de \num{248438} milhões de dalens em 2015 para \num{393264} milhões em 2025. Deflacione-o uma vez com o \omterm{def:g10:national-accounts:nominal-gdp}{deflator do PIB} (134.5 em 2025) e
+outra vez com o IPC (143.5). Qual dos dois fornece o crescimento real da produção, e por que o outro está errado para esse fim?
+\end{exercise}
+
+\section{Problema: a cesta de Brenland, 2015--2025}
+
+\begin{problem}[{Problema de fim de semana --- uma cesta fixa, uma cesta atual e o viés de substituição}]
+\label{pb:g10:price-indices:1}
+As compras e os preços de um domicílio de Brenland, em 2015 e 2025 (preços em dalens por unidade):
+\begin{center}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+bem & quantidade 2015 & preço 2015 & preço 2025 & quantidade 2025 \\
+\midrule
+pão (pães) & 300 & 2.00 & 2.71 & 310 \\
+aluguel (meses) & 12 & 700 & 1000.14 & 11 \\
+transporte (bilhetes) & 100 & 3.00 & 3.91 & 105 \\
+vestuário (peças) & 20 & 40 & 49 & 22 \\
+energia (unidades) & 3000 & 0.25 & 0.46 & 2000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Em 2025 o domicílio aluga um apartamento menor, equivalente a 11 meses do apartamento padrão que a pesquisa de aluguéis precifica, e isolou sua casa termicamente.
+% figdata: bren_laspeyres; quantities 2025 invented for the problem
+
+\medskip
+\noindent\textbf{Parte I --- A cesta fixa.}
+\begin{enumerate}
+\item Calcule o custo da cesta de 2015 aos preços de 2015.
+\item Calcule o custo dessa cesta aos preços de 2025.
+\item Calcule o \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres} para 2025 e compare-o com o IPC de Brenland divulgado, 143.5.
+\item Calcule a participação de cada bem no orçamento de 2015.
+\item Qual bem teve o maior aumento de preço? Qual teve o menor?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- A cesta atual.}
+\begin{enumerate}[resume]
+\item Para cada bem, diga se o domicílio comprou mais ou menos em 2025, e relacione isso com as variações de preço.
+\item Calcule o custo da cesta de 2025 aos preços de 2025.
+\item Calcule o custo dessa cesta aos preços de 2015.
+\item Calcule o \omterm{def:g10:price-indices:laspeyres}{índice de Paasche} para 2025.
+\item Calcule a diferença entre os dois índices, em pontos de índice.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Por ano, e para um salário.}
+\begin{enumerate}[resume]
+\item Calcule a inflação média anual ao longo dos dez anos segundo cada índice.
+\item Expresse a diferença como pontos percentuais de inflação por ano.
+\item Um salário de \dal{30000} por ano em 2015 é indexado ao \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres}. Quanto ele vale em 2025? Quanto valeria se fosse indexado ao \omterm{def:g10:price-indices:laspeyres}{índice de Paasche}?
+\item Com o salário indexado ao \omterm{def:g10:price-indices:laspeyres}{índice de Laspeyres}, o domicílio ainda consegue comprar sua cesta de 2015 em 2025? Ele está melhor do que em 2015, na mesma situação ou pior?
+\item Compare a diferença por ano com a estimativa de 1996 para o viés total do índice dos EUA. Qual das quatro fontes a diferença mede?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Preços e juros.}
+\begin{enumerate}[resume]
+\item O IPC de Brenland foi 140.0 em 2024 e 143.5 em 2025. Calcule a inflação em 2025.
+\item A taxa de juros do banco central foi 4.62\,\% em 2025. Calcule a \omterm{def:g10:price-indices:real-interest-rate}{taxa de juros real} exata e aproximada.
+\item O \omterm{def:g10:national-accounts:nominal-gdp}{deflator do PIB} foi 134.5 em 2025. Dê uma razão pela qual ele está abaixo do IPC.
+\item O isolamento do domicílio custou dinheiro em 2020 e economiza energia todos os anos desde então. O IPC considera isso uma mudança no custo de vida? Explique.
+\item Enuncie o resultado do problema: o \omterm{def:g10:price-indices:substitution-bias}{viés de substituição} do IPC de Brenland ao longo de dez anos, em pontos de índice e por ano.
+\end{enumerate}
+\end{problem}

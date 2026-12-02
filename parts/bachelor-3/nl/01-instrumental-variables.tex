@@ -1,0 +1,1055 @@
+\chapter{Instrumentele variabelen}\label{ch:b3:instrumental-variables}
+
+Landen die meer handel drijven zijn rijker. In 2019, over 157 landen heen, laat een
+kleinste-kwadratenlijn door het logaritme van de productie per werknemer en het logaritme van het handelsaandeel zien
+dat tien procent meer handel samengaat met
+ongeveer acht procent meer productie. % output: ex08_no_population (OLS 0.833)
+Niemand kan die helling lezen als het effect van handel. Rijke landen kunnen
+havens, wegen en de instituties die handel goedkoop maken veroorloven, zodat inkomen
+handel net zozeer kan veroorzaken als handel inkomen veroorzaakt, en alles wat een land
+productief maakt, kan het ook open maken. Boek~2 liep in één vergelijking in dezelfde val
+en noemde die bias door weggelaten variabele. Dit hoofdstuk gaat over de oudste
+manier om eruit te komen: iets zoeken dat de oorzaak verschuift en de uitkomst langs geen
+ander kanaal raakt. Voor handel kan dat iets geografisch zijn.
+Een land kan zijn afstand tot zijn buren niet kiezen, en afstand,
+bevolking en gedeelde grenzen voorspellen een groot deel van wie met wie handelt.
+
+\begin{openingchart}{Een eerste stap: het handelsaandeel dat een zwaartekrachtregressie
+voorspelt uit alleen geografie en bevolking (horizontaal), afgezet tegen het
+werkelijke handelsaandeel in goederen en diensten (verticaal), 2019, 157 landen,
+beide in procent van het bbp, op logaritmische schalen. De lijn is de kleinste-kwadratenfit
+van het ene logaritme op het andere.}{CEPII Gravity database (BACI-stromen,
+bevolkingsgewogen afstand, grensaangrenzing, bevolking); Wereldbank, World
+Development Indicators (NE.TRD.GNFS.ZS); Penn World Table 11.0 (landendekking
+); onze zwaartekrachtfit}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, xlabel={Voorspeld handelsaandeel uit geografie (\% van het bbp, logschaal)},
+  ylabel={Werkelijk handelsaandeel (\% van het bbp, logschaal)}, xmin=1, xmax=1000, ymin=10, ymax=1000,
+  xtick={1,10,100,1000}, ytick={10,100,1000}, log ticks with fixed point,
+  height=0.6\linewidth]
+  \addplot table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage_line.csv};
+  \node[font=\footnotesize, anchor=east] at (axis cs:470,80) {Congo};
+  \node[font=\footnotesize, anchor=west] at (axis cs:2.4,118) {Fiji};
+  \node[font=\footnotesize, anchor=west] at (axis cs:21,330) {Singapore};
+  \node[font=\footnotesize, anchor=north] at (axis cs:5.1,25) {Verenigde Staten};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Elke stip is een land. De horizontale positie is geen meting van handel:
+het is wat een regressie die alleen afstanden, grenzen en bevolkingsaantallen kent
+voorspelt dat de handel van dat land is. De verticale positie is de handel die het land
+werkelijk heeft gedaan. De wolk loopt omhoog. Een land van wie de geografie
+tien procent meer handel voorspelt, handelt gemiddeld ongeveer 2.4 procent meer
+% figdata: first_stage_stats (slope 0.235)
+(helling 0.235, standaardfout 0.058), en de $F$-statistiek van die helling is
+16.7. % figdata: first_stage_stats
+De wolk is breed: Fiji, ver van iedereen, handelt meer dan zijn geografie
+voorspelt, en Singapore en Hongkong handelen veel meer, omdat ze wederuitvoeren
+wat via hun havens passeert. Congo is het andere uiterste: zijn hoofdstad staat
+over een rivier tegenover Kinshasa, zodat het voorspelde aandeel enorm is.
+% figdata: first_stage (COG 490, FJI 2.3, SGP 20, USA 5.1)
+Die stijgende helling is het eerste van twee dingen die een instrument nodig heeft. Het tweede
+valt op geen enkele grafiek waar te nemen, en het grootste deel van dit hoofdstuk gaat erover.
+
+\begin{recall}
+Boek~2 schreef de meervoudige regressie $y = X\beta + u$ uit, loste de
+normaalvergelijkingen op, $\hat\beta = (X'X)^{-1}X'y$, en bewees dat OLS
+consistent is wanneer $\E[u \mid X] = 0$. Blijft een belangrijke regressor in
+de fout zitten, dan geldt $\plim \hat\beta_1 = \beta_1 + \gamma\,\Cov(x, a)/\Var(x)$:
+bias door weggelaten variabele. Ook definieerde het potentiële uitkomsten $Y_i(1)$ en
+$Y_i(0)$, het gemiddeld behandelingseffect, selectiebias, natuurlijke experimenten,
+klassieke meetfout en de bijbehorende attenuatiebias, de $F$-statistiek en
+heteroskedasticiteitsrobuuste standaardfouten. Boek~1 formuleerde het
+identificatieprobleem: een wolk van prijzen en hoeveelheden is geen curve.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b3:instrumental-variables:symbols}
+In dit hoofdstuk is $z$ een instrument en $Z$ de matrix van instrumenten, $\ell$
+het aantal kolommen van $Z$, en $W$ de matrix van exogene controles (niet een
+nominaal loon). Een coëfficiënt van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} wordt geschreven als $\pi$, en $\pi_c$, $\pi_d$
+zijn aandelen van de nalevingstypen: geen van hen is inflatie. $D_i$ is een binaire
+behandeling (in een diagram is de curve $D$ nog steeds een vraagcurve); $s$ staat voor jaren
+onderwijs en $a$ aanleg. In het voorbeeld van vraag en aanbod zijn $\alpha_0$,
+$\alpha_1$, $\gamma_0$ en $\gamma_1$ zijn de coëfficiënten van de curven, niet een kapitaalaandeel.
+\end{notation}
+
+\section{Endogene regressors}\label{sec:b3:instrumental-variables:endogenous}
+
+In deze paragraaf is het model de eenvoudige lineaire regressie
+\begin{equation}\label{eq:b3:iv:model}
+  y_i = \beta_0 + \beta_1 x_i + u_i, \qquad i = 1, \dots, n,
+\end{equation}
+met onafhankelijke en identiek verdeelde trekkingen. De coëfficiënt $\beta_1$
+is een causaal effect: de verandering in $y$ die een eenheidsverandering in $x$ zou veroorzaken
+terwijl $u$ constant blijft. De vraag is of OLS hem terugvindt.
+
+\begin{definition}[Endogene regressor]\label{def:b3:instrumental-variables:endogenous}
+\index{endogene regressor}
+In model~\eqref{eq:b3:iv:model} is de regressor $x$ een \emph{endogene
+regressor} wanneer $\Cov(x_i, u_i) \neq 0$, en een exogene regressor wanneer
+$\Cov(x_i, u_i) = 0$.
+\end{definition}
+
+Het woord is ontleend aan de modellen van Boek~1, waarin een endogene
+variabele is een waarvoor het model oplost. Hier betekent het iets nauwers: een
+regressor die gecorreleerd is met de fout. De twee betekenissen komen samen in het eerste van
+drie klassieke gevallen.
+
+\begin{enumerate}
+\item \textbf{Simultaneïteit.} Op een markt worden de prijs en de hoeveelheid beide
+bepaald door vraag en aanbod. Een regressie van hoeveelheid op prijs vermengt de
+twee curven, wat het identificatieprobleem van Boek~1 in een
+regressiejasje is. Het slot van \cref{sec:b3:instrumental-variables:tsls}
+tekent het uit.
+\item \textbf{Weggelaten variabelen.} De aanleg van een werknemer verhoogt zowel haar onderwijs
+als haar loon. Als aanleg niet gemeten wordt, zit die in $u$, en is onderwijs
+gecorreleerd met $u$. Dit heet vaardigheidsbias.
+\item \textbf{Meetfout.} Wordt onderwijs met een klassieke
+meetfout geregistreerd, dan is de geregistreerde waarde gecorreleerd met de fout van de regressie op
+de geregistreerde waarde, en de OLS-schatter wordt naar nul toe geattenueerd.
+\end{enumerate}
+
+Bij elk van deze gevallen convergeert OLS naar het verkeerde getal. Met $\hat\beta_1 =
+\widehat{\Cov}(x, y)/\widehat{\Var}(x)$,
+\[
+  \plim \hat\beta_1^{\mathrm{OLS}} = \beta_1 + \frac{\Cov(x, u)}{\Var(x)},
+\]
+en de tweede term is de bias. Geen hoeveelheid data verhelpt die: een grotere steekproef
+schat alleen het verkeerde getal nauwkeuriger.
+
+\subsection*{Een gesimuleerde stad}
+
+Een simulatie toont de omvang van het probleem wanneer de waarheid bekend is. In
+\cref{lst:b3:instrumental-variables:data} is aanleg $a$ een standaard normale
+variabele die de econoom nooit ziet. Onderwijs is twaalf jaar, plus één
+jaar per standaardafwijking aan aanleg, plus $0.8$ jaar voor mensen die
+opgroeiden in de buurt van een universiteit, plus ruis. Het logaritmisch loon stijgt met $0.08$ per jaar
+onderwijs, het werkelijke rendement, en met $0.10$ per standaardafwijking aan aanleg.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/schooling_data.py}{1}{12}{De gesimuleerde stad. Aanleg wordt getrokken, gebruikt en daarna verborgen voor de regressies.}\label{lst:b3:instrumental-variables:data}
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/ability_bias.py}{1}{16}{OLS in de gesimuleerde stad, en de formule voor weggelaten variabelen.}\label{lst:b3:instrumental-variables:ability}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/ability_bias.txt}{OLS overschat het rendement met meer dan de helft.}\label{out:b3:instrumental-variables:ability}
+
+De OLS-helling is 0.1259, tegenover een werkelijke 0.08. % output: ability_bias
+De formule uit Boek~2 voorspelt het verschil. De variantie van onderwijs
+is $0.8^2 \times 0.25 + 1 + 1 = 2.16$ en de covariantie met aanleg is 1, dus
+de limiet van OLS is $0.08 + 0.10/2.16 \approx 0.126$. Een regressie met meer
+controlevariabelen helpt niet, tenzij een van die variabelen aanleg zelf is. Wat wel helpt, is
+een variabele die onderwijs beïnvloedt om redenen die niets met
+aanleg te maken hebben. Opgroeien in de buurt van een universiteit is in deze stad, per
+constructie, zo'n variabele.
+
+\section{Het instrument en de Wald-schatter}\label{sec:b3:instrumental-variables:instrument}
+
+\begin{definition}[Instrumentele variabele]\label{def:b3:instrumental-variables:instrument}
+\index{instrumentele variabele}\index{relevantievoorwaarde}\index{exclusierestrictie}
+In model~\eqref{eq:b3:iv:model} is een variabele $z$ een \emph{instrumentele
+variabele} (een instrument) voor $x$ wanneer zij aan twee voorwaarden voldoet:
+\begin{enumerate}
+\item de \emph{relevantievoorwaarde}, $\Cov(z_i, x_i) \neq 0$;
+\item de \emph{exclusierestrictie}, $\Cov(z_i, u_i) = 0$: het instrument
+is ongecorreleerd met elke andere oorzaak van $y$, dus het werkt op $y$ alleen via
+$x$.
+\end{enumerate}
+\end{definition}
+
+Relevantie is een uitspraak over twee waargenomen variabelen en kan worden getoetst; het
+openingsdiagram toetst dat voor geografie. De \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} is een
+uitspraak over $u$, die nooit wordt waargenomen. Zij wordt beargumenteerd, niet getoetst, en
+elke toepassing van de methode staat of valt met dat argument. Het argument heeft
+twee helften. Het instrument moet zo goed als willekeurig toegewezen zijn,
+zodat het niet gecorreleerd is met de onwaargenomen oorzaken; en het mag geen eigen pad
+naar $y$ hebben.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  var/.style={draw, thick, circle, minimum size=10mm}]
+  \node[var] (z) at (0,0) {$z$};
+  \node[var] (x) at (3,0) {$x$};
+  \node[var] (y) at (6,0) {$y$};
+  \node[var, dashed] (u) at (4.5,2) {$u$};
+  \draw[->, thick] (z) -- node[below] {relevantie} (x);
+  \draw[->, thick] (x) -- node[below] {$\beta_1$} (y);
+  \draw[->, thick, dashed] (u) -- (x);
+  \draw[->, thick, dashed] (u) -- (y);
+  \draw[->, thick, omDebate, dotted] (z) to[bend right=40] node[below] {geen rechtstreeks pad} (y);
+  \draw[omDebate, thick] (2.85,-1.25) -- (3.15,-0.95) (2.85,-0.95) -- (3.15,-1.25);
+  \draw[omDebate, thick, dotted] (z) -- node[above left] {geen verband} (u);
+  \draw[omDebate, thick] (2.1,0.85) -- (2.4,1.15) (2.1,1.15) -- (2.4,0.85);
+\end{tikzpicture}
+\par\smallskip{\small Het instrument $z$ beweegt $x$; het onwaargenomen $u$ beweegt
+zowel $x$ als $y$. De \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} verwijdert de twee gekruiste verbindingen: $z$
+staat los van $u$, en $z$ bereikt $y$ alleen via $x$.}
+\end{omfigure}
+
+\begin{proposition}[Consistentie van de schatter met instrumentele variabelen]\label{prop:b3:instrumental-variables:consistency}
+Laat $z$ een instrument voor $x$ zijn in model~\eqref{eq:b3:iv:model}, en laat
+\[
+  \hat\beta_1^{\mathrm{IV}} = \frac{\sum_i (z_i - \bar z)(y_i - \bar y)}{\sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Dan geldt $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1$. Als de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie}
+niet geldt, is $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1 + \Cov(z, u)/\Cov(z, x)$.
+\end{proposition}
+
+\begin{proof}
+Substitueer $y_i - \bar y = \beta_1 (x_i - \bar x) + (u_i - \bar u)$ in de
+teller:
+\[
+  \hat\beta_1^{\mathrm{IV}} = \beta_1 + \frac{\frac1n \sum_i (z_i - \bar z)(u_i - \bar u)}{\frac1n \sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+Volgens de wet van de grote getallen convergeren de steekproefcovarianties in kans naar
+$\Cov(z, u)$ en $\Cov(z, x)$. De tweede is volgens relevantie niet nul, dus het
+quotiënt convergeert naar $\Cov(z, u)/\Cov(z, x)$ (een continue functie van de twee
+limieten). Onder de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} is die nul.
+\end{proof}
+
+De tweede zin van de propositie is die om te onthouden. Een schending van de
+\omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie}, $\Cov(z, u)$, wordt gedeeld door de sterkte van de
+\omterm{def:b3:instrumental-variables:tsls}{eerste stap}, $\Cov(z, x)$. Bij een sterk instrument doet een kleine schending
+weinig kwaad. Bij een \omterm{def:b3:instrumental-variables:weak}{zwak instrument} wordt dezelfde kleine schending versterkt:
+\cref{sec:b3:instrumental-variables:weak} komt daar op terug.
+
+Wanneer het instrument twee waarden aanneemt, zoals een aanbod, een loterij of een geboortedatum
+voor of na een afkappunt, heeft de schatter een eenvoudige vorm.
+
+\begin{definition}[Wald-schatter]\label{def:b3:instrumental-variables:wald}
+\index{Wald-schatter}
+Wanneer het instrument $z$ binair is, is de \emph{Wald-schatter} de verhouding van het
+verschil in gemiddelde uitkomsten tot het verschil in gemiddelde regressoren tussen
+de twee groepen:
+\[
+  \hat\beta^{\mathrm{W}} = \frac{\bar y_1 - \bar y_0}{\bar x_1 - \bar x_0},
+\]
+waarbij $\bar y_k$ en $\bar x_k$ de steekproefgemiddelden zijn onder de waarnemingen
+met $z = k$.
+\end{definition}
+
+\begin{proposition}[De Wald-schatter is de IV-schatter]\label{prop:b3:instrumental-variables:wald}
+Bij een binair instrument geldt $\hat\beta^{\mathrm{W}} = \hat\beta_1^{\mathrm{IV}}$.
+\end{proposition}
+
+\begin{proof}
+Stel dat $n_1$ waarnemingen $z = 1$ hebben en $n_0$ waarnemingen $z = 0$, en laat $f = n_1/n$,
+zodat $\bar z = f$. Voor elke variabele $\xi$ geldt
+\[
+  \sum_i (z_i - \bar z)(\xi_i - \bar\xi) = \sum_i (z_i - f) \xi_i = (1 - f)\,n_1 \bar\xi_1 - f\, n_0 \bar\xi_0
+  = n f (1 - f)(\bar\xi_1 - \bar\xi_0),
+\]
+waarbij we gebruikmaken van $\sum_i (z_i - f) = 0$, vervolgens van $(1-f) n_1 = n f (1 - f)$ en $f n_0 = n f
+(1 - f)$. Pas dit toe met $\xi = y$ en $\xi = x$; de factor $nf(1-f)$ valt in
+de verhouding weg.
+\end{proof}
+
+\begin{example}[De Wald-schatting van het rendement van onderwijs, uit vier gemiddelden]\label{ex:b3:instrumental-variables:ak}
+In de Verenigde Staten moet een kind meestal in het kalenderjaar
+beginnen met school waarin het zes wordt en mag het vertrekken op zijn zestiende of zeventiende verjaardag.
+Een kind dat in januari is geboren, bereikt de leeftijd waarop het mag vertrekken dus met iets minder
+onderwijs dan een kind dat in december is geboren. Angrist en Krueger (1991) gebruikten het
+kwartaal van geboorte als instrument voor het aantal jaren onderwijs. Hun gepubliceerde
+gemiddelden voor 327\,509 mannen geboren in 1930--1939, uit de volkstelling van 1980, zijn:
+% ledger: b3iv:ak91.panelB
+\begin{center}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccc}
+  & Geboren in kwartaal 1 & Geboren in de kwartalen 2--4 & Verschil (s.e.) \\ \hline
+  Logaritme van het wekelijkse loon & 5.8916 & 5.9027 & $-0.01110$ (0.00274) \\
+  Jaren onderwijs & 12.6881 & 12.7969 & $-0.1088$ (0.0132) \\ \hline
+\end{tabular}}
+\end{center}
+De Wald-schatting is $(-0.01110)/(-0.1088) = 0.1020$: één extra jaar
+onderwijs verhoogt het wekelijkse loon met ongeveer tien logpunten. De auteurs rapporteren
+het met een standaardfout van 0.0239, tegenover een OLS-schatting van 0.0709 (0.0003)
+in dezelfde steekproef. % ledger: b3iv:ak91.panelB
+De verhouding gebruikt alleen de twee verschillen. Elke niet-geobserveerde oorzaak van lonen die
+gelijkmatig over de geboortedata is verdeeld, valt in beide weg.
+\end{example}
+
+De instrumentele-variabelenschatting is groter dan OLS, niet kleiner, hoewel
+aanleg-bias OLS omhoog duwt. Twee lezingen concurreren. Meetfouten in
+het gerapporteerde onderwijs drukken OLS omlaag, en het instrument corrigeert ook dat. Of
+de mannen die door leerplichtwetten worden bewogen, die vertrekken zodra ze mogen,
+hebben een hoger rendement per jaar dan de gemiddelde man.
+\Cref{sec:b3:instrumental-variables:late} maakt de tweede lezing exact.
+
+\section{Twee-staps kleinste kwadraten}\label{sec:b3:instrumental-variables:tsls}
+
+Toegepast onderzoek heeft zelden één instrument en geen controlevariabelen. Schrijf het model in
+matrixvorm,
+\begin{equation}\label{eq:b3:iv:matrix}
+  y = X\beta + u,
+\end{equation}
+waarbij $X$ van grootte $n \times k$ is en de constante, de exogene controlevariabelen en
+de \omterm{def:b3:instrumental-variables:endogenous}{endogene regressoren} bevat. Laat $Z$ van grootte $n \times \ell$ zijn, met de constante,
+dezelfde exogene controlevariabelen (elk is zijn eigen instrument) en de
+uitgesloten instrumenten, de variabelen die wel in $Z$ maar niet in $X$ voorkomen. De voorwaarden
+van de definitie worden $\E[Z'u] = 0$ (uitsluiting en exogeniteit van de
+controlevariabelen) en $\operatorname{rank} \E[Z'X] = k$ (relevantie), wat
+$\ell \geq k$ vereist: ten minste evenveel uitgesloten instrumenten als \omterm{def:b3:instrumental-variables:endogenous}{endogene
+regressoren}. Met $\ell = k$ is het model juist geïdentificeerd; met $\ell > k$ is
+het overgeïdentificeerd. Laat $P_Z = Z(Z'Z)^{-1}Z'$ de matrix zijn die projecteert op de
+kolommen van $Z$; die is symmetrisch en idempotent, $P_Z' = P_Z = P_Z^2$.
+
+\begin{definition}[Eerste stap, gereduceerde vorm, twee-staps kleinste kwadraten]\label{def:b3:instrumental-variables:tsls}
+\index{eerste stap}\index{gereduceerde vorm}\index{twee-staps kleinste kwadraten}
+In model~\eqref{eq:b3:iv:matrix} met instrumenten $Z$:
+\begin{enumerate}
+\item de \emph{eerste stap} is de regressie van elke \omterm{def:b3:instrumental-variables:endogenous}{endogene regressor} op
+alle kolommen van $Z$; de geschatte waarden daarvan zijn $\hat X = P_Z X$ (de exogene
+kolommen van $X$ zijn hun eigen geschatte waarden);
+\item de \emph{gereduceerde vorm} is de regressie van $y$ op alle kolommen van
+$Z$;
+\item de \emph{twee-staps kleinste kwadraten}-schatter (2SLS) is
+\[
+  \hat\beta^{\mathrm{2SLS}} = (X' P_Z X)^{-1} X' P_Z y .
+\]
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Wat twee-staps kleinste kwadraten doet]\label{prop:b3:instrumental-variables:tsls}
+\begin{enumerate}
+\item $\hat\beta^{\mathrm{2SLS}}$ is de OLS-coëfficiënt van $y$ op de
+geschatte waarden $\hat X$ van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}.
+\item Als $\ell = k$ en $Z'X$ inverteerbaar is, geldt $\hat\beta^{\mathrm{2SLS}} =
+(Z'X)^{-1} Z'y$; met één regressor en een constante is dit de schatter uit
+\cref{prop:b3:instrumental-variables:consistency}.
+\item Als $\E[Z'u] = 0$ en de rangvoorwaarde geldt, is $\hat\beta^{\mathrm{2SLS}}$
+consistent.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) De OLS-schatter van $y$ op $\hat X$ is $(\hat X'\hat X)^{-1}\hat X' y$. Omdat $P_Z$
+symmetrisch en idempotent is, geldt $\hat X'\hat X = X'P_Z'P_Z X = X'P_Z X$ en $\hat X' y =
+X'P_Z y$.
+(2) Met $\ell = k$ is $Z'X$ vierkant en inverteerbaar, dus
+$X'P_Z X = X'Z(Z'Z)^{-1}Z'X$ heeft de inverse $(Z'X)^{-1}(Z'Z)(X'Z)^{-1}$.
+Vermenigvuldig met $X'P_Z y = X'Z(Z'Z)^{-1}Z'y$: de factoren $(X'Z)^{-1}X'Z$ en
+$(Z'Z)(Z'Z)^{-1}$ vallen weg en laten $(Z'X)^{-1}Z'y$ over. Met $Z = [\mathbf 1, z]$
+en $X = [\mathbf 1, x]$ levert het oplossen van de twee vergelijkingen $Z'(y - Xb) = 0$
+de verhouding van covarianties op.
+(3) Vervang $y = X\beta + u$:
+\[
+  \hat\beta^{\mathrm{2SLS}} - \beta = \Bigl[\tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'X}{n}\Bigr]^{-1}
+  \tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'u}{n}.
+\]
+Elk steekproefmoment convergeert naar zijn verwachting; $Z'u/n \to \E[z_i u_i] = 0$,
+en de matrix tussen haakjes convergeert naar een inverteerbare limiet door de
+rangvoorwaarde. Het product convergeert naar nul.
+\end{proof}
+
+De naam komt van deel (1): regresseer elke \omterm{def:b3:instrumental-variables:endogenous}{endogene regressor} op de
+instrumenten en regresseer daarna $y$ op de geschatte waarden. Letterlijk uitgevoerd levert
+de tweede stap de juiste coëfficiënten op, maar de verkeerde standaardfouten, want
+de residuen daarvan zijn $y - \hat X\hat\beta$, terwijl de fout van het model $y -
+X\beta$ is, met de werkelijke regressor. Onder homoskedasticiteit wordt de variantie
+geschat door
+\[
+  \widehat{\Var}\bigl(\hat\beta^{\mathrm{2SLS}}\bigr) = \hat\sigma^2 (\hat X'\hat X)^{-1},
+  \qquad \hat\sigma^2 = \frac{1}{n - k}\sum_i \bigl(y_i - x_i'\hat\beta^{\mathrm{2SLS}}\bigr)^2,
+\]
+en de heteroskedasticiteitsrobuuste versie vervangt $\hat\sigma^2 \hat X'\hat X$
+door $\sum_i \hat u_i^2 \hat x_i \hat x_i'$ binnen de sandwich uit Boek~2.
+De schatter is asymptotisch normaal met deze variantie.
+\admitted
+Het bewijs volgt dat van OLS in Boek~2, met $\hat X$ op de plaats
+van $X$; handboeken econometrie op masterniveau geven het met de voorwaarden op de
+momenten van $Z$.
+
+\Cref{lst:b3:instrumental-variables:tsls} berekent alles met de hand op de
+gesimuleerde stad, met het nabijgelegen college als instrument.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/tsls_by_hand.py}{1}{32}{De Wald-verhouding, \omterm{def:b3:instrumental-variables:tsls}{twee-staps kleinste kwadraten} in matrixvorm, de twee standaardfouten en de eerste-stap-$F$.}\label{lst:b3:instrumental-variables:tsls}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/tsls_by_hand.txt}{Het instrument verwijdert de vaardigheidsbias; de naïeve tweede stap geeft een verkeerde standaardfout.}\label{out:b3:instrumental-variables:tsls}
+
+De vier groepsgemiddelden geven een \omterm{def:b3:instrumental-variables:tsls}{eerste stap} van 0.7811 jaar en een \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} van
+0.0610 logpuntjes. Hun verhouding, 0.0781, is ook de helling van 2SLS, tot op elke
+gedrukte decimaal, zoals \cref{prop:b3:instrumental-variables:tsls} zegt dat het moet; ze ligt
+binnen één standaardfout (0.0081) van de echte 0.08, waar OLS 0.1259 gaf.
+% output: tsls_by_hand, ability_bias
+De naïeve standaardfout, 0.0091, zit ongeveer een achtste ernaast. % output: tsls_by_hand
+In echte data kan het verschil beide kanten op gaan en veel groter zijn; geen enkel
+toegepast artikel rapporteert het, en geen lezer hoort 2SLS in twee letterlijke stappen te berekenen.
+
+\subsection*{Meer instrumenten dan regressoren}
+
+Als $\ell > k$, levert elke deelverzameling van $k$ instrumenten een eigen exact
+geïdentificeerde schatting op, en 2SLS combineert ze door elk instrument te wegen naar
+hoeveel van de regressor het voorspelt. Als alle instrumenten geldig zijn, verschillen de schattingen
+alleen door steekproeffout. De overidentificatietoets (Sargans toets) toetst of dat zo is:
+hij regresseert de 2SLS-residuen op $Z$ en vergelijkt $n R^2$
+met een $\chi^2_{\ell - k}$-verdeling. De toets kan een verzameling
+instrumenten die elkaar tegenspreken verwerpen. Hij kan de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} nooit aanvaarden: als
+alle instrumenten dezelfde schending delen, komen ze op hetzelfde foute
+getal uit. Hij veronderstelt ook dat elk instrument hetzelfde effect schat, wat
+\cref{sec:b3:instrumental-variables:late} zal loslaten.
+
+\subsection*{Simultaniteit in vraag en aanbod}
+
+Het oudste gebruik van instrumenten is de markt uit Boek~1. Een vraagcurve
+$q = \alpha_0 - \alpha_1 p + u^d$ en een aanbodcurve $q = \gamma_0 +
+\gamma_1 p + \delta h + u^s$, waarbij $h$ het weer in het teeltgebied is,
+worden samen opgelost voor de prijs en de hoeveelheid. Beide hangen af van beide
+fouten, dus prijs is in elke vergelijking een \omterm{def:b3:instrumental-variables:endogenous}{endogene regressor}. Het weer verschuift
+de aanbodcurve en, omdat het weer is, niets anders. Het is uitgesloten van de
+vraagvergelijking en het is relevant voor de prijs. De evenwichten die het oplevert
+schuiven langs een vaste vraagcurve, en de Wald-verhouding van de verandering in de hoeveelheid
+tot de verandering in de prijs, tussen goede en slechte seizoenen, is de helling van de vraag,
+$-\alpha_1$. Een verschuiver van het aanbod identificeert de vraag; een verschuiver van de vraag zou
+het aanbod identificeren.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.9]
+  \draw[econ axes] (0,5.2) node[above] {$p$} |- (7,0) node[right] {$q$};
+  \draw[demand] (0.6,4.8) -- (6.4,0.6) node[right] {$D$};
+  \draw[supply] (0.6,0.6) -- (5.4,4.8) node[above] {$S$ (slecht seizoen)};
+  \draw[supply, shifted] (1.9,0.3) -- (6.6,4.4) node[right] {$S'$ (goed seizoen)};
+  \coordinate (A) at (3.226,2.898);
+  \coordinate (B) at (4.129,2.244);
+  \node[eqpoint] at (A) {};
+  \node[eqpoint] at (B) {};
+  \draw[guide] (A) -- (A |- 0,0) node[below] {$q_0$};
+  \draw[guide] (B) -- (B |- 0,0) node[below] {$q_1$};
+  \draw[guide] (A) -- (A -| 0,0) node[left] {$p_0$};
+  \draw[guide] (B) -- (B -| 0,0) node[left] {$p_1$};
+  \draw[phase arrow] (3.45,2.62) -- (3.98,2.25);
+\end{tikzpicture}
+\par\smallskip{\small Het weer verschuift het aanbod van $S$ naar $S'$ en laat de vraag
+ongemoeid, dus de twee evenwichten liggen op de vraagcurve. De verhouding
+$(q_1 - q_0)/(p_1 - p_0)$ is de helling ervan; een regressie van $q$ op $p$ over
+seizoenen waarin beide curven verschoven, zou geen van beide curven zijn.}
+\end{omfigure}
+
+\section{Zwakke instrumenten}\label{sec:b3:instrumental-variables:weak}
+
+\Cref{prop:b3:instrumental-variables:consistency} is een uitspraak over de
+limiet. In een eindige steekproef is de noemer van de IV-schatter, de steekproefcovariantie
+van $z$ en $x$, zelf ruisig. Wanneer de werkelijke waarde ervan klein is, domineert
+de ruis.
+
+\begin{definition}[Zwak instrument]\label{def:b3:instrumental-variables:weak}
+\index{zwak instrument}
+Een instrument is een \emph{zwak instrument} wanneer de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} zo weinig van de
+\omterm{def:b3:instrumental-variables:endogenous}{endogene regressor} verklaart dat de steekproefverdeling van de 2SLS-schatter ver van
+zijn normale benadering af ligt. In de praktijk wordt een instrument zwak genoemd wanneer de
+$F$-statistiek van de uitgesloten instrumenten in de \omterm{def:b3:instrumental-variables:tsls}{eerste
+stap} klein is; \emph{Hoe het gemeten wordt} hieronder geeft de drempelwaarden.
+\end{definition}
+
+Het mechanisme is zichtbaar in het exact geïdentificeerde geval. Schrijf de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} als
+$x = \pi z + v$, waarbij de fout $v$ gecorreleerd is met $u$ (die correlatie
+is waarom $x$ endogeen is). De IV-schatting min de waarheid is
+$\widehat{\Cov}(z, u) / (\pi \widehat{\Var}(z) + \widehat{\Cov}(z, v))$. Wanneer
+$\pi$ klein is, is de term $\pi\widehat{\Var}(z)$ niet langer groot naast de
+ruis $\widehat{\Cov}(z, v)$, en de ruis in de teller en de ruis in de
+noemer zijn gecorreleerd, omdat $u$ en $v$ dat zijn. De verhouding helt dan naar
+$\Cov(u, v)/\Var(v)$, de OLS-bias. Een \omterm{def:b3:instrumental-variables:weak}{zwak instrument} voegt niet
+alleen ruis toe: het trekt de schatting terug naar precies de bias die het moest
+wegnemen, en zijn gebruikelijke standaardfout waarschuwt daar niet voor.
+\admitted
+De exacte uitspraak gebruikt een asymptotische theorie waarin $\pi$ krimpt met $n$
+(Staiger en Stock 1997), die buiten dit boek valt; de simulatie hieronder toont het
+resultaat.
+
+\Cref{lst:b3:instrumental-variables:weak} stelt het ware effect op nul, de
+correlatie van $u$ en $v$ op 0.8, en $n = 200$, en kiest $\pi$ zo dat de
+verwachte eerste-stap-$F$ 2, 10 of 50 is. Het experiment wordt 2\,000
+keer voor elk van deze waarden herhaald.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/weak_iv.py}{1}{27}{2\,000 steekproeven bij elke sterkte van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}.}\label{lst:b3:instrumental-variables:weak}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/weak_iv.txt}{Bij $F$ nabij 2 ligt de mediane schatting een derde van de weg naar de OLS-waarde, en een 5~\%-toets verwerpt de waarheid twee keer zo vaak als zij belooft.}\label{out:b3:instrumental-variables:weak}
+
+Bij een $F$ van 2 is de mediane 2SLS-schatting 0.266, ongeveer een derde van de weg
+van de ware waarde, nul, naar het OLS-gemiddelde van 0.796. Een toets op 5~\% verwerpt de ware waarde
+in 10.7~\% van de steekproeven. Bij een $F$ van 50 is de mediaan 0.004 en het
+verwerpingspercentage 4.5~\%. % output: weak_iv
+Met één instrument verschuift de mediaan alleen wanneer het instrument zeer zwak is.
+De spreiding is de grotere schade: de grafiek hieronder laat zien hoe breed de
+verdeling wordt.
+
+\begin{omchart}{Steekproefverdeling van de 2SLS-schatter wanneer het ware effect
+nul is, voor drie sterktes van de eerste stap (4\,000 gesimuleerde steekproeven van
+elk 200; dichtheid van de schattingen in klassen van 0.05). De OLS-schattingen van
+dezelfde steekproeven liggen gecentreerd rond 0.77.}{gesimuleerde data, het gezaaide script van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={2SLS-schatting (ware waarde 0)}, ylabel={Dichtheid},
+  xmin=-1, xmax=1.5, ymin=0, ymax=3.2, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  height=0.5\linewidth]
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f2] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f10] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f50] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \legend{$F \approx 2$, $F \approx 10$, $F \approx 50$}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Bij $F \approx 50$ liggen de schattingen dicht rond nul. Bij $F \approx 2$
+spreiden ze zich over het hele venster en daarbuiten, met een klont tussen nul en de
+OLS-waarde; 27~\% van hen valt helemaal buiten het venster (tegen 6~\% bij
+$F \approx 10$), omdat de noemer dicht bij nul kan komen. De toets is het meest praktische zorgpunt. De tweede grafiek
+laat het experiment lopen bij elf sterktes en registreert hoe vaak een toets van
+nominale omvang 5~\% de ware waarde verwerpt.
+
+\begin{omchart}{De omvang van een nominale 5~\%-$t$-toets van de ware waarde na
+2SLS, uitgezet tegen de verwachte eerste-stap-$F$ (4\,000 gesimuleerde steekproeven bij elk
+van elf sterktes; logaritmische horizontale schaal). De stippellijn staat op
+5~\%.}{gesimuleerde data, het gezaaide script van het hoofdstuk}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omrecord, xlabel={Verwachte eerste-stap-$F$ (logschaal)},
+  ylabel={Aandeel toetsen dat de waarheid verwerpt (\%)}, xmin=1, xmax=100, ymin=0, ymax=16,
+  xtick={1,2,5,10,20,50,100}, log ticks with fixed point, height=0.45\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=F, y expr=100*\thisrow{reject}] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_size.csv};
+  \addplot[guide, thick, domain=1:100, samples=2] {5};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Het verwerpingspercentage is 13.9~\% bij $F = 1.5$ en 7.0~\% bij $F = 10$, en het
+bereikt de nominale 5~\% pas wanneer $F$ enkele tientallen is.
+% figdata: weak_iv_size
+Hoe snel het daalt, hangt af van de correlatie tussen $u$ en $v$, die
+hier 0.8 is; bij een kleinere correlatie is de toets minder vertekend. Een lezer
+kan die correlatie in echte data niet kennen, dus zijn de onderstaande drempels ingesteld op
+het slechtste geval.
+
+\begin{measure}[De eerste-stap-$F$-statistiek]
+De eerste-stap-$F$-statistiek toetst of de coëfficiënten van de uitgesloten
+instrumenten allemaal nul zijn in de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}; bij één instrument is ze het
+kwadraat van de $t$-statistiek van die coëfficiënt. Er worden drie drempels gebruikt.
+\begin{itemize}
+\item \textbf{De vuistregel.} Staiger en Stock (1997) stelden voor instrumenten zwak te noemen
+wanneer $F < 10$. % ledger: b3iv:sy.rule
+\item \textbf{Kritieke waarden.} Stock en Yogo (2005) tabelleerden de $F$ die nodig is
+opdat de werkelijke omvang van een nominale 5~\%-toets hoogstens een gekozen niveau bedraagt. Met
+één \omterm{def:b3:instrumental-variables:endogenous}{endogene regressor} en één instrument geldt: een omvang van hoogstens 10~\% vereist
+$F > 16.38$; hoogstens 15~\% vereist $F > 8.96$; hoogstens 20~\%, $F > 6.66$; hoogstens 25~\%, $F > 5.53$. % ledger: b3iv:sy.crit
+\item \textbf{De $tF$-procedure.} Lee, McCrary, Moreira en Porter (2022)
+lieten zien dat de gebruikelijke 1.96 op 5~\% alleen geldig is wanneer $F > 104.7$, en dat
+een onderzoeker die 10 als drempel hanteert, moet 3.43 gebruiken in plaats van 1.96.
+% ledger: b3iv:lmmp22.tf
+\end{itemize}
+Bij heteroskedastische of geclusterde fouten moet de $F$ zelf robuust zijn; de
+klassieke $F$ kan de sterkte overschatten. Een $F$ boven elke drempel maakt een
+instrument nog niet geldig. Het zegt alleen dat de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} niet het
+probleem.
+\end{measure}
+
+\begin{record}[Geboortekwartaal, opnieuw onderzocht]
+Angrist en Krueger (1991) voerden ook regressies uit met veel instrumenten: het
+geboortekwartaal in interactie met het geboortejaar en met de geboortestaat,
+tot 180 uitgesloten instrumenten. Bound, Jaeger en Baker (1995)
+onderzochten ze opnieuw. Met 28 instrumenten en controles voor leeftijd binnen het jaar
+was de eerste-stap-$F$ 1.613 en de IV-schatting 0.060 (0.029), dicht bij de
+OLS-schatting van 0.063; met alleen de drie kwartaaldummy's was de $F$ 13.486 en de
+schatting 0.142 (0.033). % ledger: b3iv:bjb95.t1
+Zij vervingen vervolgens het ware geboortekwartaal 500 keer door een willekeurige trekking.
+Bij instrumenten die per constructie geen informatie dragen, was de gemiddelde schatting
+0.061 en de gemiddelde gerapporteerde standaardfout 0.039: schattingen die redelijk
+lijken en in feite de OLS-bias in vermomming zijn. % ledger: b3iv:bjb95.t3
+De les is nu deel van elk toegepast artikel: rapporteer de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, en
+voeg instrumenten alleen toe wanneer elk ervan sterkte toevoegt.
+\end{record}
+
+\section{Lokale gemiddelde behandelingseffecten}\label{sec:b3:instrumental-variables:late}
+
+Het model van \cref{sec:b3:instrumental-variables:endogenous} geeft iedere
+persoon dezelfde $\beta_1$. De meeste behandelingen werken niet zo: een jaar college
+levert voor sommigen meer op dan voor anderen, en wie een hoog rendement verwacht,
+gaat er eerder naar toe. Wat schat een instrument als de effecten ongelijk zijn?
+Het antwoord gebruikt de potentiële uitkomsten uit het deel van Jaar 2, voor een
+binaire behandeling $D_i$ (naar college gaan) en een binair instrument $Z_i$ (een
+aanbod). Iedere persoon heeft twee potentiële uitkomsten, $Y_i(1)$ en $Y_i(0)$, en twee
+potentiële behandelingen: $D_i(1)$, of zij zou gaan als zij een aanbod krijgt, en $D_i(0)$,
+of zij zou gaan als zij geen aanbod krijgt. De waargenomen behandeling is $D_i = D_i(Z_i)$ en de
+waargenomen uitkomst $Y_i = Y_i(D_i)$.
+
+\begin{definition}[Volgtypen en monotoniciteit]\label{def:b3:instrumental-variables:compliance}
+\index{complier}\index{always-taker}\index{never-taker}\index{defier}\index{monotoniciteit}
+Met een binair instrument en een binaire behandeling heeft elke persoon een van vier
+typen, vastgelegd door het paar $(D_i(0), D_i(1))$:
+\begin{itemize}
+\item een \emph{complier} heeft $D_i(0) = 0$ en $D_i(1) = 1$: wordt behandeld dan en alleen dan
+als hem een aanbod wordt gedaan;
+\item een \emph{always-taker} heeft $D_i(0) = D_i(1) = 1$;
+\item een \emph{never-taker} heeft $D_i(0) = D_i(1) = 0$;
+\item een \emph{defier} heeft $D_i(0) = 1$ en $D_i(1) = 0$: wordt behandeld dan en alleen dan
+als hem geen aanbod wordt gedaan.
+\end{itemize}
+Het instrument voldoet aan \emph{monotoniciteit} wanneer er geen defiers zijn:
+$D_i(1) \geq D_i(0)$ voor elke $i$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  cell/.style={draw, thick, minimum width=34mm, minimum height=12mm, align=center}]
+  \node[cell, fill=omDef!10] at (0,0) {never-taker};
+  \node[cell, fill=omThm!14] at (3.4,0) {complier};
+  \node[cell, fill=omDebate!12] at (0,-1.2) {defier\\(uitgesloten)};
+  \node[cell, fill=omMeth!12] at (3.4,-1.2) {always-taker};
+  \node at (0,0.95) {$D_i(1) = 0$};
+  \node at (3.4,0.95) {$D_i(1) = 1$};
+  \node[anchor=east] at (-1.8,0) {$D_i(0) = 0$};
+  \node[anchor=east] at (-1.8,-1.2) {$D_i(0) = 1$};
+\end{tikzpicture}
+\par\smallskip{\small De vier volgtypen. Kolommen: wordt behandeld als er een aanbod is?
+Rijen: wordt behandeld als er geen aanbod is? \omterm{def:b3:instrumental-variables:compliance}{Monotoniciteit} maakt de linkerondercel leeg.}
+\end{omfigure}
+
+De waargenomen gegevens onthullen nooit het type van een persoon: iemand die zonder
+aanbod behandeld wordt is een \omterm{def:b3:instrumental-variables:compliance}{always-taker}, iemand die niet behandeld wordt met een aanbod is een \omterm{def:b3:instrumental-variables:compliance}{never-taker}, maar
+iemand die behandeld wordt met een aanbod kan een \omterm{def:b3:instrumental-variables:compliance}{complier} of een \omterm{def:b3:instrumental-variables:compliance}{always-taker} zijn. De
+aandelen van de typen zijn toch geïdentificeerd.
+
+\begin{theorem}[De stelling van het lokaal gemiddeld behandelingseffect]\label{thm:b3:instrumental-variables:late}
+Veronderstel dat
+\begin{enumerate}
+\item (onafhankelijkheid) $Z_i$ is onafhankelijk van $(Y_i(1), Y_i(0), D_i(1), D_i(0))$;
+\item (uitsluiting) het instrument beïnvloedt de uitkomst alleen via de
+behandeling, wat de notatie $Y_i(d)$, zonder $z$ erin, al veronderstelt;
+\item (relevantie) $\E[D_i \mid Z_i = 1] \neq \E[D_i \mid Z_i = 0]$;
+\item (\omterm{def:b3:instrumental-variables:compliance}{monotoniciteit}) $D_i(1) \geq D_i(0)$ voor elke $i$.
+\end{enumerate}
+Dan geldt
+\[
+  \frac{\E[Y_i \mid Z_i = 1] - \E[Y_i \mid Z_i = 0]}{\E[D_i \mid Z_i = 1] - \E[D_i \mid Z_i = 0]}
+  = \E\bigl[Y_i(1) - Y_i(0) \,\big|\, D_i(1) > D_i(0)\bigr],
+\]
+en de noemer is het aandeel van de \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\end{theorem}
+
+\begin{proof}
+Door uitsluiting geldt $Y_i = Y_i(0) + D_i\,(Y_i(1) - Y_i(0))$ met $D_i = D_i(Z_i)$. Door
+onafhankelijkheid geldt
+\[
+  \E[Y_i \mid Z_i = 1] = \E\bigl[Y_i(0) + D_i(1)(Y_i(1) - Y_i(0))\bigr],
+  \qquad
+  \E[Y_i \mid Z_i = 0] = \E\bigl[Y_i(0) + D_i(0)(Y_i(1) - Y_i(0))\bigr],
+\]
+dus is de teller $\E\bigl[(D_i(1) - D_i(0))(Y_i(1) - Y_i(0))\bigr]$. Het
+verschil $D_i(1) - D_i(0)$ is 1 voor \omterm{def:b3:instrumental-variables:compliance}{compliers}, $-1$ voor \omterm{def:b3:instrumental-variables:compliance}{defiers} en 0 voor
+iedereen anders. \omterm{def:b3:instrumental-variables:compliance}{Monotoniciteit} sluit \omterm{def:b3:instrumental-variables:compliance}{defiers} uit, zodat de teller gelijk is aan
+$\P(\text{complier})\,\E[Y_i(1) - Y_i(0) \mid \text{complier}]$. Met dezelfde
+redenering is de noemer $\E[D_i(1) - D_i(0)] = \P(\text{complier})$, wat niet nul is
+door relevantie. Deel door elkaar.
+\end{proof}
+
+\begin{definition}[Lokaal gemiddeld behandelingseffect]\label{def:b3:instrumental-variables:late}
+\index{lokaal gemiddeld behandelingseffect}
+Het \emph{lokaal gemiddeld behandelingseffect} (LATE) van een binair instrument is het
+gemiddelde behandelingseffect onder zijn \omterm{def:b3:instrumental-variables:compliance}{compliers}, $\E[Y_i(1) - Y_i(0) \mid D_i(1)
+> D_i(0)]$.
+\end{definition}
+
+\begin{corollary}[De aandelen van de typen]\label{cor:b3:instrumental-variables:shares}
+Onder de veronderstellingen van \cref{thm:b3:instrumental-variables:late} is het aandeel
+van de \omterm{def:b3:instrumental-variables:compliance}{always-takers} gelijk aan $\E[D_i \mid Z_i = 0]$, het aandeel van de \omterm{def:b3:instrumental-variables:compliance}{never-takers}
+gelijk aan $1 - \E[D_i \mid Z_i = 1]$, en het aandeel van de \omterm{def:b3:instrumental-variables:compliance}{compliers} is de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}.
+\end{corollary}
+
+\begin{proof}
+Zonder \omterm{def:b3:instrumental-variables:compliance}{defiers} zijn de mensen die behandeld worden zonder aanbod precies de
+\omterm{def:b3:instrumental-variables:compliance}{always-takers}, en door onafhankelijkheid is hun aandeel in de groep $Z_i = 0$ gelijk aan
+hun aandeel in de populatie. Evenzo zijn de mensen die niet behandeld worden met een aanbod
+precies de \omterm{def:b3:instrumental-variables:compliance}{never-takers}. De drie aandelen tellen op tot één.
+\end{proof}
+
+\begin{model}{Het lokaal gemiddeld behandelingseffect}
+\assumes Een instrument dat als bij toeval wordt toegewezen en de behandeling in één richting
+beweegt, de uitkomst alleen via de behandeling raakt; effecten mogen van persoon tot persoon
+verschillen.
+\predicts De Wald-verhouding is gelijk aan het gemiddelde effect onder de \omterm{def:b3:instrumental-variables:compliance}{compliers}. Twee geldige
+instrumenten die verschillende mensen bewegen, kunnen verschillende, even correcte
+schattingen opleveren. De \omterm{def:b3:instrumental-variables:tsls}{eerste stap} meet het aandeel van de \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\tested In simulaties met bekende effecten, zoals
+\cref{lst:b3:instrumental-variables:late}, en in loterij- en willekeurig-aanbodstudies, waar
+onafhankelijkheid door het ontwerp geldt: daar kunnen de aandelen van de typen en
+de kenmerken van de \omterm{def:b3:instrumental-variables:compliance}{compliers} worden berekend en vergeleken over locaties
+en jaren heen.
+\breaks Wanneer sommige mensen het tegenovergestelde doen van wat het instrument hen duwt
+(\omterm{def:b3:instrumental-variables:compliance}{defiers}), mengt de verhouding effecten met tegengestelde tekens en kan ze buiten het bereik
+van ieders effect liggen. Wanneer de beleidsvraag gaat over mensen die
+geen \omterm{def:b3:instrumental-variables:compliance}{compliers} zijn, beantwoordt het LATE haar niet.
+\end{model}
+
+\Cref{lst:b3:instrumental-variables:late} bouwt een populatie op met 20~\%
+\omterm{def:b3:instrumental-variables:compliance}{always-takers}, wier winst uit behandeling 0.30 is, 30~\% \omterm{def:b3:instrumental-variables:compliance}{compliers}, wier winst
+0.15 is, en 50~\% \omterm{def:b3:instrumental-variables:compliance}{never-takers}, wier winst 0.02 is. De \omterm{def:b3:instrumental-variables:compliance}{always-takers} beginnen
+ook vanuit een hogere onbehandelde uitkomst.
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/late_sim.py}{1}{22}{Ongelijke winsten en drie nalevingstypen; het aanbod is willekeurig.}\label{lst:b3:instrumental-variables:late}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/late_sim.txt}{De Wald-verhouding herstelt de winst van de \omterm{def:b3:instrumental-variables:compliance}{compliers}, niet de gemiddelde winst.}\label{out:b3:instrumental-variables:late}
+
+Het behandelde aandeel is 0.499 met een aanbod en 0.198 zonder aanbod, dus de \omterm{def:b3:instrumental-variables:tsls}{eerste stap},
+0.301, is het aandeel \omterm{def:b3:instrumental-variables:compliance}{compliers}, en het aandeel dat zonder aanbod behandeld wordt, is
+het aandeel \omterm{def:b3:instrumental-variables:compliance}{always-takers}. De Wald-schatting, 0.143, ligt binnen de steekproeffout van
+de gemiddelde winst van de \omterm{def:b3:instrumental-variables:compliance}{compliers}, 0.150; de gemiddelde winst over iedereen is 0.115, en
+de naïeve vergelijking van behandelden en onbehandelden, 0.351, telt de voorsprong van de \omterm{def:b3:instrumental-variables:compliance}{always-takers}
+op bij hun grotere winst. % output: late_sim
+Niets in de gegevens onderscheidt de 0.143 van een gemiddeld effect: de
+aannames doen dat wel.
+
+De stelling verandert hoe de Wald-schatting van
+\cref{ex:b3:instrumental-variables:ak} gelezen moet worden. Haar \omterm{def:b3:instrumental-variables:compliance}{compliers} zijn mannen die de
+leeftijd waarop de schoolplicht eindigt, een paar extra maanden op school hield, mannen die
+anders bij de eerste de beste kans gestopt zouden zijn. Hun opbrengst per jaar, ongeveer tien procent,
+hoeft niet de opbrengst te zijn voor een man die kiest tussen studie en werk.
+Een instrument beantwoordt de vraag die het gesteld kreeg, over de mensen die het beweegt.
+
+\section{Onderzochte instrumenten}\label{sec:b3:instrumental-variables:examined}
+
+Elk instrument in de toegepaste economie is aangevallen op zijn \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie},
+en de aanvallen volgen een paar patronen. De onderstaande methode verzamelt
+ze.
+
+\begin{method}[Een instrument onderzoeken]\label{met:b3:instrumental-variables:examine}
+\begin{enumerate}
+\item Rapporteer de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, het teken, de grootte en de robuuste $F$, en
+vergelijk de $F$ met de drempels van \emph{Hoe het gemeten wordt}.
+\item Rapporteer de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm}. Heeft het instrument geen effect op de
+uitkomst, dan is de IV-schatting nul of niet gedefinieerd, ongeacht wat de regressies zeggen.
+\item Formuleer het verhaal achter de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie}: waarom het instrument even goed als willekeurig is,
+en waarom het geen eigen pad naar de uitkomst heeft. Noem de
+andere kanalen en zeg welke gegevens elk ervan zouden kunnen uitsluiten.
+\item Toets wat getoetst kan worden: de balans van het instrument over vooraf bepaalde
+kenmerken, en placebo-uitkomsten die de behandeling niet kan beïnvloeden maar de
+andere kanalen wel zouden beïnvloeden.
+\item Geef aan wie de \omterm{def:b3:instrumental-variables:compliance}{compliers} zijn, en of de beleidsvraag over
+hen gaat.
+\end{enumerate}
+\end{method}
+
+\subsection*{Geografie en handel}
+
+De openingsgrafiek is de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} van een ontwerp van Frankel en Romer
+(1999). In \cref{lst:b3:instrumental-variables:geography} wordt hij voor 2019 nagebouwd en
+helemaal doorgerekend. De zwaartekrachtregressie, over de 29\,083 landenparen
+die in het geheel handel drijven, vindt een elasticiteit ten opzichte van afstand van $-1.40$ en een
+contiguïteitscoëfficiënt van 0.96. % figdata: first_stage_stats
+De 2SLS-regressie van de logaritme van de productie per werknemer op de logaritme van het handelsaandeel controleert
+voor de logaritme van de bevolking in beide stappen, omdat grote landen minder met
+anderen handelen om de grootte alleen, en grootte kan de productiviteit rechtstreeks beïnvloeden.
+
+\omcodes{code/bachelor-3/01-instrumental-variables/listings/geography_iv.py}{1-20,21-37}{Het geografische instrument, 2019: de zwaartekrachtfit (regels 1--20), daarna de twee regressies (regels 21--37).}\label{lst:b3:instrumental-variables:geography}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/geography_iv.txt}{Robuuste standaardfouten tussen haakjes; 157 landen.}\label{out:b3:instrumental-variables:geography}
+
+Met de bevolkingscontrole is de $F$ van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} 35.4, boven elke
+drempel behalve die van de $tF$. OLS geeft een elasticiteit van 0.866 (0.149) en 2SLS
+geeft 0.428 (0.382). % output: geography_iv
+De puntschatting halveert, en het 95~\%-betrouwbaarheidsinterval, van ongeveer $-0.32$ tot
+$1.18$, bevat zowel nul als de OLS-waarde. Op basis van deze gegevens kan geografie niet
+vaststellen of handel de productie per werknemer verhoogt. Dat is een resultaat, geen mislukking:
+het laat zien hoeveel het instrument wel en niet kan dragen.
+
+\begin{debate}[Verhoogt handel het inkomen?]
+\begin{itemize}
+\item Frankel en Romer (1999) schatten, met geografie als instrument voor
+handel in 1985, een effect van handel op het inkomen dat minstens zo groot is als bij OLS, al is
+onnauwkeurig. % ledger: b3iv:fr
+\emph{Graad 3 op de bewijsschaal van
+\cref{ch:b3:credible-empirical-work}}: een correlatie met controles en een
+plausibel mechanisme, omdat de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} omstreden is.
+\item Rodríguez en Rodrik (2000) betoogden dat de maten voor openheid en
+methoden van deze literatuur de bevindingen open laten voor andere interpretaties,
+en vonden weinig bewijs dat open handelsbeleid samenhangt met
+groei; dezelfde twijfel geldt voor geografie, die het inkomen kan bereiken via
+klimaat, ziekte en instituten, en niet alleen via handel. \emph{Graad 3}. % ledger: b3iv:rr
+\item De hernieuwde schatting in dit hoofdstuk, met gegevens van 2019, vindt een positieve puntschatting
+die van nul niet te onderscheiden is. \emph{Graad 3}.
+\item Ontwerpen die op veranderingen in de tijd zijn gebouwd, beantwoorden smallere vragen. Feyrer
+(2021) gebruikte de sluiting van het Suezkanaal van 1967 tot 1975, die de zeeroutes van
+sommige landen verlengde en die van andere niet, en Donaldson (2018) de aankomst van
+spoorwegen in de districten van het koloniale India; beide vonden dat lagere handelskosten
+het inkomen verhoogden (zie \cref{ch:b3:difference-in-differences} voor de hulpmiddelen). % ledger: b3iv:feyrer, b3iv:donaldson
+\emph{Graad 2} voor de episodes die ze bestuderen, die niet de vraag tussen landen
+betreffen.
+\end{itemize}
+\end{debate}
+
+\begin{record}[Regenval, groei en conflict]
+Miguel, Satyanath en Sergenti (2004) gebruikten regenval als instrument voor
+economische groei in 41 Afrikaanse landen over 1981--1999, met het argument dat regen
+de agrarische productie beweegt en burgerconflicten alleen via het inkomen raakt. Zij vonden
+dat een negatieve groeischok van vijf procentpunten de kans
+op conflict het jaar daarop met ongeveer de helft verhoogde. % ledger: b3iv:mss04.conflict
+Het ontwerp werd daarna op beide voorwaarden onderzocht. Wat de relevantie betreft, rapporteerden Miguel
+en Satyanath (2011) dat de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, het effect van regenval op
+groei, is zwakker in de jaren na 2000. % ledger: b3iv:ms2011
+Wat de exclusie betreft, bestudeerde Sarsons (2015)
+Indiase districten stroomafwaarts van dammen, waar regenval het agrarische inkomen veel
+minder beweegt, en vond dat rellen daar even sterk op regenval reageerden als elders:
+regen bereikt conflict via een ander kanaal dan het inkomen. % ledger: b3iv:sarsons
+Een regenachtige dag
+houdt mensen ook binnenshuis.
+\end{record}
+
+De twee records delen een patroon. Een ontwerp wordt voorgesteld met een plausibel verhaal,
+de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} wordt gemeten, en later werk vindt dat de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}
+zwakker is dan ze leek, of een kanaal dat het verhaal wegliet. Geen van beide maakt
+de methode ongeldig. Het is de methode die in het openbaar haar werk doet.
+
+\section{Oefeningen}\label{sec:b3:instrumental-variables:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:1}
+Lees de openingsgrafiek en de bijbehorende tabel.
+\begin{enumerate}
+\item De helling van de lijn is 0.235. Zeg in één zin wat dit betekent voor
+twee landen waarvan de voorspelde handelsaandelen 20~\% verschillen.
+\item Het voorspelde aandeel van Fiji is 2.3~\% en het werkelijke aandeel 111~\%; dat van de
+Verenigde Staten is 5.1~\% en 26~\%. Welke van de twee ligt verder van de lijn, in
+logaritmen?
+\item Zegt de sterkte van deze \omterm{def:b3:instrumental-variables:tsls}{eerste stap} iets over de vraag of
+geografie de productie per werknemer uitsluitend via handel beïnvloedt? Leg uit.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:2}
+Angrist en Krueger (1991) rapporteren ook gemiddelden voor 247\,199 mannen geboren in 1920--1929,
+uit de volkstelling van 1970: het logaritme van het wekelijkse loon is 5.1484 voor mannen
+geboren in het eerste kwartaal en 5.1574 voor de anderen, een verschil van $-0.00898$; het aantal jaren
+onderwijs is 11.3996 en 11.5252, een verschil van $-0.1256$.
+% ledger: b3iv:ak91.panelA
+\begin{enumerate}
+\item Bereken de Wald-schatting van de opbrengst van een jaar onderwijs uit de
+twee afgedrukte verschillen.
+\item De OLS-schatting in dezelfde steekproef is 0.0801. Ligt de Wald-schatting
+boven of onder deze waarde, en hoe verhoudt zich dat tot de steekproef van 1980
+uit \cref{ex:b3:instrumental-variables:ak}?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:3}
+In een populatie geldt $\ln w = \beta_0 + 0.06\, s + 0.12\, a + u$, waarin $s$ het
+onderwijs is, $a$ de niet-gemeten aanleg en $u$ is ongecorreleerd met beide. De
+helling van een regressie van $a$ op $s$ is 0.25.
+\begin{enumerate}
+\item Bereken de kanslimiet van de OLS-helling van $\ln w$ op $s$.
+\item Met hoeveel procent overschat de OLS het rendement?
+\item Wat zou de limiet zijn als aanleg wel het onderwijs verhoogde maar de lonen niet?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:4}
+Een studie gebruikt de afstand van het huis waar iemand opgroeide tot de dichtstbijzijnde
+universiteit als instrument voor haar aantal jaren onderwijs.
+\begin{enumerate}
+\item Formuleer in woorden de \omterm{def:b3:instrumental-variables:instrument}{relevantievoorwaarde} en de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} voor dit
+instrument.
+\item Geef twee kanalen, anders dan via onderwijs, waardoor afstand tot een universiteit
+het loon als volwassene kan beïnvloeden.
+\item Zeg voor één daarvan welke gegevens zouden laten zien dat het kanaal
+werkzaam is.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:5}
+In een steekproef van $n = 1\,000$ zijn de steekproefmomenten van een instrument $z$,
+een regressor $x$ en een uitkomst $y$: $\widehat{\Var}(z) = 0.25$,
+$\widehat{\Cov}(z, x) = 0.40$ en $\widehat{\Cov}(z, y) = 0.06$.
+\begin{enumerate}
+\item Bereken de helling van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, de helling van de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} en
+de IV-schatting.
+\item De residuen $y_i - \hat\beta_0 - \hat\beta_1 x_i$ hebben variantie
+$\hat\sigma^2 = 0.36$. Onder homoskedasticiteit is de standaardfout van de
+IV-helling is $\sqrt{\hat\sigma^2 \widehat{\Var}(z) / (n\, \widehat{\Cov}(z,
+x)^2)}$. Bereken de standaardfout en een betrouwbaarheidsinterval van 95~\%.
+\item Toon aan dat de formule in (2) het $(2,2)$-element is van $\hat\sigma^2(\hat
+X'\hat X)^{-1}$ wanneer $\hat X = [\mathbf 1, \hat x]$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:6}
+In \cref{ex:b3:instrumental-variables:ak} is de IV-schatting (0.1020) groter dan de OLS-schatting (0.0709).
+\begin{enumerate}
+\item Stel dat het geregistreerde onderwijs gelijk is aan het werkelijke onderwijs plus een klassieke meetfout
+waarvan de variantie 10~\% is van de variantie van het geregistreerde onderwijs, en dat er geen
+vaardigheidsbias is. Naar welke waarde convergeert de OLS-schatter als het werkelijke rendement $\beta$ is? Naar welke
+waarde convergeert de IV-schatter met een geldig instrument?
+\item Vaardigheidsbias alleen zou ervoor zorgen dat OLS groter is dan IV. Combineer (1) met een
+vaardigheidsbias van $+0.01$: voor welke waarden van $\beta$ zou OLS onder IV uitkomen?
+\item Geef een derde reden, niet over bias, waarom een geldige IV-schatting boven
+de OLS-schatting kan uitkomen.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:7}
+Een goed doel bood via loting gratis bijles aan de helft van de aanmelders van een
+school in Brenland. Van de leerlingen met een aanbod nam 62~\% de bijles aan; van wie geen
+aanbod kreeg, vond 14~\% elders een bijlesdocent. Het aandeel dat slaagde voor het
+eindexamen was 0.53 onder de leerlingen met een aanbod en 0.47 onder de anderen.
+\begin{enumerate}
+\item Bereken de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} en de Wald-schatting, en
+geef aan wat de Wald-schatting meet.
+\item Bereken de aandelen van \omterm{def:b3:instrumental-variables:compliance}{always-takers}, \omterm{def:b3:instrumental-variables:compliance}{never-takers} en \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\item Welke aanname maakt het aandeel \omterm{def:b3:instrumental-variables:compliance}{compliers} in (2) juist? Geef een
+voorbeeld van een leerling die die aanname zou schenden.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:8}
+Voer \cref{lst:b3:instrumental-variables:geography} uit zonder de populatiecontrole: laat
+$\log$ populatie weg uit zowel $X$ als $Z$.
+\begin{enumerate}
+\item Rapporteer de $F$ van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, de OLS- en de twee-staps kleinste-kwadratenelasticiteit met hun
+heteroskedasticiteitsrobuuste standaardfouten.
+\item De $F$ van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} daalt met ongeveer de helft. Bereken de correlaties van de logaritme van de
+populatie met het logaritme van het gebouwde aandeel en met het logaritme van het werkelijke aandeel, en
+leg uit waarom het controleren voor populatie de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} versterkt.
+\item Is de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} zonder die controle meer of minder
+plausibel? Leg uit.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:9}
+In de regenvalopzet van het kader \emph{Op de hoogte} instrumenteert regenval in jaar $t$
+de groei in jaar $t$, en de uitkomst is conflict in jaar $t+1$.
+\begin{enumerate}
+\item Stel een placebo-uitkomst voor: een variabele die regenval in jaar $t$
+niet zou moeten voorspellen als de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} geldt.
+\item Sarsons' districten stroomafwaarts van dammen hebben een zwakkere \omterm{def:b3:instrumental-variables:tsls}{eerste stap}. Als
+de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} zou gelden, hoe zou de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} dan in die
+districten moeten zijn, vergeleken met de andere? Wat vond zij, en wat impliceert
+dat?
+\item Stel dat regenval het conflict rechtstreeks beïnvloedt met coëfficiënt $c$ in
+de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm}, en dat de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} $\pi$ is. Schrijf de kansgrenswaarde van
+de IV-schatting op, en zeg wat er met de bias gebeurt wanneer $\pi$ daalt.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:10}
+Pas \cref{lst:b3:instrumental-variables:weak} aan naar één sterkte, met een
+verwachte eerste-stap-$F$ van 5 en 4\,000 steekproeven.
+\begin{enumerate}
+\item Rapporteer het gemiddelde van de eerste-stap-$F$, de mediane 2SLS-schatting, het gemiddelde
+van de OLS-schatting en het verwerpingspercentage van de ware waarde bij 5~\%.
+\item Welk aandeel van de steekproeven heeft een eerste-stap-$F$ boven 10? Rapporteer de
+mediane 2SLS-schatting onder die steekproeven en onder de andere. Een literatuur die
+alleen studies met $F > 10$ publiceert, selecteert op de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}: leg uit
+in welke richting die selectie de gepubliceerde schattingen verschuift.
+\item Vergelijk het verwerpingspercentage met de kritieke waarden van Stock--Yogo uit
+\emph{Hoe het gemeten wordt}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:11}
+In model~\eqref{eq:b3:iv:matrix} zijn $X = [W, x]$ en $Z = [W, z]$, waarbij $W$
+bevat de constante en de exogene controles, en $x$ en $z$ zijn enkele
+kolommen.
+\begin{enumerate}
+\item Toon aan dat de 2SLS-coëfficiënt op $x$ gelijk is aan de verhouding van de
+coëfficiënt op $z$ in de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} tot de coëfficiënt op $z$ in de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}. (Hint:
+gebruik deel (1) van \cref{prop:b3:instrumental-variables:tsls}, schrijf de
+geschatte waarde van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} als $\hat x = W a + \hat\pi z$, en pas de
+stelling van Frisch-Waugh-Lovell uit Boek~2 toe.)
+\item Leid af dat de 2SLS-schatting nul is wanneer de coëfficiënt in de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm}
+nul is, ongeacht de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:12}
+Laat \omterm{def:b3:instrumental-variables:compliance}{monotoniciteit} vallen uit \cref{thm:b3:instrumental-variables:late}, en houd de
+overige drie aannames aan.
+\begin{enumerate}
+\item Toon aan dat de Wald-verhouding gelijk is aan $(\pi_c \Delta_c - \pi_d
+\Delta_d)/(\pi_c - \pi_d)$, waarbij $\pi_c$ en $\pi_d$ de aandelen van
+\omterm{def:b3:instrumental-variables:compliance}{compliers} en \omterm{def:b3:instrumental-variables:compliance}{defiers} zijn en $\Delta_c$ en $\Delta_d$ hun gemiddelde effecten.
+\item Met $\pi_c = 0.3$, $\Delta_c = 0.1$, $\pi_d = 0.2$ en $\Delta_d = 0.5$,
+bereken de Wald-verhouding. Het effect van ieder persoon is positief: becommentarieer dit.
+\item Geef een situatie waarin \omterm{def:b3:instrumental-variables:compliance}{defiers} aannemelijk zijn.
+\end{enumerate}
+\end{exercise}
+
+\section{Probleem: de Brenland-loterij voor het college}\label{sec:b3:instrumental-variables:problem}
+
+\begin{problem}[{Weekendprobleem --- de Brenland-collegeloterij}]\label{pb:b3:instrumental-variables:lottery}
+Brenland (verzonnen) opende in 2010 een nieuw college met meer aanmelders dan
+plaatsen en verdeelde de plaatsen bij loting. Tien jaar later volgde een enquête
+alle 4\,000 aanmelders: de 2\,000 die een plaats wonnen en de 2\,000
+die dat niet deden. Sommige verliezers schreven zich later in via een wachtlijst of een
+andere route; sommige winnaars namen hun plaats nooit in. Het inkomen op leeftijd dertig staat in
+logaritmen van dalen per jaar.
+
+\begin{center}
+\begin{tabular}{lccccc}
+  & & & \multicolumn{3}{c}{Gemiddeld logaritmisch inkomen} \\
+  & Aanmelders & Ingeschreven & alle & ingeschreven & niet ingeschreven \\ \hline
+  Loterijwinnaars & 2\,000 & 1\,400 & 10.095 & 10.2214 & 9.80 \\
+  Loterijverliezers & 2\,000 & 400 & 9.995 & 10.40 & 9.89375 \\ \hline
+\end{tabular}
+\end{center}
+De standaardafwijking van het logaritmisch inkomen is 0.60 binnen elke loterijgroep.
+
+\medskip\noindent\textbf{Deel I --- de naïeve vergelijking.}
+\begin{enumerate}
+\item Bereken het aandeel ingeschrevenen onder alle aanmelders en het gemiddelde
+logaritmisch inkomen van alle ingeschreven en van alle niet-ingeschreven aanmelders.
+\item Bereken het naïeve verschil in gemiddeld logaritmisch inkomen tussen ingeschreven en
+niet-ingeschreven aanmelders.
+\item Noem twee redenen waarom dit verschil niet het effect van het college hoeft te zijn.
+\item Zou een regressie van logaritmisch inkomen op inschrijving en
+de schoolcijfers van de aanmelders de bias wegnemen? Leg dit uit in twee zinnen.
+\item In de prospectus van het college wordt het naïeve verschil genoemd als de winst van
+het studeren daar. Reken dit om naar een procentuele winst in inkomen.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- de loterij als instrument.}
+\begin{enumerate}[resume]
+\item Geef de \omterm{def:b3:instrumental-variables:instrument}{relevantievoorwaarde} en de \omterm{def:b3:instrumental-variables:instrument}{exclusierestrictie} voor de
+loterij, en zeg waarom de loterij onafhankelijkheid geloofwaardig maakt.
+\item Bereken de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} en de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm}.
+\item Bereken de Wald-schatting.
+\item De standaardfout van de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} is
+$\sqrt{0.7 \times 0.3 / 2000 + 0.2 \times 0.8 / 2000}$. Bereken die en de
+eerste-stap-$F$. Is het instrument zwak?
+\item Bereken de standaardfout van de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} uit de standaardafwijking van
+het logaritmisch inkomen binnen de groepen.
+\item Wanneer de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} precies geschat is, is de standaardfout van de
+Wald-schatting ongeveer de standaardfout van de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} gedeeld door
+de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}. Bereken deze.
+\item Geef het 95~\%-betrouwbaarheidsinterval van de Wald-schatting.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- wie de compliers zijn.}
+\begin{enumerate}[resume]
+\item Neem \omterm{def:b3:instrumental-variables:compliance}{monotoniciteit} aan en bereken de aandelen van \omterm{def:b3:instrumental-variables:compliance}{always-takers}, \omterm{def:b3:instrumental-variables:compliance}{never-takers}
+en \omterm{def:b3:instrumental-variables:compliance}{compliers}.
+\item Wat is het gemiddelde logaritmisch inkomen van \omterm{def:b3:instrumental-variables:compliance}{always-takers}? Van \omterm{def:b3:instrumental-variables:compliance}{never-takers}?
+\item De ingeschreven winnaars zijn een mengsel van \omterm{def:b3:instrumental-variables:compliance}{always-takers} en \omterm{def:b3:instrumental-variables:compliance}{compliers}. Gebruik de
+aandelen van vraag~13 om aan te tonen dat het gemiddelde van $Y(1)$ voor de \omterm{def:b3:instrumental-variables:compliance}{compliers} gelijk is
+aan $(0.7 \times 10.2214 - 0.2 \times 10.40)/0.5$, en bereken dit.
+\item Bereken op dezelfde manier het gemiddelde van $Y(0)$ voor de \omterm{def:b3:instrumental-variables:compliance}{compliers} uit de
+niet-ingeschreven verliezers en de niet-ingeschreven winnaars.
+\item Controleer dat het verschil van de antwoorden op vragen~15 en~16 gelijk is aan
+de Wald-schatting.
+\item Vergelijk het gemiddelde van $Y(0)$ voor de \omterm{def:b3:instrumental-variables:compliance}{compliers} met dat van de \omterm{def:b3:instrumental-variables:compliance}{never-takers}, en
+het gemiddelde van $Y(1)$ voor de \omterm{def:b3:instrumental-variables:compliance}{compliers} met dat van de \omterm{def:b3:instrumental-variables:compliance}{always-takers}. Wat zeggen de twee
+vergelijkingen over wie zich inschrijft, en over de naïeve vergelijking uit deel I?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- een tweede campus.}
+\begin{enumerate}[resume]
+\item Een kleinere campus hield een eigen loterij onder 1\,200 aanmelders, 600
+winnaars en 600 verliezers. Van de winnaars schreef 26~\% zich in, van de verliezers 20~\%.
+Bereken de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} en de standaardfout
+$\sqrt{0.26 \times 0.74/600 + 0.2 \times 0.8/600}$, en de eerste-stap-$F$.
+\item De \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} op de tweede campus is 0.02. Bereken de Wald-schatting.
+\item Bereken met dezelfde binnengroepse standaardafwijking van 0.60 de
+standaardfout van de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} en, via de benadering van vraag~11,
+van de Wald-schatting.
+\item Verschilt de schatting van de tweede campus statistisch van die van de eerste
+campus? Bereken de standaardfout van het verschil, waarbij de twee als
+onafhankelijk worden behandeld.
+\item Hoe zou je volgens de drempels van \emph{Hoe het gemeten wordt} het
+tweede instrument beschrijven? Moet een studie de twee loterijen als twee instrumenten in
+één 2SLS-regressie samenvoegen?
+\item Ook als beide loterijen sterk zijn, waarom kunnen hun LATE's verschillen? Geef
+het effect van het college dat dit probleem schat, met het 95~\%-interval,
+en voor wie.
+\end{enumerate}
+\end{problem}

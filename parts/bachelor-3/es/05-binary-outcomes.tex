@@ -1,0 +1,602 @@
+\chapter{Modelos binarios y máxima verosimilitud}\label{ch:b3:binary-outcomes}
+
+Muchos de los resultados que interesan a los economistas son de sí o no. Una persona trabaja o
+no lo hace; un hogar compra un coche o no lo compra; un viajero toma el autobús o
+conduce. Los métodos de regresión de los capítulos anteriores pueden aplicarse a
+una variable que toma los valores 0 y 1, y a menudo eso es lo adecuado
+hacer. Pero una probabilidad no puede superar uno, el efecto de una variable sobre
+una probabilidad no puede ser igual en el 2~\% que en el 98~\%, y una elección entre varias
+opciones tiene una estructura que una regresión ignora. Este capítulo construye los
+modelos que respetan esos hechos, el método que los estima --- la máxima
+verosimilitud --- y el modelo de elección entre opciones que emplean los economistas para
+predecir la demanda de productos que todavía no existen.
+
+\begin{openingchart}{Proporción de hombres con alguna renta en 1978 frente a su
+renta en 1975, en miles de dólares (15\,992 hombres de una encuesta poblacional de
+Estados Unidos de la década de 1970, la muestra de comparación del estudio de formación laboral
+del \cref{ch:b3:difference-in-differences}; los puntos son proporciones por intervalos, el primero
+de los 1\,748 hombres sin renta en 1975). Líneas: tres modelos de la probabilidad
+según solo la renta de 1975. Las rentas superiores a unos \usd{25000} están
+codificadas por arriba.}{Archivos NSW de Dehejia y Wahba (muestra de comparación de la encuesta); cálculo
+propio}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=26.5,
+  ymin=0.4, ymax=1.05, xlabel={Renta en 1975 (miles de dólares)},
+  ylabel={Proporción con renta en 1978}, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot+[mark size=2pt] table[x=earn75, y=share] {figdata/bachelor-3/05-binary-outcomes/out/work_bins.csv};
+  \addplot[omDef, thick, no marks, sharp plot] table[x=earn75, y=lpm] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=earn75, y=logit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omMeth, thick, dashed, no marks, sharp plot] table[x=earn75, y=probit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \draw[guide] (axis cs:-0.5,1) -- (axis cs:26.5,1);
+  \legend{proporción en el intervalo, lineal, logit, probit}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Obsérvese el gráfico de izquierda a derecha. De los hombres sin renta en 1975, el 44~\% tenía alguna
+en 1978; de quienes ganaban unos pocos miles de dólares, el 85--87~\%; de los que estaban cerca
+de la cima, alrededor del 95~\%. % figdata: work_bins
+La recta sube al mismo ritmo en todo el recorrido y alcanza 1 en la parte superior
+del recorrido. Las curvas logit y probit se curvan hacia 1 y son difíciles de distinguir
+entre sí. Y las tres fallan de forma notable en el primer punto: predicen entre el 66 y el 70~\% para los hombres
+sin renta, % figdata: work_fits
+frente a un 44~\% observado. Los hombres sin renta alguna no son simplemente hombres de renta
+baja, y ninguna elección de curva corrige un modelo que los trate como si lo fueran
+(véase el \cref{exo:b3:binary-outcomes:5}). Las herramientas del capítulo merecen
+aprenderse, pero la primera lección del gráfico es que la especificación importa más
+que la curva.
+
+\begin{recall}
+El volumen del segundo año estimó regresiones por mínimos cuadrados, con
+errores estándar robustos a heterocedasticidad. La regresión logística como herramienta para
+clasificar se trata en los volúmenes de inteligencia artificial; este capítulo
+lee el mismo modelo como lo hace un economista, por sus efectos marginales, su
+inferencia y el comportamiento de elección que lo sustenta.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b3:binary-outcomes:symbols}
+$y_i \in \{0, 1\}$ es el resultado y $x_i$ el vector de regresores, con una
+constante; $y_i^*$ es una \omterm{def:b3:binary-outcomes:logit-probit}{variable latente}. $\Lambda(z) = 1/(1 + \eu^{-z})$ es la
+logística y $\Phi$ la función de distribución normal estándar; $p_i$ es una
+probabilidad ajustada. En los modelos de elección, $U_{ij}$ es la utilidad de la opción
+$j$ para la persona $i$ (un número, no una función de utilidad de bienes), $V_{ij}$ su
+parte sistemática y $\eta_{ij}$ un shock de preferencia. En el análisis de demanda, $\delta_j$ es la
+utilidad media de un producto (no la depreciación) y $\alpha$ el coeficiente del precio
+(no una participación del capital).
+\end{notation}
+
+\section{El modelo lineal de probabilidad}\label{sec:b3:binary-outcomes:lpm}
+
+\begin{definition}[Modelo lineal de probabilidad]\label{def:b3:binary-outcomes:lpm}
+\index{modelo lineal de probabilidad}
+El \emph{modelo lineal de probabilidad} es la regresión de un resultado binario sobre
+regresores, $y_i = x_i'\beta + u_i$, estimada por MCO. Dado que $\E[y_i \mid x_i] =
+\Pr(y_i = 1 \mid x_i)$, sus coeficientes son cambios en la probabilidad.
+\end{definition}
+
+El modelo tiene virtudes reales. Sus coeficientes se leen directamente como efectos sobre la
+probabilidad; es la regresión de los capítulos anteriores, de modo que los instrumentos, los efectos fijos
+y las diferencias en diferencias se trasladan sin cambios; y, como aproximación lineal
+a la probabilidad condicional, suele ser buena allí donde se concentra la mayoría de los
+datos. Sus errores son heterocedásticos por construcción --- $\Var(u_i \mid
+x_i) = p_i(1 - p_i)$ --- por lo que se requieren errores estándar robustos. Su debilidad está
+en los extremos: los valores ajustados pueden caer por debajo de 0 o superar 1, y una pendiente constante
+es poco plausible para una probabilidad cercana a cualquiera de los dos.
+
+\section{Logit y probit}\label{sec:b3:binary-outcomes:logit-probit}
+
+\begin{definition}[Variable latente; modelo probit; modelo logit]\label{def:b3:binary-outcomes:logit-probit}
+\index{variable latente}\index{modelo probit}\index{modelo logit}
+Supóngase que $y_i = 1$ si una \emph{variable latente} $y_i^* = x_i'\beta + \eta_i$ es
+positiva, y $y_i = 0$ en caso contrario, con $\eta_i$ independiente de $x_i$ y
+simétrica respecto de cero, con función de distribución $F$. Entonces $\Pr(y_i = 1 \mid x_i)
+= F(x_i'\beta)$. El \emph{modelo probit} toma $F = \Phi$, la normal estándar;
+el \emph{modelo logit} toma $F = \Lambda$, la logística.
+\end{definition}
+
+La \omterm{def:b3:binary-outcomes:logit-probit}{variable latente} es un recurso técnico y, a veces, una interpretación: la ganancia de
+trabajar, el valor neto de comprar. Su escala no está identificada --- multiplicar
+$\beta$ y la dispersión de $\eta$ por el mismo número no cambia nada observable ---
+por lo que la varianza de $\eta$ se fija por convención: 1 para el probit, $\pi^2/3$ para
+el logit (aquí $\pi$ es la constante del círculo, no la inflación). Por eso los coeficientes logit
+son mayores que los probit con los mismos datos --- en un factor
+entre 1.80 y 1.95 en la \cref{out:b3:binary-outcomes:three} que se muestra más abajo ---, y por eso
+ninguno de los dos conjuntos es comparable con los del modelo lineal.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=1.1, yscale=2.2]
+  \draw[econ axes] (-3.2,0) -- (3.4,0) node[right] {$\eta$};
+  \draw[curve, domain=-3:3, samples=60, omDef] plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2});
+  \fill[omDef!20, domain=-0.8:3, samples=40] (-0.8,0) -- plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2}) -- (3,0) -- cycle;
+  \draw[guide] (-0.8,0) node[below] {$-x_i'\beta$} -- (-0.8,0.95);
+  \node[font=\footnotesize, align=left, anchor=west] (lab) at (2.0,0.62) {$\Pr(y_i = 1)$\\$= \Pr(\eta_i > -x_i'\beta)$};
+  \draw[->, thin] (lab.south west) ++(0.1,0) -- (1.3,0.18);
+\end{tikzpicture}
+\par\smallskip{\small La representación gráfica de la \omterm{def:b3:binary-outcomes:logit-probit}{variable latente}. El resultado es 1 cuando el
+shock $\eta_i$ supera $-x_i'\beta$; el área sombreada es $F(x_i'\beta)$. Un valor mayor de
+$x_i'\beta$ desplaza el umbral a la izquierda y eleva la probabilidad.}
+\end{omfigure}
+
+\section{La verosimilitud y su máximo}\label{sec:b3:binary-outcomes:likelihood}
+
+\begin{definition}[Función de verosimilitud; log-verosimilitud; estimador de máxima verosimilitud]\label{def:b3:binary-outcomes:mle}
+\index{función de verosimilitud}\index{log-verosimilitud}\index{estimador de máxima verosimilitud}
+Para observaciones independientes con densidades o probabilidades $f(y_i \mid x_i;
+\theta)$, la \emph{función de verosimilitud} es $L(\theta) = \prod_i f(y_i \mid x_i;
+\theta)$, la probabilidad de los datos observados en función de los
+parámetros; la \emph{log-verosimilitud} es $\ell(\theta) = \ln L(\theta)$; y el
+\emph{estimador de máxima verosimilitud} $\hat\theta$ la maximiza.
+\end{definition}
+
+Para un modelo binario con $p_i = F(x_i'\beta)$, cada observación aporta $p_i$
+si $y_i = 1$ y $1 - p_i$ si no:
+\begin{equation}\label{eq:b3:bo:loglik}
+  \ell(\beta) = \sum_i \bigl[\, y_i \ln p_i + (1 - y_i) \ln(1 - p_i) \bigr].
+\end{equation}
+
+\begin{proposition}[La log-verosimilitud logit es cóncava; sus ecuaciones score]\label{prop:b3:binary-outcomes:concave}
+Para el \omterm{def:b3:binary-outcomes:logit-probit}{modelo logit}, el gradiente (el score) y la hessiana de $\ell$ son
+\[
+  \nabla \ell(\beta) = \sum_i (y_i - p_i)\, x_i, \qquad
+  \nabla^2 \ell(\beta) = -\sum_i p_i (1 - p_i)\, x_i x_i'.
+\]
+La hessiana es semidefinida negativa, así que $\ell$ es cóncava, y cualquier solución de
+las ecuaciones score $\sum_i (y_i - p_i) x_i = 0$ es un máximo global. Si $x_i$
+contiene una constante, las probabilidades ajustadas promedian la participación observada de
+unos; si contiene una variable ficticia para un grupo, lo hacen dentro del grupo.
+\end{proposition}
+
+\begin{proof}
+Con $z_i = x_i'\beta$ y $p_i = \Lambda(z_i)$, $\Lambda'(z) = \Lambda(z)(1 -
+\Lambda(z))$, así que $\partial \ln p_i/\partial z_i = 1 - p_i$ y $\partial \ln(1 -
+p_i)/\partial z_i = -p_i$. La derivada del término de la observación $i$ respecto
+a $z_i$ es $y_i(1 - p_i) - (1 - y_i)p_i = y_i - p_i$; la regla de la cadena da el
+score. Derivando de nuevo, $\partial (y_i - p_i)/\partial z_i = -p_i(1 - p_i)$,
+lo que da la hessiana. Para cualquier vector $v$, $v' \nabla^2\ell\, v = -\sum_i
+p_i(1 - p_i)(x_i'v)^2 \le 0$. Los puntos estacionarios de una función cóncava son
+máximos globales. Por último, la ecuación score del coeficiente de un regresor que
+vale 1 en un grupo y 0 en el resto se lee $\sum_{i \in \text{grupo}} (y_i - p_i) =
+0$.
+\end{proof}
+
+\begin{proposition}[Propiedades del estimador de máxima verosimilitud]\label{prop:b3:binary-outcomes:mle}
+Si el modelo está correctamente especificado y se cumplen las condiciones de regularidad, el
+\omterm{def:b3:binary-outcomes:mle}{estimador de máxima verosimilitud} es consistente y asintóticamente normal, con varianza
+estimada por la inversa del negativo de la hessiana en $\hat\theta$ (la inversa de
+la información observada).
+\end{proposition}
+
+\admitted
+La demostración desarrolla el score alrededor del parámetro verdadero y aplica la ley de
+los grandes números y el teorema central del límite a sus términos; se encuentra en textos de
+posgrado sobre teoría econométrica.
+
+No existe una fórmula para el máximo, así que se encuentra por iteración. El método de Newton
+sustituye la \omterm{def:b3:binary-outcomes:mle}{log-verosimilitud}, en el entorno de la estimación actual, por su desarrollo de Taylor de segundo orden
+y salta al máximo de esa cuadrática: $\beta_{k+1} = \beta_k -
+[\nabla^2\ell(\beta_k)]^{-1} \nabla\ell(\beta_k)$. El gráfico muestra el caso más sencillo,
+un logit con solo una constante $b$ sobre los datos del gráfico de apertura, donde el
+máximo es el logaritmo de la razón de probabilidades de trabajar, $\ln(13\,820/2\,172) = 1.8505$.
+% figdata: newton
+
+\begin{omchart}{La log-verosimilitud de un logit con solo una constante $b$, sobre los
+15\,992 hombres del gráfico de apertura, y los pasos de Newton desde $b = 0$.}{Archivos NSW de Dehejia y
+Wahba (muestra de comparación de encuestas); cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=3.5,
+  ymin=-16000, ymax=-5000, xtick={0,0.5,...,3}, xlabel={Constante $b$}, ylabel={Log-verosimilitud},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  scaled y ticks=false, y tick label style={/pgf/number format/.cd, fixed, 1000 sep={\,}}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/loglik.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt,
+    restrict expr to domain={\thisrow{step}}{0:1},
+    nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},
+    point meta=\thisrow{step}, every node near coord/.append style={font=\scriptsize, anchor=south east}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt, restrict expr to domain={\thisrow{step}}{2:9}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \node[font=\scriptsize, anchor=south west, omThm] at (axis cs:1.9,-6400) {pasos 2--4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Desde $b = 0$ (todas las probabilidades iguales a un medio) el primer paso llega a 1.46, el
+segundo a 1.80, el tercero a 1.850, y el cuarto coincide con el máximo hasta
+cuatro decimales. % figdata: newton
+Por su parte, el \cref{lst:b3:binary-outcomes:newton} aplica el mismo método al modelo
+de cinco parámetros del \cref{lst:b3:binary-outcomes:three}.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/lpm_logit_probit.py}{1}{25}{Tres modelos del mismo resultado, con \omterm{def:b3:binary-outcomes:ame}{efectos marginales promedio}.}\label{lst:b3:binary-outcomes:three}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/lpm_logit_probit.txt}{Coeficientes; después, \omterm{def:b3:binary-outcomes:ame}{efectos marginales promedio} del logit y del probit.}\label{out:b3:binary-outcomes:three}
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/newton_logit.py}{1}{21}{Newton--Raphson a mano, con la función de la biblioteca \texttt{logit\_newton}.}\label{lst:b3:binary-outcomes:newton}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/newton_logit.txt}{La \omterm{def:b3:binary-outcomes:mle}{log-verosimilitud} sube y después deja de cambiar.}\label{out:b3:binary-outcomes:newton}
+
+La \omterm{def:b3:binary-outcomes:mle}{log-verosimilitud} sube de $-11\,084.8$ a $-5\,147.84$ en cinco pasos; los
+dos últimos no modifican nada de lo que se imprime, reflejo de la convergencia cuadrática del
+método de Newton. Las estimaciones y los errores estándar calculados a mano coinciden con los de la
+biblioteca hasta el último dígito. % output: newton_logit
+
+\section{Efectos marginales y cómo presentarlos}\label{sec:b3:binary-outcomes:marginal}
+
+Un coeficiente logit es el cambio en el logaritmo de la razón de probabilidades, $\ln[p/(1 - p)]$, ante un cambio unitario en
+un regresor. Pocos lectores piensan en razones de probabilidades logarítmicas. El cambio en la
+probabilidad en sí depende del punto de partida: $\partial p_i/\partial x_{ik} =
+F'(x_i'\beta)\,\beta_k$, que es máximo cuando $p_i$ es un medio y se anula en
+los extremos.
+
+\begin{definition}[Efecto marginal promedio]\label{def:b3:binary-outcomes:ame}
+\index{efecto marginal promedio}
+El \emph{efecto marginal promedio} de un regresor continuo $x_k$ en un modelo binario
+es la media muestral de $F'(x_i'\hat\beta)\,\hat\beta_k$; para una ficticia, la
+media muestral del cambio en la probabilidad ajustada cuando la ficticia
+pasa de 0 a 1.
+\end{definition}
+
+En la \cref{out:b3:binary-outcomes:three} los coeficientes logit y probit difieren
+en un factor de aproximadamente dos, como exigen sus escalas, pero sus \omterm{def:b3:binary-outcomes:ame}{efectos marginales
+promedio} coinciden hasta 0.002: mil dólares más de ingresos en 1975 van acompañados de
+una probabilidad de trabajar en 1978 superior en 1.35 puntos porcentuales (logit) o en 1.31 (probit).
+El coeficiente del modelo lineal, 1.60 puntos porcentuales, es mayor: es una única pendiente
+para todos, y ajusta tanto el ascenso pronunciado cerca de ingresos nulos como la parte plana de arriba.
+Y el 15.7~\% de sus probabilidades ajustadas supera la unidad. % output: lpm_logit_probit
+
+\begin{measure}[Cómo presentar un logit: razones de probabilidades y efectos marginales]
+Para un coeficiente logit se presentan tres números, que responden a preguntas
+distintas. El coeficiente $\beta_k$ es el cambio en la log-razón de probabilidades. Su
+exponencial $\eu^{\beta_k}$ es la razón de probabilidades: el factor por el que se multiplica
+la razón de probabilidades $p/(1 - p)$ cuando $x_k$ aumenta en uno, igual para todos en el
+modelo; es el estándar en medicina. El \omterm{def:b3:binary-outcomes:ame}{efecto marginal promedio} es el
+cambio en la probabilidad, promediado sobre las personas de la muestra; es el
+estándar en economía, porque las preguntas de política tratan de cuántas personas más
+trabajarán, comprarán o se mudarán. El efecto en la media, calculado con los valores
+medios de los regresores, es un cuarto número, a menudo cercano al efecto promedio
+y a veces alejado de él, porque la persona media puede no parecerse a nadie:
+la media de una ficticia de casado es una persona 0.7 casada.
+\end{measure}
+
+\section{Elección discreta a partir de la utilidad aleatoria}\label{sec:b3:binary-outcomes:choice}
+
+Con más de dos opciones --- coche, autobús, tren, avión; cuatro marcas de un bien ---
+la \omterm{def:b3:binary-outcomes:logit-probit}{variable latente} se convierte en una utilidad para cada opción.
+
+\begin{definition}[Modelo de utilidad aleatoria; logit multinomial]\label{def:b3:binary-outcomes:random-utility}
+\index{modelo de utilidad aleatoria}\index{logit multinomial}
+En un \emph{modelo de utilidad aleatoria}, la persona $i$ que se enfrenta a las opciones $j = 1, \dots, J$
+obtiene la utilidad $U_{ij} = V_{ij} + \eta_{ij}$ de la opción $j$, donde $V_{ij}$
+depende de las características observadas de la opción y de la persona, y
+$\eta_{ij}$ es un shock de preferencias, y elige la opción de mayor utilidad.
+Cuando los $\eta_{ij}$ son independientes entre opciones y personas y siguen la
+distribución de valor extremo (Gumbel), $\Pr(\eta \le t) = \exp(-\eu^{-t})$, el
+modelo es el \emph{logit multinomial} (o logit condicional cuando $V_{ij}$
+depende de las características de las opciones).
+\end{definition}
+
+\begin{proposition}[Probabilidades de elección logit]\label{prop:b3:binary-outcomes:gumbel}
+En el \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial}, $\Pr(i \text{ elige } j) = \eu^{V_{ij}} / \sum_k
+\eu^{V_{ik}}$.
+\end{proposition}
+
+\begin{proof}
+Lo demostramos para dos opciones; el caso general se sigue de la misma
+integración sobre todas las opciones. La opción 1 se elige cuando $\eta_2 < V_1 - V_2 +
+\eta_1$. Condicionado a $\eta_1 = t$, esto tiene probabilidad $\exp(-\eu^{-(V_1 - V_2
++ t)})$. La densidad de $\eta_1$ es $\eu^{-t}\exp(-\eu^{-t})$. Escribiendo $c = 1 +
+\eu^{-(V_1 - V_2)}$, la probabilidad es
+\[
+  \int_{-\infty}^{\infty} \eu^{-t} \exp(-c\,\eu^{-t})\, dt
+  = \Bigl[\tfrac{1}{c}\exp(-c\,\eu^{-t})\Bigr]_{-\infty}^{\infty} = \frac1c
+  = \frac{\eu^{V_1}}{\eu^{V_1} + \eu^{V_2}},
+\]
+sustituyendo $s = \eu^{-t}$ en la integral si se prefiere.
+\end{proof}
+
+\begin{definition}[Independencia de las alternativas irrelevantes]\label{def:b3:binary-outcomes:iia}
+\index{independencia de las alternativas irrelevantes}
+Un modelo de elección tiene la propiedad de \emph{independencia de las alternativas
+irrelevantes} (IIA) si la razón de las probabilidades de dos opciones cualesquiera no
+depende de qué otras opciones están disponibles o de sus características.
+\end{definition}
+
+\begin{proposition}[El logit cumple IIA]\label{prop:b3:binary-outcomes:iia}
+En el \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial}, $\Pr(j)/\Pr(k) = \eu^{V_{ij} - V_{ik}}$. Añadir o
+quitar una opción, o cambiar sus características, deja la razón inalterada;
+una opción nueva toma sus usuarios de las demás en proporción a sus
+probabilidades.
+\end{proposition}
+
+\begin{proof}
+Los denominadores de $\Pr(j)$ y $\Pr(k)$ son la misma suma y se cancelan. La
+razón solo depende de $V_{ij}$ y $V_{ik}$. Si una opción nueva tiene probabilidad
+$q$, cada una de las demás probabilidades se multiplica por $1 - q$, ya que las razones entre
+ellas son fijas y suman $1 - q$.
+\end{proof}
+
+La advertencia clásica de los manuales es el autobús rojo y el autobús azul. Si los viajeros se reparten por igual
+entre un coche y un autobús rojo, y se añade un autobús azul idéntico, el sentido común
+dice que los autobuses reparten a sus usuarios: coche la mitad, cada autobús un cuarto. El logit
+dice que cada opción obtiene un tercio, porque el autobús nuevo debe quitar al coche en
+proporción. Siempre que unas opciones sean sustitutivas más cercanas para algunas que para otras,
+la IIA induce a error; el logit anidado, que agrupa opciones similares, y los modelos cuyos
+coeficientes de gusto varían entre personas la relajan.
+
+El \Cref{lst:b3:binary-outcomes:travel} estima un logit condicional con datos reales
+datos: 210 viajeros, cada uno eligiendo avión, tren, autobús o coche para un trayecto,
+con el coste de cada opción, el tiempo en el vehículo y el tiempo de espera en la terminal.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/travel_mode.py}{1}{22}{Un logit condicional por el método de Newton (\texttt{clogit}), y la predicción sin viajes en avión.}\label{lst:b3:binary-outcomes:travel}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/travel_mode.txt}{Coeficientes con errores estándar; el coche es el modo de referencia.}\label{out:b3:binary-outcomes:travel}
+
+La razón entre los coeficientes de tiempo y de coste es un precio del tiempo: los viajeros
+intercambian una hora en el vehículo por 17.2 dólares. % output: travel_mode
+El modelo reproduce exactamente las cuatro participaciones, consecuencia de las constantes modales:
+el análogo multinomial de las ecuaciones de puntuación de
+la \cref{prop:b3:binary-outcomes:concave}. Sin viajes en avión, el modelo envía a los viajeros de avión
+a los demás modos en proporción, para cada viajero, a sus
+probabilidades. En estos datos, los hogares de los viajeros en avión tienen rentas
+parecidas a las de los viajeros en coche y muy superiores a las de los viajeros en autobús; el sentido
+común enviaría a muchos al coche y a pocos al autobús, y la IIA no puede hacerlo.
+
+\begin{record}[Predicción de una nueva línea de ferrocarril con un modelo logit]
+Antes de que el sistema Bay Area Rapid Transit entrara en servicio en San Francisco, el grupo de McFadden
+encuestó a viajeros pendulares en 1972, estimó un \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial} de sus
+desplazamientos al trabajo y lo utilizó para predecir las elecciones de 631 viajeros encuestados
+de nuevo en 1975, tras abrir la nueva línea. La participación prevista de los viajes al trabajo
+en la nueva línea fue del 6.3~\% (error estándar 2.5~\%); la participación observada fue del
+6.2~\%. % ledger: b3bo:mcf.bart
+Las predicciones para los viajes en coche particular (55.8~\% frente al 59.9~\%) y para el
+autobús (14.9~\% frente al 12.2~\%) fueron menos exactas, y McFadden señala que el modelo
+sobrestimó la disposición de la gente a caminar hasta las nuevas estaciones.
+\end{record}
+
+\subsection*{Demanda logit de productos}
+
+El mismo modelo, aplicado a las participaciones de mercado de productos diferenciados, es el
+caballo de batalla de la organización industrial empírica. Cada consumidor compra uno de $J$
+productos o nada (opción 0, con $V_0 = 0$), y $V_j = \delta_j = x_j'\gamma
++ \alpha p_j + \xi_j$, donde $\xi_j$ es la calidad que perciben los consumidores pero no el
+economista.
+
+\begin{definition}[Inversión de la log-participación]\label{def:b3:binary-outcomes:inversion}
+\index{inversión de la log-participación}
+En el modelo de demanda logit, la \emph{inversión de la log-participación} recupera la utilidad
+media de cada producto a partir de su participación de mercado y de la opción externa: $\ln s_j -
+\ln s_0 = \delta_j = x_j'\gamma + \alpha p_j + \xi_j$, una ecuación lineal que puede
+estimarse por regresión entre productos y mercados (Berry 1994).
+\end{definition}
+
+La inversión se deduce de $s_j/s_0 = \eu^{\delta_j}/\eu^{0}$. Su valor reside
+en que convierte un modelo de elección no lineal en una regresión, de modo que las herramientas del
+\cref{ch:b3:instrumental-variables} son aplicables: los precios los fijan empresas que conocen
+$\xi_j$, así que $p_j$ está correlacionado con el error, y el MCO sesga hacia cero
+(el \cref{exo:b3:binary-outcomes:11}). Los instrumentos son los costes o las características
+de los productos rivales.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/logit_demand.py}{1}{27}{Demanda logit en 300 mercados simulados: la inversión y las elasticidades.}\label{lst:b3:binary-outcomes:demand}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/logit_demand.txt}{Elasticidades propias y cruzadas respecto al precio en una ciudad.}\label{out:b3:binary-outcomes:demand}
+
+La elasticidad propia es $\alpha p_j(1 - s_j)$ y la elasticidad cruzada de la participación de $j$
+respecto al precio de $k$ es $-\alpha p_k s_k$, igual para todo $j$:
+en cada columna de la \cref{out:b3:binary-outcomes:demand}, un aumento del precio del producto
+$k$ eleva la participación de cada rival en el mismo porcentaje. Eso es de nuevo la IIA,
+y explica por qué la demanda logit, usada para juzgar una fusión, afirma que dos productos
+que son sustitutivos cercanos compiten no con más intensidad que dos que no lo son.
+
+\begin{model}{Utilidad aleatoria y demanda logit}
+\assumes Cada persona elige la opción de mayor utilidad, una utilidad media que depende de
+características observadas más un shock de gusto independiente
+entre opciones y personas, con distribución de valor extremo.
+\predicts Probabilidades de elección $\eu^{V_j}/\sum_k \eu^{V_k}$; participaciones ajustadas iguales a las
+observadas cuando cada opción tiene una constante; sustitución en proporción a las
+participaciones (IIA); un precio del tiempo igual a la razón de los coeficientes de tiempo y de coste.
+\tested Al predecir en 1975 la participación de una nueva línea de ferrocarril a partir de datos de 1972, el
+logit quedó a 0.1 puntos porcentuales; sus predicciones para otros modos se desviaron
+hasta cuatro puntos.
+\breaks Cuando las opciones son sustitutivos cercanos entre sí (dos autobuses, dos coches
+parecidos), la IIA envía demasiados clientes a opciones poco parecidas; el logit anidado y
+los modelos de coeficientes aleatorios la relajan. Cuando los precios responden a la calidad no observada,
+las estimaciones del coeficiente del precio necesitan instrumentos.
+\end{model}
+
+\section{Ejercicios}\label{sec:b3:binary-outcomes:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:1}
+En el gráfico de apertura, ¿en qué punto difieren más las tres rectas ajustadas, y dónde
+fallan las tres? ¿Qué rasgo de los datos explica el fallo?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:2}
+Un logit tiene $x'\hat\beta = 0.8$ para una persona, y el coeficiente de un regresor
+es 0.5. Calcúlese la probabilidad de la persona y el efecto marginal del
+regresor sobre ella. Repítase para $x'\hat\beta = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:3}
+El coeficiente logit de estar casado en la \cref{out:b3:binary-outcomes:three}
+es $-0.2981$. Calcúlese la razón de ventajas y explíquese su significado.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:4}
+Descríbanse datos sobre las elecciones de los viajeros pendulares, antes y después de abrir
+una nueva línea de tranvía, que contradigan la IIA.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:5}
+Añádase una variable ficticia de ausencia de ingresos en 1975 al logit del gráfico de apertura.
+\begin{enumerate}
+\item Compárense las \omterm{def:b3:binary-outcomes:mle}{log-verosimilitudes} y la probabilidad ajustada media para los hombres sin
+ingresos en 1975 con la participación observada.
+\item Con controles por edad, educación y estado civil, calcúlese el \omterm{def:b3:binary-outcomes:ame}{efecto marginal promedio} de la
+variable ficticia y el de los ingresos de 1975.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:6}
+Cinco observaciones tienen $y = (1, 0, 1, 1, 0)$ y probabilidades logit ajustadas
+$p = (0.8, 0.3, 0.6, 0.9, 0.5)$. Calcúlese la \omterm{def:b3:binary-outcomes:mle}{log-verosimilitud}. ¿Qué observación
+contribuye más a ella en valor absoluto, y por qué?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:7}
+Utilizando las elasticidades impresas en la \cref{out:b3:binary-outcomes:demand}, ¿en qué
+porcentaje cambian las participaciones de los productos 2 y 3 si el precio del producto 1 sube un
+1~\%? ¿Y si sube un 1~\% el precio del producto 4? ¿Por qué las respuestas son iguales para los
+productos 2 y 3?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:8}
+Un logit con solo una constante se ajusta a $n$ observaciones con $n_1$ unos.
+\begin{enumerate}
+\item Escríbanse la \omterm{def:b3:binary-outcomes:mle}{log-verosimilitud} y el paso de Newton desde $b$.
+\item Con $n = 100$ y $n_1 = 80$, calcúlense dos pasos de Newton desde $b = 0$ y
+compárense con el máximo, $\ln 4$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:9}
+¿Cómo se comprobaría, en el modelo de probabilidad lineal
+del \cref{lst:b3:binary-outcomes:three}, que la forma lineal es errónea? Propóngansen dos
+comprobaciones que usen solo sus valores ajustados y los datos.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:10}
+Demuéstrese que en un logit con constante, las probabilidades ajustadas promedian la
+participación observada, y que en un logit cuyos únicos regresores son variables ficticias para
+grupos mutuamente excluyentes (y sin constante), la probabilidad ajustada por máxima verosimilitud
+en cada grupo es la participación observada de dicho grupo. ¿Qué dice eso sobre
+el primer punto del gráfico de apertura en el \cref{exo:b3:binary-outcomes:5}?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:11}
+Repítase la simulación del \cref{lst:b3:binary-outcomes:demand}, pero permítase que las empresas
+suban el precio de los productos con alta calidad no observada: $p_j = 1 + 0.3 x_j +
+c_j + 0.8\,\xi_j$, donde $c_j$ es un coste que no entra en la demanda.
+\begin{enumerate}
+\item Estímese el coeficiente del precio por MCO sobre la \omterm{def:b3:binary-outcomes:inversion}{inversión de la log-participación}. ¿En qué
+dirección está sesgado y por qué?
+\item Estímese por \omterm{def:b3:instrumental-variables:tsls}{mínimos cuadrados en dos etapas}, con $c_j$ como \omterm{def:b3:instrumental-variables:instrument}{variable instrumental}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:12}
+En una ciudad, el 60~\% de los viajeros pendulares va en coche, el 30~\% usa el autobús y el 10~\% va en bicicleta. Un nuevo
+carril bici hará que ir en bicicleta resulte lo bastante atractivo como para captar el 10~\% de todos los viajeros pendulares
+de los demás modos (una nueva opción, «carril bici»).
+\begin{enumerate}
+\item Bajo la IIA, ¿cuáles son las nuevas participaciones?
+\item ¿Por qué es dudosa esa previsión, y en qué dirección es probable que se equivoque
+en cada modo?
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: una nueva línea de autobús en Brenmoor}\label{sec:b3:binary-outcomes:problem}
+
+\begin{problem}[{Problema de fin de semana --- una nueva línea de autobús en Brenmoor}]\label{pb:b3:binary-outcomes:bus}
+Brenmoor (ficticia) encuesta a 1\,500 viajeros pendulares. Cada uno se desplaza en coche, autobús o
+bicicleta; la encuesta registra, para cada viajero y cada modo, el coste del
+viaje en dalens (la tarifa del autobús es \dal{2.5}, ir en bicicleta no cuesta nada) y el
+tiempo puerta a puerta en minutos. De los 1\,500, 992 eligieron el coche o el autobús.
+% figdata: commuters_meta
+Un estadístico estima dos modelos por máxima verosimilitud. El primero es un logit binario
+de elegir el coche frente al autobús, entre esos 992, sobre las
+diferencias coche menos autobús en coste y en tiempo. El segundo es un logit condicional de
+tres alternativas, con una constante para el coche y para la bicicleta (el autobús es la
+base), un coeficiente de coste y otro de tiempo. % figdata: commuters_binary, commuters_mnl
+
+\begin{center}\small
+\begin{minipage}[t]{0.47\linewidth}\centering
+Logit binario, coche frente a autobús\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Término}, string type, column type=l, string replace={constant (car)}{constante (coche)}, string replace={cost difference}{diferencia de coste}, string replace={time difference}{diferencia de tiempo}},
+  columns/est/.style={column name={Estimación}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={e.e.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_binary.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+Logit condicional de tres alternativas\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Término}, string type, column type=l, string replace={bicycle constant}{constante bicicleta}, string replace={car constant}{constante coche}, string replace={cost}{coste}, string replace={time}{tiempo}},
+  columns/est/.style={column name={Estimación}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={e.e.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_mnl.csv}
+\end{minipage}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/mode/.style={column name={Modo}, string type, column type=l, string replace={bicycle}{bicicleta}, string replace={bus}{autobús}, string replace={car}{coche}},
+  columns/actual/.style={column name={Part. observada}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/fitted/.style={column name={Ajustada, logit de tres modos}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/forecast/.style={column name={Previsión con el exprés}, fixed, precision=3, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_shares.csv}
+\end{center}
+La previsión añade al modelo de tres alternativas un autobús exprés con la
+tarifa ordinaria del autobús, la constante del autobús y un tiempo puerta a puerta 10 minutos más corto que el
+del autobús, para cada viajero pendular.
+
+\medskip\noindent\textbf{Parte I --- coche o autobús.}
+\begin{enumerate}
+\item Escríbase la probabilidad de elegir el coche en el logit binario, en función de las
+diferencias de coste y de tiempo.
+\item El viaje en coche de una viajera pendular cuesta \dal{4.5} y dura 30 minutos; el autobús cuesta
+\dal{2.5} y tarda 45 minutos. Calcúlense $x'\hat\beta$ y la probabilidad de que ella
+conduzca.
+\item Interprétese la constante. ¿Por qué importa que el autobús sea la base?
+\item ¿Es el coeficiente del coste significativamente distinto de cero? Indíquese su
+estadístico $t$.
+\item ¿Por qué el logit no necesita ningún supuesto sobre la varianza de los shocks de
+preferencia para estimarse, pero se fija de todos modos?
+\item ¿Por qué podría estimarse solo con los 992 usuarios del coche y del autobús, dejando fuera a los
+ciclistas, seguir obteniendo estimaciones consistentes en este modelo?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- efectos marginales y valor del tiempo.}
+\begin{enumerate}[resume]
+\item Para la viajera de la pregunta 2, calcúlese el efecto marginal de la tarifa del
+autobús sobre su probabilidad de conducir.
+\item Calcúlese el efecto de recortar 10 minutos el tiempo del autobús sobre la misma
+probabilidad, usando el efecto marginal, y después de forma exacta. ¿Por qué difieren?
+\item Calcúlese el valor del tiempo de viaje a partir del logit binario, en dalens por hora.
+\item Calcúlese a partir del logit condicional de tres alternativas.
+\item Dése una razón por la que las dos estimaciones difieren.
+\item Una obra vial ahorraría a cada uno de los 20\,000 viajeros pendulares en coche 5 minutos al día
+durante 220 días al año. Valórese el ahorro con la estimación del logit condicional de tres alternativas.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- tres modos.}
+\begin{enumerate}[resume]
+\item Escríbase la probabilidad de ir en bicicleta en el logit de tres alternativas.
+\item Compruébese que las participaciones ajustadas coinciden con las observadas, y expliqúese por qué.
+\item Interprétese la constante de la bicicleta.
+\item Para un viajero pendular con $V_{\text{coche}} = -2.0$, $V_{\text{autobús}} = -3.0$ y
+$V_{\text{bicicleta}} = -2.5$, calcúlense las tres probabilidades.
+\item Para el mismo viajero, calcúlese la razón entre las probabilidades del coche y del autobús.
+¿Qué ocurre con ella si la bicicleta deja de estar disponible?
+\item ¿Es el coeficiente de tiempo el mismo para los tres modos? ¿Es ese un
+supuesto razonable para ir en bicicleta?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- la línea exprés.}
+\begin{enumerate}[resume]
+\item ¿Qué participación predice el modelo para la línea exprés?
+\item ¿De qué modo toma más usuarios, en puntos porcentuales, y en
+por ciento de la participación de cada modo?
+\item ¿Por qué el modelo toma usuarios de cada modo en proporciones casi iguales?
+\item ¿De qué modo cabría esperar que la línea exprés tomara la mayoría de sus usuarios en
+realidad, y por qué?
+\item ¿Cómo cambiaría un logit anidado, con los dos autobuses en un mismo nido, la
+previsión?
+\item ¿Qué encuesta, realizada tras la apertura de la línea exprés, pondría a prueba la previsión, como
+hizo el grupo de McFadden para una nueva línea de ferrocarril?
+\item Enúncianse los resultados: el valor del tiempo de viaje de los viajeros pendulares, en dalens por hora,
+según el modelo de tres alternativas, y la participación prevista para la línea exprés, con la
+salvedad que le afecta.
+\end{enumerate}
+\end{problem}

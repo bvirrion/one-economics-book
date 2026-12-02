@@ -1,0 +1,407 @@
+\chapter{Stratégies mixtes}\label{ch:b2:mixed-strategies}
+
+Un serveur de tennis choisit, à chaque premier service, de viser la gauche ou la droite du relanceur~; le
+relanceur doit deviner. Si le serveur visait toujours le côté où il gagne le plus souvent, le relanceur
+finirait par le remarquer et pencherait de ce côté, et l'avantage disparaîtrait. La théorie des jeux prédit qu'un serveur qui joue
+bien mélange ses services de sorte qu'il gagne aussi souvent quel que soit le côté qu'il choisit. Le graphique teste cette
+prédiction sur 40 «~jeux de points~» (un serveur, qui sert vers un même demi-court, dans un même match) issus de dix
+finales professionnelles de 1974 à 1997.
+
+\begin{openingchart}{Part des points gagnés par le serveur après un premier service vers la gauche et vers la droite,
+  dans 40 jeux de points issus de dix finales professionnelles de tennis, 1974 à 1997. Chaque point du nuage représente un serveur sur un même demi-court dans
+  un même match~; la droite marque l'égalité des taux.}{Walker et Wooders (2001), tableau~1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.45, xmax=0.9, ymin=0.45, ymax=0.9, xlabel={Taux de victoire après un service à gauche},
+    ylabel={Taux de victoire après un service à droite}, width=0.55\linewidth, height=0.55\linewidth,
+    xtick={0.5,0.6,0.7,0.8,0.9}, ytick={0.5,0.6,0.7,0.8,0.9}]
+  \addplot[black!50, dashed, domain=0.45:0.9, samples=2, forget plot] {x};
+  \addplot[only marks, mark=*, mark size=1.8pt, omDef] table[x=rate_l, y=rate_r]
+    {figdata/bachelor-2/11-mixed-strategies/out/serves.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:ww2001-t1, b2:ww2001-totals
+% figdata: serves_summary (games 40, overall_l 0.641, overall_r 0.654, mean_abs_gap 0.085, p05 1, p10 2)
+Les points se trouvent autour de la droite. Sur l'ensemble des 3\,026 premiers services, les serveurs ont gagné 64~\% des points après
+un service vers la gauche et 65~\% après un service vers la droite. Dans les jeux de points pris isolément, les deux taux diffèrent de 8.5 points de pourcentage en
+moyenne, mais avec 55 à 99 premiers services par jeu de points, répartis inégalement entre les côtés, de tels écarts sont ce que
+le hasard produit~: un test statistique d'égalité des
+taux rejette, dans un jeu de points sur 40, au seuil de 5~\%, et dans deux au seuil de 10~\%, à peu près
+autant que le hasard seul en donnerait.
+
+Le \Cref{ch:b2:static-games} a fait apparaître des jeux, comme le jeu de pile ou face, sans \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} dans lequel chaque
+joueur retient une seule stratégie avec certitude. Ce chapitre permet aux joueurs de recourir à l'aléatoire. Il montre que tout jeu fini
+admet alors un équilibre, comment le calculer et ce qu'il prédit~: non pas le côté qu'un serveur choisit sur un
+point donné, mais que ses chances sont égales des deux côtés, et que ses choix ne suivent aucune régularité que le
+relanceur pourrait exploiter.
+
+\begin{recall}
+Du \cref{ch:b2:static-games}~: jeux sous forme normale, \omterm{def:b2:static-games:best-response}{meilleures réponses}, \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} et jeu de pile ou face.
+Du \cref{ch:b2:expected-utility}~: gains espérés sur des \omterm{def:b2:expected-utility:lottery}{loteries}.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:mixed-strategies:symbols}
+Dans les jeux $2 \times 2$, $p$ est la probabilité du joueur en ligne de jouer sa première stratégie et $q$ la
+probabilité du joueur en colonne de jouer la sienne~; $v$ est la \omterm{def:b2:mixed-strategies:value}{valeur d'un jeu à somme nulle}. $\sigma_i$ est une \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} du
+joueur $i$. Dans le \omterm{def:b2:mixed-strategies:inspection-game}{jeu d'inspection}, $D$ est l'impôt dû, $F$ l'amende, $k$ le coût d'un contrôle, $a$ la
+probabilité d'un contrôle et $e$ la probabilité d'évasion.
+\end{notation}
+
+\section{Stratégies aléatoires}\label{sec:b2:mixed-strategies:randomised}
+
+\begin{definition}[Stratégie mixte]\label{def:b2:mixed-strategies:mixed-strategy}
+Une \emph{stratégie mixte}\index{stratégie mixte} $\sigma_i$ du joueur $i$ est une loi de probabilité sur ses
+stratégies $S_i$, qu'on appelle dans ce contexte stratégies pures. Les joueurs tirent au sort de manière indépendante, et
+chacun évalue un \omterm{def:b2:static-games:profile}{profil de stratégies} mixtes par son gain espéré.
+\end{definition}
+
+\begin{definition}[Support d'une stratégie mixte]\label{def:b2:mixed-strategies:support}
+Le \emph{support}\index{support (d'une stratégie mixte)} d'une \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} est l'ensemble des stratégies pures
+auxquelles elle donne une probabilité strictement positive.
+\end{definition}
+
+Un \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} en \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégies mixtes} est un \omterm{def:b2:static-games:profile}{profil de stratégies} mixtes, chacune étant une \omterm{def:b2:static-games:best-response}{meilleure réponse} aux
+autres. Dans le jeu de pile ou face, supposons que le joueur en colonne joue pile avec probabilité $q$. Le joueur en ligne, qui
+gagne lorsque les pièces coïncident, obtient $q - (1 - q) = 2q - 1$ en jouant pile et $1 - 2q$ en jouant face. Si $q > \tfrac12$, elle
+joue pile~; si $q < \tfrac12$, face~; pour $q = \tfrac12$, elle est indifférente, et tout mélange est une \omterm{def:b2:static-games:best-response}{meilleure
+réponse}. Le même raisonnement pour le joueur en colonne donne l'unique équilibre~: chacun joue pile et face
+avec probabilité un demi.
+
+\section{La condition d'indifférence}\label{sec:b2:mixed-strategies:indifference}
+
+\begin{proposition}[Indifférence]\label{prop:b2:mixed-strategies:indifference}
+Dans un \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} en \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégies mixtes}, toute stratégie pure du \omterm{def:b2:mixed-strategies:support}{support} de la \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} d'un joueur
+lui rapporte le même gain espéré, et aucune stratégie pure hors du \omterm{def:b2:mixed-strategies:support}{support} ne lui en rapporte davantage.
+\end{proposition}
+
+\begin{proof}
+Le gain espéré d'un joueur pour une \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} est la moyenne des gains espérés des stratégies pures
+de son \omterm{def:b2:mixed-strategies:support}{support}, pondérées par leurs probabilités. Si une stratégie du \omterm{def:b2:mixed-strategies:support}{support} rapportait moins qu'une
+autre, transférer sa probabilité vers la meilleure ferait monter la moyenne, si bien que la \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} ne serait pas
+une \omterm{def:b2:static-games:best-response}{meilleure réponse}. Si une stratégie pure hors du \omterm{def:b2:mixed-strategies:support}{support} rapportait plus que le gain commun de celles du \omterm{def:b2:mixed-strategies:support}{support},
+la jouer avec certitude serait préférable.
+\end{proof}
+
+La proposition donne la méthode. Pour trouver un équilibre en \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégies mixtes}, choisir le mélange de chaque joueur de sorte que le
+\emph{autre} joueur soit indifférent entre les stratégies de son \omterm{def:b2:mixed-strategies:support}{support}. La conséquence frappante est que le
+mélange d'équilibre d'un joueur dépend des gains de son adversaire, et non des siens.
+
+Prenons un tir de penalty simplifié, utilisé dans des expériences de laboratoire avec des footballeurs professionnels. Le tireur
+tire à gauche ou à droite~; le gardien plonge à gauche ou à droite. Le tireur marque avec une probabilité de 0.60 si les deux
+choisissent la gauche, 0.95 s'il tire à gauche et que le gardien plonge à droite, 0.90 s'il tire à droite et que le gardien plonge
+à gauche, 0.70 si les deux choisissent la droite.
+% ledger: b2:wooders2008-pk
+Le jeu n'a pas d'équilibre pur. Si le gardien plonge à gauche avec probabilité $q$, le tireur marque $0.60q +
+0.95(1 - q)$ en tirant à gauche et $0.90q + 0.70(1 - q)$ en tirant à droite~; les deux sont égaux lorsque $0.25 = 0.55q$, soit $q =
+0.4545$. Si le tireur tire à gauche avec probabilité $p$, le gardien concède $0.60p + 0.90(1 - p)$ en plongeant
+à gauche et $0.95p + 0.70(1 - p)$ en plongeant à droite~; les deux sont égaux lorsque $0.20 = 0.55p$, soit $p = 0.3636$. À ces mélanges, le
+tireur marque avec probabilité $0.60 \times 0.4545 + 0.95 \times 0.5455 = 0.7909$ quel que soit le côté qu'il choisit.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-0.04, xmax=1.04, ymin=-0.04, ymax=1.04,
+    xlabel={$p$~: probabilité que le tireur tire à gauche}, ylabel={$q$~: probabilité que le gardien plonge à gauche},
+    xtick={0,0.3636,1}, xticklabels={0, 0.36, 1}, ytick={0,0.4545,1}, yticklabels={0, 0.45, 1},
+    width=0.55\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick] coordinates {(1,0) (1,0.4545) (0,0.4545) (0,1)};
+  \addplot[omThm, very thick, dashed] coordinates {(0,0) (0.3636,0) (0.3636,1) (1,1)};
+  \node[eqpoint] at (axis cs:0.3636,0.4545) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:0.38,0.47) {équilibre};
+  \node[anchor=west, font=\footnotesize, omDef, align=left] at (axis cs:0.55,0.3) {meilleure réponse\\du tireur};
+  \node[anchor=west, font=\footnotesize, omThm, align=left] at (axis cs:0.45,0.85) {meilleure réponse\\du gardien};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:static-games:best-response}{Meilleures réponses} dans le jeu du penalty. Le tireur tire à gauche à coup sûr lorsque le gardien plonge à
+gauche moins de 45~\% du temps, à droite lorsqu'il le fait plus souvent, et il est indifférent à 45~\%. Le gardien
+plonge à gauche lorsque le tireur tire à gauche plus de 36~\% du temps. Les deux droites de \omterm{def:b2:static-games:best-response}{meilleure réponse} ne se
+croisent qu'à l'équilibre mixte.}
+\end{omfigure}
+
+Le tireur tire à droite 64~\% du temps et le gardien plonge à droite 55~\% du temps. Chaque mélange est déterminé
+par l'indifférence de l'autre joueur, de sorte qu'une modification de l'une quelconque des probabilités de marquer
+déplace les deux, parfois dans des directions surprenantes (l'\cref{exo:b2:mixed-strategies:6}).
+
+\section{Existence}\label{sec:b2:mixed-strategies:existence}
+
+\begin{theorem}[Existence d'un équilibre de Nash]\label{thm:b2:mixed-strategies:nash}
+Tout jeu comportant un nombre fini de joueurs, chacun disposant d'un nombre fini de stratégies pures, admet au moins un
+\omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} en \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégies mixtes} (Nash, 1950).
+\end{theorem}
+
+\admitted
+
+La preuve applique un théorème de point fixe aux correspondances de \omterm{def:b2:static-games:best-response}{meilleure réponse} des joueurs, et son idée
+apparaît sur la figure~: dans un jeu $2 \times 2$, la \omterm{def:b2:static-games:best-response}{meilleure réponse} de chaque joueur est une marche qui traverse
+le carré d'un côté à l'autre, de sorte que les deux marches doivent se croiser (l'\cref{exo:b2:mixed-strategies:11}).
+Le théorème ne dit rien du nombre d'équilibres ni de la manière dont les joueurs pourraient en trouver un.
+
+\section{Jeux à somme nulle et théorème du minimax}\label{sec:b2:mixed-strategies:minimax}
+
+\begin{definition}[Jeu à somme nulle]\label{def:b2:mixed-strategies:zero-sum}
+Un jeu à deux joueurs est \emph{à somme nulle}\index{jeu à somme nulle} si, dans chaque profil, les deux gains
+s'annulent~: le gain d'un joueur est la perte de l'autre. Un jeu dans lequel les gains totalisent la même constante
+dans chaque profil, comme le penalty, où le gain du gardien est égal à un moins celui du tireur, lui est équivalent.
+\end{definition}
+
+\begin{definition}[Stratégie maximin]\label{def:b2:mixed-strategies:maximin}
+Une \emph{stratégie maximin}\index{stratégie maximin} d'un joueur est une \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégie mixte} qui maximise le gain
+qu'il peut garantir, c'est-à-dire la plus petite espérance de gain qu'il puisse obtenir quoi que fasse l'adversaire.
+\end{definition}
+
+\begin{definition}[Valeur d'un jeu à somme nulle]\label{def:b2:mixed-strategies:value}
+La \emph{valeur}\index{valeur d'un jeu à somme nulle} $v$ d'un \omterm{def:b2:mixed-strategies:zero-sum}{jeu à somme nulle} est le gain que la \omterm{def:b2:mixed-strategies:maximin}{stratégie maximin}
+du joueur en ligne lui garantit lorsqu'il est égal à celui que la \omterm{def:b2:mixed-strategies:maximin}{stratégie maximin} du joueur en colonne lui impose~:
+$\max_{\sigma_1}\min_{\sigma_2} u_1 = \min_{\sigma_2}\max_{\sigma_1} u_1 = v$.
+\end{definition}
+
+\begin{theorem}[Théorème du minimax]\label{thm:b2:mixed-strategies:minimax}
+Dans tout jeu fini à deux joueurs et \omterm{def:b2:mixed-strategies:zero-sum}{à somme nulle}, $\max_{\sigma_1}\min_{\sigma_2} u_1(\sigma_1, \sigma_2) =
+\min_{\sigma_2}\max_{\sigma_1} u_1(\sigma_1, \sigma_2)$. Les \omterm{def:b2:mixed-strategies:maximin}{stratégies maximin} forment un \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash}, et tout
+\omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash} est constitué de \omterm{def:b2:mixed-strategies:maximin}{stratégies maximin}.
+\end{theorem}
+
+\begin{proof}[Preuve pour les jeux $2 \times 2$]
+On a toujours $\max_{\sigma_1}\min_{\sigma_2} u_1 \le \min_{\sigma_2}\max_{\sigma_1} u_1$~: quoi que le joueur 1
+garantisse avec un certain $\sigma_1$, aucun $\sigma_2$ ne peut la faire descendre en dessous. Si le jeu possède un équilibre en stratégies pures (un point selle), son gain est le plus petit de sa ligne
+et le plus grand de sa colonne~; le joueur en ligne le garantit donc, et le joueur en colonne le lui impose~:
+égalité. Sinon, d'après la \cref{prop:b2:mixed-strategies:indifference}, il existe des mélanges $p^*$ et $q^*$ qui rendent chaque joueur
+indifférent entre ses deux stratégies. Contre $q^*$, toute stratégie du joueur 1 rapporte le même
+montant $v$, donc $\min\max \le v$~; avec $p^*$, le joueur 1 obtient $v$ contre chaque stratégie du joueur 2, donc $\max\min \ge
+v$. D'où $v \le \max\min \le \min\max \le v$. Le cas général est \admitted.
+\end{proof}
+
+Dans le penalty, la \omterm{def:b2:mixed-strategies:value}{valeur} vaut 0.7909~: le tireur peut garantir de marquer avec cette probabilité, et le gardien peut
+le contraindre à ce niveau. Jouer en minimax a une seconde implication, que les tests utilisent souvent~: un joueur dont
+les choix suivraient une régularité, par exemple une alternance, serait exploitable par un adversaire qui l'aurait remarquée.
+Les choix d'équilibre sont sériellement indépendants.
+
+\section{Testé sur le sport professionnel}\label{sec:b2:mixed-strategies:sport}
+
+Le sport professionnel offre des jeux \omterm{def:b2:mixed-strategies:zero-sum}{à somme nulle} joués à gros enjeux par des joueurs expérimentés, dont les résultats
+sont enregistrés. Le graphique placé en début de chapitre en est un test~; le listing montre à quoi ressembleraient des
+données issues d'un jeu d'équilibre. Il simule 20 couples de tireur et de gardien jouant 150 tirs de penalty chacun
+aux mélanges d'équilibre, et teste, pour chaque couple, si les taux de réussite du tireur
+d'un côté à l'autre diffèrent.
+
+\omcode{code/bachelor-2/11-mixed-strategies/listings/penalty_play.py}{1}{26}{Simulation d'un jeu d'équilibre du
+penalty, avec un test d'égalité des taux de réussite pour chaque
+couple.}\label{lst:b2:mixed-strategies:penalty}
+
+\omoutput{code/bachelor-2/11-mixed-strategies/outputs/penalty_play.txt}{Un jeu d'équilibre produit des taux de réussite
+égaux, à l'aléa près.}\label{out:b2:mixed-strategies:penalty}
+
+% code: listings/penalty_play.py
+Même dans un jeu d'équilibre parfait, un test à 5~\% rejette l'égalité pour environ un couple sur vingt par
+pur hasard~; dans cette simulation, aucun. Les données de Wimbledon ont passé le même type de test~: un rejet sur 40 jeux de points.
+
+\begin{record}[Services à Wimbledon]
+% ledger: b2:ww2001-t1, b2:ww2001-totals
+Walker et Wooders (2001) ont enregistré la direction de chaque premier service, ainsi que le fait que le serveur ait
+gagné le point, lors de dix finales disputées entre 1974 et 1997. Les services au centre, 6~\%
+du total, ont été écartés. Sur les 40 jeux de points, l'égalité des taux de réussite après les services à gauche et à droite
+a été rejetée une fois au seuil de 5~\%, et un test joint sur les 40 donne une \omterm{def:b2:mixed-strategies:value}{p-valeur} de 0.852~: les taux de réussite
+sont compatibles avec un jeu d'équilibre. Le même article constate que les serveurs changeaient de direction plus souvent
+que ne le permettraient des choix indépendants, de sorte que les services n'étaient pas sériellement indépendants~; dans les données de laboratoire,
+à la fois l'égalité des taux de réussite et l'indépendance sérielle ont été rejetées.
+\end{record}
+
+\begin{model}{Équilibre en stratégies mixtes}
+\assumes Des joueurs qui maximisent leurs gains espérés, connaissent le jeu et anticipent correctement le mélange de
+leur adversaire.
+\predicts Des gains espérés égaux entre les stratégies que chaque joueur utilise~; des choix sériellement
+indépendants~; des mélanges qui réagissent aux gains de l'adversaire, et non aux siens propres.
+\tested Les services au tennis professionnel (Walker et Wooders, 2001)~: l'égalité des taux de réussite se vérifie,
+l'indépendance sérielle non~; les tirs de penalty en laboratoire joués par des professionnels et des étudiants (Palacios-Huerta et Volij, 2008).
+\breaks Corrélation sérielle~: les serveurs changent de direction trop souvent~; un réexamen des données de laboratoire
+constate que le jeu des professionnels n'est pas conforme au minimax sur plusieurs points, et que celui des étudiants
+s'en rapproche davantage (Wooders, 2008).
+\end{model}
+
+% ledger: b2:wooders2008-pk
+Les deux constats sont des tests différents d'un même modèle. L'égalité des taux de réussite porte sur ce que les joueurs obtiennent~; l'indépendance
+sérielle porte sur la manière dont ils l'obtiennent. Les professionnels réussissent le premier test mieux que le second,
+qui est pourtant le plus exigeant~: il demande à une personne de produire des suites aléatoires, ce que les gens font mal.
+
+\section{Un jeu d'inspection}\label{sec:b2:mixed-strategies:inspection}
+
+\begin{definition}[Jeu d'inspection]\label{def:b2:mixed-strategies:inspection-game}
+Un \emph{jeu d'inspection}\index{jeu d'inspection} est un jeu entre un inspecteur, qui décide
+s'il contrôle, moyennant un coût, et un contrôlé, qui décide de se conformer à une règle ou de la violer, en gagnant
+s'il la viole sans être contrôlé et en payant une pénalité s'il la viole et qu'il est contrôlé.
+\end{definition}
+
+Un contribuable doit $D$ et peut le déclarer (honnêtement) ou non (se soustraire à l'impôt). Un inspecteur des impôts peut contrôler moyennant un coût $k$. Un contrôle
+d'un fraudeur récupère l'impôt et inflige une amende $F$~; l'inspecteur valorise l'impôt qu'il recouvre, net des coûts de
+contrôle, tandis que les amendes reviennent au Trésor. Le contribuable paie $D$ s'il est honnête, $D + F$ s'il se soustrait à l'impôt et est contrôlé,
+rien s'il se soustrait à l'impôt sans être contrôlé. L'inspecteur recouvre $D - k$ s'il contrôle (auprès d'un contribuable honnête ou d'un fraudeur
+pris), $D$ s'il ne contrôle pas un contribuable honnête, et rien auprès d'un fraudeur non contrôlé.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \foreach \ox/\title/\sa/\sb/\ta/\tb/\p/\q/\r/\s in {
+      0/Penalty (probabilité de marquer)/Gauche/Droite/Gauche/Droite/{0.60}/{0.95}/{0.90}/{0.70},
+      7.0/Jeu du contrôle/Honnête/Fraude/Contrôle/Pas de contrôle/{$-D$, $D - k$}/{$-D$, $D$}/{$-D - F$, $D - k$}/{0, 0}} {
+    \node[font=\small\bfseries] at (\ox+2.3,1.9) {\title};
+    \node[payoff, minimum width=25mm] at (\ox+1.0,0.4) {\p};
+    \node[payoff, minimum width=25mm] at (\ox+3.6,0.4) {\q};
+    \node[payoff, minimum width=25mm] at (\ox+1.0,-0.4) {\r};
+    \node[payoff, minimum width=25mm] at (\ox+3.6,-0.4) {\s};
+    \node[anchor=east] at (\ox-0.4,0.4) {\sa};
+    \node[anchor=east] at (\ox-0.4,-0.4) {\sb};
+    \node at (\ox+1.0,1.1) {\ta};
+    \node at (\ox+3.6,1.1) {\tb};
+  }
+\end{tikzpicture}
+
+{\small Deux jeux sans équilibre en stratégies pures. À gauche~: la probabilité de marquer du tireur, lignes pour le tireur et
+colonnes pour le gardien~; le gain du gardien vaut un moins cette probabilité. À droite~: le contribuable (lignes) et l'inspecteur
+(colonnes), le gain du contribuable en premier.}
+\end{omfigure}
+
+Il n'existe pas d'équilibre en stratégies pures~: si l'inspecteur contrôle, le contribuable est honnête~; alors l'inspecteur préfère
+ne pas contrôler~; alors le contribuable se soustrait à l'impôt~; alors l'inspecteur contrôle. À l'équilibre mixte, le mélange de chaque joueur rend
+l'autre indifférent.
+
+\begin{proposition}[Équilibre du jeu d'inspection]\label{prop:b2:mixed-strategies:inspection}
+Si $0 < k < D$, le \omterm{def:b2:mixed-strategies:inspection-game}{jeu d'inspection} admet un unique équilibre, dans lequel l'inspecteur contrôle avec la probabilité
+$a^* = D/(D + F)$ et le contribuable se soustrait à l'impôt avec la probabilité $e^* = k/D$. Une amende plus élevée réduit le taux de contrôle et
+laisse le taux de fraude inchangé.
+\end{proposition}
+
+\begin{proof}
+Le contribuable est indifférent lorsque $D = a(D + F)$, donc $a^* = D/(D + F)$. L'inspecteur gagne $D - k$ en contrôlant
+quoi que fasse le contribuable, et $(1 - e)D$ en ne contrôlant pas~; il est indifférent lorsque $e^* = k/D$. L'amende
+n'intervient que dans la condition d'indifférence du contribuable, qui fixe le mélange de l'inspecteur.
+\end{proof}
+
+Ce résultat découle directement de la condition d'indifférence et va à l'encontre de l'intuition~: à l'équilibre,
+une pénalité plus sévère ne dissuade pas la fraude, car l'inspecteur, anticipant davantage d'honnêteté,
+contrôle moins jusqu'à ce que le contribuable soit de nouveau indifférent. La fraude ne recule que si le coût d'un contrôle baisse ou si
+le gain de l'inspecteur à attraper un fraudeur augmente. La prédiction suppose que l'inspecteur choisit son taux de contrôle
+sans rien observer et ne peut pas s'y engager~; un inspecteur qui peut annoncer un taux de contrôle et s'y tenir
+modifie le jeu (\cref{pb:b2:mixed-strategies:1}, partie IV), thème du \cref{ch:b2:dynamic-games}.
+
+\section{Exercices}\label{sec:b2:mixed-strategies:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:1}
+Dans un \omterm{def:b2:static-games:coordination-game}{jeu de coordination}, le joueur en ligne obtient 2 et le joueur en colonne 1 si les deux choisissent $A$, le joueur en ligne 1 et le
+joueur en colonne 2 si les deux choisissent $B$, et les deux obtiennent 0 sinon. Trouver les équilibres en stratégies pures et l'équilibre mixte
+ainsi que le gain espéré de chaque joueur à l'équilibre mixte.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:2}
+Un serveur gagne le point avec la probabilité 0.58 s'il sert à gauche et que le relanceur penche à gauche, 0.79 s'il sert à
+gauche et que le relanceur penche à droite, 0.73 s'il sert à droite et que le relanceur penche à gauche, et 0.49 si les deux choisissent
+la droite. Trouver les mélanges d'équilibre et la probabilité de gain du serveur.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:3}
+Lire le graphique d'ouverture. Quels étaient les taux de réussite globaux après les services à gauche et à droite~? Dans combien de
+jeux de points l'égalité a-t-elle été rejetée au seuil de 5~\%, et combien l'aurait-on attendu par hasard~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:4}
+Quelles données issues de matchs de tennis réfuteraient la prédiction d'égalité des taux de réussite~? Distinguer les éléments qui vont contre le
+modèle de ceux qui relèvent d'écarts de niveau entre joueurs.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:5}
+Un \omterm{def:b2:mixed-strategies:zero-sum}{jeu à somme nulle} a pour gains du joueur en ligne 4 et 2 sur la première ligne, 3 et 1 sur la seconde. Trouver la \omterm{def:b2:mixed-strategies:maximin}{stratégie maximin} de chaque
+joueur et la \omterm{def:b2:mixed-strategies:value}{valeur} du jeu. Pourquoi n'est-il pas nécessaire de mélanger~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:6}
+Prévoir, puis calculer~: le gardien du jeu de penalty devient meilleur pour arrêter les tirs à sa gauche lorsqu'il couvre la gauche,
+de sorte que la probabilité de marquer baisse de 0.60 à 0.50 dans ce cas. Comment les mélanges du tireur et du gardien
+changent-ils, ainsi que la \omterm{def:b2:mixed-strategies:value}{valeur} du jeu~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:7}
+Dans un jeu de points des données de Wimbledon, un serveur a servi à gauche 33 fois et gagné 20 points, et servi à droite 26
+fois et gagné 22. Calculer les deux taux de réussite, le taux regroupé et la statistique de Pearson $\sum (g - np)^2/(np(1 -
+p))$ sur les deux directions. L'égalité est-elle rejetée au seuil de 5~\% (\omterm{def:b2:mixed-strategies:value}{valeur} critique 3.84)~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:8}
+Au jeu de pierre-papier-ciseaux, chaque joueur gagne 1 à l'autre lorsque son choix bat le sien et rien ne change de
+mains en cas d'égalité. Utiliser la condition d'indifférence pour trouver l'équilibre.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:9}
+Concevoir un test d'indépendance sérielle pour la suite des directions de service d'un serveur de tennis. Quel motif
+conduirait à le rejeter, et pourquoi un joueur qui connaît bien le jeu pourrait-il quand même produire un tel motif~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:10}
+Pour un \omterm{def:b2:mixed-strategies:zero-sum}{jeu à somme nulle} $2 \times 2$ sans point selle, dont les gains du joueur en ligne sont $a_{11}, a_{12}, a_{21}, a_{22}$, établir
+$p^*$, $q^*$ et la \omterm{def:b2:mixed-strategies:value}{valeur} $v = (a_{11}a_{22} - a_{12}a_{21})/(a_{11} - a_{12} - a_{21} + a_{22})$, puis compléter la démonstration
+du \cref{thm:b2:mixed-strategies:minimax}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:11}
+Montrer que tout jeu $2 \times 2$ admet un \omterm{def:b2:static-games:nash-equilibrium}{équilibre de Nash}, éventuellement en \omterm{def:b2:mixed-strategies:mixed-strategy}{stratégies mixtes}, en étudiant
+les correspondances de \omterm{def:b2:static-games:best-response}{meilleure réponse} dans le carré unité.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:12}
+Dans le \omterm{def:b2:mixed-strategies:inspection-game}{jeu d'inspection}, supposer que l'inspecteur reçoit aussi une part $s$ de l'amende. Déterminer l'équilibre. Quels
+paramètres influencent désormais l'évasion, et dans quel sens~?
+\end{exercise}
+
+\section{Problème~: les inspecteurs fiscaux du Brenland}\label{sec:b2:mixed-strategies:problem}
+
+\begin{problem}[{Problème du week-end --- le fisc du Brenland, une économie fictive, décide à quelle fréquence
+contrôler un groupe de contribuables indépendants~: à quelle fréquence ils fraudent, ce qu'une amende plus élevée
+produit, et quand il est avantageux pour le fisc d'annoncer à l'avance son taux de contrôle}]
+\label{pb:b2:mixed-strategies:1}
+Chaque contribuable doit $D = 1\,000$ dalens. Un contrôle coûte au fisc $k = 200$ dalens. Un fraudeur contrôlé paie
+l'impôt et une amende $F = 1\,500$~; les amendes reviennent au Trésor. Le fisc maximise l'impôt qu'il collecte, net des
+coûts de contrôle.
+
+\medskip
+\noindent\textbf{Partie I --- Le jeu d'inspection.}
+\begin{enumerate}
+  \item Écrire la table des gains.
+  \item Montrer qu'il n'existe pas d'équilibre en stratégies pures.
+  \item Les gains de quel joueur déterminent le taux de contrôle à l'équilibre mixte~?
+  \item Les gains de quel joueur déterminent le taux de fraude~?
+  \item Le contribuable possède-t-il une stratégie dominante~?
+  \item Le jeu est-il \omterm{def:b2:mixed-strategies:zero-sum}{à somme nulle}~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- L'équilibre mixte.}
+\begin{enumerate}[resume]
+  \item Déterminer la probabilité de contrôle à l'équilibre.
+  \item Déterminer la probabilité de fraude à l'équilibre.
+  \item Calculer le paiement espéré du contribuable.
+  \item Calculer la collecte nette espérée du fisc par contribuable.
+  \item Quelle part de l'impôt dû le fisc collecte-t-il, avant les coûts de contrôle~?
+  \item Vérifier qu'à ces probabilités aucun joueur ne gagne à changer seul de stratégie.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Une amende plus élevée.}
+\begin{enumerate}[resume]
+  \item Prévoir l'effet d'une amende de 4\,000 dalens sur la fraude et sur les contrôles.
+  \item Calculer le nouvel équilibre.
+  \item Que devient le coût des contrôles pour le fisc~?
+  \item Quelle modification réduirait la fraude dans ce modèle~?
+  \item Pourquoi de vrais contribuables pourraient-ils réagir à l'amende alors que le modèle prévoit le contraire~?
+  \item Quelles données permettraient de départager les deux points de vue~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- L'engagement.} Le fisc peut annoncer un taux de contrôle et s'y tenir, moyennant un coût
+fixe de 100 dalens par contribuable (personnel recruté à l'avance). Un contribuable indifférent déclare honnêtement.
+\begin{enumerate}[resume]
+  \item Quel est le taux de contrôle minimal qui rend tous les contribuables honnêtes~?
+  \item Calculer la collecte nette du fisc sous engagement, avec $F = 1\,500$.
+  \item Comparer avec la partie II. L'engagement est-il avantageux~?
+  \item Reprendre avec $F = 500$.
+  \item Déterminer l'amende au-delà de laquelle l'engagement est avantageux.
+  \item Énoncer le résultat~: les taux de contrôle et de fraude à l'équilibre, et l'amende à partir de laquelle l'engagement est avantageux.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,574 @@
+\chapter{Régression sur discontinuité}\label{ch:b3:regression-discontinuity}
+
+Un candidat qui remporte une élection avec cent voix d'avance et un autre qui perd avec
+cent voix de retard sont, à la plupart des égards, identiques~: même type de circonscription, même
+campagne, même parti. L'un prend ses fonctions et l'autre non. Si
+le parti qui vient tout juste de gagner fait mieux à l'élection suivante que le parti
+qui a tout juste perdu, la différence est l'effet de la détention du siège, et presque
+rien d'autre. Une règle qui active un traitement à partir d'un \omterm{def:b3:regression-discontinuity:running-variable}{seuil} --- un écart de voix
+égal à zéro, une note de passage, un âge, un effectif qui oblige une école à ouvrir une
+nouvelle classe --- crée, autour du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, quelque chose de proche d'une expérience
+randomisée. Ce chapitre montre comment la lire, comment estimer le saut, et
+comment un dispositif qui paraît aussi propre peut néanmoins induire en erreur.
+
+\begin{openingchart}{Élections serrées simulées~: la part de voix du parti à
+l'élection suivante en fonction de son écart de voix à cette élection (6\,000 élections~; les points
+sont des moyennes par intervalles de 0.02 d'écart~; les droites sont des ajustements linéaires locaux
+dans un rayon de 0.25 autour du seuil). La simulation est calibrée sur une estimation publiée~:
+un saut de 0.077 dans la part de voix suivante pour un parti qui vient tout juste de
+gagner.}{données simulées calibrées sur Lee (2008), tableau~II~; le script du chapitre, à
+graine fixe}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={Écart de voix à cette élection},
+  ylabel={Part de voix à l'élection suivante},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Les points croissent régulièrement avec l'écart de part et d'autre du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~: les partis qui gagnent largement à
+une élection ont tendance à bien se comporter à la suivante. En zéro, la courbe se rompt. Les deux
+droites ajustées atteignent le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} en 0.4597 et 0.5353, soit un saut de 0.0756 dans la
+part de voix. % figdata: elections_fit_left, elections_fit_right
+L'estimation publiée sur laquelle il est calibré vaut 0.077, avec un écart-type estimé de
+0.011, à partir des élections serrées à la Chambre des représentants des États-Unis~; la même étude
+constate que la part de voix du parti à l'élection précédente ne saute \emph{pas}
+au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, avec une estimation de $-0.002$ (0.011). % ledger: b3rd:lee08.vote
+Ce second nombre est la raison de croire au premier~: juste au-dessus et juste
+en dessous du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, les circonscriptions se ressemblaient avant l'élection.
+
+\begin{recall}
+Le \Cref{ch:b3:instrumental-variables} a défini l'\omterm{def:b3:instrumental-variables:wald}{estimateur de Wald}, le rapport
+entre l'effet d'un instrument sur le résultat et son effet sur le traitement, et a montré
+qu'il estime un \omterm{def:b3:instrumental-variables:late}{effet moyen local du traitement}~: l'effet sur les unités dont le traitement
+est modifié par l'instrument.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b3:regression-discontinuity:symbols}
+La \omterm{def:b3:regression-discontinuity:running-variable}{variable de score} est $x$, le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} $c$, et $D_i = 1$ marque le traitement.
+Les résultats potentiels sont $Y_i(1)$ et $Y_i(0)$, et $\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ en est la moyenne pour une valeur de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}. La fenêtre est $h$.
+\end{notation}
+
+\section{Une règle qui saute}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[Variable de score~; seuil]\label{def:b3:regression-discontinuity:running-variable}
+\index{variable de score}\index{seuil}
+Dans un dispositif où une règle attribue le traitement selon qu'une variable observée
+franchit un seuil, la variable est la \emph{variable de score} et le seuil est le
+\emph{seuil}.
+\end{definition}
+
+Les exemples abondent, car les institutions affectionnent les \omterm{def:b3:regression-discontinuity:running-variable}{seuils}. Les bourses vont à
+ceux qui obtiennent une note supérieure à une barre, les aides à ceux dont le revenu est inférieur à un montant, l'alcool
+à partir d'un certain âge, une classe supplémentaire aux écoles dont l'effectif dépasse un niveau. Dans chaque cas,
+les unités de part et d'autre du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} diffèrent par leur \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}, et
+par tout ce qui lui est corrélé, mais seulement de façon progressive~; elles diffèrent
+brutalement par le traitement. Si rien d'autre ne saute au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, un saut du résultat à
+cet endroit est l'effet du traitement.
+
+\section{Le dispositif net}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[Régression sur discontinuité nette]\label{def:b3:regression-discontinuity:sharp}
+\index{régression sur discontinuité nette}
+Un dispositif de \emph{régression sur discontinuité nette} est un dispositif dans lequel le traitement est une
+fonction déterministe de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}~: $D_i = 1$ si $x_i \ge c$ et
+$D_i = 0$ sinon. Son estimande est le saut $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$.
+\end{definition}
+
+\begin{proposition}[La continuité identifie l'effet au seuil]\label{prop:b3:regression-discontinuity:continuity}
+Dans un dispositif net, si $\mu_0(x)$ et $\mu_1(x)$ sont continues en $x = c$, le
+saut de la moyenne du résultat au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} est égal à l'effet moyen du traitement au \omterm{def:b3:regression-discontinuity:running-variable}{seuil},
+$\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$.
+\end{proposition}
+
+\begin{proof}
+Pour $x \ge c$, toutes les unités sont traitées, donc $\E[Y_i \mid x_i = x] = \mu_1(x)$~; pour $x <
+c$, $\E[Y_i \mid x_i = x] = \mu_0(x)$. La limite par le haut est $\mu_1(c)$ et
+la limite par le bas est $\mu_0(c)$, toutes deux par continuité. Leur différence vaut
+$\mu_1(c) - \mu_0(c)$, soit $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ par la
+définition de $\mu_d$.
+\end{proof}
+
+La démonstration ne suppose rien sur la façon dont les unités se sont retrouvées d'un côté ou de l'autre~: elles
+ont pu choisir leur \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}, comme les candidats choisissent l'intensité de leur
+campagne. Il suffit seulement qu'elles n'aient pas pu la choisir \emph{précisément}. Un
+candidat peut accroître l'écart espéré, mais le décompte du soir comporte une part
+d'aléa, de sorte que, parmi les courses décidées à quelques voix près, le camp vainqueur
+relève d'un tirage à pile ou face. Lorsque les unités peuvent se répartir avec précision autour du \omterm{def:b3:regression-discontinuity:running-variable}{seuil},
+la continuité de $\mu_0$ et de $\mu_1$ tombe, et le dispositif avec elle
+(\cref{sec:b3:regression-discontinuity:manipulation}).
+
+L'autre coût porte sur l'estimande~: l'effet au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, pour les unités
+qui s'y trouvent. L'effet de l'exercice d'un mandat sortant sur les partis qui gagnent de quarante points, ou celui
+d'une bourse sur les élèves qui obtiennent vingt points de plus que la barre, n'est pas
+identifié.
+
+\section{Estimation~: régressions linéaires locales et fenêtre}\label{sec:b3:regression-discontinuity:estimation}
+
+Le saut est une différence entre deux limites, et les données ne se trouvent jamais à la limite.
+L'estimateur doit utiliser des observations situées à une certaine distance du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, et il
+ne doit pas confondre la pente de la courbe avec un saut.
+
+\begin{definition}[Fenêtre~; régression linéaire locale]\label{def:b3:regression-discontinuity:local-linear}
+\index{fenêtre (régression sur discontinuité)}\index{régression linéaire locale}
+La \emph{fenêtre} (ou largeur de bande) $h$ est la distance au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} à l'intérieur de laquelle
+les observations sont utilisées. Une \emph{régression linéaire locale} estime chaque limite par
+l'ordonnée à l'origine, au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, d'une droite des moindres carrés pondérés ajustée sur ce
+côté du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} aux observations situées dans la fenêtre. Avec des poids triangulaires,
+une observation située à la distance $|x_i - c|$ reçoit le poids $1 - |x_i -
+c|/h$.
+\end{definition}
+
+Le plus simple des estimateurs, une \emph{constante locale}, compare les moyennes des résultats de
+part et d'autre du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, à l'intérieur de la fenêtre. Si la courbe monte, la moyenne juste au-dessus
+du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} se situe au-dessus de la valeur de la courbe au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, et la moyenne juste en dessous
+s'en trouve au-dessous~: la différence des moyennes surestime le saut d'environ la pente
+multipliée par la fenêtre. Un ajustement linéaire local élimine cette erreur du premier ordre, et
+il ne laisse subsister qu'une erreur, qui dépend de la courbure et est d'ordre $h^2$.
+
+\admitted
+Les énoncés précis --- le biais de l'estimateur à constante locale est
+proportionnel à $h$, et celui de l'estimateur linéaire local à $h^2$, sous
+une hypothèse de régularité de $\mu_0$ et $\mu_1$ --- relèvent de développements de Taylor des deux limites~;
+la variance de l'un comme de l'autre est proportionnelle à $1/(nh)$, le nombre d'observations
+dans la fenêtre.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{Dispositif net sur les élections simulées~; \texttt{local\_linear} ajuste chaque côté avec des poids triangulaires.}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{Saut vrai 0.077~; écarts-types robustes.}\label{out:b3:regression-discontinuity:sharp}
+
+Les trois estimations par \omterm{def:b3:regression-discontinuity:local-linear}{régression linéaire locale} valent 0.078, 0.081 et 0.076~; la différence des
+moyennes, dans une fenêtre de 0.05, vaut 0.102, soit un tiers de trop. % output: rd_sharp
+Le dernier résultat est le test d'équilibre~: la part de voix lors de l'\emph{élection précédente},
+décidée avant tout événement au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, ne présente aucun saut.
+
+\begin{definition}[Test de manipulation~; test d'équilibre des covariables]\label{def:b3:regression-discontinuity:tests}
+\index{test d'équilibre des covariables}\index{test de manipulation}
+Un \emph{test d'équilibre des covariables} estime le saut au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} d'une variable déterminée avant
+le traitement~; sous les hypothèses du dispositif, ce saut est nul. Un
+\emph{test de manipulation} (ou test de densité) estime le saut au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} de la densité de la \omterm{def:b3:regression-discontinuity:running-variable}{variable
+de score}~; un dispositif dans lequel les unités ne peuvent pas se répartir
+avec précision n'en comporte aucun.
+\end{definition}
+
+Quelle largeur de fenêtre choisir~? Une fenêtre large utilise davantage de données et est moins
+bruitée~; une fenêtre étroite est moins biaisée. Le graphique montre ce compromis sur 300 échantillons
+simulés des élections de la figure d'ouverture.
+
+\begin{omchart}{Estimations d'un saut de 0.077 en fonction de la fenêtre, sur 300 échantillons simulés
+de 6\,000 élections~: estimation moyenne (traits) et un écart-type de part et d'autre (bandes), pour la
+différence des moyennes et l'ajustement linéaire
+local.}{données simulées, script de référence du chapitre}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={Fenêtre $h$ (écart de voix)}, ylabel={Saut estimé},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{différence des moyennes, ajustement linéaire local}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+La différence des moyennes s'écarte de la vérité presque linéairement à mesure que la fenêtre
+s'élargit~; l'ajustement linéaire local reste sur la vraie valeur jusqu'à environ 0.2, puis fléchit
+vers le bas lorsque la courbure du polynôme cubique la rattrape. Sa bande, large pour les petites
+fenêtres, se resserre régulièrement. Le \Cref{lst:b3:regression-discontinuity:bandwidth}
+donne les chiffres correspondant à ce graphique.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{Biais, bruit et leur combinaison en fonction de la fenêtre.}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 échantillons~; saut vrai 0.077.}\label{out:b3:regression-discontinuity:bandwidth}
+
+L'ajustement linéaire local présente sa plus petite racine de l'erreur quadratique moyenne, 0.006, pour une
+fenêtre de 0.25~; la différence des moyennes atteint la sienne dans la fenêtre la plus étroite, 0.02, et
+même là elle fait moins bien que l'ajustement linéaire local à son optimum.
+% output: rd_bandwidth
+
+\begin{measure}[Choisir la fenêtre]
+La racine de l'erreur quadratique moyenne met en balance un biais qui croît avec $h$ et une variance
+qui décroît lorsque la fenêtre s'élargit, et son minimum dépend de la courbure de $\mu_0$ et
+$\mu_1$ au voisinage du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} ainsi que du bruit --- deux quantités estimables. Imbens et
+Kalyanaraman (2012) ont dérivé une fenêtre qui minimise une estimation de cette erreur~;
+Calonico, Cattaneo et Titiunik (2014) ont montré que les intervalles construits autour d'une
+fenêtre minimisant l'erreur sont centrés sur une estimation biaisée et couvrent trop rarement
+la vérité~; ils les ont corrigés en estimant puis en retranchant le biais, avec
+un écart-type qui tient compte de la correction. Deux réflexes en découlent. Il faut présenter
+l'estimation pour la fenêtre retenue, puis pour la moitié et le double de cette fenêtre~: une estimation
+qui varie beaucoup n'est pas digne de confiance. Et il ne faut jamais ajuster un seul polynôme de degré
+élevé à l'ensemble des données de chaque côté~; de tels ajustements donnent un poids important aux
+observations éloignées du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} et produisent des sauts erratiques
+(l'\cref{exo:b3:regression-discontinuity:5}).
+\end{measure}
+
+\section{Le dispositif flou}\label{sec:b3:regression-discontinuity:fuzzy}
+
+Beaucoup de règles ne s'appliquent pas strictement. Une bourse est accordée au-dessus d'une note, mais
+tous ceux qui la dépassent ne la demandent pas, et certains en dessous de la note trouvent un financement ailleurs. Le traitement
+fait alors un saut au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} d'une quantité inférieure à un.
+
+\begin{definition}[Régression sur discontinuité floue]\label{def:b3:regression-discontinuity:fuzzy}
+\index{régression sur discontinuité floue}
+Un plan de \emph{régression sur discontinuité floue} est un plan dans lequel la probabilité de
+traitement saute au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} de moins de un~: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$. Son estimande
+est le rapport du saut de la moyenne des résultats au saut de la probabilité de
+traitement.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {net};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {saut $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {flou};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small La probabilité de traitement en fonction de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}.
+Dans un plan net, elle saute de 0 à 1 au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~; dans un plan flou, elle saute
+de moins.}
+\end{omfigure}
+
+\begin{proposition}[La régression sur discontinuité floue comme rapport de Wald]\label{prop:b3:regression-discontinuity:fuzzy}
+Supposons qu'au voisinage du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} le saut du traitement soit causé par la règle, que
+franchir le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} n'affecte le résultat qu'à travers le traitement, qu'aucune unité ne soit
+traitée en dessous du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} et non traitée au-dessus alors qu'elle aurait fait
+le contraire (\omterm{def:b3:instrumental-variables:compliance}{monotonie}), et que les résultats potentiels moyens et les parts
+de traitement de chaque type d'unité soient continus en $c$. Alors l'estimande
+flou est égal à l'effet moyen du traitement au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} pour les \omterm{def:b3:instrumental-variables:compliance}{compliers},
+c'est-à-dire les unités traitées si et seulement si elles sont au-dessus de celui-ci.
+\end{proposition}
+
+\begin{proof}
+Posons $Z_i = 1$ si $x_i \ge c$~: $Z$ est une \omterm{def:b3:instrumental-variables:instrument}{variable instrumentale} pour $D$ pour les unités au
+\omterm{def:b3:regression-discontinuity:running-variable}{seuil}. Prendre les limites de chaque côté joue le rôle de la comparaison entre $Z = 1$ et
+$Z = 0$ parmi les unités ayant le même $x = c$. La preuve du théorème LATE, présentée au
+\cref{ch:b3:instrumental-variables} s'applique alors terme à terme, les espérances étant remplacées par ces limites~:
+le saut de $\E[Y]$ est la part des
+\omterm{def:b3:instrumental-variables:compliance}{compliers} en $c$ multipliée par leur effet moyen, le saut de $\Pr(D = 1)$ est la part
+des \omterm{def:b3:instrumental-variables:compliance}{compliers}, et le rapport est leur effet moyen.
+\end{proof}
+
+Le plan flou classique se trouve dans les écoles. Angrist et Lavy (1999) ont remarqué que
+les écoles israéliennes répartissent un niveau en classes de 40 élèves au plus, de sorte qu'un niveau de 40
+élèves tient dans une seule classe de 40 et un niveau de 41 dans deux classes de 20 ou 21.
+% ledger: b3rd:al.rule
+La taille des classes prédite par la règle chute brutalement aux effectifs de 41, 81 et
+121, et la taille effective des classes suit, sans toutefois coïncider exactement.
+
+\begin{omchart}{Taille des classes en fonction de l'effectif du niveau. Ligne~: la taille prédite par un
+plafond de 40 par classe, $r/(\lfloor (r-1)/40 \rfloor + 1)$. Points~: taille moyenne des classes à
+chaque effectif dans 4\,000 écoles simulées, dont les trois quarts suivent la
+règle et les autres une taille cible qui leur est propre.}{la règle telle qu'énoncée dans
+Angrist, Lavy, Leder-Luis et Shany (2019)~; écoles simulées, script
+à graine fixe du chapitre}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={Élèves inscrits dans le niveau}, ylabel={Élèves par classe},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{la règle, écoles simulées}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{Un plan flou au premier \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~: \omterm{def:b3:instrumental-variables:tsls}{première étape}, \omterm{def:b3:instrumental-variables:tsls}{forme réduite} et leur rapport.}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{Effet vrai $-0.25$ points par élève.}\label{out:b3:regression-discontinuity:fuzzy}
+
+En passant de 40 à 41 élèves, la taille des classes diminue de 14.0 élèves et la moyenne
+des notes augmente de 4.0 points~; le rapport vaut $-0.29$ points par élève supplémentaire, contre un
+$-0.25$ vrai. % output: rd_fuzzy
+(D'après les nombres imprimés, $4.04/(-14.01) = -0.288$~; le script divise les
+sauts non arrondis.)
+
+\begin{record}[La taille des classes en Israël]
+Dans les données israéliennes de tests de 1991, Angrist et Lavy (1999) ont constaté que le motif de hausse et de baisse
+de la taille des classes induit par la règle était reproduit par un motif de baisse et de hausse
+dans les résultats aux tests~: des classes plus petites ont fait monter les notes en lecture et en mathématiques des
+élèves de cinquième année, avec des gains plus faibles pour ceux de quatrième année et peu pour ceux de
+troisième année. % ledger: b3rd:al99.result
+Vingt ans plus tard, les mêmes auteurs et deux collègues ont répété l'étude sur
+les données israéliennes de 2002--2011. La règle déplaçait toujours fortement la taille des classes, mais
+l'effet estimé de la taille des classes sur les acquis était désormais nul. Ils ont aussi trouvé
+trop d'écoles dont les effectifs étaient juste au-dessus des \omterm{def:b3:regression-discontinuity:running-variable}{seuils} --- un élève de plus
+ouvre une classe entière supplémentaire --- et ont vérifié que ce tri n'expliquait ni
+l'ancien effet ni le nouveau zéro. % ledger: b3rd:alls.redux
+\end{record}
+
+\section{La variable de score peut-elle être manipulée~?}\label{sec:b3:regression-discontinuity:manipulation}
+
+Le point faible du plan est le tri. Si ceux qui sont juste au-dessus du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} y sont parvenus
+exprès --- un élève qui supplie qu'on lui accorde une note de plus, une école qui inscrit un
+enfant de plus, un ménage qui gagne un peu moins pour rester sous un \omterm{def:b3:regression-discontinuity:running-variable}{seuil} d'aide
+--- alors ceux qui sont juste au-dessus diffèrent de ceux qui sont juste en dessous par leur volonté et
+leur capacité à se trier, et la continuité échoue. Le tri laisse une trace~: trop d'unités
+juste au-dessus du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, trop peu juste en dessous.
+
+\begin{omchart}{Notes d'examen (points entiers) de 20\,000 candidats simulés, avec
+une note de passage de 70, après qu'un correcteur a relevé la moitié des copies de 66 à 69 jusqu'à
+70. Barres~: les notes après nouvelle correction~; courbe~: les notes avant nouvelle correction.}{données
+simulées, script à graine fixée du chapitre}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={Notes}, ylabel={Candidats}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{notes après correction, avant correction}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Le test de densité de McCrary (2008) estime la densité de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}
+juste au-dessus et juste en dessous du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, par \omterm{def:b3:regression-discontinuity:local-linear}{régression linéaire locale} sur un histogramme, et
+teste si le logarithme de leur rapport est nul.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{Le test de densité sur les notes d'origine et sur les notes corrigées.}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{Logarithme du rapport des densités juste au-dessus et juste en dessous de 70.}\label{out:b3:regression-discontinuity:density}
+
+Sur les notes d'origine, le test ne détecte rien, $t = -1.1$~; une fois 982 copies
+remontées, le logarithme de la densité saute de 1.86, $t = 29.9$. % output: density_test
+Une manipulation réelle est rarement aussi grossière, et le test a un angle mort
+évident~: si certaines unités sont remontées et qu'autant sont descendues,
+la densité reste lisse, alors que la composition de chaque côté ne l'est pas. Des tests d'équilibre portant sur les
+covariables prédéterminées les complètent. Aucun des deux ne peut établir la validité du plan~; un
+échec de l'un ou de l'autre est difficile à écarter. Lorsque le tri se limite à quelques
+unités au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, un plan en \emph{donut} écarte les observations les plus proches
+du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} et estime à partir des autres (l'\cref{exo:b3:regression-discontinuity:8}).
+
+\section{Seuils en pratique}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[L'âge minimum légal pour consommer de l'alcool]
+Aux États-Unis, l'âge minimum légal pour consommer de l'alcool est de 21 ans, et l'âge est une
+\omterm{def:b3:regression-discontinuity:running-variable}{variable de score} que personne ne peut manipuler. Carpenter et Dobkin (2009) constatent que
+à 21 ans, le nombre de jours où les jeunes adultes boivent bondit de 21~\%, et le taux
+de mortalité bondit de 9~\%. % ledger: b3rd:cd09.mortality
+Le plan répond nettement à une seule question~: que se passe-t-il pour les personnes qui atteignent
+21 ans sous une loi fixant l'âge à 21 ans. Savoir si un autre âge changerait la mortalité totale, ou
+seulement la déplacer, est une question à laquelle le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} ne peut répondre.
+\end{record}
+
+\begin{model}{Régression sur discontinuité}
+\assumes Le traitement, ou sa probabilité, saute à un \omterm{def:b3:regression-discontinuity:running-variable}{seuil} connu d'une
+\omterm{def:b3:regression-discontinuity:running-variable}{variable de score} observée~; les unités ne peuvent pas se placer avec précision
+de part et d'autre du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~; les résultats potentiels moyens sont continus au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~;
+dans le cas flou, franchir le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} n'affecte le résultat que par le traitement.
+\predicts Un saut du résultat au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} égal à l'effet à ce \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~; aucun saut
+dans les covariables prédéterminées~; une densité lisse de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score}~; aucun saut à
+des \omterm{def:b3:regression-discontinuity:running-variable}{seuils} placebo où rien ne change.
+\tested Lors d'élections serrées, la part des voix avant l'élection ne saute pas
+alors que celle d'après saute~; des histogrammes de la \omterm{def:b3:regression-discontinuity:running-variable}{variable de score} ont détecté un
+tri, comme aux \omterm{def:b3:regression-discontinuity:running-variable}{seuils} d'inscription dans les écoles israéliennes.
+\breaks Lorsque les unités se trient avec précision (inscriptions, copies recorrigées, revenu juste sous
+un \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~; lorsqu'une autre politique utilise le même \omterm{def:b3:regression-discontinuity:running-variable}{seuil} (l'âge de 21 ans peut aussi
+modifier d'autres règles)~; lorsque la courbe est ajustée trop loin du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~; et
+pour les questions portant sur des unités éloignées du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, où elle ne dit rien.
+\end{model}
+
+\section{Exercices}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+Lire le graphique d'ouverture~: les valeurs des deux droites ajustées au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} et
+le saut. Pourquoi les points proches de $\pm 0.4$ sont-ils plus dispersés que ceux proches du
+\omterm{def:b3:regression-discontinuity:running-variable}{seuil}~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+Calculer la taille de classe prédite par la règle de Maimonides aux effectifs de 40, 41, 80,
+81 et 121. À quels effectifs saute-t-elle, et de combien à chaque fois~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+Parmi les candidats ayant obtenu 68 ou 69 à un test d'entrée, 40~\% trouvent un emploi dans
+l'année~; parmi ceux qui obtiennent 70 ou 71 et sont admis à un dispositif de formation, 52~\%.
+Estimer l'effet du dispositif sur l'emploi. Que suppose l'estimation, et
+pourquoi pourrait-elle surestimer l'effet si le taux d'emploi augmente avec la note~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+Un test d'équilibre montre que le revenu des parents saute de 8~\% au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}
+d'attribution d'une bourse. Que suggère ce résultat, et que faudrait-il examiner ensuite~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+Sur 300 échantillons de 800 élections simulées, comparer des polynômes globaux d'ordre
+1, 2, 4 et 6 de chaque côté, ajustés à l'ensemble des données, avec une \omterm{def:b3:regression-discontinuity:local-linear}{régression linéaire
+locale} dans une fenêtre de 0.25. Indiquer le biais et l'écart-type de chacun, et dire lequel
+retenir.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+Au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} d'âge, la part de personnes couvertes par une assurance maladie passe de 0.60
+à 0.85, et la part de personnes qui consultent un médecin dans l'année passe de 0.70 à 0.75.
+\begin{enumerate}
+\item Estimer l'effet de l'assurance sur les consultations, et dire pour qui.
+\item Pourquoi le rapport n'est-il pas l'effet de l'assurance sur les 60~\% déjà assurées
+en dessous du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+Les étudiants qui obtiennent juste en dessous du \omterm{def:b3:regression-discontinuity:running-variable}{seuil} d'une bourse peuvent demander
+que leur examen soit recorrigé, et les plus déterminés le font. Si la détermination
+augmente les revenus ultérieurs, dans quel sens une estimation par discontinuité nette
+de l'effet de la bourse est-elle biaisée~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+Attribuer aux examens recorrigés du \cref{lst:b3:regression-discontinuity:density} une variable de résultat~: le logarithme
+du salaire, qui croît de 0.01 par point avec la note réelle et qui saute de
+0.10 pour les admis. Estimer le saut avec toutes les notes enregistrées et avec
+des donuts qui écartent une et deux notes de chaque côté du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}. Expliquer les
+résultats.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+Une ville annonce que les ménages sous un plafond de revenu recevront une subvention,
+mais ne fixe le plafond qu'après la déclaration des revenus de l'année. Quelle régularité
+dans les données suggérerait que le plafond a été choisi pour inclure certains
+ménages, et pourquoi cela poserait-il problème pour une étude par régression sur discontinuité~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+Montrer qu'avec des poids uniformes, l'estimateur par \omterm{def:b3:regression-discontinuity:local-linear}{régression linéaire locale} de la
+limite à droite, $\hat a_1$, est une moyenne pondérée des résultats dans la fenêtre au-dessus du
+\omterm{def:b3:regression-discontinuity:running-variable}{seuil}, $\hat a_1 = \sum_i \omega_i Y_i$, avec les poids $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$, où $x_i$ est mesuré à partir du \omterm{def:b3:regression-discontinuity:running-variable}{seuil}, $n_1$ est le
+nombre d'observations et $S_k = \sum_i x_i^k$. Montrer que la somme des poids
+vaut un, que certains sont négatifs, et lesquels.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+Sur 500 échantillons simulés des élections du graphique d'ouverture, calculer à quelle fréquence
+l'intervalle à 95~\% de l'estimateur par \omterm{def:b3:regression-discontinuity:local-linear}{régression linéaire locale} contient le vrai saut, pour des fenêtres
+de 0.02, 0.10, 0.25 et 0.50. Expliquer la régularité observée à l'aide de la \cref{out:b3:regression-discontinuity:bandwidth}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+Une étude par régression sur discontinuité montre qu'une bourse proposée à partir d'une note
+de 70 augmente le salaire de 12~\% pour les élèves à 70. Un ministre propose d'abaisser
+le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} à 50. Donner deux raisons pour lesquelles l'effet à 50 pourrait différer, et
+décrire un dispositif qui permettrait de l'estimer.
+\end{exercise}
+
+\section{Problème~: la bourse Brenmoor}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{Problème du week-end --- la bourse Brenmoor}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor, la capitale du Brenland (fictif), offre une bourse à chaque jeune qui
+achève sa scolarité et obtient au moins 70 points sur 100 à l'examen final. Les notes sont
+des points entiers. Une étude suit 6\,000 jeunes jusqu'à l'âge de 30 ans et relève
+le logarithme de leur salaire, s'ils ont reçu la bourse ou une aide équivalente venant
+d'ailleurs, et le logarithme du revenu de leurs parents au moment de l'examen. Un
+statisticien ajuste des \omterm{def:b3:regression-discontinuity:local-linear}{régressions linéaires locales} à poids triangulaires, le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} étant placé
+à 69.5, d'abord pour tous les élèves puis pour tous les élèves sauf ceux
+d'un établissement, où il est apparu qu'un enseignant avait recorrigé des copies, en
+relevant à 70 certaines copies notées de 67 à 69. Les écarts-types estimés, robustes,
+figurent entre parenthèses. % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={Saut}, column type=l, string replace={award}{bourse obtenue}, string replace={earnings}{revenus du travail}, string replace={earnings at 60}{revenus du travail à 60 ans}, string replace={parents' income}{revenu des parents}},
+  columns/window/.style={column name={Fenêtre}, column type=c},
+  columns/all/.style={column name={Tous les élèves}, column type=l},
+  columns/without/.style={column name={Sans l'établissement}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+Les lignes «~salaire~» et «~bourse~» sont au \omterm{def:b3:regression-discontinuity:running-variable}{seuil} de 70~; «~salaire à 60~» place
+le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} à 59.5 à la place, où rien ne se produit. Un test de densité au \omterm{def:b3:regression-discontinuity:running-variable}{seuil}
+(fenêtre de 10) donne un saut logarithmique de la densité des notes de 0.3036 (0.0798) pour
+tous les élèves et de 0.0623 (0.0841) sans l'établissement. % figdata: scholarship_density
+
+\medskip\noindent\textbf{Partie I --- l'offre.}
+\begin{enumerate}
+\item La régression sur discontinuité est-elle nette ou floue pour l'offre~? Et pour la bourse~?
+\item Interpréter le saut du salaire à une fenêtre de 10, pour tous les élèves, comme un
+effet de l'offre de bourse.
+\item Donner son intervalle de confiance à 95~\%. L'effet de l'offre se distingue-t-il
+significativement de zéro~?
+\item Comparer les estimations aux fenêtres de 5, 10 et 20. Que suggère leur stabilité,
+et pourquoi les écarts-types estimés diminuent-ils~?
+\item Interpréter le saut du revenu des parents. Pourquoi est-il rassurant~?
+\item Pourquoi l'effet de l'offre est-il plus petit que l'effet de la
+bourse elle-même~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- taux de recours.}
+\begin{enumerate}[resume]
+\item Interpréter le saut de la bourse à une fenêtre de 10.
+\item Calculer l'estimation par \omterm{def:b3:regression-discontinuity:fuzzy}{régression sur discontinuité floue} de l'effet de la bourse sur le logarithme du salaire
+à une fenêtre de 10, et la convertir en pourcentage.
+\item Calculer cette estimation aux fenêtres de 5 et de 20.
+\item Approximer l'écart-type estimé de l'estimation floue à une fenêtre de 10 en
+divisant l'écart-type estimé du saut du salaire par le saut de la bourse, et donner un
+intervalle à 95~\%.
+\item Pour qui l'estimation floue est-elle un effet~? Décrire les deux types d'élèves
+que l'estimation laisse de côté.
+\item Énoncer l'hypothèse selon laquelle l'offre n'affecte le salaire que par
+l'intermédiaire de la bourse, et donner un cas où elle pourrait ne pas tenir.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- vérifications.}
+\begin{enumerate}[resume]
+\item Interpréter le saut du salaire à 60.
+\item Le placebo n'utilise que les notes de 50 à 69. Pourquoi la fenêtre d'un \omterm{def:b3:regression-discontinuity:running-variable}{seuil} fictif
+doit-elle s'arrêter avant le \omterm{def:b3:regression-discontinuity:running-variable}{seuil} réel~?
+\item À quelle fenêtre rapporter l'estimation principale, et que présenter à côté
+d'elle~?
+\item Les critiques de l'étude affirment que l'effet de la bourse tient surtout au fait
+d'avoir franchi un \omterm{def:b3:regression-discontinuity:running-variable}{seuil} prestigieux, que voient les employeurs. Quelles preuves
+permettraient de distinguer les deux~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- l'enseignant.}
+\begin{enumerate}[resume]
+\item Calculer la statistique $t$ du test de densité pour tous les élèves et sans
+l'établissement. Que montrent-elles~?
+\item Convertir le saut logarithmique pour tous les élèves en rapport de densités.
+\item Qui sont les élèves dont la copie a été recorrigée, et en quoi diffèrent-ils des autres juste
+au-dessus de 70~?
+\item Dans quel sens la recorrection devrait-elle biaiser le saut du salaire~? Comparer
+les estimations avec et sans l'établissement à chaque fenêtre.
+\item Pourquoi le saut du revenu des parents ne révèle-t-il pas la recorrection~?
+\item Écarter l'établissement supprime la manipulation, mais aussi certains élèves honnêtes.
+Quand cela poserait-il problème~?
+\item Proposer un dispositif à donut pour l'échantillon complet et dire ce qu'il écarterait.
+\item Énoncer le résultat~: l'effet de la bourse sur le salaire au
+\omterm{def:b3:regression-discontinuity:running-variable}{seuil}, avec son intervalle et les éléments issus du test de densité.
+\end{enumerate}
+\end{problem}

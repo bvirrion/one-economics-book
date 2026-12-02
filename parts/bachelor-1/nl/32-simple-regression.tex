@@ -1,0 +1,477 @@
+\chapter{Eenvoudige regressie}\label{ch:b1:simple-regression}
+
+Onder de 2\,204 mannen van de PSID-steekproef met een positief inkomen in 1978 gaat elk
+extra jaar schoolopleiding samen met een logaritme van het inkomen dat $0.0885$ hoger ligt: ongeveer $9\%$
+meer inkomen. % figdata: fit
+Verhoogt een extra jaar school het inkomen met $9\%$? De lijn door de data zegt dat niet.
+Dit hoofdstuk bouwt die lijn --- de kleinste kwadraten --- en laat zien hoe je haar leest, hoe precies ze is, wanneer ze schat wat we willen, en twee
+redenen, \omterm{def:b1:simple-regression:toward-mean}{regressie naar het gemiddelde} en \omterm{def:b1:simple-regression:omitted}{weggelaten variabelen}, waarom ze vaak niet
+klopt.
+doet het niet.
+
+\begin{openingchart}{Gemiddeld logaritme van het inkomen in 1978 naar jaren schoolopleiding, PSID-vergelijkingssteekproef,
+mannen met een positief inkomen en 8 tot 17 jaar schoolopleiding (aantallen
+boven de punten), en de kleinste-kwadratenlijn gefit op alle 2\,204 mannen.}{Nationale
+Supported Work-vergelijkingssteekproef (PSID), samengesteld door LaLonde (1986) en Dehejia en Wahba (1999)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Jaren schoolopleiding}, ylabel={Logaritme van het inkomen}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De gemiddelden stijgen met de schoolopleiding en liggen dicht bij de lijn; de lijn verklaart
+$13\%$ van de variantie van het logaritme van het inkomen over de mannen heen, en de rest is alles
+wat overblijft. % figdata: fit
+
+\begin{recall}
+Covariantie, correlatie en voorwaardelijke gemiddelden komen aan bod in \cref{ch:b1:describing-data};
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{voorwaardelijke verwachting} en de eigenschap van de beste voorspeller,
+in \cref{ch:b1:random-variables-for-econometrics}; \omterm{def:b1:sampling-and-inference:standard-error}{standaardfouten} en toetsen in \cref{ch:b1:sampling-and-inference}.
+Dat een correlatie geen oorzaak is, is op school al aan de orde geweest.
+\end{recall}
+
+\begin{measure}[Inkomen in de PSID- en CPS-steekproeven]
+De twee steekproeven zijn vergelijkingsgroepen uit twee grote Amerikaanse enquêtes en
+samengesteld om een experiment met beroepsopleiding te evalueren (LaLonde 1986; Dehejia en
+Wahba 1999): het inkomen van mannen in 1974, 1975 en 1978, in dollars van 1982, met
+leeftijd, schoolopleiding en een paar andere kenmerken. % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+Het inkomen in de CPS-steekproef is afgetopt (\cref{ch:b1:describing-data}); dat in de PSID-
+steekproef niet.
+\end{measure}
+
+\section{De voorwaardelijke verwachtingsfunctie en haar beste lijn}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[Populatieregressielijn]\label{def:b1:simple-regression:population-line}
+\index{populatieregressielijn}\index{beste lineaire voorspeller}
+De \emph{populatieregressielijn}, of \emph{beste lineaire voorspeller}, van $Y$ gegeven $X$ is
+de lijn $\beta_0 + \beta_1 X$ die $\E[(Y - b_0 - b_1X)^2]$ minimaliseert over $b_0$ en $b_1$.
+\end{definition}
+
+\begin{proposition}[De coëfficiënten]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ en $\beta_0 = \E[Y] - \beta_1\E[X]$.
+\end{proposition}
+
+\begin{proof}
+Door de afgeleiden naar $b_0$ en $b_1$ gelijk aan nul te stellen, volgt $\E[Y - b_0 - b_1X] = 0$
+en $\E[X(Y - b_0 - b_1X)] = 0$. De eerste levert $\beta_0$ op. Substitueren we die in de tweede,
+dan volgt $\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$, dat wil zeggen $\Cov(X, Y) = b_1\Var(X)$. De functie is convex in
+$(b_0, b_1)$, dus dit is het minimum.
+\end{proof}
+
+De voorwaardelijke verwachtingsfunctie is de beste voorspeller van alle
+(\cref{prop:b1:random-variables-for-econometrics:best}); de regressielijn is de beste rechte lijn. Wanneer de
+voorwaardelijke verwachtingsfunctie een lijn is, vallen beide samen; anders
+is de lijn de beste lineaire benadering ervan, zoals in de openingsgrafiek.
+
+\section{Kleinste kwadraten}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[Kleinste-kwadratenschatter]\label{def:b1:simple-regression:ols}
+\index{kleinste kwadratenmethode}\index{OLS}
+De \emph{kleinste kwadratenmethode} (OLS) \omterm{def:b1:sampling-and-inference:estimator}{schatter} van de lijn in een steekproef $(x_i, y_i)$ minimaliseert
+$\sum_i (y_i - b_0 - b_1x_i)^2$; zij is
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+de steekproefanaloog van \cref{prop:b1:simple-regression:population}.
+\end{definition}
+
+\begin{definition}[Geschatte waarde, residu]\label{def:b1:simple-regression:residual}
+\index{geschatte waarde}\index{residu}
+De \emph{geschatte waarde} van waarneming $i$ is $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$; het \emph{residu} ervan is
+$\hat u_i = y_i - \hat y_i$.
+\end{definition}
+
+\begin{proposition}[Residuen]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ en $\sum_i x_i\hat u_i = 0$: de \omterm{def:b1:simple-regression:residual}{residuen} hebben gemiddelde nul en zijn
+ongecorreleerd met $x$ in de steekproef.
+\end{proposition}
+
+\begin{proof}
+Dit zijn de twee eerste-orde voorwaarden van de minimalisatie, $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+en $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$. Omdat de \omterm{def:b1:simple-regression:residual}{residuen} optellen tot nul, is hun \omterm{def:b1:describing-data:correlation}{steekproefcovariantie}
+met $x$ gelijk aan $\frac1{n-1}\sum_i x_i\hat u_i = 0$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small De \omterm{def:b1:simple-regression:ols}{kleinste kwadratenmethode} kiest de rechte lijn die de som van de gekwadrateerde
+verticale afstanden (de \omterm{def:b1:simple-regression:residual}{residuen}, gestreept) zo klein mogelijk maakt.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{Kleinste kwadraten uit de
+sommen.}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{De helling, en de twee
+eigenschappen van de \omterm{def:b1:simple-regression:residual}{residuen} op een afrondingsfout na.}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{Dezelfde regressie
+met statsmodels.}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{Coëfficiënten,
+\omterm{def:b1:sampling-and-inference:standard-error}{standaardfouten}, $t$-waarden, $p$-waarden en $95\%$-betrouwbaarheidsintervallen.}\label{out:b1:simple-regression:statsmodels}
+
+\section{De helling lezen}\label{sec:b1:simple-regression:reading}
+
+De betekenis van de helling hangt ervan af of elke variabele in niveaus of in
+logaritmen wordt genomen. Bij $\log y$ en $x$ in niveaus hoort bij een eenheid meer van $x$
+een $100\beta_1$ procent meer $y$ (benaderend, voor kleine $\beta_1$; exact $100(e^{\beta_1} - 1)$). Bij
+$y$ en $\log x$ hoort bij $1\%$ meer $x$ een $\beta_1/100$ eenheden meer $y$. Bij beide in logaritmen is $\beta_1$
+een elasticiteit: bij $1\%$ meer $x$ hoort $\beta_1$ procent meer $y$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{Vier functionele vormen,
+één paar variabelen.}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 dollar per jaar
+aan scholing; $8.75\%$; 168 dollar per $1\%$; een elasticiteit van $0.83$ (mannen met ten minste
+één jaar scholing).}\label{out:b1:simple-regression:reading}
+
+\section{De fit}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[Determinatiecoëfficiënt]\label{def:b1:simple-regression:r2}
+\index{determinatiecoëfficiënt}
+De \emph{determinatiecoëfficiënt} is $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$: het
+aandeel van de steekproefvariantie van $y$ dat de \omterm{def:b1:simple-regression:residual}{geschatte waarden} reproduceren. In een enkelvoudige
+regressie is hij gelijk aan het kwadraat van de correlatie van $x$ en $y$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ op drie
+manieren.}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{Hetzelfde getal drie
+keer.}\label{out:b1:simple-regression:r2}
+
+Een lage $R^2$ zegt dat $x$ veel van de variatie in $y$ onverklaard laat; hij zegt
+niet dat de helling klein, slecht geschat of onbelangrijk is. Scholing
+verklaart $13\%$ van de variantie van het logloon, en de helling wordt toch
+gemeten met een $t$-waarde van 18.
+
+\section{Wanneer is de helling zuiver?}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[Foutterm]\label{def:b1:simple-regression:error}
+\index{foutterm}
+In het model $Y = \beta_0 + \beta_1X + u$ verzamelt de \emph{foutterm} $u$ alles behalve $X$
+dat $Y$ beïnvloedt. Voor waarneming $i$ is dat $u_i$, niet waargenomen; het \omterm{def:b1:simple-regression:residual}{residu} $\hat u_i$ is
+de schatting daarvan.
+\end{definition}
+
+\begin{definition}[Veronderstelling van nulconditionele gemiddelde]\label{def:b1:simple-regression:zcm}
+\index{veronderstelling van nulconditionele gemiddelde}
+De \emph{veronderstelling van nulconditionele gemiddelde} is $\E[u \mid X] = 0$: wat de waarde van $X$ ook is,
+de overige invloeden op $Y$ middelen tot nul.
+\end{definition}
+
+\begin{model}{Het enkelvoudige lineaire regressiemodel}
+\index{enkelvoudig lineair regressiemodel}
+\assumes $Y = \beta_0 + \beta_1X + u$ met $\E[u \mid X] = 0$; een \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproef} $(x_i, y_i)$; enige
+variatie in $x$.
+\predicts $\hat\beta_1$ is zuiver voor $\beta_1$, met de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van
+\cref{prop:b1:simple-regression:se} wanneer de variantie van $u$ niet van $X$ afhangt.
+\tested In overeenstemming met de gepubliceerde schattingen: de helling van het logloon van
+$0.0885$ ligt dicht bij die van studies die niet rusten op de
+\omterm{def:b1:simple-regression:zcm}{veronderstelling van nulconditionele gemiddelde} (het record \emph{Returns to schooling}
+hieronder). % ledger: b1:card1999
+\breaks Wanneer aanleg of gezinsachtergrond in $u$ zitten en ook scholing beïnvloeden
+(het derde universitaire jaar behandelt het rendement van scholing met instrumenten), of
+wanneer $X$ met meetfout is gemeten (tweede universitaire jaar).
+\end{model}
+
+\begin{proposition}[Zuiverheid]\label{prop:b1:simple-regression:unbiased}
+Onder de veronderstellingen van het model geldt $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$.
+\end{proposition}
+
+\begin{proof}
+Door $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ in $\hat\beta_1$ te substitueren volgt
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$, omdat $\sum_i (x_i - \bar x)\bar u = 0$. Gegeven de $x_i$ zijn de
+gewichten getallen en geldt $\E[u_i \mid x_1, \dots, x_n] = 0$ door de \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproeftrekking} en de
+\omterm{def:b1:simple-regression:zcm}{veronderstelling van nulconditionele gemiddelde}, dus heeft de tweede term verwachting nul.
+\end{proof}
+
+\begin{proposition}[Standaardfout van de helling]\label{prop:b1:simple-regression:se}
+Als bovendien $\Var(u \mid X) = \sigma^2$, dan geldt $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$, en de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} wordt
+geschat door $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ met $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$.
+\end{proposition}
+
+\admitted{De variantie volgt uit de uitdrukking voor $\hat\beta_1$ in het vorige bewijs; de
+$n - 2$ en het geval van een variantie die met $X$ verandert, worden in het tweede
+universitaire jaar afgeleid.}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{De formule tegen
+statsmodels, en twee $t$-toetsen.}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{De helling ligt ver van nul,
+en ook significant onder $0.10$.}\label{out:b1:simple-regression:se}
+
+\section{Regressie naar het gemiddelde}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[Regressie naar het gemiddelde]\label{def:b1:simple-regression:toward-mean}
+\index{regressie naar het gemiddelde}
+\emph{Regressie naar het gemiddelde} is de neiging van eenheden met extreme waarden van een
+variabele op het ene moment om op een ander moment waarden dichter bij het gemiddelde te hebben,
+telkens wanneer de twee onvolmaakt gecorreleerd zijn: bij gelijke varianties is de helling van de
+ene op de andere $r < 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{Inkomen in 1978 tegenover
+1975, en 1975 tegenover 1978.}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{Beide hellingen onder één;
+hun product is $r^2$.}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{Gemiddeld inkomen in 1978 tegenover gemiddeld inkomen in 1975, per klasse van inkomen in 1975
+(klassen van 5\,000 dollar breed, klassen van 20 mannen of meer), PSID-vergelijkingssteekproef en de lijn van 45 graden
+(gestreept).}{Vergelijkingssteekproef National Supported Work (PSID)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Inkomen in 1975 (dollar van 1982)}, ylabel={Gemiddeld inkomen in 1978 (dollar van 1982)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Het gemiddelde inkomen steeg tussen de twee jaren, maar de winst was het grootst
+onderaan, en in de hoogste klassen sloeg die grotendeels om in verliezen (drie van de
+vijf klassen boven 30\,000 dollar verloren): de mannen in de laagste klasse gingen
+gemiddeld van 946 naar 6\,525 dollar, die in de hoogste van 52\,086 naar
+47\,719. % figdata: toward
+Niets trok ze naar elkaar toe. Het inkomen van een man in één jaar bestaat uit een blijvend
+deel en een tijdelijk deel; mannen die geselecteerd zijn op een hoog inkomen in 1975 omvatten veel
+mannen met een gelukkig jaar, dat zich niet herhaalt. Keer de regressie om en hetzelfde
+gebeurt achterwaarts: de helling van 1975 op 1978 ligt eveneens onder één.
+
+\begin{record}[De regressiefout]
+In 1933 beweerde een boek dat ondernemingen convergeerden naar
+het gemiddelde: groepen bedrijven, gerangschikt naar hun waarde in het eerste jaar, bewogen naar
+het gemiddelde toe. Een recensie antwoordde dat de lijnen bij rangschikking naar de waarde in het laatste jaar
+zouden divergeren, en dat de echte toets op convergentie een consistente
+daling van de variantie tussen individuele ondernemingen is. Friedman (1992)
+citeert de recensie en vindt dezelfde fout in vergelijkingen van de
+groei van landen zestig jaar later. % ledger: b1:friedman1992
+\end{record}
+
+\section{Een regressie is geen oorzaak}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[Weggelaten variabele, confounder]\label{def:b1:simple-regression:omitted}
+\index{weggelaten variabele}\index{confounder}
+Een \emph{weggelaten variabele}, of \emph{confounder}, is een variabele die buiten de regressie is gelaten,
+die $Y$ beïnvloedt en gecorreleerd is met $X$. Zij zit in $u$ en schendt de
+\omterm{def:b1:simple-regression:zcm}{veronderstelling van nulconditionele gemiddelde}.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {Aanleg};
+  \node (s) at (0,0) {Schoolopleiding};
+  \node (y) at (5,0) {Inkomen};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {het gezochte effect} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{Aanleg weggelaten: een
+simulatie met een bekend antwoord.}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{Een werkelijk effect van $0.060$
+geschat als $0.084$ gemiddeld.}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Geschatte helling}, ylabel={Dichtheid}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{aanleg meegenomen, aanleg weggelaten}
+\end{axis}
+\end{tikzpicture}
+
+{\small Hellingen uit 1\,000 gesimuleerde steekproeven van 500 personen: met aanleg in de
+regressie concentreren ze zich rond het werkelijke $0.060$ (gestreept); weggelaten, rond $0.084$.
+% figdata: omitted_means
+}
+\end{omfigure}
+
+De vertekening is het effect van de \omterm{def:b1:simple-regression:omitted}{weggelaten variabele} op $Y$ maal de helling van de
+variabele op $X$: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$. Het tweede studiejaar leidt deze
+formule algemeen af.
+
+\begin{definition}[Omgekeerde causaliteit]\label{def:b1:simple-regression:reverse}
+\index{omgekeerde causaliteit}
+Er is \emph{omgekeerde causaliteit} wanneer $Y$ invloed heeft op $X$, zodat een helling van $Y$ op $X$
+het effect van $X$ op $Y$ vermengt met het effect van $Y$ op $X$.
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{Prijzen en hoeveelheden
+door beide curven bewogen.}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{Een helling van $-0.6$: noch de
+$-1$ van de vraagcurve, noch de $+1$ van de aanbodcurve.}\label{out:b1:simple-regression:reverse}
+
+Prijs en hoeveelheid worden samen bepaald door vraag en aanbod. Een regressie van de
+ene op de andere geeft een mengsel van de twee curven, gewogen naar welke van de
+twee door de schokken het meest werd bewogen. In deze markt hebben de aanbodschokken
+tweemaal de standaardafwijking van de vraagschokken, dus de punten tekenen vooral de
+vraagcurve, en de helling is $(1 - 4)/(1 + 4) = -0.6$.
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{Dezelfde regressie op de
+afgekapte steekproef, en de PSID-steekproef afgekapt op hetzelfde niveau.}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{Afkappen maakt de lijn vlakker:
+de PSID-helling daalt van $0.0885$ naar $0.0621$ wanneer het inkomen wordt afgekapt op
+het maximum van de CPS.}\label{out:b1:simple-regression:cps}
+
+Dataproblemen vertekenen ook de hellingen. In de CPS-steekproef zit $30\%$ van de mannen met
+inkomen op het maximum dat de enquête registreert, en de helling ervan, $0.0433$, is
+de helft van die van de PSID. Maar de twee steekproeven zijn verschillende populaties, dus die vergelijking
+vermengt de afkapping met alles wat er verder tussen hen verschilt.
+Het eigen effect van de afkapping wordt binnen één steekproef gemeten: de PSID-mannen afkappen op
+het CPS-maximum, dat voor $40.7\%$ van hen bindend is, verlaagt de helling van
+$0.0885$ naar $0.0621$. Het afkappen van de hoogste inkomens, die van de
+meest geschoolden, maakt de lijn vlakker. % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[Rendement van scholing]
+Een regressie van het logaritme van het inkomen op scholing over personen geeft hellingen zoals
+die van de openingsgrafiek. Card (1999) bespreekt de pogingen om het
+causale rendement te schatten: studies die veranderingen in het onderwijsstelsel als
+natuurlijke experimenten gebruiken, vinden rendementen die $20$--$40\%$ hoger liggen dan de overeenkomstige
+OLS-schattingen, en tweelingstudies wijzen op een opwaartse vertekening door aanleg van ongeveer
+$10\%$. % ledger: b1:card1999
+De dwarsdoorsnedehelling is niet het causale effect, maar voor de gangbare
+steekproeven van deze studies ligt ze er niet ver vandaan. De volgende delen behandelen experimenten, instrumenten en
+panels, de hulpmiddelen achter die schattingen.
+\end{record}
+
+\section*{Oefeningen}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+Bepaal de OLS-helling en de constante voor de punten $(8, 9.4)$, $(10, 9.6)$, $(12, 9.9)$,
+$(14, 10.0)$, $(16, 10.3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+Geef uit \cref{out:b1:simple-regression:statsmodels} de helling, de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} ervan en $R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+Een regressie van het logaritme van de lonen op de jaren ervaring heeft een helling van $0.06$.
+Interpreteer haar.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+Voorspel het geschatte logaritmische inkomen van een PSID-man met 16 jaar scholing, en
+en het inkomen dat daarbij hoort.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+Bewijs dat de \omterm{def:b1:simple-regression:residual}{residuen} van een OLS-regressie met een constante term
+niet gecorreleerd zijn met de \omterm{def:b1:simple-regression:residual}{geschatte waarden}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+Voer de regressie van het logaritme van het inkomen op scholing uit voor PSID-mannen jonger dan 30 en voor
+mannen ouder dan 40. Vergelijk de hellingen, met hun \omterm{def:b1:sampling-and-inference:standard-error}{standaardfouten}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+Schat de inkomenselasticiteit van het energieverbruik in 2019 met een log--log-regressie
+op de landen van \cref{ch:b1:comparative-statics}, met de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} ervan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+Het familievermogen verhoogt zowel de scholing van de kinderen als hun latere inkomen,
+via contacten. Voorspel de richting van de vertekening in de helling van het inkomen
+op scholing.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+Toets op een \omterm{def:b1:sampling-and-inference:p-value}{significantieniveau} van $5\%$ of de PSID-helling gelijk is aan $0.10$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+Leid de \omterm{def:b1:sampling-and-inference:estimator}{OLS-schatter} af door de som van de kwadraten van de \omterm{def:b1:simple-regression:residual}{residuen} te minimaliseren, en
+geef met eigen stappen het bewijs van \cref{prop:b1:simple-regression:unbiased}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+Toon aan dat de helling van $y$ op $x$ maal de helling van $x$ op $y$ gelijk is aan $r^2$, en gebruik dit om
+te verklaren waarom beide hellingen in \cref{out:b1:simple-regression:toward} kleiner zijn dan één.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+Welk bewijs zou weerleggen dat de helling van $0.0885$ het effect van een jaar
+scholing weergeeft?
+\end{exercise}
+
+\section{Probleem: Scholing en inkomen in Brenland}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{Weekendprobleem --- het rendement van een jaar scholing in Brenland}]\label{pb:b1:simple-regression:brenland}
+De huishoudensenquête van Brenland (verzonnen) registreert het aantal jaren scholing van
+het hoofd en het bruto-inkomen van het huishouden. Gebruik de huishoudens met
+een positief bruto-inkomen. Deel III gebruikt een gesimuleerd cohort met een
+aanlegscore, gegenereerd door hetzelfde script met een vaste startwaarde: het ware rendement $0.05$,
+het effect van aanleg $0.08$.
+
+\medskip\noindent\textbf{Deel I --- De regressie.}
+\begin{enumerate}
+  \item Hoeveel huishoudens hebben een positief bruto-inkomen?
+  \item Geef het gemiddelde en de standaarddeviatie van de scholing.
+  \item Regresseer het logaritme van het bruto-inkomen op scholing: geef de helling en de constante.
+  \item Controleer dat de \omterm{def:b1:simple-regression:residual}{residuen} optellen tot nul.
+  \item Geef het geschatte logaritme van het inkomen bij 12 en bij 16 jaar.
+  \item Met welke factor stijgt het geschatte inkomen van 12 naar 16 jaar?
+  \item Geef de helling van het inkomen in dalen op scholing.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- Aflezing, fit en precisie.}
+\begin{enumerate}[resume]
+  \item Interpreteer de helling van item 3.
+  \item Geef het exacte percentage dat ze impliceert.
+  \item Geef $R^2$.
+  \item Betekent een lage $R^2$ dat scholing weinig uitmaakt voor het inkomen?
+  \item Geef de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} en de $t$-waarde van de helling.
+  \item Geef een $95\%$-betrouwbaarheidsinterval.
+  \item Toets of de helling gelijk is aan $0.10$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- Verborgen aanleg (gesimuleerd cohort).}
+\begin{enumerate}[resume]
+  \item Geef de helling van aanleg op scholing.
+  \item Geef de helling van het logaritme van het inkomen op alleen scholing.
+  \item Geef de hellingen van scholing en aanleg wanneer beide in de regressie worden opgenomen.
+  \item Controleer dat de korte helling min de lange gelijk is aan de aanlegcoëfficiënt
+    maal de helling van item 15.
+  \item Met hoeveel overschat de korte helling het ware $0.05$?
+  \item Waarom is de vertekening opwaarts?
+  \item Kan de helling van item 3 uit de enquête op dezelfde manier vertekend zijn?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- Een tweede variabele (gerapporteerd, niet uitgewerkt).}
+\begin{enumerate}[resume]
+  \item Voeg de leeftijd van het hoofd toe aan de regressie: geef de nieuwe helling van scholing.
+  \item Geef de coëfficiënt van de leeftijd.
+  \item Geef de correlatie tussen scholing en leeftijd, en zeg waarom de helling
+    nauwelijks verandert.
+  \item Wanneer zou het toevoegen van een variabele de helling sterk veranderen?
+  \item Formuleer het resultaat.
+\end{enumerate}
+\end{problem}

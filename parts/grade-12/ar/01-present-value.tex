@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{القيمة الحالية}\label{ch:g12:present-value}
+
+في عام 1981 لم تستطع الحكومة الأمريكية الاقتراض لأجل طويل إلّا بوعد بفائدة قدرها 13.9\,\% سنويًا. وفي عام 2020 دفعت 0.9\,\%. وكانت قيمة وعد بدفع دولار واحد سنويًا إلى الأبد، مُسعَّرًا
+بتلك العوائد، بلغت قيمته 7.2 دولارات في عام 1981 و111.8 دولارًا في عام 2020: أي أكثر من خمسة عشر ضعفًا، لوعد واحد بعينه.
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+الدولار الذي سيُستلَم في المستقبل تكون قيمته أقل من دولار اليوم، لأنّ دولار اليوم يمكن إقراضه بفائدة. ويتوقّف مقدار النقص على سعر الفائدة،
+وعلى مدى بُعد موعد الدفعة. يحوّل هذا الفصل هذه الفكرة إلى أداة هي \omterm{def:g12:present-value:present-value}{القيمة الحالية}، يمكن بها تسعير \omterm{def:g12:present-value:bond}{السند} ومقارنة دفعة الآن بدفعات
+لاحقة، وتحديد ما إذا كان الاستثمار يستحق تكلفته.
+
+\begin{openingchart}{الولايات المتحدة والمملكة المتحدة، 1980--2020. يسارًا: عائد السندات الحكومية طويلة الأجل، بالنسبة المئوية سنويًا. يمينًا: سعر وعد بدفع 1 سنويًا
+إلى الأبد، محسوبًا من ذلك العائد بوصفه $1/\text{العائد}$ (حساب، لا سعر سوق).}{\babelsublr{Jordà--Schularick--Taylor Macrohistory Database}؛ حُسب السعر}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={بالنسبة المئوية سنويًا}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {الولايات المتحدة};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {المملكة المتحدة};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={سعر 1 سنويًا إلى الأبد}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+من مجلد الصفوف 6--9: الفائدة المركبة وزمن المضاعفة. ومن \cref{ch:g10:price-indices}: \omterm{def:g10:price-indices:real-interest-rate}{سعر الفائدة الحقيقي}، وهو قريب من سعر الفائدة الاسمي مطروحًا منه التضخم. ومن
+كتب الرياضيات: مجموع متسلسلة هندسية منتهية، $1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$ من أجل $q \ne 1$؛ الدالة الأسية والدالة اللوغاريتمية؛ نهايات
+المتتاليات.
+\end{recall}
+
+\section{الرسملة}\label{sec:g12:present-value:compounding}
+
+يُقرَض مبلغ $V$ بسعر $r$ سنويًا، وتُضاف إليه الفائدة مرة واحدة في السنة، فتصبح قيمته $V(1 + r)^t$ بعد $t$ سنة. وإذا أُضيفت الفائدة $n$ مرة في السنة بالمعدّل $r/n$
+في كلّ مرة، فتصبح قيمته $V(1 + r/n)^{nt}$؛ وكلّما زاد عدد مرات الإضافة زاد ما يُكسب، لكن له حدًّا لا يتجاوزه.
+
+\begin{proposition}[نهاية الرسملة]\label{prop:g12:present-value:limit}
+لكلّ عدد حقيقي $r$، يكون $(1 + r/n)^n \to e^r$ عندما $n \to \infty$.
+\end{proposition}
+\begin{proof}
+من أجل $n > |r|$، يكون $(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$. وبوضع $x = r/n$، يكون $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$ إذا كان $r \ne 0$، و$\ln(1 + x)/x \to 1$ عندما
+$x \to 0$، لأنّ هذا هو مشتقّة الدالة $\ln$ عند 1. فالأسّ يؤول إلى $r$، وبما أنّ الدالة $\exp$ متصلة يترتّب على ذلك المطلوب. (من أجل $r = 0$ يساوي كلّ من الطرفين 1.)
+\end{proof}
+
+\begin{definition}[الرسملة المستمرة]\label{def:g12:present-value:continuous-compounding}
+\emph{الرسملة المستمرة}\index{الرسملة المستمرة} بسعر $r$ هي نهاية الرسملة عند تكرارها أكثر فأكثر: مبلغ $V$ ينمو إلى $Ve^{rt}$ بعد $t$ سنة.
+\end{definition}
+
+عند 5\,\% سنويًا، ينمو 1000 في عشر سنوات إلى 1628.89 بالرسملة السنوية، وإلى $1000e^{0.5} \approx 1648.72$ \omterm{def:g12:present-value:continuous-compounding}{بالرسملة المستمرة}: والفرق صغير عند
+المعدّلات المنخفضة.
+
+\section{الخصم والقيمة الحالية}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[القيمة الحالية ومعدل الخصم]\label{def:g12:present-value:present-value}
+\emph{القيمة الحالية}\index{القيمة الحالية} لدفعة $C$ تُستحقّ بعد $t$ سنة، بالمعدّل السنوي $r$، هي $C/(1 + r)^t$: أي المبلغ الذي لو أُقرض اليوم بالمعدّل $r$ لنما إلى
+$C$ بعد $t$ سنة. ويُسمّى المعدّل $r$ المستخدَم \emph{معدل الخصم}\index{معدل الخصم}%
+\phantomsection\label{def:g12:present-value:discount-rate}، وحساب القيم الحالية هو \emph{الخصم}\index{الخصم}%
+\phantomsection\label{def:g12:present-value:discounting}.
+\end{definition}
+
+\omterm{def:g12:present-value:present-value}{القيمة الحالية} لتدفّق من الدفعات $C_1, C_2, \dots, C_T$، دفعة في نهاية كلّ سنة، هي مجموع قيمها الحالية:
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {السنوات};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small خطّ زمني للدفعات. كلّ دفعة $C_t$، مستحقّة في نهاية السنة $t$، تُعاد إلى الحاضر بضربها في معامل خصمها $1/(1 + r)^t$؛
+\omterm{def:g12:present-value:present-value}{والقيمة الحالية} هي مجموع النواتج.}
+\end{omfigure}
+
+\begin{definition}[المرتب الثابت والريع الدائم]\label{def:g12:present-value:annuity}
+\emph{المرتب الثابت}\index{المرتب الثابت} يدفع المبلغ نفسه في نهاية كلّ سنة لعدد محدّد من السنين. أمّا \emph{الريع الدائم}\index{الريع الدائم}%
+\phantomsection\label{def:g12:present-value:perpetuity} فيدفع المبلغ نفسه في نهاية كلّ سنة إلى الأبد.
+\end{definition}
+
+\begin{proposition}[المرتب الثابت والريع الدائم]\label{prop:g12:present-value:annuity}
+بمعدّل $r > 0$، يكون للمرتب الثابت الذي يدفع $C$ سنويًا لمدة $T$ سنة قيمة حالية $C\,\dfrac{1 - (1 + r)^{-T}}{r}$، وللريع الدائم الذي يدفع $C$ سنويًا قيمة حالية هي
+$C/r$.
+\end{proposition}
+\begin{proof}
+بوضع $q = 1/(1 + r)$، تكون قيمة المرتب $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$. وبما أنّ $1 - q = r/(1 + r)$، فإنّ $q/(1 - q) = 1/r$، وهذا يعطي
+$C(1 - q^T)/r$. وعندما $T \to \infty$، يكون $q^T \to 0$ لأنّ $0 < q < 1$، وتؤول القيمة إلى $C/r$.
+\end{proof}
+
+عند 4\,\%، تبلغ قيمة 7 سنويًا لمدة 30 سنة $7 \times 17.292 \approx 121.0$ اليوم، مقابل $7/0.04 = 175$ لدفعة 7 سنويًا إلى الأبد: فالدفعات بعد السنة 30 لا تساوي
+سوى 54 اليوم.
+
+\section{السندات وعوائدها}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[السند والكوبون]\label{def:g12:present-value:bond}
+\emph{السند}\index{السند} قرض في صورة ورقة مالية قابلة للبيع: يتعهّد المقترض بدفعات ثابتة في مواعيد ثابتة. ومعظم السندات تدفع \emph{الكوبون}%
+\index{الكوبون}\phantomsection\label{def:g12:present-value:coupon}، أي مبلغًا ثابتًا كلّ سنة، وتُسدَّد قيمتها الاسمية عند الاستحقاق.
+\end{definition}
+
+\begin{definition}[العائد حتى الاستحقاق]\label{def:g12:present-value:yield}
+\emph{العائد حتى الاستحقاق}\index{العائد حتى الاستحقاق} للسند هو \omterm{def:g12:present-value:present-value}{معدل الخصم} الذي تتساوى عنده \omterm{def:g12:present-value:present-value}{القيمة الحالية} لدفعاته مع سعره.
+\end{definition}
+
+\begin{measure}[ما هو عائد السند]
+يُرصد سعر \omterm{def:g12:present-value:bond}{السند} في السوق؛ ويُحسب عائده انطلاقًا من ذلك السعر ومن الدفعات الموعودة. وحين يُذكر عائد السندات الحكومية طويلة الأجل، كما
+في المخطط الافتتاحي، فهو هذا المعدّل لسندات ذات أجل طويل واحد، غالبًا عشر سنوات. \omterm{def:g11:oligopoly-and-games:game}{والعائد} وعدٌ يُوفى به إذا سُدّدت الدفعات وأُبقي على \omterm{def:g12:present-value:bond}{السند} حتى الاستحقاق؛
+فهو لا يقول شيئًا عن التضخم الذي سيُنقص قيمة تلك الدفعات.
+\end{measure}
+
+\begin{proposition}[السعر والعائد يتحرّكان في اتجاهين متعاكسين]\label{prop:g12:present-value:price-yield}
+ينخفض سعر \omterm{def:g12:present-value:annuity}{الريع الدائم} الذي يدفع $C$ عند ارتفاع عائده، وكذلك سعر سند مدّته سنتان يدفع كوبونًا $C$ ثم $C + F$.
+\end{proposition}
+\begin{proof}
+سعر \omterm{def:g12:present-value:annuity}{الريع الدائم} هو $C/y$، وهو متناقص في $y > 0$. وسعر \omterm{def:g12:present-value:bond}{السند} ذي السنتين هو $C/(1 + y) + (C + F)/(1 + y)^2$، أي مجموع حدّين يتناقص كلٌّ منهما كلّما
+زادت $y$، لأنّ $C$ و$C + F$ موجبان.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={العائد، بالمئة في السنة}, ylabel={السعر لكلّ 100 من القيمة الاسمية},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {\foreignlanguage{arabic}{ريع دائم، 5 سنويًا}};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {\foreignlanguage{arabic}{سند عشر سنوات، كوبونه \mbox{\textdir TLT 5}}};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small السعر مقابل \omterm{def:g11:oligopoly-and-games:game}{العائد} لسندين يدفع كلٌّ منهما 5 سنويًا لكلّ 100 من القيمة الاسمية: ريع دائم، وسند يسدّد 100 بعد عشر سنوات. ويساوي سعر كلٍّ منهما 100 عند عائد 5\,\%
+، ويتحرّك سعر \omterm{def:g12:present-value:annuity}{الريع الدائم} أكثر بكثير حين يتغيّر \omterm{def:g11:oligopoly-and-games:game}{العائد}، لأنّ جزءًا أكبر من دفعاته يقع في المستقبل البعيد.}
+\end{omfigure}
+
+\begin{model}{سعر السند بالقيمة الحالية}
+\assumes الدفعات الموعودة مؤكدة؛ والسعر هو قيمتها الحالية عند عائد السوق.
+\predicts ينخفض سعر \omterm{def:g12:present-value:bond}{السند} حين ترتفع العوائد ويرتفع حين تنخفض، وبدرجة أكبر للسندات الطويلة منها للقصيرة.
+\tested متّسق معه: من 1981 إلى 2020 انخفضت العوائد الطويلة في الولايات المتحدة من 13.9\,\% إلى 0.9\,\%؛ ومؤشر \omterm{def:g11:oligopoly-and-games:game}{العائد} الكلي على
+  السندات الحكومية الأمريكية، أي الأسعار مضافًا إليها الكوبونات، انتقل من 100 في نهاية 1979 إلى 2396 في 2020، وإلى 718 بعد احتساب التضخم (المخطط أدناه). ويعود معظم ذلك الارتفاع إلى
+  إعادة استثمار الكوبونات، لذا لا يعزل المؤشر أثر السعر وحده؛ وسيتابع الاختبار أسعار السندات الطويلة والقصيرة
+  عبر التغيّرات نفسها في \omterm{def:g11:oligopoly-and-games:game}{العائد}.
+\breaks يفشل النموذج حين لا تكون الدفعات مؤكدة: فالمقترض الذي قد يتخلّف عن السداد يرى سنداته تنخفض حتى مع انخفاض العوائد الآمنة؛ وحين يفوق التضخم المتوقَّع، تكون الدفعات الثابتة
+  قادرة على شراء سلع أقل، وهو ما لا يُظهره \omterm{def:g11:oligopoly-and-games:game}{العائد} الاسمي.
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{العائد الكلي على السندات الحكومية طويلة الأجل، مع إعادة استثمار الكوبونات، في الولايات المتحدة والمملكة المتحدة، 1980--2020، مؤشر نهاية 1979 = 100، بمقياس لوغاريتمي؛
+الاسمي (خط متصل) وبعد التضخم في أسعار المستهلك (خط متقطع).}{Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={المؤشر}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {المملكة المتحدة};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {الولايات المتحدة};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[السندات الدائمة البريطانية]
+% ledger: g12:consols-2015
+\omterm{def:g12:present-value:bond}{السند} الدائم يدفع كوبونه إلى الأبد ولا يسدّد شيئًا إلا إذا اختار المقترض شراءه. وفي 5 يوليو 2015 سدّدت الحكومة البريطانية بقيمتها الاسمية
+آخر أربعة سندات دائمة في دينها، ومن بينها 161.2 مليون جنيه إسترليني من إصدار يدفع 2.5\,\% سنويًا، أي 2.50 لكلّ 100 من القيمة الاسمية؛ وبذلك
+اكتملت إزالة جميع هذه السندات من دينها.
+\end{record}
+
+\section{صافي القيمة الحالية}\label{sec:g12:present-value:npv}
+
+\begin{definition}[صافي القيمة الحالية]\label{def:g12:present-value:npv}
+\emph{صافي القيمة الحالية}\index{صافي القيمة الحالية} للاستثمار هو \omterm{def:g12:present-value:present-value}{القيمة الحالية} لجميع مدفوعاته ومقبوضاته، مع عدّ التكاليف سالبةً؛ والاستثمار
+الذي يكون فيه صافي \omterm{def:g12:present-value:present-value}{القيمة الحالية} موجبًا عند معدّل \omterm{def:g12:present-value:present-value}{الخصم} يحقّق عائدًا أكبر من إقراض المال بذلك المعدّل.
+\end{definition}
+
+جسر تكلفته 100 الآن (المخطط أدناه) ويدرّ صافيًا 7 سنويًا لمدة 30 سنة، ويبلغ \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} له $-100 + 121.0 = 21.0$ عند 4\,\%، و$-100 + 96.4 = -3.6$ عند 6\,\%. والمشروع نفسه
+يكون جديرًا بالتنفيذ أو لا تبعًا لمعدّل \omterm{def:g12:present-value:present-value}{الخصم}: فكلّما ارتفع المعدّل قلّ وزن المقبوضات البعيدة.
+
+\begin{omchart}{صافي القيمة الحالية للجسر مقابل معدّل الخصم (مختلقة؛ مسألة نهاية الأسبوع).}{بيانات مختلقة}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={معدّل الخصم، بالمئة في السنة},
+  ylabel={ملايين \mbox{\textdir TLT dalen}}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+تضمن القاعدتان الآتيتان صحّة الحساب. تُخصم المدفوعات المقوَّمة بالنقود الجارية بمعدّل اسمي؛ والمدفوعات المقوَّمة بأسعار اليوم بمعدّل حقيقي يقارب المعدّل الاسمي
+ناقصًا التضخم المتوقَّع. ويؤدّي الخلط بينهما، أي خصم المدفوعات المتنامية مع الأسعار بمعدّل اسمي أو المدفوعات الثابتة بمعدّل حقيقي، إلى نتيجة خاطئة. والمعدّل
+يجب أن يكون هو \omterm{def:g11:oligopoly-and-games:game}{العائد} الذي يمكن أن تحقّقه النقود في موضع آخر بمخاطرة مماثلة.
+
+\section{تمارين}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+احسب قيمة مبلغ 1000 مُقرَض بمعدّل 3\,\% سنويًا لمدة 10 سنوات، مع الرسملة السنوية.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+احسب قيمة مبلغ 500 مُقرَض بمعدّل 6\,\% سنويًا لمدة 12 سنة. قارِن بزمن المضاعفة الذي تعطيه قاعدة 70 في مجلد الصفوف 6--9.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+أوجد \omterm{def:g12:present-value:present-value}{القيمة الحالية} لمبلغ 1000 يُستحقّ بعد 5 سنوات بمعدّل 4\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+أوجد \omterm{def:g12:present-value:present-value}{القيمة الحالية} لمبلغ 200 يُستحقّ بعد سنة واحدة، ولمبلغ 200 يُستحقّ بعد سنتين، بمعدّل 5\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+من المخطط الافتتاحي، اذكر \omterm{def:g11:oligopoly-and-games:game}{العائد} الأمريكي طويل الأجل، واحسب سعر ريع دائم يدفع 1 سنويًا في 1981 وفي 2020. بأيّ عامل ارتفع السعر؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+أوجد \omterm{def:g12:present-value:present-value}{القيمة الحالية} لمبلغ 1000 يُدفع سنويًا لمدة 20 سنة بمعدّل 3\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+قرض قيمته 10\,000 بمعدّل 5\,\% يُسدَّد بدفعات متساوية في نهاية كلّ سنة من 10 سنوات. أوجد الدفعة السنوية.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+أوجد سعر ريع دائم يدفع 50 سنويًا عند عائد 4\,\% وعند 5\,\%. بأيّ نسبة مئوية ينخفض السعر؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+يدفع كلٌّ من سندين مبلغ 100 مرّة واحدة فقط، أحدهما بعد سنة والآخر بعد 10 سنوات، ولا يدفع شيئًا آخر. أوجد سعر كلٍّ منهما عند عائد 3\,\% وعند 4\,\%، والنسبة المئوية لانخفاض سعر كلٍّ منهما.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+تكلّف آلةٌ 1000 وتدرّ 300 سنويًا بأسعار اليوم، لمدة 4 سنوات. سعر الفائدة الاسمي 5\,\% والتضخم المتوقَّع 2\,\%. وباستخدام \omterm{def:g10:price-indices:real-interest-rate}{سعر الفائدة الحقيقي} التقريبي،
+أوجد \omterm{def:g12:present-value:npv}{صافي القيمة الحالية}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+أوجد قيمة 1000 بعد 10 سنوات بمعدّل 5\,\% \omterm{def:g12:present-value:continuous-compounding}{بالرسملة المستمرة}، وبالرسملة السنوية.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+تنخفض أسعار سندات الحكومة بينما تنخفض كذلك عوائد السندات الآمنة ذات الاستحقاق نفسه. هل يناقض ذلك نموذج أسعار السندات؟ ماذا يقترح ذلك؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+يدفع سند لمدة سنتين كوبونًا قدره 5 بعد سنة و105 بعد سنتين، ويُباع بسعر 96.38. أوجد عائده حتى الاستحقاق بحلّ معادلة تربيعية في $x = 1/(1 + y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+برهن أنّ $(1 + r/n)^{nt} \to e^{rt}$ لكلّ $t > 0$، باستخدام القضية الخاصة بنهاية الرسملة.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+يكلّف المشروع A مبلغ 100 ويدفع 150 بعد عشر سنوات. ويكلّف المشروع B مبلغ 100 ويدفع 30 سنويًا لمدة 4 سنوات. احسب \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} لكلٍّ منهما عند 2\,\% وعند 5\,\%، وفسّر لماذا
+يتغيّر الترتيب.
+\end{exercise}
+
+\section{مسألة: تمويل جسر}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- جسر وقيمته وسنده}]
+\label{pb:g12:present-value:1}
+تستطيع مدينة في Brenland بناء جسر بتكلفة 100 مليون dalen تُدفع الآن. ستدرّ الرسوم 8 سنويًا وتكلّف الصيانة 1 سنويًا، وكلاهما في نهاية كلّ سنة من
+30 سنة قادمة، وبعدها يصبح الجسر متهالكًا.
+
+\medskip
+\noindent\textbf{الجزء الأول --- القيم الحالية.}
+\begin{enumerate}
+\item احسب معاملات \omterm{def:g12:present-value:present-value}{الخصم} للسنوات 1 و10 و30 عند 4\,\%.
+\item احسب \omterm{def:g12:present-value:present-value}{القيمة الحالية} عند 4\,\% للإيرادات الصافية البالغة 7 سنويًا، باستخدام صيغة المرتّب الثابت.
+\item أوجد \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} للجسر عند 4\,\%.
+\item أوجدها عند 2\,\%.
+\item أوجدها عند 6\,\%.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثاني --- معدل التعادل.}
+\begin{enumerate}[resume]
+\item فسّر لماذا ينخفض \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} مع ارتفاع المعدل.
+\item احسب \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} عند 5\,\%. بين أيّ معدلين من المعدلات المحسوبة يصل \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} إلى الصفر؟
+\item بالتنصيف: احسبه عند 5.5\,\%.
+\item احسبه عند 5.75\,\%، وأعطِ الفترة التي تحتوي الآن على معدل التعادل.
+\item ابتداءً من فترة طولها 2 نقطة مئوية (من 4 إلى 6\,\%)، كم عدد عمليات التنصيف اللازمة للوصول إلى المعدل بدقة 0.01 نقطة؟ يُظهر مخطط \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} للجسر في هذا
+  الفصل المنحنى؛ اقرأ منه معدل التعادل.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثالث --- سند دائم.}
+\begin{enumerate}[resume]
+\item تقترض المدينة المبلغ 100 ببيع سند دائم بعائد 4\,\%. ما \omterm{def:g12:present-value:bond}{الكوبون} الذي يجب أن تدفعه كلّ سنة؟
+\item تدفع المدينة كلّ سنة، طيلة 30 سنة، \omterm{def:g12:present-value:bond}{الكوبون} من صافي إيرادات الرسوم. أوجد \omterm{def:g12:present-value:present-value}{القيمة الحالية} عند 4\,\% لما يتبقّى.
+\item بعد السنة 30 يجب دفع الكوبونات من الضرائب. أوجد \omterm{def:g12:present-value:present-value}{القيمة الحالية} اليوم لتلك الكوبونات، وتحقّق من أنّ السؤالين 12 و13 معًا يعطيان \omterm{def:g12:present-value:npv}{صافي القيمة الحالية}
+  للسؤال 3.
+\item بعد سنة من الإصدار، يرتفع \omterm{def:g11:oligopoly-and-games:game}{العائد} على مثل هذه السندات إلى 5\,\%. أوجد السعر الجديد للسند لكلّ 100. من يخسر؟
+\item ما قيمة سند لسنتين يدفع كوبونًا قدره 4 ثم 104 عند 5\,\%؟ لماذا ينخفض \omterm{def:g12:present-value:bond}{السند} الدائم أكثر؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الرابع --- التفسير.}
+\begin{enumerate}[resume]
+\item ترتفع الرسوم وتكلفة الصيانة مع الأسعار، ومن ثمّ فإنّ الرقم 7 بأسعار اليوم؛ والمعدل الاسمي 6\,\% والتضخم المتوقَّع 2\,\%. أيّ معدل ينبغي
+  استخدامه، وما \omterm{def:g12:present-value:npv}{صافي القيمة الحالية}؟
+\item جاءت حركة المرور دون التوقّعات، والإيرادات الصافية 5 سنويًا فقط. أوجد \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} عند 4\,\%.
+\item أوجد الإيرادات الصافية السنوية التي يكون عندها \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} عند 4\,\% صفرًا.
+\item اذكر سببين يمكن أن يفسّرا لماذا قد يختلف \omterm{def:g12:present-value:present-value}{معدل الخصم} الصحيح للجسر عن معدل سندات المدينة.
+\item اذكر نتيجة المسألة: \omterm{def:g12:present-value:npv}{صافي القيمة الحالية} عند 4\,\% \omterm{def:g12:present-value:present-value}{ومعدل الخصم} عند التعادل.
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

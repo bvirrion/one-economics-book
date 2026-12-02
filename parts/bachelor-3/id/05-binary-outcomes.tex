@@ -1,0 +1,602 @@
+\chapter{Model Biner dan Maksimum Likelihood}\label{ch:b3:binary-outcomes}
+
+Banyak hasil yang diperhatikan ekonom bersifat ya atau tidak. Seseorang bekerja atau
+tidak; sebuah rumah tangga membeli mobil atau tidak; seorang komuter naik bus atau
+menyetir. Metode regresi pada bab-bab sebelumnya dapat diterapkan pada variabel yang
+bernilai 0 dan 1, dan sering kali itu memang tepat untuk dilakukan. Namun, sebuah
+probabilitas tidak boleh melebihi satu, pengaruh suatu variabel terhadap probabilitas
+tidak mungkin sama pada 2~\% dan 98~\%, serta pilihan di antara beberapa
+opsi memiliki struktur yang diabaikan oleh regresi. Bab ini membangun model yang
+menghormati fakta-fakta tersebut, metode yang menduga model itu --- kemungkinan
+maksimum --- dan model pilihan di antara beberapa opsi yang digunakan ekonom untuk
+meramalkan permintaan atas produk yang belum ada.
+
+\begin{openingchart}{Pangsa laki-laki dengan pendapatan apa pun pada 1978 terhadap
+pendapatan mereka pada 1975, dalam ribuan dolar (15\,992 laki-laki dari survei
+populasi Amerika Serikat tahun 1970-an, sampel pembanding studi pelatihan kerja pada
+\cref{ch:b3:difference-in-differences}; titik-titik adalah pangsa dalam kelompok, yang
+pertama adalah 1\,748 laki-laki tanpa pendapatan pada 1975). Garis: tiga model
+probabilitas hanya berdasarkan pendapatan 1975. Pendapatan di atas sekitar \usd{25000}
+dibatasi di atas.}{Berkas NSW Dehejia dan Wahba (sampel pembanding survei); perhitungan
+kami}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=26.5,
+  ymin=0.4, ymax=1.05, xlabel={Pendapatan 1975 (ribuan dolar)},
+  ylabel={Pangsa dengan pendapatan 1978}, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot+[mark size=2pt] table[x=earn75, y=share] {figdata/bachelor-3/05-binary-outcomes/out/work_bins.csv};
+  \addplot[omDef, thick, no marks, sharp plot] table[x=earn75, y=lpm] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=earn75, y=logit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omMeth, thick, dashed, no marks, sharp plot] table[x=earn75, y=probit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \draw[guide] (axis cs:-0.5,1) -- (axis cs:26.5,1);
+  \legend{pangsa dalam kelompok, linier, logit, probit}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Bacalah grafik dari kiri. Dari laki-laki tanpa pendapatan pada 1975, 44~\% memiliki
+pendapatan pada 1978; dari yang berpenghasilan beberapa ribu dolar, 85--87~\%; dari
+yang berada dekat puncak, sekitar 95~\%. % figdata: work_bins
+Garis lurus naik dengan laju yang sama di mana-mana dan melewati 1 di ujung atas
+rentang. Kurva logit dan probit melengkung menuju 1 dan sulit
+dibedakan. Ketiganya meleset jauh dari titik pertama: mereka meramalkan 66--70~\% untuk laki-laki
+tanpa pendapatan, % figdata: work_fits
+dibandingkan dengan 44~\% yang teramati. Laki-laki tanpa pendapatan sama sekali tidak
+sekadar laki-laki berpendapatan rendah, dan tidak ada pilihan kurva yang memperbaiki model
+yang memperlakukan mereka seolah-olah demikian (\cref{exo:b3:binary-outcomes:5}). Alat-alat dalam bab ini layak
+dipelajari, tetapi pelajaran pertama grafik ini adalah
+bahwa spesifikasi lebih penting daripada kurvanya.
+
+\begin{recall}
+Buku tahun kedua menduga regresi dengan kuadrat terkecil, dengan galat baku
+robust terhadap heteroskedastisitas. Regresi logistik sebagai alat
+klasifikasi dibahas dalam buku-buku kecerdasan artifisial; bab ini membacanya
+sebagaimana ekonom membacanya, untuk efek marginalnya, inferensinya, dan
+perilaku pilihan di baliknya.
+\end{recall}
+
+\begin{notation}[Simbol-simbol pada bab ini]\label{not:b3:binary-outcomes:symbols}
+$y_i \in \{0, 1\}$ adalah hasil dan $x_i$ vektor regresor, dengan
+konstanta; $y_i^*$ adalah \omterm{def:b3:binary-outcomes:logit-probit}{variabel laten}. $\Lambda(z) = 1/(1 + \eu^{-z})$ adalah
+logistik dan $\Phi$ fungsi distribusi normal baku; $p_i$ adalah
+probabilitas hasil estimasi. Dalam model pilihan, $U_{ij}$ adalah utilitas opsi
+$j$ bagi orang $i$ (sebuah bilangan, bukan fungsi utilitas barang), $V_{ij}$ bagian
+sistematisnya dan $\eta_{ij}$ guncangan selera. Dalam permintaan, $\delta_j$ adalah
+utilitas rata-rata produk (bukan penyusutan) dan $\alpha$ koefisien harga
+(bukan pangsa modal).
+\end{notation}
+
+\section{Model probabilitas linear}\label{sec:b3:binary-outcomes:lpm}
+
+\begin{definition}[Model probabilitas linear]\label{def:b3:binary-outcomes:lpm}
+\index{model probabilitas linear}
+Yang disebut \emph{model probabilitas linear} adalah regresi hasil biner pada
+regresor, $y_i = x_i'\beta + u_i$, yang diduga dengan OLS. Karena $\E[y_i \mid x_i] =
+\Pr(y_i = 1 \mid x_i)$, koefisiennya adalah perubahan probabilitas.
+\end{definition}
+
+Model ini memiliki kelebihan nyata. Koefisiennya langsung dibaca sebagai efek pada
+probabilitas; ia adalah regresi dari bab-bab sebelumnya, sehingga instrumen, efek tetap
+dan selisih dalam selisih tetap berlaku tanpa perubahan; dan sebagai pendekatan linear
+terhadap probabilitas bersyarat, ia sering baik di wilayah tempat sebagian besar data
+berada. Galat-galatnya heteroskedastik menurut konstruksinya --- $\Var(u_i \mid
+x_i) = p_i(1 - p_i)$ --- sehingga galat baku robust diperlukan. Kelemahannya ada di
+tepinya: nilai hasil estimasi dapat jatuh di bawah 0 atau di atas 1, dan kemiringan
+konstan tidak masuk akal untuk probabilitas yang dekat dengan salah satu dari keduanya.
+
+\section{Logit dan probit}\label{sec:b3:binary-outcomes:logit-probit}
+
+\begin{definition}[Variabel laten; model probit; model logit]\label{def:b3:binary-outcomes:logit-probit}
+\index{variabel laten}\index{model probit}\index{model logit}
+Misalkan $y_i = 1$ jika \emph{variabel laten} $y_i^* = x_i'\beta + \eta_i$ bernilai
+positif dan $y_i = 0$ jika tidak, dengan $\eta_i$ independen terhadap $x_i$ dan simetris
+terhadap nol dengan fungsi distribusi $F$. Maka $\Pr(y_i = 1 \mid x_i)
+= F(x_i'\beta)$. Untuk \emph{model probit}, $F = \Phi$ adalah normal baku; untuk
+\emph{model logit}, $F = \Lambda$ adalah logistik.
+\end{definition}
+
+\omterm{def:b3:binary-outcomes:logit-probit}{Variabel laten} adalah alat bantu, dan kadang juga tafsiran: keuntungan dari bekerja,
+nilai bersih dari membeli. Skalanya tidak teridentifikasi --- mengalikan $\beta$ dan
+sebaran $\eta$ dengan bilangan yang sama tidak mengubah apa pun yang teramati ---
+sehingga varians $\eta$ ditetapkan menurut konvensi: 1 untuk probit, $\pi^2/3$ untuk
+logit (di sini $\pi$ adalah konstanta lingkaran, bukan inflasi). Itulah sebabnya koefisien
+logit lebih besar daripada koefisien probit pada data yang sama --- dengan faktor antara
+1.80 dan 1.95 pada \cref{out:b3:binary-outcomes:three} di bawah --- dan mengapa
+kedua himpunan koefisien itu tidak dapat dibandingkan dengan model linear.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=1.1, yscale=2.2]
+  \draw[econ axes] (-3.2,0) -- (3.4,0) node[right] {$\eta$};
+  \draw[curve, domain=-3:3, samples=60, omDef] plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2});
+  \fill[omDef!20, domain=-0.8:3, samples=40] (-0.8,0) -- plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2}) -- (3,0) -- cycle;
+  \draw[guide] (-0.8,0) node[below] {$-x_i'\beta$} -- (-0.8,0.95);
+  \node[font=\footnotesize, align=left, anchor=west] (lab) at (2.0,0.62) {$\Pr(y_i = 1)$\\$= \Pr(\eta_i > -x_i'\beta)$};
+  \draw[->, thin] (lab.south west) ++(0.1,0) -- (1.3,0.18);
+\end{tikzpicture}
+\par\smallskip{\small Gambar \omterm{def:b3:binary-outcomes:logit-probit}{variabel laten}. Hasilnya bernilai 1 ketika guncangan $\eta_i$
+melampaui $-x_i'\beta$; luas yang diarsir adalah $F(x_i'\beta)$. Nilai
+$x_i'\beta$ yang lebih besar menggeser ambang ke kiri dan menaikkan probabilitas.}
+\end{omfigure}
+
+\section{Likelihood dan maksimumnya}\label{sec:b3:binary-outcomes:likelihood}
+
+\begin{definition}[Fungsi likelihood; log-likelihood; estimator maximum likelihood]\label{def:b3:binary-outcomes:mle}
+\index{fungsi likelihood}\index{log-likelihood}\index{estimator maximum likelihood}
+Untuk observasi yang saling bebas dengan densitas atau probabilitas $f(y_i \mid x_i;
+\theta)$, \emph{fungsi likelihood} adalah $L(\theta) = \prod_i f(y_i \mid x_i;
+\theta)$, yaitu probabilitas data yang teramati sebagai fungsi dari
+parameter; \emph{log-likelihood} adalah $\ell(\theta) = \ln L(\theta)$; dan
+\emph{estimator maximum likelihood} $\hat\theta$ memaksimumkannya.
+\end{definition}
+
+Untuk model biner dengan $p_i = F(x_i'\beta)$, setiap observasi berkontribusi $p_i$
+jika $y_i = 1$ dan $1 - p_i$ jika tidak:
+\begin{equation}\label{eq:b3:bo:loglik}
+  \ell(\beta) = \sum_i \bigl[\, y_i \ln p_i + (1 - y_i) \ln(1 - p_i) \bigr].
+\end{equation}
+
+\begin{proposition}[Log-likelihood logit bersifat konkaf; persamaan skornya]\label{prop:b3:binary-outcomes:concave}
+Untuk \omterm{def:b3:binary-outcomes:logit-probit}{model logit}, gradien (skor) dan Hessian dari $\ell$ adalah
+\[
+  \nabla \ell(\beta) = \sum_i (y_i - p_i)\, x_i, \qquad
+  \nabla^2 \ell(\beta) = -\sum_i p_i (1 - p_i)\, x_i x_i'.
+\]
+Hessian bersifat semidefinit negatif, sehingga $\ell$ konkaf, dan setiap solusi dari
+persamaan skor $\sum_i (y_i - p_i) x_i = 0$ adalah maksimum global. Jika $x_i$
+memuat konstanta, nilai probabilitas hasil estimasi rata-rata sama dengan pangsa
+angka satu yang teramati; jika memuat variabel dummy untuk suatu kelompok, hal yang sama berlaku di dalam kelompok itu.
+\end{proposition}
+
+\begin{proof}
+Dengan $z_i = x_i'\beta$ dan $p_i = \Lambda(z_i)$, $\Lambda'(z) = \Lambda(z)(1 -
+\Lambda(z))$, sehingga $\partial \ln p_i/\partial z_i = 1 - p_i$ dan $\partial \ln(1 -
+p_i)/\partial z_i = -p_i$. Turunan suku observasi $i$ terhadap
+$z_i$ adalah $y_i(1 - p_i) - (1 - y_i)p_i = y_i - p_i$; aturan rantai memberikan
+skor. Diturunkan sekali lagi, $\partial (y_i - p_i)/\partial z_i = -p_i(1 - p_i)$,
+yang menghasilkan Hessian. Untuk vektor sembarang $v$, $v' \nabla^2\ell\, v = -\sum_i
+p_i(1 - p_i)(x_i'v)^2 \le 0$. Titik stasioner fungsi konkaf adalah maksimum global.
+Terakhir, persamaan skor untuk koefisien pada regresor yang
+bernilai 1 di dalam suatu kelompok dan 0 di luarnya berbunyi $\sum_{i \in \text{kelompok}} (y_i - p_i) =
+0$.
+\end{proof}
+
+\begin{proposition}[Sifat-sifat estimator maximum likelihood]\label{prop:b3:binary-outcomes:mle}
+Jika model dispesifikasi dengan benar dan kondisi keteraturan berlaku, \omterm{def:b3:binary-outcomes:mle}{estimator
+maximum likelihood} bersifat konsisten dan asimtotik normal, dengan variansinya diestimasi
+oleh invers dari minus Hessian di $\hat\theta$ (invers dari
+informasi teramati).
+\end{proposition}
+
+\admitted
+Pembuktiannya menguraikan skor di sekitar parameter sebenarnya dan menerapkan hukum
+bilangan besar serta teorema limit pusat pada sukunya; pembuktiannya ada di buku
+teks teori ekonometrika tingkat pascasarjana.
+
+Tidak ada rumus untuk maksimum tersebut, sehingga ia dicari melalui iterasi. Metode
+Newton menggantikan \omterm{def:b3:binary-outcomes:mle}{log-likelihood} di dekat tebakan saat ini dengan ekspansi Taylor orde dua
+dan melompat ke maksimum kuadrat itu: $\beta_{k+1} = \beta_k -
+[\nabla^2\ell(\beta_k)]^{-1} \nabla\ell(\beta_k)$. Gambar menunjukkan kasus
+paling sederhana, yaitu logit dengan hanya konstanta $b$ pada data grafik pembuka, di
+mana maksimumnya adalah log dari odds bekerja, $\ln(13\,820/2\,172) = 1.8505$.
+% figdata: newton
+
+\begin{omchart}{Log-likelihood logit dengan hanya konstanta $b$, pada 15\,992 laki-laki
+dari grafik pembuka, dan langkah-langkah Newton dari $b = 0$.}{Berkas NSW Dehejia dan
+Wahba (sampel perbandingan survei); perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=3.5,
+  ymin=-16000, ymax=-5000, xtick={0,0.5,...,3}, xlabel={Konstanta $b$}, ylabel={Log-likelihood},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  scaled y ticks=false, y tick label style={/pgf/number format/.cd, fixed, 1000 sep={\,}}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/loglik.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt,
+    restrict expr to domain={\thisrow{step}}{0:1},
+    nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},
+    point meta=\thisrow{step}, every node near coord/.append style={font=\scriptsize, anchor=south east}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt, restrict expr to domain={\thisrow{step}}{2:9}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \node[font=\scriptsize, anchor=south west, omThm] at (axis cs:1.9,-6400) {langkah 2--4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Dari $b = 0$ (setiap probabilitas sebesar setengah) langkah pertama mendarat di 1.46, langkah
+kedua di 1.80, langkah ketiga di 1.850, dan langkah keempat sesuai dengan maksimum hingga
+empat desimal. % figdata: newton
+\Cref{lst:b3:binary-outcomes:newton} menjalankan metode yang sama pada model lima parameter
+dari \cref{lst:b3:binary-outcomes:three}.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/lpm_logit_probit.py}{1}{25}{Tiga model untuk hasil yang sama, dengan \omterm{def:b3:binary-outcomes:ame}{efek marginal rata-rata}.}\label{lst:b3:binary-outcomes:three}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/lpm_logit_probit.txt}{Koefisien; kemudian \omterm{def:b3:binary-outcomes:ame}{efek marginal rata-rata} dari logit dan probit.}\label{out:b3:binary-outcomes:three}
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/newton_logit.py}{1}{21}{Newton--Raphson secara manual, dengan fungsi pustaka \texttt{logit\_newton}.}\label{lst:b3:binary-outcomes:newton}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/newton_logit.txt}{\omterm{def:b3:binary-outcomes:mle}{Log-likelihood} naik, lalu berhenti berubah.}\label{out:b3:binary-outcomes:newton}
+
+\omterm{def:b3:binary-outcomes:mle}{Log-likelihood} naik dari $-11\,084.8$ menjadi $-5\,147.84$ dalam lima langkah; dua
+langkah terakhir tidak mengubah apa pun yang dicetak, mencerminkan konvergensi kuadratik
+metode Newton. Estimasi dan galat baku buatan tangan sesuai dengan pustaka hingga
+setiap digit. % output: newton_logit
+
+\section{Efek marginal dan cara melaporkannya}\label{sec:b3:binary-outcomes:marginal}
+
+Koefisien logit adalah perubahan dalam log odds, $\ln[p/(1 - p)]$, untuk setiap perubahan satu unit
+pada regresor. Sedikit pembaca yang berpikir dalam log odds. Perubahan pada probabilitas itu sendiri
+bergantung pada titik awal: $\partial p_i/\partial x_{ik} =
+F'(x_i'\beta)\,\beta_k$, yang terbesar ketika $p_i$ sebesar setengah dan menuju nol di
+ujung-ujungnya.
+
+\begin{definition}[Efek marginal rata-rata]\label{def:b3:binary-outcomes:ame}
+\index{efek marginal rata-rata}
+Yang disebut \emph{efek marginal rata-rata} dari regresor kontinu $x_k$ dalam model biner
+adalah rata-rata sampel dari $F'(x_i'\hat\beta)\,\hat\beta_k$; untuk dummy, rata-rata atas sampel
+dari perubahan probabilitas hasil estimasi ketika dummy
+diubah dari 0 menjadi 1.
+\end{definition}
+
+Pada \cref{out:b3:binary-outcomes:three} koefisien logit dan probit berbeda
+sekitar dua kali lipat, sesuai tuntutan skala masing-masing, tetapi \omterm{def:b3:binary-outcomes:ame}{efek marginal rata-rata}
+keduanya sama hingga 0.002: setiap tambahan seribu dolar pendapatan 1975 berkaitan dengan
+probabilitas bekerja pada 1978 lebih tinggi 1.35 poin (logit) atau 1.31 (probit).
+Koefisien model linear, 1.60 poin, lebih besar: koefisien itu adalah satu kemiringan
+untuk semua orang, dan cocok dengan kenaikan curam di dekat pendapatan nol maupun bagian atas yang datar.
+Selain itu, 15.7~\% dari probabilitas hasil estimasinya melebihi satu. % output: lpm_logit_probit
+
+\begin{measure}[Melaporkan logit: rasio odds dan efek marginal]
+Tiga angka dilaporkan untuk koefisien logit, dan ketiganya menjawab
+pertanyaan yang berbeda. Koefisien $\beta_k$ adalah perubahan dalam log odds. Eksponennya
+$\eu^{\beta_k}$ adalah rasio odds: faktor yang mengalikan odds
+$p/(1 - p)$ dikalikan ketika $x_k$ naik satu satuan, sama untuk semua orang dalam
+model; ini adalah standar dalam kedokteran. \omterm{def:b3:binary-outcomes:ame}{Efek marginal rata-rata} adalah
+perubahan probabilitas, dirata-ratakan atas orang dalam sampel; ini adalah
+standar dalam ekonomi, karena pertanyaan kebijakan menyangkut berapa banyak lagi
+orang yang akan bekerja, membeli, atau pindah. Efek pada rata-rata, dihitung pada nilai rata-rata
+regresor, adalah angka keempat, sering dekat dengan efek rata-rata
+dan kadang jauh darinya, karena orang rata-rata mungkin tidak menyerupai siapa pun:
+rata-rata dummy untuk status menikah adalah orang yang 0.7 menikah.
+\end{measure}
+
+\section{Pilihan diskret dari utilitas acak}\label{sec:b3:binary-outcomes:choice}
+
+Dengan lebih dari dua pilihan --- mobil, bus, kereta, pesawat; empat merek dari suatu barang ---
+\omterm{def:b3:binary-outcomes:logit-probit}{variabel laten} menjadi utilitas untuk setiap pilihan.
+
+\begin{definition}[Model utilitas acak; logit multinomial]\label{def:b3:binary-outcomes:random-utility}
+\index{model utilitas acak}\index{logit multinomial}
+Dalam \emph{model utilitas acak}, orang $i$ yang menghadapi pilihan $j = 1, \dots, J$
+memperoleh utilitas $U_{ij} = V_{ij} + \eta_{ij}$ dari pilihan $j$, dengan $V_{ij}$
+bergantung pada karakteristik pilihan dan orang yang teramati, dan
+$\eta_{ij}$ adalah guncangan selera, lalu memilih pilihan dengan utilitas tertinggi.
+Ketika $\eta_{ij}$ saling bebas antarpilihan dan antarorang dengan
+distribusi nilai ekstrem (Gumbel), $\Pr(\eta \le t) = \exp(-\eu^{-t})$, maka
+model itu adalah \emph{logit multinomial} (atau logit bersyarat jika $V_{ij}$
+bergantung pada karakteristik pilihan).
+\end{definition}
+
+\begin{proposition}[Probabilitas pilihan logit]\label{prop:b3:binary-outcomes:gumbel}
+Dalam \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial}, $\Pr(i \text{ memilih } j) = \eu^{V_{ij}} / \sum_k
+\eu^{V_{ik}}$.
+\end{proposition}
+
+\begin{proof}
+Kita buktikan untuk dua pilihan; kasus umum mengikuti dengan integrasi yang sama
+atas semua pilihan. Pilihan 1 dipilih ketika $\eta_2 < V_1 - V_2 +
+\eta_1$. Dengan syarat $\eta_1 = t$, peluangnya $\exp(-\eu^{-(V_1 - V_2
++ t)})$. Kepadatan $\eta_1$ adalah $\eu^{-t}\exp(-\eu^{-t})$. Dengan menulis $c = 1 +
+\eu^{-(V_1 - V_2)}$, peluangnya adalah
+\[
+  \int_{-\infty}^{\infty} \eu^{-t} \exp(-c\,\eu^{-t})\, dt
+  = \Bigl[\tfrac{1}{c}\exp(-c\,\eu^{-t})\Bigr]_{-\infty}^{\infty} = \frac1c
+  = \frac{\eu^{V_1}}{\eu^{V_1} + \eu^{V_2}},
+\]
+dengan substitusi $s = \eu^{-t}$ dalam integral, jika diinginkan.
+\end{proof}
+
+\begin{definition}[Independensi dari alternatif yang tidak relevan]\label{def:b3:binary-outcomes:iia}
+\index{independensi dari alternatif yang tidak relevan}
+Suatu model pilihan memiliki sifat \emph{independensi dari alternatif yang tidak
+relevan} (IIA) jika rasio peluang dari dua pilihan mana pun tidak
+bergantung pada pilihan lain yang tersedia atau pada karakteristiknya.
+\end{definition}
+
+\begin{proposition}[Logit memiliki IIA]\label{prop:b3:binary-outcomes:iia}
+Dalam \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial}, $\Pr(j)/\Pr(k) = \eu^{V_{ij} - V_{ik}}$. Menambah atau
+menghapus pilihan, atau mengubah karakteristiknya, tidak mengubah rasio itu;
+pilihan baru menarik penggunanya dari pilihan lain sebanding dengan
+peluang masing-masing.
+\end{proposition}
+
+\begin{proof}
+Penyebut $\Pr(j)$ dan $\Pr(k)$ adalah jumlah yang sama dan saling meniadakan. Rasio
+hanya memuat $V_{ij}$ dan $V_{ik}$. Jika pilihan baru memperoleh peluang
+$q$, setiap peluang lain dikalikan $1 - q$, karena rasio di antara
+mereka tetap dan jumlahnya $1 - q$.
+\end{proof}
+
+Peringatan dalam buku teks adalah bus merah dan bus biru. Jika penglaju terbagi rata
+antara mobil dan bus merah, lalu ditambahkan bus biru yang identik, akal sehat
+mengatakan bus-bus itu berbagi penumpang bus: mobil setengah, masing-masing bus seperempat. Logit
+mengatakan setiap pilihan memperoleh sepertiga, karena bus baru harus mengambil dari mobil secara
+proporsional. Setiap kali pilihan lebih dekat sebagai substitusi bagi sebagian daripada yang lain,
+IIA menyesatkan; logit bersarang, yang mengelompokkan pilihan serupa, dan model yang
+koefisien seleranya bervariasi antarorang melonggarkan IIA.
+
+\Cref{lst:b3:binary-outcomes:travel} menaksir logit bersyarat pada
+data nyata: 210 pelancong, masing-masing memilih pesawat, kereta, bus, atau mobil untuk satu perjalanan,
+dengan biaya setiap pilihan, waktu di dalam kendaraan, dan waktu menunggu di terminal.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/travel_mode.py}{1}{22}{Logit bersyarat dengan metode Newton (\texttt{clogit}), dan prakiraan tanpa perjalanan udara.}\label{lst:b3:binary-outcomes:travel}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/travel_mode.txt}{Koefisien beserta galat baku; mobil sebagai moda dasar.}\label{out:b3:binary-outcomes:travel}
+
+Rasio koefisien waktu dan biaya adalah harga waktu: pelancong
+menukar satu jam di dalam kendaraan dengan 17.2 dolar. % output: travel_mode
+Model ini mencocokkan keempat pangsa secara tepat, akibat dari konstanta moda:
+analog multinomial dari persamaan skor pada
+\cref{prop:b3:binary-outcomes:concave}. Tanpa perjalanan udara, model mengirim pelancong udara
+ke moda lain sebanding, untuk setiap pelancong, dengan
+peluang masing-masing. Dalam data ini, rumah tangga pelancong udara memiliki pendapatan
+serupa dengan pelancong mobil dan jauh di atas pelancong bus; akal sehat
+akan mengirim banyak dari mereka ke mobil dan sedikit ke bus, sedangkan IIA tidak bisa.
+
+\begin{record}[Peramalan jalur kereta baru dari model logit]
+Sebelum sistem Bay Area Rapid Transit dibuka di San Francisco, kelompok McFadden
+mensurvei komuter pada 1972, memperkirakan \omterm{def:b3:binary-outcomes:random-utility}{logit multinomial} untuk perjalanan
+mereka ke tempat kerja, dan menggunakannya untuk meramalkan pilihan 631 komuter yang disurvei
+lagi pada 1975, setelah jalur baru dibuka. Pangsa perjalanan kerja yang diramalkan untuk
+jalur baru adalah 6.3~\% (galat baku 2.5~\%); pangsa yang
+terealisasi adalah 6.2~\%. % ledger: b3bo:mcf.bart
+Ramalan untuk berkendara sendiri (55.8~\% dibanding 59.9~\%) dan untuk bus
+(14.9~\% dibanding 12.2~\%) kurang tepat, dan McFadden mencatat bahwa model
+melebih-lebihkan kesediaan orang untuk berjalan kaki ke stasiun baru.
+\end{record}
+
+\subsection*{Permintaan logit untuk produk}
+
+Model yang sama, diterapkan pada pangsa pasar produk yang terdiferensiasi, adalah
+kuda beban ekonometrika organisasi industri. Setiap konsumen membeli salah satu dari $J$
+produk atau tidak membeli apa pun (opsi 0, dengan $V_0 = 0$), dan $V_j = \delta_j = x_j'\gamma
++ \alpha p_j + \xi_j$, dengan $\xi_j$ adalah kualitas yang dilihat konsumen tetapi tidak oleh
+ekonom.
+
+\begin{definition}[Inversi pangsa log]\label{def:b3:binary-outcomes:inversion}
+\index{inversi pangsa log}
+Dalam model permintaan logit, \emph{inversi pangsa log} memulihkan setiap
+utilitas rata-rata produk dari pangsa pasarnya dan pangsa luar: $\ln s_j -
+\ln s_0 = \delta_j = x_j'\gamma + \alpha p_j + \xi_j$, persamaan linear yang dapat
+diestimasi dengan regresi lintas produk dan pasar (Berry 1994).
+\end{definition}
+
+Inversi ini diturunkan dari $s_j/s_0 = \eu^{\delta_j}/\eu^{0}$. Manfaatnya
+adalah bahwa ia mengubah model pilihan nonlinear menjadi regresi, sehingga alat-alat dari
+\cref{ch:b3:instrumental-variables} dapat diterapkan: harga ditetapkan oleh perusahaan yang mengetahui
+$\xi_j$, sehingga $p_j$ berkorelasi dengan galat, dan OLS bias ke arah nol
+(\cref{exo:b3:binary-outcomes:11}). Instrumennya adalah biaya, atau karakteristik
+produk pesaing.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/logit_demand.py}{1}{27}{Permintaan logit atas 300 pasar tersimulasi: inversi dan elastisitas.}\label{lst:b3:binary-outcomes:demand}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/logit_demand.txt}{Elastisitas harga sendiri dan silang dalam satu kota.}\label{out:b3:binary-outcomes:demand}
+
+Elastisitas sendiri adalah $\alpha p_j(1 - s_j)$ dan elastisitas silang dari pangsa $j$
+terhadap harga $k$ adalah $-\alpha p_k s_k$, sama untuk setiap $j$:
+pada setiap kolom \cref{out:b3:binary-outcomes:demand}, kenaikan harga produk
+$k$ menaikkan pangsa setiap pesaing dengan persentase yang sama. Itu IIA lagi,
+dan itulah sebabnya permintaan logit, yang dipakai untuk menilai merger, menyatakan bahwa dua produk
+yang merupakan substitusi dekat bersaing tidak lebih keras daripada dua produk yang tidak.
+
+\begin{model}{Utilitas acak dan permintaan logit}
+\assumes Setiap orang memilih opsi dengan utilitas tertinggi, utilitas rata-rata
+yang bergantung pada karakteristik teramati ditambah guncangan selera yang independen
+antaropsi dan antarorang dengan distribusi nilai ekstrem.
+\predicts Peluang pilihan $\eu^{V_j}/\sum_k \eu^{V_k}$; pangsa hasil estimasi sama dengan
+pangsa teramati ketika setiap opsi memiliki konstanta; substitusi sebanding dengan
+pangsa (IIA); harga waktu sama dengan rasio koefisien waktu dan biaya.
+\tested Dalam peramalan pangsa jalur kereta baru pada 1975 dari data 1972, logit
+meleset kurang dari 0.1 poin persentase; ramalannya untuk moda lain
+meleset hingga empat poin.
+\breaks Ketika opsi merupakan substitusi dekat satu sama lain (dua bus, dua
+mobil serupa), IIA mengirim terlalu banyak pelanggan ke opsi yang tidak serupa; logit bersarang dan
+model koefisien acak melonggarkannya. Ketika harga merespons kualitas yang tidak teramati,
+estimasi koefisien harga memerlukan instrumen.
+\end{model}
+
+\section{Latihan}\label{sec:b3:binary-outcomes:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:1}
+Pada grafik pembuka, di mana ketiga garis hasil estimasi paling berbeda, dan di mana
+ketiganya gagal? Ciri data apa yang menjelaskan kegagalan itu?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:2}
+Sebuah logit memiliki $x'\hat\beta = 0.8$ untuk seseorang, dan koefisien suatu regresor
+adalah 0.5. Hitung peluang orang tersebut dan efek marginal regresor
+terhadap peluang itu. Ulangi untuk $x'\hat\beta = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:3}
+Koefisien logit untuk status menikah pada \cref{out:b3:binary-outcomes:three}
+adalah $-0.2981$. Hitung rasio odds dan jelaskan artinya.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:4}
+Jelaskan data pilihan komuter sebelum dan sesudah jalur trem baru dibuka
+yang akan bertentangan dengan IIA.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:5}
+Tambahkan peubah dummy untuk tidak ada pendapatan pada 1975 ke logit pada grafik pembuka.
+\begin{enumerate}
+\item Bandingkan \omterm{def:b3:binary-outcomes:mle}{log-likelihood} dan rata-rata peluang hasil estimasi untuk pria tanpa
+pendapatan pada 1975 dengan pangsa teramati.
+\item Dengan kendali untuk usia, pendidikan dan status menikah, laporkan \omterm{def:b3:binary-outcomes:ame}{efek marginal rata-rata}
+dari dummy dan dari pendapatan 1975.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:6}
+Lima observasi memiliki $y = (1, 0, 1, 1, 0)$ dan peluang logit hasil estimasi
+$p = (0.8, 0.3, 0.6, 0.9, 0.5)$. Hitung \omterm{def:b3:binary-outcomes:mle}{log-likelihood}. Observasi mana yang
+paling berkontribusi terhadapnya dalam nilai mutlak, dan mengapa?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:7}
+Dengan menggunakan elastisitas yang tercetak pada \cref{out:b3:binary-outcomes:demand}, berapa
+persen pangsa produk 2 dan 3 berubah jika harga produk 1 naik
+1~\%? Dan jika harga produk 4 naik 1~\%? Mengapa jawabannya sama untuk
+produk 2 dan 3?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:8}
+Logit dengan konstanta saja dicocokkan pada $n$ observasi dengan $n_1$ angka satu.
+\begin{enumerate}
+\item Tulis \omterm{def:b3:binary-outcomes:mle}{log-likelihood} dan langkah Newton dari $b$.
+\item Dengan $n = 100$ dan $n_1 = 80$, hitung dua langkah Newton dari $b = 0$ dan
+bandingkan dengan maksimum, $\ln 4$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:9}
+Bagaimana kamu memeriksa, dalam \omterm{def:b3:binary-outcomes:lpm}{model probabilitas linear} pada
+\cref{lst:b3:binary-outcomes:three}, bahwa bentuk linearnya keliru? Berikan dua
+pemeriksaan yang hanya memakai nilai hasil estimasinya dan data.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:10}
+Tunjukkan bahwa pada logit dengan konstanta, probabilitas hasil estimasi rata-ratanya
+sama dengan pangsa teramati, dan bahwa pada logit yang satu-satunya regresornya adalah dummy untuk
+kelompok-kelompok yang saling lepas (tanpa konstanta), probabilitas hasil estimasi maximum likelihood
+di setiap kelompok sama dengan pangsa teramati kelompok itu. Apa yang dikatakan itu
+tentang titik pertama pada grafik pembuka di \cref{exo:b3:binary-outcomes:5}?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:11}
+Ulangi simulasi dari \cref{lst:b3:binary-outcomes:demand}, tetapi biarkan perusahaan
+menaikkan harga produk dengan kualitas tak teramati yang tinggi: $p_j = 1 + 0.3 x_j +
+c_j + 0.8\,\xi_j$, dengan $c_j$ adalah biaya yang tidak masuk ke dalam permintaan.
+\begin{enumerate}
+\item Estimasi koefisien harga dengan OLS pada \omterm{def:b3:binary-outcomes:inversion}{inversi pangsa log}. Ke arah mana
+bias itu, dan mengapa?
+\item Estimasi dengan \omterm{def:b3:instrumental-variables:tsls}{kuadrat terkecil dua tahap} dengan $c_j$ sebagai instrumen.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:12}
+Di sebuah kota, 60~\% komuter naik mobil, 30~\% naik bus dan 10~\% naik sepeda. Jalur
+sepeda baru akan membuat bersepeda cukup menarik sehingga mengambil 10~\% dari seluruh komuter
+yang naik moda lain (sebuah opsi baru, ``jalur sepeda'').
+\begin{enumerate}
+\item Di bawah IIA, berapa pangsa yang baru?
+\item Mengapa ramalan itu meragukan, dan ke arah mana kemungkinan ia meleset
+untuk setiap moda?
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Jalur Bus Baru di Brenmoor}\label{sec:b3:binary-outcomes:problem}
+
+\begin{problem}[{Soal akhir pekan --- jalur bus baru di Brenmoor}]\label{pb:b3:binary-outcomes:bus}
+Brenmoor (fiktif) mensurvei 1\,500 komuter. Setiap komuter pergi dengan mobil, bus atau
+sepeda; survei mencatat, untuk setiap komuter dan setiap moda, biaya
+perjalanan dalam dalen (tarif bus \dal{2.5}, bersepeda tidak berbiaya) dan
+waktu dari pintu ke pintu dalam menit. Dari 1\,500 itu, 992 memilih mobil atau bus.
+% figdata: commuters_meta
+Seorang statistikawan mengestimasi dua model dengan maximum likelihood. Model pertama adalah logit biner
+untuk memilih mobil ketimbang bus, di antara 992 orang tersebut, pada
+selisih mobil dikurangi bus dalam biaya dan waktu. Model kedua adalah logit bersyarat tiga arah
+dengan konstanta untuk mobil dan untuk sepeda (bus sebagai
+basis), serta koefisien biaya dan waktu. % figdata: commuters_binary, commuters_mnl
+
+\begin{center}\small
+\begin{minipage}[t]{0.47\linewidth}\centering
+Logit biner, mobil terhadap bus\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Suku}, string type, column type=l, string replace={constant (car)}{konstanta (mobil)}, string replace={cost difference}{selisih biaya}, string replace={time difference}{selisih waktu}},
+  columns/est/.style={column name={Estimasi}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={Galat baku}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_binary.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+Logit tiga arah\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Suku}, string type, column type=l, string replace={bicycle constant}{konstanta sepeda}, string replace={car constant}{konstanta mobil}, string replace={cost}{biaya}, string replace={time}{waktu}},
+  columns/est/.style={column name={Estimasi}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={Galat baku}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_mnl.csv}
+\end{minipage}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/mode/.style={column name={Moda}, string type, column type=l, string replace={bicycle}{sepeda}, string replace={car}{mobil}, string replace={express}{ekspres}},
+  columns/actual/.style={column name={Pangsa teramati}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/fitted/.style={column name={Hasil estimasi, logit tiga arah}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/forecast/.style={column name={Ramalan dengan bus ekspres}, fixed, precision=3, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_shares.csv}
+\end{center}
+Ramalan itu menambahkan pada model tiga arah sebuah bus ekspres dengan tarif bus biasa,
+konstanta bus, dan waktu dari pintu ke pintu 10 menit lebih singkat daripada bus
+untuk setiap komuter.
+
+\medskip\noindent\textbf{Bagian I --- mobil atau bus.}
+\begin{enumerate}
+\item Tulis probabilitas memilih mobil dalam logit biner, dalam bentuk
+selisih biaya dan waktu.
+\item Perjalanan mobil seorang komuter berbiaya \dal{4.5} dan memakan waktu 30 menit; bus
+berbiaya \dal{2.5} dan memakan waktu 45 menit. Hitung $x'\hat\beta$ dan probabilitas bahwa
+ia mengendarai mobil.
+\item Interpretasikan konstanta. Mengapa penting bahwa bus menjadi basis?
+\item Apakah koefisien biaya berbeda secara signifikan dari nol? Berikan
+statistik $t$-nya.
+\item Mengapa logit tidak memerlukan asumsi tentang varians guncangan selera
+untuk diestimasi, tetapi tetap dipatok?
+\item Mengapa estimasi hanya dengan 992 pengguna mobil dan bus, tanpa pesepeda,
+tetap dapat menghasilkan estimasi yang konsisten dalam model ini?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- efek marginal dan nilai waktu.}
+\begin{enumerate}[resume]
+\item Untuk komuter pada pertanyaan~2, hitung efek marginal tarif bus terhadap
+probabilitasnya mengendarai mobil.
+\item Hitung efek pemangkasan waktu bus sebesar 10 menit terhadap probabilitas yang sama,
+dengan efek marginal, lalu secara eksak. Mengapa keduanya berbeda?
+\item Hitung nilai waktu perjalanan dari logit biner, dalam dalen per jam.
+\item Hitung dari logit tiga arah.
+\item Berikan satu alasan mengapa kedua estimasi itu berbeda.
+\item Sebuah skema jalan akan menghemat setiap dari 20\,000 komuter mobil 5 menit sehari
+selama 220 hari setahun. Nilai penghematan itu dengan estimasi tiga arah.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- tiga moda.}
+\begin{enumerate}[resume]
+\item Tulis probabilitas bersepeda dalam logit tiga pilihan.
+\item Periksa bahwa pangsa hasil estimasi sama dengan pangsa yang teramati, dan jelaskan mengapa.
+\item Interpretasikan konstanta sepeda.
+\item Untuk seorang komuter dengan $V_{\text{mobil}} = -2.0$, $V_{\text{bus}} = -3.0$ dan
+$V_{\text{sepeda}} = -2.5$, hitung ketiga probabilitasnya.
+\item Untuk komuter yang sama, hitung rasio probabilitas mobil dan bus.
+Apa yang terjadi pada rasio itu jika sepeda menjadi tidak tersedia?
+\item Apakah koefisien waktu sama untuk ketiga moda? Apakah itu
+asumsi yang masuk akal untuk bersepeda?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- jalur ekspres.}
+\begin{enumerate}[resume]
+\item Berapa pangsa yang diperkirakan model untuk jalur ekspres?
+\item Dari moda mana model mengambil penumpang paling banyak, dalam poin persentase, dan
+dalam persen dari pangsa tiap moda?
+\item Mengapa model mengambil penumpang dari setiap moda dalam proporsi yang hampir sama?
+\item Dari moda mana jalur ekspres sebenarnya diperkirakan mengambil sebagian besar penumpangnya, dan
+mengapa?
+\item Bagaimana perkiraan model akan berubah jika logit bersarang dipakai,
+dengan kedua bus berada dalam satu sarang?
+\item Survei apa yang dijalankan setelah jalur ekspres dibuka dan dapat menguji perkiraan ini, seperti
+yang dilakukan kelompok McFadden untuk jalur kereta baru?
+\item Nyatakan hasilnya: nilai waktu perjalanan para komuter, dalam dalen per jam,
+dari model tiga pilihan, dan pangsa jalur ekspres yang diperkirakan, dengan
+peringatan yang berlaku untuknya.
+\end{enumerate}
+\end{problem}

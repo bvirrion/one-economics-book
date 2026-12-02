@@ -1,0 +1,477 @@
+\chapter{सरल प्रतीपगमन}\label{ch:b1:simple-regression}
+
+1978 में धनात्मक आय वाले 2\,204 पुरुषों के PSID प्रतिदर्श में,
+शिक्षा का हर अतिरिक्त वर्ष लॉग आय के $0.0885$ अधिक होने से जुड़ा है: लगभग $9\%$
+अधिक आय। % figdata: fit
+क्या शिक्षा का एक वर्ष आय को $9\%$ बढ़ाता है? आँकड़ों से होकर गुज़रने वाली रेखा
+यह नहीं बताती। यह अध्याय रेखा बनाता है --- न्यूनतम वर्ग --- और दिखाता है कि उसे कैसे पढ़ा जाए,
+वह कितनी सटीक है, कब वह हमें वही आकलित करती है जो हम चाहते हैं, और दो
+कारण, \omterm{def:b1:simple-regression:toward-mean}{माध्य की ओर प्रतिगमन} और छूटे हुए चर, क्यों वह अक्सर
+ऐसा नहीं करती।
+
+\begin{openingchart}{1978 में शिक्षा के वर्षों के अनुसार औसत लॉग आय, PSID तुलना प्रतिदर्श,
+8 से 17 वर्ष की शिक्षा वाले, धनात्मक आय के पुरुष (बिंदुओं के ऊपर
+गिनती), और सभी 2\,204 पुरुषों पर फ़िट की गई न्यूनतम-वर्ग रेखा।}{National
+National Supported Work तुलना प्रतिदर्श (PSID), लालोंड (1986) और देहेजिया और वाह्बा (1999) द्वारा संकलित}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={शिक्षा के वर्ष}, ylabel={लॉग आय}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+शिक्षा के साथ औसत बढ़ते हैं और रेखा के निकट पड़ते हैं; रेखा
+पुरुषों में लॉग आय के प्रसरण का $13\%$ समझाती है, और शेष हिस्सा
+बाकी सब कारकों से आता है। % figdata: fit
+
+\begin{recall}
+सहप्रसरण, सहसंबंध और \omterm{def:b1:describing-data:conditional-mean}{सप्रतिबंध माध्य} \cref{ch:b1:describing-data} में हैं;
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{सप्रतिबंध प्रत्याशा} और उसका सर्वोत्तम पूर्वानुमानकर्ता गुण,
+\cref{ch:b1:random-variables-for-econometrics} में; मानक त्रुटियाँ और परीक्षण, \cref{ch:b1:sampling-and-inference} में।
+यह कि सहसंबंध कारण नहीं होता, आप स्कूल में देख चुके हैं।
+\end{recall}
+
+\begin{measure}[PSID और CPS प्रतिदर्शों में आय]
+ये दोनों प्रतिदर्श दो बड़े अमेरिकी सर्वेक्षणों से लिए गए तुलना समूह हैं, और
+एक नौकरी-प्रशिक्षण प्रयोग का मूल्यांकन करने के लिए संकलित किए गए हैं (लालोंड 1986; देहेजिया और
+वाह्बा 1999): 1974, 1975 और 1978 में पुरुषों की आय, 1982 के डॉलरों में,
+आयु, शिक्षा और कुछ अन्य गुणों के साथ। % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+CPS प्रतिदर्श की आय ऊपरी सीमा से बंधी है (\cref{ch:b1:describing-data} देखिए); PSID
+प्रतिदर्श की आय सीमित नहीं।
+\end{measure}
+
+\section{सप्रतिबंध प्रत्याशा फलन और उसकी सर्वोत्तम रेखा}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[समष्टि प्रतीपगमन रेखा]\label{def:b1:simple-regression:population-line}
+\index{समष्टि प्रतीपगमन रेखा}\index{सर्वोत्तम रैखिक पूर्वानुमानकर्ता}
+\emph{\omterm{def:b1:sampling-and-inference:population}{समष्टि} प्रतीपगमन रेखा} या \emph{सर्वोत्तम रैखिक पूर्वानुमानकर्ता}, $Y$ का, $X$ दिए होने पर,
+वह रेखा $\beta_0 + \beta_1 X$ है, जो $\E[(Y - b_0 - b_1X)^2]$ को $b_0$ और $b_1$ पर न्यूनतम करती है।
+\end{definition}
+
+\begin{proposition}[इसके गुणांक]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$ और $\beta_0 = \E[Y] - \beta_1\E[X]$।
+\end{proposition}
+
+\begin{proof}
+$b_0$ और $b_1$ के सापेक्ष अवकलजों को शून्य रखने पर $\E[Y - b_0 - b_1X] = 0$
+और $\E[X(Y - b_0 - b_1X)] = 0$ प्राप्त होते हैं। पहली से $\beta_0$ मिलता है। इसे दूसरी में रखने पर,
+$\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$, अर्थात $\Cov(X, Y) = b_1\Var(X)$। फलन
+$(b_0, b_1)$ में उत्तल है, इसलिए यही न्यूनतम है।
+\end{proof}
+
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{सप्रतिबंध प्रत्याशा} फलन सभी पूर्वानुमानकर्ताओं में सर्वोत्तम है
+(\cref{prop:b1:random-variables-for-econometrics:best} से); प्रतीपगमन रेखा सर्वोत्तम सीधी रेखा है। जब
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{सप्रतिबंध प्रत्याशा} फलन एक रेखा हो, तो दोनों मेल खाते हैं; अन्यथा
+रेखा उसका सर्वोत्तम रैखिक सन्निकटन है, जैसा आरंभिक चार्ट में है।
+
+\section{न्यूनतम वर्ग}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[साधारण न्यूनतम वर्ग आकलक]\label{def:b1:simple-regression:ols}
+\index{साधारण न्यूनतम वर्ग}\index{OLS}
+प्रतिदर्श $(x_i, y_i)$ में रेखा का \emph{साधारण न्यूनतम वर्ग} (OLS) \omterm{def:b1:sampling-and-inference:estimator}{आकलक}
+$\sum_i (y_i - b_0 - b_1x_i)^2$ न्यूनतम करता है; यह होता है:
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+\cref{prop:b1:simple-regression:population} का प्रतिदर्श-समकक्ष है।
+\end{definition}
+
+\begin{definition}[अनुमानित मान, अवशिष्ट]\label{def:b1:simple-regression:residual}
+\index{अनुमानित मान}\index{अवशिष्ट}
+प्रेक्षण $i$ का \emph{अनुमानित मान} $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$ है; इसका \emph{अवशिष्ट}
+$\hat u_i = y_i - \hat y_i$ होता है।
+\end{definition}
+
+\begin{proposition}[अवशिष्ट]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ और $\sum_i x_i\hat u_i = 0$: अवशिष्टों का माध्य शून्य होता है और वे
+प्रतिदर्श में $x$ से असहसंबद्ध होते हैं।
+\end{proposition}
+
+\begin{proof}
+ये न्यूनतमीकरण की दो प्रथम-कोटि शर्तें हैं, $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+और $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$। चूँकि अवशिष्टों का योग शून्य है, उनका \omterm{def:b1:describing-data:correlation}{प्रतिदर्श
+सहप्रसरण} $x$ के साथ $\frac1{n-1}\sum_i x_i\hat u_i = 0$ होता है।
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small न्यूनतम वर्ग वह रेखा चुनता है जिसमें ऊर्ध्वाधर दूरियों के वर्गों का योग
+(\omterm{def:b1:simple-regression:residual}{अवशिष्ट}, धराशायी रेखाएँ) यथासंभव छोटा हो।}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{न्यूनतम वर्ग
+योगों से।}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{ढलान, और अवशिष्टों के दो
+गुण, पूर्णांकन त्रुटि की सीमा तक।}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{वही प्रतीपगमन
+statsmodels के साथ।}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{गुणांक,
+मानक त्रुटियाँ, $t$ सांख्यिकी, $p$-मान और $95\%$ अंतराल।}\label{out:b1:simple-regression:statsmodels}
+
+\section{ढलान का अर्थ}\label{sec:b1:simple-regression:reading}
+
+ढलान का अर्थ इस पर निर्भर करता है कि प्रत्येक चर स्तरों में हो या
+लघुगणकों में। $\log y$ और $x$ स्तरों में हों, तो $x$ की एक इकाई अधिक होने पर
+$100\beta_1$ प्रतिशत अधिक $y$ होता है (लगभग, छोटे $\beta_1$ के लिए; ठीक-ठीक $100(e^{\beta_1} - 1)$)।
+$y$ और $\log x$ हों, तो $1\%$ अधिक $x$ के साथ $\beta_1/100$ इकाइयाँ अधिक $y$ होती हैं। दोनों लघुगणक में हों, तो $\beta_1$
+एक लोच है: $1\%$ अधिक $x$ के साथ $\beta_1$ प्रतिशत अधिक $y$ होता है।
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{चार फलनात्मक रूप,
+चरों का एक युग्म।}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{1\,849 डॉलर प्रति वर्ष
+शिक्षा का; $8.75\%$; $1\%$ के लिए 168 डॉलर; $0.83$ की लोच (कम से कम
+एक वर्ष शिक्षा वाले पुरुष)।}\label{out:b1:simple-regression:reading}
+
+\section{फ़िट}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[निर्धारण गुणांक]\label{def:b1:simple-regression:r2}
+\index{निर्धारण गुणांक}
+\emph{निर्धारण गुणांक} $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$ है, यानी
+$y$ के प्रतिदर्श प्रसरण का वह हिस्सा जिसे \omterm{def:b1:simple-regression:residual}{अनुमानित मान} पुनरुत्पादित करते हैं। सरल प्रतीपगमन में
+यह $x$ और $y$ के सहसंबंध के वर्ग के बराबर होता है।
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{$R^2$ के तीन
+तरीके।}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{वही संख्या तीन
+बार।}\label{out:b1:simple-regression:r2}
+
+कम $R^2$ बताता है कि $x$, $y$ के विचरण के बड़े हिस्से को अव्याख्यात छोड़ता है; यह
+नहीं बताता कि ढलान छोटी, ख़राब आकलित या महत्वहीन है। शिक्षा
+लघुगणकीय आय के प्रसरण का $13\%$ समझाती है, फिर भी ढलान
+$t$ सांख्यिकी 18 के साथ मापी जाती है।
+
+\section{ढलान कब अनभिनत होती है?}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[त्रुटि पद]\label{def:b1:simple-regression:error}
+\index{त्रुटि पद}
+मॉडल $Y = \beta_0 + \beta_1X + u$ में \emph{त्रुटि पद} $u$ $X$ से इतर वह सब समेटता है
+जो $Y$ को प्रभावित करता है। अवलोकन $i$ के लिए यह $u_i$ है, अप्रेक्षित; \omterm{def:b1:simple-regression:residual}{अवशिष्ट} $\hat u_i$ इसका
+आकलन है।
+\end{definition}
+
+\begin{definition}[शून्य सशर्त माध्य की धारणा]\label{def:b1:simple-regression:zcm}
+\index{शून्य सशर्त माध्य की धारणा}
+\emph{शून्य सशर्त माध्य की धारणा} $\E[u \mid X] = 0$ है: $X$ का जो भी मान हो,
+$Y$ पर अन्य प्रभाव औसतन शून्य होते हैं।
+\end{definition}
+
+\begin{model}{सरल रैखिक प्रतीपगमन मॉडल}
+\index{सरल रैखिक प्रतीपगमन मॉडल}
+\assumes $Y = \beta_0 + \beta_1X + u$ और $\E[u \mid X] = 0$; एक \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिदर्श} $(x_i, y_i)$;
+$x$ में कुछ विचरण।
+\predicts $\hat\beta_1$ $\beta_1$ के लिए अनभिनत है, और इसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}
+\cref{prop:b1:simple-regression:se} के अनुसार होती है, जब $u$ का प्रसरण $X$ पर निर्भर नहीं करता।
+\tested प्रकाशित आकलनों के अनुरूप: लघुगणकीय आय की ढलान
+$0.0885$ की ढलान उन अध्ययनों के निकट है जो
+\omterm{def:b1:simple-regression:zcm}{शून्य सशर्त माध्य की धारणा} पर नहीं टिके हैं (अभिलेख \emph{शिक्षा के प्रतिफल}
+नीचे)। % ledger: b1:card1999
+\breaks जब योग्यता या पारिवारिक पृष्ठभूमि $u$ में हों और शिक्षा को भी प्रभावित करें
+(तीसरे विश्वविद्यालय वर्ष में उपकरणीय चरों के साथ शिक्षा का प्रतिफल), या
+जब $X$ त्रुटि के साथ मापा जाता है (दूसरा विश्वविद्यालय वर्ष)।
+\end{model}
+
+\begin{proposition}[अनभिनतता]\label{prop:b1:simple-regression:unbiased}
+मॉडल की धारणाओं के अंतर्गत, $\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$।
+\end{proposition}
+
+\begin{proof}
+$y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ को $\hat\beta_1$ में रखने पर
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$ प्राप्त होता है, क्योंकि $\sum_i (x_i - \bar x)\bar u = 0$। $x_i$ दिए होने पर, भार
+संख्याएँ हैं और $\E[u_i \mid x_1, \dots, x_n] = 0$ \omterm{def:b1:random-variables-for-econometrics:random-sample}{यादृच्छिक प्रतिचयन} और \omterm{def:b1:simple-regression:zcm}{शून्य
+सशर्त माध्य की धारणा} से, इसलिए दूसरे पद की प्रत्याशा शून्य है।
+\end{proof}
+
+\begin{proposition}[ढलान की मानक त्रुटि]\label{prop:b1:simple-regression:se}
+यदि इसके अतिरिक्त $\Var(u \mid X) = \sigma^2$ हो, तो $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$ होगा, और \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि}
+$\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$ द्वारा आकलित की जाती है, जहाँ $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$।
+\end{proposition}
+
+\admitted{प्रसरण पिछली उपपत्ति में दिए गए $\hat\beta_1$ के व्यंजक से निकलता है;
+$n - 2$ और $X$ के साथ बदलने वाले प्रसरण का मामला, ये दोनों
+दूसरे विश्वविद्यालय वर्ष में व्युत्पन्न किए जाते हैं।}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{सूत्र की तुलना
+statsmodels से, और दो $t$ परीक्षण।}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{ढलान शून्य से दूर है,
+और $0.10$ से भी सार्थक रूप से नीचे।}\label{out:b1:simple-regression:se}
+
+\section{माध्य की ओर प्रतिगमन}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[माध्य की ओर प्रतिगमन]\label{def:b1:simple-regression:toward-mean}
+\index{माध्य की ओर प्रतिगमन}
+\emph{माध्य की ओर प्रतिगमन} वह प्रवृत्ति है कि किसी चर के चरम मानों वाली इकाइयाँ
+एक तिथि पर, दूसरी तिथि पर माध्य के अधिक निकट मान लेती हैं, जब
+दोनों अपूर्ण रूप से सहसंबद्ध हों: समान प्रसरणों पर एक का
+दूसरे पर ढलान $r < 1$ होती है।
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{1975 पर 1978 की कमाई,
+और 1978 पर 1975 की कमाई।}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{दोनों ढलान एक से कम;
+उनका गुणनफल $r^2$ है।}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{1975 की कमाई के वर्गों के अनुसार 1978 की औसत कमाई बनाम 1975 की औसत कमाई,
+(5\,000 डॉलर चौड़े, 20 या अधिक पुरुषों वाले वर्ग), PSID तुलना प्रतिदर्श, और 45 डिग्री की रेखा
+(धारीदार)।}{राष्ट्रीय समर्थित कार्य तुलना प्रतिदर्श (PSID)}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={1975 की कमाई (1982 के डॉलर)}, ylabel={1978 की औसत कमाई (1982 के डॉलर)}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+दोनों वर्षों के बीच औसत कमाई बढ़ी, फिर भी लाभ सबसे अधिक निचले वर्गों में थे,
+और सबसे ऊँचे वर्गों में वे अधिकतर हानि में बदल गए (30\,000 डॉलर से ऊपर के
+पाँच वर्गों में से तीन में हानि हुई): सबसे निचले वर्ग के पुरुषों की औसत कमाई
+946 से 6\,525 डॉलर हो गई, और सबसे ऊँचे वर्ग के पुरुषों की 52\,086 से
+घटकर 47\,719 डॉलर रह गई। % figdata: toward
+उन्हें किसी चीज़ ने एक-दूसरे के निकट नहीं खींचा। किसी पुरुष की एक वर्ष की कमाई एक \omterm{def:b1:partial-equilibrium-welfare:stable}{स्थायी}
+और एक अस्थायी भाग से बनती है; 1975 की ऊँची कमाई के लिए चुने गए पुरुषों में बहुत से ऐसे हैं
+जिनका कोई भाग्यशाली वर्ष था, जो दोहराया नहीं जाता। प्रतीपगमन उलटने पर वही बात उल्टी दिशा में घटित होती है:
+1975 का 1978 पर ढलान भी एक से कम है।
+
+\begin{record}[प्रतीपगमन भ्रांति]
+1933 में एक पुस्तक ने दावा किया कि व्यावसायिक उद्यम माध्य की ओर अभिसरण कर रहे हैं:
+पहले वर्ष के मान के अनुसार क्रमबद्ध फर्मों के समूह माध्य की ओर खिसके।
+एक समीक्षा ने उत्तर दिया कि अंतिम वर्ष के मान के अनुसार क्रमबद्ध करने पर रेखाएँ
+अपसरण करेंगी, और अभिसरण की वास्तविक परीक्षा
+व्यक्तिगत उद्यमों के बीच प्रसरण में लगातार गिरावट है। फ़्रीडमैन (1992)
+समीक्षा को उद्धृत करते हैं, और देशों की वृद्धि की तुलनाओं में वही
+भ्रांति साठ वर्ष बाद पाते हैं। % ledger: b1:friedman1992
+\end{record}
+
+\section{प्रतीपगमन कारण नहीं है}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[छूटा हुआ चर, भ्रमकारी चर]\label{def:b1:simple-regression:omitted}
+\index{छूटा हुआ चर}\index{भ्रमकारी चर}
+एक \emph{छूटा हुआ चर}, या \emph{भ्रमकारी चर}, वह चर है जो प्रतीपगमन से छूटा हुआ है,
+जो $Y$ को प्रभावित करता है और $X$ से सहसंबद्ध है। यह $u$ में रहता है और \omterm{def:b1:simple-regression:zcm}{शून्य
+सशर्त माध्य की धारणा} को भंग करता है।
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {योग्यता};
+  \node (s) at (0,0) {शिक्षा};
+  \node (y) at (5,0) {कमाई};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {वांछित प्रभाव} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{योग्यता छोड़ी गई: एक
+ज्ञात उत्तर वाला अनुकरण।}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{$0.060$ का वास्तविक प्रभाव,
+औसतन $0.084$ अनुमानित।}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={अनुमानित ढलान}, ylabel={घनत्व}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{योग्यता सहित, योग्यता छोड़ी गई}
+\end{axis}
+\end{tikzpicture}
+
+{\small 500 लोगों के 1\,000 अनुकरणित प्रतिदर्शों से प्राप्त ढलान: प्रतीपगमन में योग्यता होने पर
+वे सही $0.060$ (धारीदार) के आसपास केंद्रित होते हैं; छोड़ने पर $0.084$ के आसपास।
+% figdata: omitted_means
+}
+\end{omfigure}
+
+इस भ्रम का आकार है: छूटे हुए चर का $Y$ पर प्रभाव, गुणा छूटे हुए चर का
+$X$ पर ढलान: $0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$। दूसरे वर्ष में इस सूत्र
+को सामान्य रूप में व्युत्पन्न किया जाता है।
+
+\begin{definition}[उल्टा कार्य-कारण]\label{def:b1:simple-regression:reverse}
+\index{उल्टा कार्य-कारण}
+जब $Y$, $X$ को प्रभावित करता है, तब \emph{उल्टा कार्य-कारण} होता है, इसलिए $Y$ का $X$ पर ढलान
+$X$ के $Y$ पर प्रभाव को $Y$ के $X$ पर प्रभाव के साथ मिला देता है।
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{कीमतें और मात्राएँ
+दोनों वक्रों द्वारा हिलाई गईं।}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{$-0.6$ का ढलान:
+न माँग वक्र का $-1$, न आपूर्ति वक्र का $+1$।}\label{out:b1:simple-regression:reverse}
+
+कीमत और मात्रा आपूर्ति और माँग द्वारा साथ-साथ तय होते हैं। एक को दूसरे पर प्रतीपगमित करने से
+दोनों वक्रों का मिश्रण मिलता है, जिसमें भार इस पर निर्भर करता है कि किस वक्र को
+आघातों ने अधिक हिलाया। इस बाज़ार में आपूर्ति आघातों का मानक
+विचलन माँग आघातों का दोगुना है, इसलिए बिंदु मुख्यतः माँग वक्र को रेखांकित करते हैं,
+और ढलान $(1 - 4)/(1 + 4) = -0.6$ है।
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{सीमित प्रतिदर्श पर वही प्रतीपगमन,
+और उसी स्तर पर सीमित PSID प्रतिदर्श।}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{सीमित करने से रेखा समतल हो जाती है:
+जब PSID की कमाई CPS के अधिकतम स्तर पर सीमित की जाती है, तो PSID का ढलान $0.0885$ से घटकर
+$0.0621$ रह जाता है।}\label{out:b1:simple-regression:cps}
+
+आँकड़ों की समस्याएँ भी ढलानों में पक्षपात लाती हैं। CPS प्रतिदर्श में कमाई वाले पुरुषों में से $30\%$
+सर्वेक्षण द्वारा दर्ज अधिकतम स्तर पर हैं, और इसकी ढलान, $0.0433$,
+PSID की आधी है। पर दोनों प्रतिदर्श अलग समष्टियाँ हैं, इसलिए यह तुलना
+सीमा को उन सब बातों के साथ मिला देती है जो उनके बीच भिन्न हैं।
+सीमा का अपना प्रभाव एक ही प्रतिदर्श के भीतर मापा जाता है: PSID के पुरुषों को CPS के अधिकतम स्तर पर सीमित करना,
+जो उनमें से $40.7\%$ पर लागू होती है, ढलान को $0.0885$ से
+$0.0621$ तक घटा देता है। सबसे ऊँची कमाई, जो सबसे अधिक शिक्षित लोगों की है, उसे सीमित करने से
+रेखा समतल हो जाती है। % computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[शिक्षा पर प्रतिफल]
+लोगों के बीच शिक्षा पर लॉग कमाई का प्रतीपगमन ऐसी ढलानें देता है जैसी
+आरंभिक चार्ट की हैं। कार्ड (1999) कारणात्मक प्रतिफल का आकलन करने के प्रयासों की
+समीक्षा करते हैं: वे अध्ययन जो शिक्षा प्रणाली के बदलावों को प्राकृतिक प्रयोग मानते हैं,
+उनमें संबंधित \omterm{def:b1:simple-regression:ols}{OLS} आकलनों से $20$--$40\%$ अधिक प्रतिफल मिलता है, और जुड़वाँ बच्चों के अध्ययन
+बताते हैं कि योग्यता का ऊपर की ओर पक्षपात लगभग
+$10\%$ है। % ledger: b1:card1999
+\omterm{def:b1:economic-data-python:shapes}{अनुप्रस्थ काट} की ढलान कारणात्मक प्रभाव नहीं है, पर इन अध्ययनों के मानक
+प्रतिदर्शों के लिए वह उससे दूर नहीं है। अगली पुस्तकों में प्रयोग, उपकरण और
+पैनल का विवेचन होगा, जो उन आकलनों के पीछे के औज़ार हैं।
+\end{record}
+
+\section*{अभ्यास}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+निम्नलिखित बिंदुओं $(8, 9.4)$, $(10, 9.6)$, $(12, 9.9)$,
+$(14, 10.0)$, $(16, 10.3)$ के लिए \omterm{def:b1:simple-regression:ols}{OLS} ढलान और अंतःखंड ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+\cref{out:b1:simple-regression:statsmodels} से ढलान, उसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} और $R^2$ ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+अनुभव के वर्षों पर लॉग मज़दूरी के प्रतीपगमन की ढलान $0.06$ है।
+इसकी व्याख्या कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+16 वर्ष की शिक्षा वाले एक PSID पुरुष की अनुमानित लॉग कमाई का पूर्वानुमान लगाइए, और
+उससे संगत कमाई भी ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+सिद्ध कीजिए कि अंतःखंड वाले \omterm{def:b1:simple-regression:ols}{OLS} प्रतीपगमन के \omterm{def:b1:simple-regression:residual}{अवशिष्ट}
+अनुमानित मानों के साथ असहसंबद्ध होते हैं।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+PSID के 30 से कम आयु वाले पुरुषों और
+40 से अधिक आयु वाले पुरुषों के लिए शिक्षा पर लॉग कमाई का प्रतीपगमन चलाइए। ढलानों की उनकी मानक त्रुटियों सहित तुलना कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+2019 में ऊर्जा उपयोग की आय-लोच का लॉग--लॉग प्रतीपगमन द्वारा
+\cref{ch:b1:comparative-statics} के देशों पर, उसकी \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} सहित, आकलन कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+परिवार की संपत्ति बच्चों की शिक्षा और उनकी बाद की कमाई, दोनों को
+संपर्कों के माध्यम से बढ़ाती है। शिक्षा पर कमाई की ढलान में पक्षपात की दिशा का
+पूर्वानुमान लगाइए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+$5\%$ पर परीक्षण कीजिए कि PSID की ढलान $0.10$ के बराबर है या नहीं।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+अवशिष्टों के वर्गों के योग को न्यूनतम करके \omterm{def:b1:simple-regression:ols}{OLS} \omterm{def:b1:sampling-and-inference:estimator}{आकलक} व्युत्पन्न कीजिए, और
+\cref{prop:b1:simple-regression:unbiased} को अपने चरणों में सिद्ध कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+$y$ की $x$ पर ढलान और $x$ की $y$ पर ढलान का गुणनफल $r^2$ के बराबर है, यह दिखाइए, और
+इसके उपयोग से समझाइए कि \cref{out:b1:simple-regression:toward} में दोनों ढलानें एक से कम क्यों हैं।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+कौन-सा प्रमाण $0.0885$ की ढलान को एक वर्ष की शिक्षा का प्रभाव मानकर पढ़ने का
+खंडन करेगा?
+\end{exercise}
+
+\section{समस्या: Brenland में शिक्षा और कमाई}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{सप्ताहांत समस्या --- Brenland में एक वर्ष की शिक्षा का प्रतिफल}]\label{pb:b1:simple-regression:brenland}
+Brenland का परिवार सर्वेक्षण (काल्पनिक) परिवार के मुखिया के
+शिक्षा के वर्ष और परिवार की सकल आय दर्ज करता है। सकारात्मक सकल आय वाले
+परिवारों का उपयोग कीजिए। भाग III में एक सिमुलेटेड समूह का प्रयोग होता है, जिसमें योग्यता का
+अंक है, जिसे उसी स्क्रिप्ट ने एक स्थिर बीज के साथ लिखा है: वास्तविक प्रतिफल $0.05$,
+योग्यता प्रभाव $0.08$।
+
+\medskip\noindent\textbf{भाग I --- प्रतीपगमन।}
+\begin{enumerate}
+  \item सकारात्मक सकल आय वाले कितने परिवार हैं?
+  \item शिक्षा का माध्य और मानक विचलन ज्ञात कीजिए।
+  \item शिक्षा पर लॉग सकल आय का प्रतीपगमन कीजिए: ढलान और अंतःखंड ज्ञात कीजिए।
+  \item जाँच कीजिए कि अवशिष्टों का योग शून्य है।
+  \item 12 और 16 वर्ष पर अनुमानित लॉग आय ज्ञात कीजिए।
+  \item 12 से 16 वर्ष तक अनुमानित आय किस गुणक से बढ़ती है?
+  \item शिक्षा पर dalen में आय की ढलान ज्ञात कीजिए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग II --- व्याख्या, फ़िट और परिशुद्धता।}
+\begin{enumerate}[resume]
+  \item मद 3 की ढलान की व्याख्या कीजिए।
+  \item इससे निहित सटीक प्रतिशत ज्ञात कीजिए।
+  \item $R^2$ ज्ञात कीजिए।
+  \item क्या कम $R^2$ का अर्थ यह है कि शिक्षा आय के लिए बहुत कम महत्त्व रखती है?
+  \item ढलान की \omterm{def:b1:sampling-and-inference:standard-error}{मानक त्रुटि} और $t$ सांख्यिकी ज्ञात कीजिए।
+  \item $95\%$ अंतराल ज्ञात कीजिए।
+  \item परीक्षण कीजिए कि ढलान $0.10$ के बराबर है या नहीं।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग III --- छिपी योग्यता (सिमुलेटेड समूह)।}
+\begin{enumerate}[resume]
+  \item शिक्षा पर योग्यता की ढलान ज्ञात कीजिए।
+  \item केवल शिक्षा पर लॉग आय की ढलान ज्ञात कीजिए।
+  \item जब दोनों सम्मिलित किए जाएँ, तब शिक्षा और योग्यता की ढलानें ज्ञात कीजिए।
+  \item जाँच कीजिए कि छोटी ढलान में से लंबी ढलान घटाने का परिणाम
+    योग्यता गुणांक और मद 15 की ढलान के गुणनफल के बराबर है।
+  \item छोटी ढलान सही $0.05$ से कितनी अधिक दर्शाती है?
+  \item पक्षपात ऊपर की ओर क्यों है?
+  \item क्या सर्वेक्षण की मद 3 वाली ढलान भी उसी तरह पक्षपाती हो सकती है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग IV --- एक दूसरा चर (प्रतिवेदित, हल नहीं किया गया)।}
+\begin{enumerate}[resume]
+  \item प्रतीपगमन में परिवार मुखिया की आयु जोड़िए: नई शिक्षा ढलान ज्ञात कीजिए।
+  \item आयु गुणांक ज्ञात कीजिए।
+  \item शिक्षा और आयु का सहसंबंध ज्ञात कीजिए, और बताइए कि ढलान
+    क्यों मुश्किल से बदलती है।
+  \item कब कोई चर जोड़ने से ढलान बहुत बदल जाएगी?
+  \item परिणाम लिखिए।
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,697 @@
+\chapter{Choix intertemporels}\label{ch:b2:intertemporal-choice}
+
+Le revenu arrive par paquets au milieu de la vie~: peu en début de carrière, le plus dans la quarantaine et
+la cinquantaine, bien moins à la retraite. Les dépenses n'ont pas à suivre. Un ménage peut emprunter jeune, épargner
+à la pleine activité et puiser dans son épargne à un âge avancé, et la théorie de ce chapitre affirme qu'un ménage patient
+confronté à un taux d'intérêt équitable lissera sa consommation bien plus régulièrement que son revenu.
+Le graphique place les deux séries côte à côte pour les États-Unis, un groupe d'âge à la fois.
+
+\begin{openingchart}{Revenu après impôts et dépenses des ménages américains selon l'âge de la personne de
+  référence, 2023, en milliers de dollars par an~: un point par groupe d'âge, placé à l'âge moyen
+  du groupe. Les dépenses sont les dépenses annuelles moyennes de l'enquête, hors assurances personnelles et retraites
+  (les cotisations de retraite sont de l'épargne et les cotisations à la Sécurité sociale sont un impôt~: aucune n'est de la consommation).}{U.S. Bureau of Labor
+  Statistics, Consumer Expenditure Surveys, Tableau 1300 (âge de la personne de référence), 2023}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=15, xmax=88, ymin=0, ymax=130, xtick={20,30,...,80},
+    xlabel={Âge moyen de la personne de référence (années)}, ylabel={Milliers de dollars par an},
+    legend pos=north east, height=0.55\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=age, y=income_after]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=age, y=spending]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \legend{Revenu après impôts, Dépenses}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Les dépenses augmentent moins que le revenu~: du groupe le plus jeune à celui des 45--54 ans, le revenu après impôts
+% figdata: ce_summary (peak_income_ratio 2.26, peak_spending_ratio 1.85)
+est multiplié par 2.26 et les dépenses par 1.85. Dans le groupe le plus âgé, les dépenses représentent 102~\% du revenu,
+% figdata: ce_age (ratio 1.023 for 75 and older)
+contre 71~\% chez les 35--54 ans. Mais les dépenses montent et baissent encore avec le revenu, bien plus
+% figdata: ce_age (ratio 0.713)
+que ne le permettrait un plan plat. Ce chapitre construit le modèle qui prédit ce plan plat et repère ce qui
+l'infléchit (impatience, taux d'intérêt, limites à l'emprunt), et teste un second modèle, dans lequel les ménages sont
+impatients d'une manière qui varie à mesure que la date d'un choix approche.
+
+\begin{recall}
+Du livre~1~: la contrainte budgétaire à deux périodes, l'épargne comme écart entre revenu et
+consommation, le taux d'intérêt réel comme prix de la consommation d'aujourd'hui en termes de consommation
+demain. Des volumes scolaires~: valeur actuelle, $\sum_t m_t/(1+r)^t$. Du
+\cref{ch:b2:expected-utility}~: utilité CRRA, $u(c) = c^{1-\gamma}/(1-\gamma)$, ou $\ln c$ lorsque $\gamma
+= 1$.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:intertemporal-choice:symbols}
+Les périodes sont $t = 0, 1, \dots, T - 1$~; à la période $t$, un ménage perçoit un revenu $m_t$, consomme $c_t$
+et termine la période avec des actifs $b_t$ (négatifs lorsqu'il doit). Le taux d'intérêt réel $r$ est le même
+à chaque période. $\beta$ est le \omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation}, $\rho$ le \omterm{def:b2:intertemporal-choice:time-preference}{taux de préférence pour le présent}, $\gamma$ le
+coefficient CRRA, $\mathcal{M}$ la valeur actuelle du revenu sur toute la vie, $\bar B$ une limite d'emprunt, et
+$\varphi$ le facteur de \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent}, étudié dans la \cref{sec:b2:intertemporal-choice:consistency}.
+\end{notation}
+
+\section{Actualisation et utilité séparable dans le temps}\label{sec:b2:intertemporal-choice:discounting}
+
+Un ménage choisit un plan complet de consommation $(c_0, c_1, \dots, c_{T-1})$. La manière la plus simple de
+classer les plans consiste à additionner l'utilité de chaque période, en accordant moins de poids aux suivantes.
+
+\begin{definition}[Facteur d'actualisation]\label{def:b2:intertemporal-choice:discount-factor}
+Un ménage pratiquant l'\emph{actualisation exponentielle} classe les plans de consommation selon
+\[
+U_0 = \sum_{t=0}^{T-1} \beta^{t}\, u(c_t), \qquad 0 < \beta \le 1,
+\]
+où $u$ est croissante et concave. Le nombre $\beta$ est son \emph{facteur
+d'actualisation}\index{facteur d'actualisation}~: une unité d'utilité perçue une période plus tard vaut $\beta$ unités aujourd'hui.
+\end{definition}
+
+\begin{definition}[Taux de préférence pour le présent]\label{def:b2:intertemporal-choice:time-preference}
+Le \emph{taux de préférence pour le présent}\index{taux de préférence pour le présent} $\rho$ est défini par $\beta = 1/(1 +
+\rho)$. C'est le taux auquel le ménage actualise l'utilité, comme $r$ est le taux auquel le marché
+actualise la monnaie.
+\end{definition}
+
+Le modèle repose sur deux hypothèses fortes. L'utilité est \emph{séparable dans le temps}~: ce qu'un ménage retire de
+la consommation de cette année ne dépend pas de ce qu'il a consommé l'année dernière (pas d'habitudes). Et le poids
+d'une période ne dépend que de sa distance à aujourd'hui, par le même facteur $\beta$ pour chaque période supplémentaire.
+La \Cref{sec:b2:intertemporal-choice:consistency} montre ce que permet la seconde hypothèse.
+
+Le ménage peut emprunter et prêter au taux $r$. En partant sans actifs, ses actifs évoluent ainsi
+\[
+b_t = (1 + r)\, b_{t-1} + m_t - c_t, \qquad b_{-1} = 0,
+\]
+et il ne peut pas mourir endetté~: $b_{T-1} \ge 0$.
+
+\begin{proposition}[Contrainte budgétaire intertemporelle]\label{prop:b2:intertemporal-choice:budget}
+Un plan satisfait les contraintes de chaque période avec $b_{T-1} = 0$ si et seulement si
+\[
+\sum_{t=0}^{T-1} \frac{c_t}{(1 + r)^{t}} = \sum_{t=0}^{T-1} \frac{m_t}{(1 + r)^{t}} = \mathcal{M}.
+\]
+La valeur actuelle de la consommation égale la valeur actuelle du revenu. Avec $b_{T-1} \ge 0$, le membre de
+gauche est au plus $\mathcal{M}$, et un ménage dont l'utilité croît avec la consommation ne laisse rien.
+\end{proposition}
+
+\begin{proof}
+On divise la contrainte de période par $(1 + r)^{t}$~:
+$b_t/(1 + r)^{t} - b_{t-1}/(1 + r)^{t-1} = (m_t - c_t)/(1 + r)^{t}$. En sommant sur $t = 0, \dots, T - 1$,
+le membre de gauche se réduit à $b_{T-1}/(1 + r)^{T-1}$, donc $b_{T-1} \ge 0$ équivaut à $\sum_t (m_t - c_t)/(1 +
+r)^{t} \ge 0$, avec égalité exactement lorsque $b_{T-1} = 0$. Si $b_{T-1} > 0$, augmenter $c_{T-1}$ de
+$b_{T-1}$ respecte toutes les contraintes et accroît l'utilité.
+\end{proof}
+
+Ainsi, le calendrier du revenu n'intervient que par $\mathcal{M}$, les ressources du ménage sur toute la vie~: deux
+profils de revenu de même valeur actuelle permettent les mêmes plans de consommation, pourvu que le ménage
+puisse emprunter librement. La \Cref{sec:b2:intertemporal-choice:borrowing} abandonne cette condition.
+
+\section{L'équation d'Euler}\label{sec:b2:intertemporal-choice:euler}
+
+\begin{definition}[Équation d'Euler]\label{def:b2:intertemporal-choice:euler-equation}
+L'\emph{équation d'Euler}\index{equation d'Euler@équation d'Euler} d'un plan de consommation est la condition, pour chaque couple
+de périodes consécutives,
+\[
+u'(c_t) = \beta\,(1 + r)\, u'(c_{t+1}).
+\]
+Renoncer à une unité de consommation en $t$ coûte $u'(c_t)$~; épargnée, elle rapporte $1 + r$ unités en $t + 1$,
+valant $\beta(1 + r)u'(c_{t+1})$ en utilité d'aujourd'hui. À l'optimum, les deux membres sont égaux.
+\end{definition}
+
+\begin{proposition}[Le plan optimal]\label{prop:b2:intertemporal-choice:euler}
+Soit $u$ strictement croissante, strictement concave et dérivable, avec $u'(c) \to \infty$ lorsque $c \to
+0$. Un plan maximise $U_0$ sous la contrainte budgétaire intertemporelle si et seulement si il vérifie la
+contrainte avec égalité et satisfait l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} pour $t = 0, \dots, T - 2$.
+\end{proposition}
+
+\begin{proof}
+Le lagrangien est $\sum_t \beta^{t} u(c_t) + \lambda\bigl(\mathcal{M} - \sum_t c_t/(1 + r)^{t}\bigr)$.
+Comme $u'$ n'est pas bornée au voisinage de zéro, chaque $c_t$ est strictement positif à l'optimum, et les
+conditions du premier ordre sont $\beta^{t} u'(c_t) = \lambda(1 + r)^{-t}$ pour tout $t$. En divisant la condition pour $t +
+1$ par celle pour $t$ donne $\beta\,u'(c_{t+1})/u'(c_t) = 1/(1 + r)$, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}. Réciproquement,
+l'objectif est strictement concave et la contrainte linéaire, donc un plan qui respecte la contrainte et
+satisfait les conditions du premier ordre (avec $\lambda = u'(c_0)$) est l'unique maximum.
+\end{proof}
+
+L'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} fixe la \emph{pente} du plan, la croissance de la consommation d'une période à la
+suivante~; le budget fixe son \emph{niveau}. Avec une utilité CRRA, la pente admet une forme fermée.
+
+\begin{corollary}[Croissance de la consommation avec une utilité CRRA]\label{cor:b2:intertemporal-choice:crra-growth}
+Si $u(c) = c^{1-\gamma}/(1 - \gamma)$ (ou $\ln c$), alors
+\[
+\frac{c_{t+1}}{c_t} = \bigl(\beta(1 + r)\bigr)^{1/\gamma}, \qquad \ln\frac{c_{t+1}}{c_t} =
+\frac{\ln(1 + r) - \ln(1 + \rho)}{\gamma} \approx \frac{r - \rho}{\gamma}.
+\]
+La consommation croît lorsque le taux du marché dépasse le \omterm{def:b2:intertemporal-choice:time-preference}{taux de préférence pour le présent}, et baisse lorsqu'il est inférieur,
+et croît d'autant plus vite que $\gamma$ est petit.
+\end{corollary}
+
+\begin{proof}
+$u'(c) = c^{-\gamma}$, donc l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} s'écrit $c_t^{-\gamma} = \beta(1 + r)c_{t+1}^{-\gamma}$~; on prend
+la puissance $1/\gamma$ et les logarithmes, et on utilise $\ln(1 + x) \approx x$ pour $x$ petit.
+\end{proof}
+
+\begin{definition}[Élasticité de substitution intertemporelle]\label{def:b2:intertemporal-choice:eis}
+L'\emph{élasticité de substitution intertemporelle}\index{elasticite@élasticité de substitution intertemporelle}
+(EIS) est la variation en pourcentage du rapport $c_{t+1}/c_t$ provoquée par une hausse de 1~\% du
+taux d'intérêt brut $1 + r$, le long de l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}. D'après le \cref{cor:b2:intertemporal-choice:crra-growth}, elle
+vaut $1/\gamma$ avec une utilité CRRA.
+\end{definition}
+
+Ainsi, l'utilité CRRA relie deux notions très différentes~: l'\omterm{def:b2:expected-utility:risk-aversion}{aversion au risque} entre les états décrits au
+\cref{ch:b2:expected-utility}, mesurée par $\gamma$, et la réticence à laisser la consommation varier
+dans le temps, mesurée par $1/\gamma$. Un ménage qui n'aime pas les paris doit, dans ce modèle, aussi
+détester une consommation inégale dans le temps. Rien dans les données n'oblige à lier les deux~; le modèle
+les relie pour des raisons de maniabilité.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56,77.14}, xticklabels={20,
+    39.6, 77.1}, ytick={39.46,60,81}, yticklabels={39.5,60,81},
+    xlabel={Consommation actuelle, $c_0$ (milliers)}, ylabel={Consommation l'année suivante, $c_1$ (milliers)},
+    width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \draw[guide] (axis cs:20,0) -- (axis cs:20,60) -- (axis cs:0,60);
+  \draw[guide] (axis cs:39.56,0) -- (axis cs:39.56,39.46) -- (axis cs:0,39.46);
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[eqpoint] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small] at (axis cs:39.56,39.46) {$A$};
+  \draw[->, omDef] (axis cs:66,52) -- (axis cs:66.5,12);
+  \node[anchor=south, font=\footnotesize, omDef] at (axis cs:66,52) {droite de budget, pente $-(1+r)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Deux périodes, $u = \ln$, $\beta = 0.95$, $r = 5$~\%. Un étudiant gagne 20 aujourd'hui et 60 l'année
+suivante (milliers de dalens~; point $E$). Les ressources sur toute la vie sont $20 + 60/1.05 = 77.1$. Le meilleur plan
+$A$ est le point où une courbe d'indifférence touche la droite de budget~: là, la pente de la courbe,
+$-u'(c_0)/(\beta u'(c_1))$, vaut $-(1 + r)$, ce qui est l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}. Comme $\beta(1 + r) =
+0.9975$, le plan est presque plat~; l'étudiant emprunte 19.6 aujourd'hui.}
+\end{omfigure}
+
+\section{Lissage de la consommation}\label{sec:b2:intertemporal-choice:smoothing}
+
+\begin{definition}[Lissage de la consommation]\label{def:b2:intertemporal-choice:smoothing}
+Un ménage pratique le \emph{lissage de la consommation}\index{lissage de la consommation} lorsqu'il recourt
+à l'emprunt et à l'épargne pour rendre son profil de consommation moins variable que son profil de revenu~: il consomme plus que
+son revenu lorsque celui-ci est faible, et moins lorsqu'il est élevé.
+\end{definition}
+
+\begin{proposition}[Consommation constante]\label{prop:b2:intertemporal-choice:flat}
+Si $\beta(1 + r) = 1$, le plan optimal est plat, quel que soit le profil de revenu et quelle que soit la
+fonction d'utilité (strictement concave)~:
+\[
+c_t = \bar c = \frac{\mathcal{M}}{\sum_{t=0}^{T-1}(1 + r)^{-t}} \quad\text{pour tout } t.
+\]
+Une variation du revenu sur une seule période modifie la consommation à chaque période, de la même quantité, et
+bien moins que la variation du revenu.
+\end{proposition}
+
+\begin{proof}
+Avec $\beta(1 + r) = 1$, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} s'écrit $u'(c_t) = u'(c_{t+1})$~; $u'$ est strictement décroissante, donc
+$c_t = c_{t+1}$. La contrainte budgétaire donne alors $\bar c\sum_t (1 + r)^{-t} = \mathcal{M}$. Une hausse
+$\Delta$ de $m_s$ augmente $\mathcal{M}$ de $\Delta/(1 + r)^{s}$, et donc chaque $c_t$ de ce montant
+divisé par $\sum_t (1 + r)^{-t}$, qui est supérieur à un lorsque $T > 1$.
+\end{proof}
+
+Le listing ci-dessous calcule un cycle de vie complet. Chaque période est une décennie, donc le taux d'intérêt sur une période
+est de 48~\% (environ 4~\% par an)~; le revenu culmine à la quatrième décennie et baisse à la
+sixième décennie. Le programme détermine le profil de consommation à partir de l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} et du budget, puis suit
+les actifs décennie par décennie.
+
+\omcode{code/bachelor-2/03-intertemporal-choice/listings/life_plan.py}{1}{26}{Une vie de six décennies~:
+la croissance de la consommation donnée par l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}, son niveau donné par le budget, puis les actifs.}
+\label{lst:b2:intertemporal-choice:life-plan}
+
+\omoutput{code/bachelor-2/03-intertemporal-choice/outputs/life_plan.txt}{Un ménage patient et un
+ménage impatient, au même revenu.}\label{out:b2:intertemporal-choice:life-plan}
+
+Avec $\beta(1 + r) = 1$, la consommation est constante, à 28.3 milliers de dalens par an. Le ménage emprunte
+durant ses deux premières décennies, rembourse sa dette dans la troisième, épargne dans les quatrième et cinquième, et
+dépense son épargne dans la dernière, pour finir à zéro. (Le modèle traite une décennie comme une seule période, si bien que les actifs sont
+affichés par année de décennie, comme le revenu.) Le ménage impatient, avec $\beta(1 + r) = 0.74$, emprunte davantage jeune et laisse
+sa consommation baisser de 14~\% par décennie, $0.74^{1/2} = 0.86$. Aucun des deux profils ne suit la bosse du
+revenu. Les deux sont ce que prédit le modèle pour un ménage qui peut emprunter au taux du marché~; les
+deux sections suivantes disent ce qui change lorsqu'il ne le peut pas, ou lorsque le taux d'intérêt varie.
+
+\begin{measure}[Dépenses selon l'âge dans une enquête sur les dépenses]
+Une enquête sur les dépenses interroge un échantillon de ménages («~unités de consommation~») sur leurs dépenses et
+revenus, et l'organisme publie des moyennes par âge de la \emph{personne de référence}, le membre qui
+possède ou loue le logement. Lire le graphique d'ouverture comme un cycle de vie impose trois précautions. Il s'agit d'une
+coupe transversale~: en 2023, les ménages âgés de 75~ans sont nés une trentaine d'années avant ceux âgés de 45~ans et
+ont perçu leurs revenus dans une économie différente, si bien que le graphique mêle l'âge à la date de naissance. Les ménages changent de taille~: une unité moyenne
+% ledger: b2:bls-ce-age-35-44, b2:bls-ce-age-75p
+compte 3.4 personnes de 35 à 44 ans et 1.6 de 75 ans et plus, si bien que la dépense par personne est beaucoup plus plate que la dépense
+du groupe le plus jeune à son sommet (55 à 64 ans), elle est multipliée par 1.48, contre 1.85 pour
+% figdata: ce_summary (peak_pp_spending_ratio 1.48)
+l'unité à son propre sommet (45 à 54 ans). Et les «~dépenses~» de l'enquête incluent les cotisations de retraite et de Sécurité sociale
+que le graphique retire~: les cotisations de retraite sont de l'épargne et celles de Sécurité sociale sont un
+impôt, et aucune des deux n'est de la consommation.
+\end{measure}
+
+\begin{model}{Actualisation exponentielle et lissage de la consommation}
+\assumes Un ménage à utilité séparable dans le temps et à \omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation} constant planifie toute sa vie,
+connaît son profil de revenu, et emprunte et prête à un même taux d'intérêt.
+\predicts La consommation croît au taux $(\beta(1 + r))^{1/\gamma}$ quel que soit le profil de revenu~; elle est constante lorsque
+$\beta(1 + r) = 1$~; les variations prévisibles du revenu ne modifient pas la consommation au moment où elles surviennent~; les plans
+une fois établis, sont menés à bien.
+\tested Enquêtes sur les dépenses selon l'âge (graphique d'ouverture de ce chapitre)~: les dépenses varient moins que le revenu,
+et les ménages les plus âgés dépensent plus que leur revenu.
+\breaks Les dépenses montent et descendent encore avec le revenu au cours du cycle de vie, davantage que ne le permet le lissage,
+dont une partie s'explique par la taille des ménages et les générations~; les ménages qui ne peuvent pas emprunter
+(la \cref{sec:b2:intertemporal-choice:borrowing})~; les renversements de préférences et la demande de \omterm{def:b2:intertemporal-choice:commitment-device}{dispositifs d'engagement}
+(la \cref{sec:b2:intertemporal-choice:consistency}).
+\end{model}
+
+\section{Le taux d'intérêt}\label{sec:b2:intertemporal-choice:rate}
+
+Le livre~1 a montré, avec deux périodes, qu'une hausse du taux d'intérêt a un effet de substitution
+(la consommation d'aujourd'hui devient plus chère, donc on épargne davantage) et un effet revenu (un épargnant est plus riche, donc on consomme
+davantage aujourd'hui). Avec une utilité CRRA, cet arbitrage reçoit une réponse nette.
+
+\begin{proposition}[Épargne et taux d'intérêt]\label{prop:b2:intertemporal-choice:rate}
+Deux périodes, revenu total $m_0$ perçu en période~0, utilité CRRA. La consommation de première période est
+\[
+c_0 = \frac{m_0}{1 + \beta^{1/\gamma}(1 + r)^{1/\gamma - 1}} .
+\]
+Une hausse de $r$ abaisse $c_0$ (elle accroît l'épargne) si $\gamma < 1$, la laisse inchangée si $\gamma = 1$, et
+élève $c_0$ (elle réduit l'épargne) si $\gamma > 1$.
+\end{proposition}
+
+\begin{proof}
+La contrainte budgétaire est $c_1 = (1 + r)(m_0 - c_0)$ et l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} $c_1 = (\beta(1 + r))^{1/\gamma}c_0$.
+En égalisant, $m_0 - c_0 = c_0\,\beta^{1/\gamma}(1 + r)^{1/\gamma - 1}$, ce qui donne $c_0$. Le terme $(1 +
+r)^{1/\gamma - 1}$ croît avec $r$ lorsque $1/\gamma > 1$, est constant lorsque $\gamma = 1$, et décroît lorsque
+$1/\gamma < 1$~; $c_0$ évolue en sens inverse.
+\end{proof}
+
+L'\omterm{def:b2:intertemporal-choice:eis}{élasticité de substitution intertemporelle} mesure l'effet de substitution~: lorsqu'elle dépasse un,
+c'est l'effet de substitution qui l'emporte. Avec une utilité logarithmique, les deux effets se compensent exactement, et le ménage consomme la
+part $1/(1 + \beta)$ de son patrimoine quel que soit le taux. Lorsque le revenu arrive aussi plus tard, un troisième effet
+apparaît~: un taux plus élevé abaisse la valeur actuelle du revenu futur, le \emph{patrimoine humain} du ménage,
+ce qui l'appauvrit et pousse l'épargne à la hausse. Une hausse du taux d'intérêt accroît donc plus sûrement l'épargne d'un jeune
+ménage dont l'essentiel du revenu reste à venir que l'épargne d'un retraité vivant de son
+patrimoine. L'ampleur de l'\omterm{def:b2:intertemporal-choice:eis}{élasticité de substitution intertemporelle}, et donc la réponse de l'épargne au taux d'intérêt, est une
+question empirique que les données agrégées laissent ouverte~; on y revient au \cref{ch:b2:consumption}.
+
+\section{Limites d'emprunt}\label{sec:b2:intertemporal-choice:borrowing}
+
+Lisser un profil de revenu croissant suppose d'emprunter sur le revenu futur, ce que les prêteurs peuvent refuser~:
+les revenus futurs ne peuvent pas servir de garantie, et un emprunteur peut ne pas rembourser.
+
+\begin{definition}[Contrainte d'emprunt]\label{def:b2:intertemporal-choice:borrowing-constraint}
+Une \emph{contrainte d'emprunt}\index{contrainte d'emprunt} est une limite $b_t \ge -\bar B$ sur la dette que peut détenir un
+ménage en fin de chaque période, avec $\bar B \ge 0$~; $\bar B = 0$ interdit l'emprunt.
+\end{definition}
+
+\begin{proposition}[Équation d'Euler avec une contrainte d'emprunt]\label{prop:b2:intertemporal-choice:constrained}
+Sous une \omterm{def:b2:intertemporal-choice:borrowing-constraint}{contrainte d'emprunt}, le plan optimal vérifie, à chaque période,
+\[
+u'(c_t) \ge \beta(1 + r)\, u'(c_{t+1}),
+\]
+avec égalité dès que la limite n'est pas saturée en fin de période $t$ ($b_t > -\bar B$). Lorsque la
+limite est saturée, la consommation est plus faible aujourd'hui que ne le veut l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}~: $c_t = m_t + (1 + r)b_{t-1} + \bar B$,
+et la consommation suit le revenu courant.
+\end{proposition}
+
+\begin{proof}
+Ajouter au lagrangien de la \cref{prop:b2:intertemporal-choice:euler} les multiplicateurs $\mu_t \ge 0$ des
+contraintes de période $b_t + \bar B \ge 0$, écrites en fonction de $c_0, \dots, c_t$. Augmenter $c_t$ d'une unité et
+diminuer $c_{t+1}$ de $1 + r$ laisse inchangés tous les actifs ultérieurs et ne réduit que $b_t$, d'une unité. Si
+$b_t > -\bar B$, cet échange et son inverse sont tous deux réalisables, si bien qu'aucun ne peut accroître l'utilité~: égalité. Si
+$b_t = -\bar B$, seul l'échange inverse (moins aujourd'hui, davantage plus tard) est réalisable, et il ne peut pas accroître
+l'utilité~: $\beta^{t}u'(c_t) \ge \beta^{t+1}(1 + r)u'(c_{t+1})$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56}, xticklabels={20,
+    39.6}, ytick={60,81}, xlabel={Consommation actuelle, $c_0$ (milliers)},
+    ylabel={Consommation à l'année suivante, $c_1$ (milliers)}, width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:20, samples=2] {(77.142857 - x)*1.05};
+  \draw[omDef, very thick] (axis cs:20,60) -- (axis cs:20,0);
+  \addplot[omDef, thick, dashed, domain=20:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=14.5:60, samples=80] {60*(20/x)^(1/0.95)};
+  \addplot[black!50, thin, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[circle, draw=black!60, inner sep=0pt, minimum size=4pt] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small, black!60] at (axis cs:39.56,39.46) {$A$};
+  \node[anchor=west, font=\footnotesize, omDef] at (axis cs:21,8) {pas d'emprunt~: $c_0 \le m_0$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Le même étudiant lorsque personne ne lui prête ($\bar B = 0$). L'ensemble réalisable perd la
+partie en pointillés de la droite de budget, et le meilleur plan est le coin $E$~: l'étudiant consomme son revenu. La
+courbe d'indifférence passant par $E$ est plus pentue que la droite de budget en ce point ($u'(c_0)/(\beta u'(c_1)) = 60/(0.95
+\times 20) = 3.2$, contre $1.05$)~: l'étudiant paierait bien davantage que le taux du marché pour emprunter. $A$
+est le plan qu'il ne peut atteindre.}
+\end{omfigure}
+
+Une \omterm{def:b2:intertemporal-choice:borrowing-constraint}{contrainte d'emprunt} saturée modifie les prédictions. La consommation suit le revenu courant des ménages qui sont à la
+\omterm{def:b2:intertemporal-choice:borrowing-constraint}{contrainte d'emprunt}, surtout les jeunes dont le revenu va augmenter~; une hausse prévisible du revenu fait monter leur consommation
+au moment où elle arrive, et non avant~; un prêt, un transfert ou un remboursement d'impôt qui arrive tôt fait monter
+leurs dépenses à due concurrence. La contrainte a aussi un coût, que mesure l'\cref{exo:b2:intertemporal-choice:12}~:
+la part des ressources au cours de la vie que le ménage abandonnerait pour s'en affranchir.
+
+L'enquête auprès des ménages de Brenland montre le cas extrême. En regroupant ses 2\,000 ménages selon l'âge de la
+personne de référence, la consommation se situe entre 92 et 97 pour cent du revenu disponible dans chaque tranche d'âge~: elle suit la
+% figdata: brenland_age (ratio 0.924 to 0.973)
+bosse du revenu presque exactement. Les ménages fictifs de Brenland se comportent comme si chacun d'eux était à
+sa \omterm{def:b2:intertemporal-choice:borrowing-constraint}{contrainte d'emprunt}, ou ne planifiait rien du tout.
+
+\begin{omchart}{Enquête auprès des ménages de Brenland, 2025 (données fictives)~: revenu disponible moyen et
+  consommation moyenne par tranche d'âge de la personne de référence, en milliers de dalens par an~; 287 à 370 ménages par tranche.}{Enquête
+  auprès des ménages de Brenland (données fictives, \texttt{households.csv})}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=20, xmax=80, ymin=0, ymax=35, xtick={25,34.5,44.5,54.5,64.5,74.5},
+    xticklabels={21--29,30--39,40--49,50--59,60--69,70--79}, xlabel={Âge de la personne de référence},
+    ylabel={Milliers de dalens par an}, legend style={at={(0.5,0.04)}, anchor=south}, legend columns=2,
+    height=0.45\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=mid, y=disposable]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=mid, y=consumption]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \legend{Revenu disponible, Consommation}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{Cohérence temporelle}\label{sec:b2:intertemporal-choice:consistency}
+
+Un plan est établi aujourd'hui mais mis en œuvre plus tard, par la même personne à des dates ultérieures. Cette personne
+ultérieure voudra-t-elle encore le suivre~?
+
+\begin{definition}[Cohérence temporelle]\label{def:b2:intertemporal-choice:time-consistency}
+Les préférences sont \emph{temporellement cohérentes}\index{temporellement cohérentes} si un plan optimal à la date~0 a
+la propriété que, à chaque date ultérieure $t$, son reste est optimal pour le ménage en $t$, compte tenu
+de ce qu'il a fait jusqu'en $t$. Un ménage aux préférences temporellement cohérentes ne souhaite jamais réviser son
+plan lorsqu'aucune information nouvelle n'est venue.
+\end{definition}
+
+\begin{proposition}[L'actualisation exponentielle est temporellement cohérente]\label{prop:b2:intertemporal-choice:consistent}
+Avec une actualisation exponentielle et un $u$ strictement concave, le reste à partir de la date $t$ du
+plan optimal de la date 0 est le plan optimal de la date-$t$, étant donné les actifs $b_{t-1}$.
+\end{proposition}
+
+\begin{proof}
+Écrivons $U_0 = \sum_{k<t}\beta^{k}u(c_k) + \beta^{t}U_t$, avec $U_t = \sum_{k\ge t}\beta^{k-t}u(c_k)$
+l'objectif de la date $t$. Soit $(c^*_k)$ l'optimum de la date 0 et $b^*_{t-1}$ les actifs qu'il laisse à
+$t$. Les plans à partir de $t$, réalisables avec $b^*_{t-1}$, sont les mêmes pour les deux soi. Si
+un reste réalisable donnait un $U_t$ plus élevé que $(c^*_k)_{k\ge t}$, alors le recoller à
+$(c^*_k)_{k<t}$ donnerait un $U_0$ plus élevé, puisque $\beta^{t} > 0$, ce qui contredit l'optimalité à la date 0.
+Le reste maximise donc $U_t$~; le maximum est unique car $U_t$ est strictement concave.
+\end{proof}
+
+La démonstration fonctionne parce que le poids que le soi de la date 0 accorde à la période $t + 1$ relativement à la période $t$,
+$\beta^{t+1}/\beta^{t} = \beta$, est le même que celui que le soi de la date $t$ leur accorde. Seule
+l'actualisation exponentielle possède cette propriété (l'\cref{exo:b2:intertemporal-choice:10}). L'écart le plus simple
+conserve $\beta$ entre deux périodes futures quelconques mais ajoute une actualisation supplémentaire entre
+maintenant et toutes les périodes suivantes.
+
+\begin{definition}[Actualisation quasi hyperbolique]\label{def:b2:intertemporal-choice:quasi-hyperbolic}
+Un ménage doté d'une \emph{actualisation quasi hyperbolique}\index{actualisation quasi hyperbolique} classe les plans à
+la date $t$ selon
+\[
+U_t = u(c_t) + \varphi\sum_{k=1}^{T-1-t}\beta^{k}u(c_{t+k}), \qquad 0 < \varphi \le 1,\ 0 < \beta \le 1.
+\]
+Avec $\varphi = 1$, on retrouve l'actualisation exponentielle.
+\end{definition}
+
+\begin{remark}
+Une grande partie de la littérature écrit ce modèle avec $\beta$ comme facteur de \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} et $\delta$ comme
+\omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation} de long terme, et l'appelle modèle $\beta$--$\delta$. Ce livre garde $\beta$ pour le
+\omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation} et $\delta$ pour la dépréciation du capital, de sorte que le facteur de \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} est $\varphi$.
+\end{remark}
+
+\begin{definition}[Biais pour le présent]\label{def:b2:intertemporal-choice:present-bias}
+Un ménage présente un \emph{biais pour le présent}\index{biais pour le présent} s'il pondère davantage le présent, relativement
+au futur, que ne l'implique son actualisation entre deux dates futures quelconques~; dans le modèle quasi hyperbolique,
+c'est le cas si $\varphi < 1$.
+\end{definition}
+
+\begin{proposition}[Le biais pour le présent est temporellement incohérent]\label{prop:b2:intertemporal-choice:inconsistent}
+Avec $\varphi < 1$ et un optimum intérieur, le plan de la date 0 pour les périodes 1 et 2 vérifie $u'(c_1) =
+\beta(1 + r)u'(c_2)$, mais le ménage à la date 1 choisit $u'(c_1) = \varphi\beta(1 + r)u'(c_2)$~: il
+consomme davantage à la date 1 que ce qu'il avait prévu.
+\end{proposition}
+
+\begin{proof}
+À la date 0, les poids des périodes 1 et 2 sont $\varphi\beta$ et $\varphi\beta^2$, dont le rapport vaut
+$\beta$~; l'argument d'Euler de la \cref{prop:b2:intertemporal-choice:euler} entre ces deux périodes
+donne la première équation. À la date 1, les poids sont $1$ et $\varphi\beta$, dont le rapport est $\varphi\beta
+< \beta$. Comme $u'$ est décroissante, la seconde équation, avec un membre de droite plus petit pour un
+$c_2$ donné, exige un $c_1$ plus grand à partir des mêmes ressources.
+\end{proof}
+
+Le symptôme le plus net est un \emph{renversement de préférence}. Proposer \dal{100} au jour 10 ou \dal{110} au
+jour 11, et prendre $\beta = 1$ entre les jours par simplicité, avec $\varphi = 0.7$. Vu du jour 0, les deux dates
+sont dans le futur et portent le même poids $0.7$~: le montant plus tardif et plus élevé l'emporte, 77 contre 70. Au
+jour 10, le premier montant est immédiat et le second ne l'est pas~: 100 contre 77, et le montant le plus proche dans le temps l'emporte. Le
+ménage choisit, puis change d'avis sans aucune information nouvelle.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.028cm]
+  \foreach \xo/\title/\a/\b in {0/{Vu du jour 0}/70/77, 6.4/{Vu le jour 10}/100/77} {
+    \begin{scope}[xshift=\xo cm]
+      \draw[econ axes, <-] (0,115) -- (0,0) -- (5,0);
+      \fill[omDef!60] (1,0) rectangle (2,\a);
+      \fill[omThm!60] (3,0) rectangle (4,\b);
+      \node[above, font=\footnotesize] at (1.5,\a) {\a};
+      \node[above, font=\footnotesize] at (3.5,\b) {\b};
+      \node[below, font=\footnotesize, align=center] at (1.5,0) {\dal{100}\\jour 10};
+      \node[below, font=\footnotesize, align=center] at (3.5,0) {\dal{110}\\jour 11};
+      \node[font=\small] at (2.5,128) {\title};
+    \end{scope}
+  }
+  \node[font=\footnotesize, anchor=west] at (0.1,108) {valeur immédiate};
+\end{tikzpicture}
+
+{\small Un renversement de préférences avec $\varphi = 0.7$ et $\beta = 1$ entre les jours. Au jour 0, les deux
+offres sont toutes deux actualisées par $0.7$, et \dal{110} au jour 11 valent davantage (77 contre 70). Au jour 10,
+la première offre n'est plus actualisée, et \dal{100} l'emporte désormais sur \dal{110} le lendemain (100 contre 77).
+Avec l'actualisation exponentielle, la comparaison reste la même aux deux dates.}
+\end{omfigure}
+
+Ce que le ménage fait de ses moi futurs dépend de savoir s'il sait qu'ils dévieront. Un
+ménage \emph{naïf} croit que ses moi futurs suivront le plan d'aujourd'hui~; un ménage
+\emph{sophistiqué} prévoit correctement leurs choix et planifie en conséquence. Seul le ménage
+sophistiqué a une raison de se lier les mains.
+
+\begin{definition}[Dispositif d'engagement]\label{def:b2:intertemporal-choice:commitment-device}
+Un \emph{dispositif d'engagement}\index{dispositif d'engagement} est un arrangement, choisi librement, qui retire
+à une personne certaines de ses options futures ou les rend plus coûteuses~: un compte d'épargne bloqué jusqu'à
+une date donnée, un contrat qui facture les séances manquées, une échéance fixée à l'avance.
+\end{definition}
+
+\begin{proposition}[Qui paie pour l'engagement]\label{prop:b2:intertemporal-choice:commitment}
+Un ménage à actualisation exponentielle ne paie jamais un prix positif pour un \omterm{def:b2:intertemporal-choice:commitment-device}{dispositif d'engagement} qui
+retire des options. Un ménage sophistiqué affecté d'un \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} peut en payer un.
+\end{proposition}
+
+\begin{proof}
+Par la \cref{prop:b2:intertemporal-choice:consistent}, les moi ultérieurs du ménage à actualisation exponentielle
+réalisent son plan du date~0, qui est réalisable avec ou sans le dispositif~; retirer des options ne peut que
+réduire ce qui est réalisable, et un prix abaisse les ressources, donc son utilité baisse. Pour la seconde
+affirmation, il suffit de donner un cas, que l'\cref{exo:b2:intertemporal-choice:11} et le problème du week-end détaillent~: le
+moi du date~1 consomme davantage que ce que veut le moi du date~0 (\cref{prop:b2:intertemporal-choice:inconsistent}),
+et un dispositif qui impose le plan du date~0 accroît l'utilité du moi du date~0.
+\end{proof}
+
+Ainsi, une demande d'engagement à un prix positif réfute l'actualisation exponentielle, quel que soit le \omterm{def:b2:intertemporal-choice:discount-factor}{facteur
+d'actualisation}~; la section suivante rapporte deux observations de ce type.
+
+\section{Biais pour le présent mesurés}\label{sec:b2:intertemporal-choice:measured}
+
+\begin{record}[Payer pour ne pas aller à la salle de sport]
+DellaVigna et Malmendier (2006) ont suivi les choix de contrat et la fréquentation quotidienne de 7\,752 membres de
+% ledger: b2:dm2006
+trois clubs de santé américains pendant trois ans. Les membres ayant choisi un abonnement mensuel forfaitaire de plus de \usd{70}
+fréquentaient en moyenne 4.3 fois par mois~: plus de \usd{17} par visite, alors qu'une carte de 10 entrées coûtait
+\usd{10} par visite. En moyenne, ils ont renoncé à \usd{600} sur leur abonnement. Les membres mensuels
+étaient aussi 17~\% plus susceptibles que les membres annuels de rester inscrits au-delà d'un an, bien que le contrat
+mensuel coûte plus cher précisément pour l'option de résilier. Les auteurs avancent comme explication principale
+une surconfiance quant à leur maîtrise future de soi~: les membres qui prévoient de venir souvent et de résilier rapidement
+ne font ni l'un ni l'autre. Dans les termes de ce chapitre, un membre naïf affecté d'un \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} fait ce que montrent les données.
+\end{record}
+
+\begin{record}[Effort aujourd'hui ou demain]
+Augenblick, Niederle et Sprenger (2013) ont fait répartir à 102 participants un nombre de tâches ennuyeuses entre
+% ledger: b2:ans2013-design
+deux dates, pendant sept semaines~: une fois par semaine à l'avance, puis à nouveau le jour où la première date
+arrivait. Ce jour-là, ils ont affecté environ 9~\% de tâches en moins au présent que ce qu'ils avaient prévu une semaine plus tôt.
+% ledger: b2:ans2013-beta
+Le facteur de \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} estimé est de $0.900$ (écart-type estimé $0.037$) pour l'effort, tandis que les
+mêmes participants, lorsqu'ils choisissent entre des paiements en argent, affichent $0.974$ (écart-type estimé $0.009$), soit presque aucun
+\omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent}. Lorsqu'on leur a proposé gratuitement un dispositif rendant plus probable la prise en compte de leur répartition anticipée, 59~\%
+% ledger: b2:ans2013-commit
+d'entre eux l'ont accepté, et ceux dont les répartitions avaient montré un \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} sont précisément ceux qui l'ont choisi.
+Mais presque personne ne l'aurait payé~: à un prix de 25 cents, 91~\% ont préféré la flexibilité.
+\end{record}
+
+\begin{model}{Actualisation quasi hyperbolique}
+\assumes Un ménage pondère chaque période future par un facteur supplémentaire $\varphi < 1$ par rapport au
+présent, et actualise de façon exponentielle entre les périodes futures~; il peut être naïf ou sophistiqué
+quant à ses moi futurs.
+\predicts Des renversements de préférences à mesure qu'une récompense approche~; des plans d'épargne, de sport ou de travail
+qui ne sont pas réalisés~; une demande de \omterm{def:b2:intertemporal-choice:commitment-device}{dispositifs d'engagement} chez les sophistiqués, même à un prix.
+\tested Les contrats de salle de sport et la fréquentation (DellaVigna et Malmendier 2006)~; l'effort réparti à
+l'avance et le jour même, et l'adoption de l'engagement (Augenblick, Niederle et Sprenger 2013).
+\breaks Le $\varphi$ estimé dépend de ce qui est choisi~: nettement inférieur à un pour l'effort, proche d'un pour
+l'argent chez les mêmes personnes~; et peu de personnes paient un prix positif pour l'engagement dans
+l'expérience sur l'effort, de sorte que l'ampleur de la demande est faible.
+\end{model}
+
+Les deux modèles s'opposent moins qu'il n'y paraît. L'actualisation exponentielle décrit la forme de long terme des plans,
+et ses prédictions sur la croissance de la consommation et sur le taux d'intérêt sont celles qu'utilise le reste du livre,
+dans le chapitre sur l'évaluation des actifs et dans les modèles macroéconomiques. Le \omterm{def:b2:intertemporal-choice:present-bias}{biais pour le présent} décrit
+l'écart entre les plans et leur exécution, qui compte surtout là où un coût arrive maintenant et un bénéfice plus tard.
+Aucun des deux modèles ne dit quels choix les gens \emph{devraient} faire~; chacun prédit
+lesquels ils \emph{feront}, et les enregistrements ci-dessus montrent où chaque prédiction se vérifie.
+
+\section{Exercices}\label{sec:b2:intertemporal-choice:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:1}
+Un apprenti gagnera \dal{30000} cette année, \dal{40000} l'année suivante et \dal{50000} l'année d'après.
+Le taux d'intérêt est de 4~\%. Calculer la valeur actuelle de ces revenus.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:2}
+Un ménage vit deux périodes, gagne $m_0 = \num{40000}$ et $m_1 = \num{42000}$ dalens, a $u = \ln$,
+$\beta = 0.95$ et emprunte ou prête au taux $r = 5$~\%. Calculer $c_0$, $c_1$ et son épargne à la période~0.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:3}
+Lire les données du graphique d'ouverture (les lignes du registre, ou le tableau de la source du graphique). (a) Quelle
+part de son revenu après impôts consacrent les 25--34 ans, et le groupe des 75 ans et plus~? (b) Les dépenses par
+personne se calculent en divisant par le nombre moyen de personnes de l'unité~: le calculer pour le groupe le plus jeune
+et pour le groupe des 55--64 ans. (c) Quelle comparaison, par unité ou par personne, se rapproche le plus de ce que prédit le \omterm{def:b2:intertemporal-choice:smoothing}{lissage de la consommation}~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:4}
+Citer deux observations qui réfuteraient l'actualisation exponentielle, quel que soit le \omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation}. Puis
+expliquer pourquoi un ménage qui consomme davantage quand il est jeune que quand il est âgé ne la réfute pas.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:5}
+Un ménage a une utilité CRRA avec $\gamma = 2$, un \omterm{def:b2:intertemporal-choice:time-preference}{taux de préférence pour le présent} $\rho = 2$~\%, et
+fait face à $r = 4$~\%. Calculer le taux de croissance de sa consommation, exactement et avec l'approximation du
+\cref{cor:b2:intertemporal-choice:crra-growth}. Faire de même avec $\gamma = 0.5$. Quel ménage a
+la plus grande \omterm{def:b2:intertemporal-choice:eis}{élasticité de substitution intertemporelle}~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:6}
+Un ménage dispose de \dal{100000} aujourd'hui et de rien à la période suivante, $\beta = 0.96$. Le taux d'intérêt passe de
+3 à 6~\%. Prédire le signe de la variation de son épargne pour $\gamma = 2$, $1$ et $0.5$, puis
+calculer $c_0$ avant et après dans chaque cas. Quel effet l'emporte dans chacun des cas~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:7}
+L'étudiant des figures gagne \dal{20000} aujourd'hui et \dal{60000} l'année suivante, avec $u = \ln$, $\beta =
+0.95$, $r = 5$~\%. (a) Déterminer son plan sans contrainte. (b) Personne ne lui prête. Montrer que la limite
+est saturée en comparant $u'(c_0)/u'(c_1)$ à la dotation avec $\beta(1 + r)$. (c) Que consomme-t-il~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:8}
+Données et Python. Charger l'enquête du Brenland avec \texttt{from country import load}~;
+\texttt{load("households")}. Regrouper les ménages selon l'âge de la personne de référence, par tranches de dix ans à partir de 21 ans,
+et calculer le revenu disponible moyen, la consommation moyenne et leur rapport dans chaque tranche. Régresser la consommation sur
+le revenu disponible, entre les ménages, par moindres carrés. La consommation suit-elle le revenu au cours du cycle
+de vie~? Comparer la moyenne de la tranche la plus élevée à celle de la plus basse, pour le revenu et pour la consommation, et dire ce que
+le \omterm{def:b2:intertemporal-choice:smoothing}{lissage de la consommation} prédirait.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:9}
+Une banque propose un compte d'épargne inaccessible pendant un an, moyennant des frais de \dal{20}. (a) Montrer que
+un ménage à actualisation exponentielle ne l'ouvre jamais, quel que soit $\beta$. (b) Un ménage naïf et biaisé pour le présent
+ne l'ouvre pas non plus. Pourquoi~? (c) Lequel des deux relevés
+de la \cref{sec:b2:intertemporal-choice:measured} montre une demande d'engagement, et à quel prix~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:10}
+Soit un ménage qui ordonne les plans à la date $t$ selon $\sum_{k\ge 0} D(k)\,u(c_{t+k})$, avec $D(0) = 1$ et $D(k) >
+0$. Montrer que ses préférences sont \omterm{def:b2:intertemporal-choice:time-consistency}{temporellement cohérentes} pour toute utilité $u$ et tout budget, seulement si $D(k)
+= D(1)^{k}$~: l'actualisation exponentielle est la seule actualisation temporellement cohérente de cette forme. (Comparer
+le taux marginal de substitution entre les dates $t + k$ et $t + k + 1$ vu depuis la date 0 et depuis la date
+$t$.)
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:11}
+Un ménage dispose de \dal{90000} pour consommer sur trois périodes, sans intérêt ($r = 0$), $u = \ln$, $\beta = 1$
+et $\varphi = 0.5$. (a) Déterminer ce que consomme le soi de la date 1 sur ce qui reste, $W_1$. (b) Déterminer le
+soi sophistiqué de la date 0, son $c_0$ et la trajectoire complète. (c) Quel partage de $W_1$ préférerait le soi
+de la date 0~? (d) Montrer qu'un soi naïf de la date 0 choisit le même $c_0$ avec une utilité logarithmique.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:12}
+Pour l'étudiant de l'\cref{exo:b2:intertemporal-choice:7}, déterminer la part $\lambda$ de
+ses ressources sur toute sa vie qui lui donnerait, sans limite d'emprunt, la même utilité que son plan contraint. (Avec
+deux périodes et $u = \ln$, l'utilité sur toute la vie vaut $(1 + \beta)\ln(\text{ressources}) + $ une constante.) Exprimer
+le coût de la limite en dalens de ressources sur toute la vie.
+\end{exercise}
+
+\section{Problème~: une ingénieure de Brenmoor planifie sa vie}\label{sec:b2:intertemporal-choice:problem}
+
+\begin{problem}[{Problème du week-end --- une ingénieure de Brenmoor, capitale du Brenland, planifie sa
+consommation sur trois étapes de sa vie~: lissage, limite d'emprunt et biais pour le présent
+qu'un compte d'épargne à engagement peut corriger}]
+\label{pb:b2:intertemporal-choice:1}
+Une ingénieure vit trois périodes~: jeune, d'âge moyen et retraitée. Elle gagne $m_0 = \num{24000}$, $m_1 =
+\num{60000}$ et $m_2 = \num{6000}$ dalens par période, a pour fonction d'utilité $u = \ln$ et $\beta = 0.8$, et emprunte ou
+prête au taux de $r = 25$~\% par période. Arrondir les montants au dalen le plus proche et les utilités à quatre
+décimales.
+
+\medskip
+\noindent\textbf{Partie~I --- Budget et valeur actuelle.}
+\begin{enumerate}
+  \item Écrire son budget période par période, avec les actifs $b_0$ et $b_1$ et $b_2 = 0$, et dériver la
+        contrainte budgétaire intertemporelle.
+  \item Déterminer la valeur actuelle $\mathcal{M}$ de ses revenus.
+  \item Déterminer son \omterm{def:b2:intertemporal-choice:time-preference}{taux de préférence pour le présent}, et le comparer à $r$.
+  \item Si elle consommait son revenu à chaque période, quelle serait son utilité sur toute la vie~? Déterminer la
+        consommation constante $\bar c_h$ qui donne la même utilité.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie~II --- \omterm{def:b2:intertemporal-choice:euler-equation}{Équation d'Euler} et lissage.}
+\begin{enumerate}[resume]
+  \item Écrire les deux \omterm{def:b2:intertemporal-choice:euler-equation}{équations d'Euler} et montrer que son plan est plat.
+  \item Déterminer sa consommation.
+  \item Déterminer $b_0$ et $b_1$, et vérifier que $b_2 = 0$.
+  \item De combien par période le lissage l'emporte-t-il sur la consommation de son revenu, en consommation constante~?
+  \item Le taux d'intérêt monte à 50~\%. Déterminer le facteur de croissance de sa consommation, la nouvelle
+        $\mathcal{M}$, ainsi que $c_0$, $c_1$, $c_2$.
+  \item Emprunte-t-elle davantage ou moins quand elle est jeune après la hausse~? Montrer qu'avec $u = \ln$, $c_0 =
+        \mathcal{M}/(1 + \beta + \beta^2)$ à tout taux, et dire quel effet du taux subsiste.
+  \item Avec $r = 25$~\% de nouveau, son plan changerait-il si $\gamma$ valait 2 au lieu de 1~? Pourquoi~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie~III --- Une limite d'emprunt.}
+\begin{enumerate}[resume]
+  \item Les banques ne prêtent pas aux jeunes~: $b_0 \ge 0$. La limite est-elle saturée~?
+  \item Déterminer son plan contraint.
+  \item Vérifier l'inégalité d'Euler de la \cref{prop:b2:intertemporal-choice:constrained} entre les périodes
+        0 et 1, et l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} entre 1 et 2.
+  \item Calculer son utilité sur toute la vie avec et sans la limite.
+  \item Déterminer la consommation constante $\bar c$ qui donne l'utilité sous contrainte, le coût de la
+        limite par période, et son coût en dalens de ressources sur toute la vie.
+  \item Un prêteur propose de lever la limite moyennant des frais de \dal{1000} en valeur actuelle. Accepte-t-elle~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie~IV --- \omterm{def:b2:intertemporal-choice:present-bias}{Biais pour le présent} et compte d'épargne à engagement.}
+\begin{enumerate}[resume]
+  \item Elle a désormais $\varphi = 0.7$, et aucune limite d'emprunt. Écrire les pondérations que son soi de la date 0 et son
+        soi de la date 1 accordent aux trois périodes.
+  \item Quel partage des ressources $W_1$ restant à la date 1 préférerait son soi de la date 0~?
+  \item Quel partage choisit son soi de la date 1~?
+  \item Elle est sophistiquée. Déterminer $c_0$, $W_1$, $c_1$ et $c_2$. (Poser $u = \ln$~: le soi de la date 0
+        valorise $W_1$ au travers de $\varphi\beta(1 + \beta)\ln W_1$, à une constante près.)
+  \item Une ingénieure naïve choisirait-elle un $c_0$ différent~? Expliquer.
+  \item Un compte d'épargne à engagement lui permet de fixer $c_1$ et $c_2$ à la date 0. Que choisit-elle, et
+        combien de dalens de $W_1$ son soi de la date 0 abandonnerait-il pour ce compte~?
+  \item Comparer les trois plans --- exponentiel ($\varphi = 1$), biaisé pour le présent sans le compte,
+        biaisé pour le présent avec le compte, selon l'utilité exponentielle $\ln c_0 + \beta\ln c_1 + \beta^2\ln c_2$.
+        Que fixe le compte, et que laisse-t-il~?
+  \item Énoncer le résultat~: le coût de la limite d'emprunt et la valeur du compte d'épargne à engagement, en
+        dalens.
+\end{enumerate}
+\end{problem}

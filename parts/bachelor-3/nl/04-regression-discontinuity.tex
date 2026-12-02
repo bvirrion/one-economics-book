@@ -1,0 +1,574 @@
+\chapter{Regressiediscontinuïteit}\label{ch:b3:regression-discontinuity}
+
+Een kandidaat die een verkiezing wint met honderd stemmen en een kandidaat die er met
+honderd stemmen verliest, zijn voor de meeste doeleinden hetzelfde: hetzelfde soort district,
+dezelfde campagne, dezelfde partij. De ene neemt zitting, de andere niet. Als de partij die nipt
+heeft gewonnen het bij de volgende verkiezing beter doet dan de partij die nipt verloor,
+dan is het verschil het effect van het bekleden van de zetel, en vrijwel niets anders.
+Een regel die een behandeling bij een drempel aanzet --- een stemmarge van nul, een slagingsgrens,
+een leeftijd, een inschrijvingsaantal dat een school dwingt een nieuwe klas te openen ---
+creëert rond de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} iets dat dicht bij een gerandomiseerd experiment ligt. Dit hoofdstuk
+laat zien hoe men dat leest, hoe de sprong wordt geschat, en hoe een ontwerp dat zo zuiver
+lijkt toch misleid kan worden.
+
+\begin{openingchart}{Gesimuleerde nipte verkiezingen: het stemaandeel van de partij bij de
+volgende verkiezing tegen haar winstmarge bij deze verkiezing (6\,000 verkiezingen; punten zijn
+gemiddelden per klasse van 0.02 in de marge; lijnen zijn lokale lineaire regressies binnen
+0.25 van de drempelwaarde). De simulatie is gekalibreerd op een gepubliceerde schatting:
+een sprong van 0.077 in het volgende stemaandeel voor een partij die nipt won.
+}{gesimuleerde data gekalibreerd op Lee (2008), Tabel II; het gezaaide script
+van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={Winstmarge bij deze verkiezing},
+  ylabel={Stemaandeel bij de volgende verkiezing},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De punten stijgen op beide kanten gelijkmatig met de marge: partijen die bij de ene verkiezing
+ruim winnen, doen het bij de volgende meestal goed. Bij nul breekt de curve. De twee
+geschatte lijnen snijden de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} bij 0.4597 en 0.5353, een sprong van 0.0756 in het
+stemaandeel. % figdata: elections_fit_left, elections_fit_right
+De gepubliceerde schatting waarop het is gekalibreerd is 0.077, met een standaardfout van
+0.011, uit nipte verkiezingen voor het Amerikaanse Huis van Afgevaardigden; dezelfde
+studie vindt dat het stemaandeel van de partij bij de vorige verkiezing
+\emph{niet} springt bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, een schatting van $-0.002$ (0.011). % ledger: b3rd:lee08.vote
+Dat tweede getal is de reden om het eerste te geloven: direct boven en direct onder de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}
+waren de districten vóór de verkiezing gelijk.
+
+\begin{recall}
+\Cref{ch:b3:instrumental-variables} definieerde de \omterm{def:b3:instrumental-variables:wald}{Wald-schatter}, de verhouding van het
+effect van een instrument op de uitkomst tot het effect ervan op de behandeling, en liet zien
+dat die een \omterm{def:b3:instrumental-variables:late}{lokaal gemiddeld behandelingseffect} schat: het effect op de eenheden
+wier behandeling het instrument verandert.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b3:regression-discontinuity:symbols}
+De \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele} is $x$, de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} $c$, en $D_i = 1$ markeert behandeling.
+De potentiële uitkomsten zijn $Y_i(1)$ en $Y_i(0)$, en $\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ hun gemiddelde bij een waarde van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}. Het venster is $h$.
+\end{notation}
+
+\section{Een regel die springt}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[Looping variabele; drempelwaarde]\label{def:b3:regression-discontinuity:running-variable}
+\index{looping variabele}\index{drempelwaarde}
+In een ontwerp waarin een regel behandeling toekent naargelang een waarneembare
+variabele een drempel passeert, heet de variabele de \emph{looping variabele} en de
+drempel de \emph{drempelwaarde}.
+\end{definition}
+
+De voorbeelden zijn talrijk, want instellingen houden van drempels. Beurzen gaan naar wie boven een cijfer
+scoort, uitkeringen naar wie onder een inkomen zit, alcohol toegestaan voor wie boven een leeftijd is,
+een extra klas voor scholen boven een inschrijvingsaantal. In elk geval verschillen de eenheden aan weerszijden
+van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} in hun \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}, en in alles wat ermee gecorreleerd is, maar slechts geleidelijk;
+in de behandeling verschillen ze abrupt. Als er bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} niets anders springt,
+dan is een sprong in de uitkomst daar
+het effect van de behandeling.
+
+\section{Het scherpe ontwerp}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[Scherpe regressiediscontinuïteit]\label{def:b3:regression-discontinuity:sharp}
+\index{scherpe regressiediscontinuïteit}
+Een \emph{scherpe regressiediscontinuïteit} is een ontwerp waarin de behandeling een
+deterministische functie van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele} is: $D_i = 1$ als $x_i \ge c$ en
+$D_i = 0$ anders. Het doel van de schatting is de sprong $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$.
+\end{definition}
+
+\begin{proposition}[Continuïteit identificeert het effect bij de drempelwaarde]\label{prop:b3:regression-discontinuity:continuity}
+In een scherp ontwerp geldt, als $\mu_0(x)$ en $\mu_1(x)$ continu zijn in $x = c$, dat de
+sprong in het gemiddelde van de uitkomst bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} gelijk is aan het gemiddeld behandelingseffect bij
+de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$.
+\end{proposition}
+
+\begin{proof}
+Voor $x \ge c$ wordt elke eenheid behandeld, dus $\E[Y_i \mid x_i = x] = \mu_1(x)$; voor $x <
+c$ geldt $\E[Y_i \mid x_i = x] = \mu_0(x)$. De limiet van boven is $\mu_1(c)$ en
+de limiet van onder $\mu_0(c)$, beide door continuïteit. Hun verschil is
+$\mu_1(c) - \mu_0(c)$, wat gelijk is aan $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ volgens de
+definitie van $\mu_d$.
+\end{proof}
+
+Het bewijs gebruikt niets over hoe eenheden aan weerszijden terechtkwamen: ze kunnen hun
+\omterm{def:b3:regression-discontinuity:running-variable}{looping variabele} zelf hebben gekozen, zoals kandidaten kiezen hoe hard ze campagne voeren.
+Het vereist alleen dat ze die niet \emph{precies} konden kiezen. Een kandidaat kan de
+verwachte marge verhogen, maar de telling op de avond zelf heeft een toevallig element,
+zodat bij races binnen enkele stemmen van een gelijkspel welke kant won net zo goed een
+muntworp is. Wanneer eenheden zich rond de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} precies kunnen sorteren, vallen de
+continuïteit van $\mu_0$ en $\mu_1$ weg, en ook het ontwerp
+(\cref{sec:b3:regression-discontinuity:manipulation}).
+
+De andere prijs zit in het doel van de schatting: het effect bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, voor de eenheden
+daar. Het effect van het zittend zijn op partijen die met veertig procentpunten winnen, of van een
+beurs op leerlingen die twintig punten boven de grens scoren, wordt niet
+geïdentificeerd.
+
+\section{Schatting: lokale lineaire fits en het venster}\label{sec:b3:regression-discontinuity:estimation}
+
+De sprong is een verschil tussen twee limieten, en data liggen nooit precies op de limiet.
+De schatter moet waarnemingen op enige afstand van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} gebruiken, en hij mag
+niet de helling van de curve voor een sprong aanzien.
+
+\begin{definition}[Venster; lokale lineaire regressie]\label{def:b3:regression-discontinuity:local-linear}
+\index{venster (regressiediscontinuïteit)}\index{lokale lineaire regressie}
+Het \emph{venster} (of bandbreedte) $h$ is de afstand tot de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} waarbinnen
+waarnemingen worden gebruikt. Een \emph{lokale lineaire regressie} schat elke limiet
+door het snijpunt, bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, van een gewogen kleinstekwadratenlijn die
+aan die kant van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} wordt gefit op de waarnemingen binnen het venster. Met driehoekige
+gewichten krijgt een waarneming op afstand $|x_i - c|$ het gewicht $1 - |x_i -
+c|/h$.
+\end{definition}
+
+De eenvoudigste schatter, een \emph{lokale constante}, vergelijkt de gemiddelde uitkomsten
+aan beide kanten van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} binnen het venster. Als de curve stijgt, ligt het gemiddelde
+net boven de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} hoger dan de waarde van de curve bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, en het gemiddelde vlak
+eronder ligt het juist lager. Het verschil van de gemiddelden overschat de sprong met ongeveer de helling
+maal het venster. Een lokale lineaire fit verwijdert die fout van de eerste orde, zodat er één
+overblijft die afhangt van de kromming; die is van de orde $h^2$.
+
+\admitted
+De precieze uitspraken --- de vertekening van de lokale constante schatter is
+evenredig met $h$ en die van de lokale lineaire schatter met $h^2$, onder
+gladheid van $\mu_0$ en $\mu_1$ --- zijn Taylorontwikkelingen van de twee limieten;
+de variantie van beide is evenredig met $1/(nh)$, het aantal
+waarnemingen in het venster.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{Een scherp ontwerp op de gesimuleerde verkiezingen; \texttt{local\_linear} fit elke kant met driehoekige gewichten.}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{Echte sprong 0.077; robuuste standaardfouten.}\label{out:b3:regression-discontinuity:sharp}
+
+De drie lokale lineaire schattingen zijn 0.078, 0.081 en 0.076; het verschil van de
+gemiddelden binnen een venster van 0.05 is 0.102, een derde te groot. % output: rd_sharp
+De laatste regel is de balanstest: het stemaandeel bij de \emph{vorige}
+verkiezing, bepaald voordat er bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} iets gebeurde, vertoont geen sprong.
+
+\begin{definition}[Manipulatietest; balanstest voor covariaten]\label{def:b3:regression-discontinuity:tests}
+\index{balanstest voor covariaten}\index{manipulatietest}
+Een \emph{balanstest voor covariaten} schat de sprong bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} in een variabele
+die vóór de behandeling is vastgelegd; onder de aannames van het ontwerp is die sprong nul. Een
+\emph{manipulatietest} (of dichtheidstoets) schat de sprong bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} in
+de dichtheid van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}; een ontwerp waarin eenheden zich niet precies kunnen
+indelen heeft er geen.
+\end{definition}
+
+Hoe breed moet een venster zijn? Een breed venster gebruikt meer data en is minder ruisig; een
+smal venster is minder vertekend. De grafiek toont de afweging op 300 gesimuleerde steekproeven van
+de verkiezingen uit de openingsgrafiek.
+
+\begin{omchart}{Schattingen van een sprong van 0.077 tegenover het venster, op 300 gesimuleerde
+steekproeven van 6\,000 verkiezingen: de gemiddelde schatting (lijnen) en één standaardafwijking
+aan weerszijden (banden), voor het verschil van gemiddelden en de lokale lineaire
+fit.}{gesimuleerde data, het script met vaste seed van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={Venster $h$ (stemmarge)}, ylabel={Geschatte sprong},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{verschil van gemiddelden, lokaal lineair}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Het verschil van de gemiddelden wijkt bijna lineair van de waarheid af naarmate het venster
+breder wordt; de lokale lineaire fit blijft er tot ongeveer 0.2 op en buigt dan naar beneden
+af zodra de kromming van de kubieke term hem inhaalt. De band, breed bij kleine
+vensters, wordt gestaag smaller. Zie \Cref{lst:b3:regression-discontinuity:bandwidth}
+voor de getallen bij de figuur.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{Vertekening, ruis en hun combinatie tegen het venster.}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 steekproeven; echte sprong 0.077.}\label{out:b3:regression-discontinuity:bandwidth}
+
+De lokale lineaire fit heeft de kleinste wortel van de gemiddelde kwadratische fout, 0.006, bij een
+venster van 0.25; het verschil van gemiddelden heeft zijn eigen minimum bij het smalste venster,
+namelijk 0.02, en ook daar presteert het slechter dan de lokale lineaire fit op zijn best.
+% output: rd_bandwidth
+
+\begin{measure}[Het venster kiezen]
+De wortel van de gemiddelde kwadratische fout maakt een afweging tussen een vertekening die met $h$ groeit en een variantie die
+ermee krimpt, en het minimum ervan hangt af van de kromming van $\mu_0$ en
+$\mu_1$ bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} en van de ruis --- beide zijn schatbaar. Imbens en
+Kalyanaraman (2012) leidde een venster af dat een schatting van die fout minimaliseert;
+Calonico, Cattaneo en Titiunik (2014) lieten zien dat betrouwbaarheidsintervallen die rond een
+fout-minimaliserend venster zijn gebouwd, gecentreerd zijn op een vertekende schatting en de waarheid
+te zelden bevatten, en ze werden gecorrigeerd door de vertekening te schatten en af te trekken, met een
+standaardfout die met de correctie rekening houdt. Twee vuistregels volgen hieruit. Rapporteer de
+schatting bij het gekozen venster en bij de helft en het dubbele daarvan: een schatting
+die sterk verschuift, is niet te vertrouwen. En een polynoom van hoge orde wordt nooit aan alle
+data aan elke kant gefit; zulke fits geven een groot gewicht aan waarnemingen ver van de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} en leveren grillige sprongen op
+(zie \cref{exo:b3:regression-discontinuity:5}).
+\end{measure}
+
+\section{Het fuzzy ontwerp}\label{sec:b3:regression-discontinuity:fuzzy}
+
+Veel regels binden niet precies. Een beurs wordt aangeboden boven een cijfer, maar niet
+iedereen maakt er gebruik van, en sommigen onder het cijfer vinden elders financiering.
+De behandeling springt dan bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} met minder dan één.
+
+\begin{definition}[Fuzzy regressiediscontinuïteit]\label{def:b3:regression-discontinuity:fuzzy}
+\index{fuzzy regressiediscontinuïteit}
+Een \emph{fuzzy regressiediscontinuïteit}-ontwerp is een ontwerp waarin de kans op
+behandeling bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} met minder dan één springt: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$. De te schatten grootheid
+is de verhouding van de sprong in de gemiddelde uitkomst tot de sprong in de kans op
+behandeling.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {scherp};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {sprong $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {fuzzy};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small De kans op behandeling afgezet tegen de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}.
+Bij een scherp ontwerp springt de kans van 0 naar 1 bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}; bij een fuzzy ontwerp springt ze
+met minder.}
+\end{omfigure}
+
+\begin{proposition}[Fuzzy regressiediscontinuïteit als Wald-verhouding]\label{prop:b3:regression-discontinuity:fuzzy}
+Stel dat nabij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} de sprong in de behandeling door de regel wordt veroorzaakt,
+dat het passeren van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} de uitkomst alleen via de behandeling beïnvloedt,
+dat geen enkele eenheid onder de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} wordt behandeld en erboven niet, terwijl ze
+zich juist omgekeerd zou gedragen (monotoniciteit), en dat de gemiddelde potentiële uitkomsten en
+de behandelingsaandelen van elk type eenheid continu zijn bij $c$. Dan is de fuzzy
+schatgrootheid gelijk aan het gemiddeld behandelingseffect bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} voor de \omterm{def:b3:instrumental-variables:compliance}{compliers},
+de eenheden die alleen behandeld worden als ze erboven liggen.
+\end{proposition}
+
+\begin{proof}
+Laat $Z_i = 1$ als $x_i \ge c$: $Z$ is een \omterm{def:b3:instrumental-variables:instrument}{instrumentele variabele} voor $D$ voor de eenheden bij de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}. Het nemen van limieten vanaf beide kanten speelt de rol van het vergelijken van $Z = 1$ met
+$Z = 0$ bij eenheden met dezelfde $x = c$. Het bewijs van de LATE-stelling in
+\cref{ch:b3:instrumental-variables} geldt dan term voor term met
+de verwachtingen vervangen door deze limieten: de sprong in $\E[Y]$ is het aandeel van
+\omterm{def:b3:instrumental-variables:compliance}{compliers} bij $c$ maal hun gemiddelde effect, de sprong in $\Pr(D = 1)$ is het aandeel
+van \omterm{def:b3:instrumental-variables:compliance}{compliers}, en de verhouding is hun gemiddelde effect.
+\end{proof}
+
+Het klassieke fuzzy ontwerp komt voor in scholen. Angrist en Lavy (1999) merkten op dat
+Israëlische scholen een jaargroep opdelen in klassen van maximaal 40, zodat
+een jaargroep van 40 leerlingen in één klas van 40 zit, en een van 41 in twee klassen van 20 of 21.
+% ledger: b3rd:al.rule
+De door de regel voorspelde klasgrootte daalt abrupt bij inschrijvingen van 41, 81 en
+121, en de werkelijke klasgrootte volgt, zij het niet precies.
+
+\begin{omchart}{Klasgrootte afgezet tegen de inschrijving per jaargroep. Lijn: de grootte die een
+plafond van 40 per klas voorspelt, $r/(\lfloor (r-1)/40 \rfloor + 1)$. Stippen: gemiddelde klasgrootte bij
+elke inschrijving in 4\,000 gesimuleerde scholen, waarvan driekwart de
+regel volgt en de rest een eigen streefgrootte.}{de regel zoals vermeld in
+Angrist, Lavy, Leder-Luis en Shany (2019); gesimuleerde scholen, het
+script van het hoofdstuk met vaste seed}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={Ingeschreven leerlingen in de jaargroep}, ylabel={Leerlingen per klas},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{de regel, gesimuleerde scholen}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{Een fuzzy ontwerp bij de eerste \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}: de \omterm{def:b3:instrumental-variables:tsls}{eerste stap}, de \omterm{def:b3:instrumental-variables:tsls}{gereduceerde vorm} en hun verhouding.}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{Werkelijk effect $-0.25$ punten per leerling.}\label{out:b3:regression-discontinuity:fuzzy}
+
+Het passeren van 40 naar 41 leerlingen verlaagt de klasgrootte met 14.0 leerlingen en verhoogt de gemiddelde
+score met 4.0 punten; de verhouding is $-0.29$ punten per extra leerling, tegenover een werkelijke
+$-0.25$. % output: rd_fuzzy
+(Uit de afgedrukte getallen volgt $4.04/(-14.01) = -0.288$; het script deelt de
+onafgeronde sprongen.)
+
+\begin{record}[Klasgrootte in Israël]
+In Israëlische toetsgegevens uit 1991 vonden Angrist en Lavy (1999) dat het op-en-neerpatroon
+van de klasgrootte door de regel veroorzaakt werd geëvenaard door een neer-en-op patroon
+in de toetsscores: kleinere klassen verhoogden de lees- en rekenscores van
+leerlingen van het vijfde leerjaar, met kleinere winst voor het vierde en weinig voor het derde
+leerjaar. % ledger: b3rd:al99.result
+Twintig jaar later herhaalden dezelfde auteurs met twee collega's het onderzoek op
+Israëlische gegevens uit 2002--2011. De regel bewoog de klasgrootte nog steeds sterk, maar
+het geschatte effect van klasgrootte op de prestaties was nu nul. Ze vonden ook
+te veel scholen met inschrijvingen net boven de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarden} --- één leerling meer
+levert een hele extra klas op --- en controleerden dat deze sortering
+noch het oude effect, noch het nieuwe nuleffect verklaarde. % ledger: b3rd:alls.redux
+\end{record}
+
+\section{Kan de looping variabele worden gemanipuleerd?}\label{sec:b3:regression-discontinuity:manipulation}
+
+Het zwakke punt van het ontwerp is sortering. Als degenen net boven de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} daar met
+opzet terechtgekomen --- een leerling die om één cijfer extra smeekt, een school die één kind
+extra inschrijft, een huishouden dat iets minder verdient om onder de uitkeringsdrempel te blijven
+--- dan verschillen degenen net erboven van degenen net eronder in hun wens en
+vermogen om te sorteren, en continuïteit faalt. Sortering laat een spoor na: te veel eenheden
+net boven de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, te weinig net eronder.
+
+\begin{omchart}{Examencijfers (hele punten) van 20\,000 gesimuleerde kandidaten, met
+een slaggrens van 70, nadat een corrector de helft van de antwoordbladen met 66--69 naar
+70. Staven: de herbeoordeelde cijfers; lijn: de cijfers vóór herbeoordeling.}{gesimuleerde
+data, het script met vaste seed van dit hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={Cijfer}, ylabel={Kandidaten}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{herbeoordeeld, vóór}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De dichtheidstoets van McCrary (2008) schat de dichtheid van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}
+net boven en net onder de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} met lokaal lineaire schattingen aan een histogram, en
+toetst of de logaritme van hun verhouding nul is.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{De dichtheidstoets op de ongewijzigde en herbeoordeelde cijfers.}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{Logaritme van de verhouding van de dichtheden net boven en net onder 70.}\label{out:b3:regression-discontinuity:density}
+
+Bij de ongewijzigde cijfers vindt de toets niets, $t = -1.1$; nadat 982 antwoordbladen
+zijn verplaatst, springt de logdichtheid met 1.86, $t = 29.9$. % output: density_test
+Echte manipulatie is zelden zo grof, en de toets heeft een voor de hand liggende blinde
+vlek: als sommige eenheden omhoog worden geduwd en evenveel omlaag, is de dichtheid
+glad, terwijl de samenstelling aan weerszijden dat niet is. Balanstoetsen op
+vooraf bepaalde covariaten vullen hem aan. Geen van beide kan het ontwerp als geldig aantonen; een
+falen van een van beide is moeilijk weg te praten. Als sortering beperkt blijft tot enkele
+eenheden bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, laat een \emph{donut}-ontwerp de waarnemingen het dichtst
+erbij weg en schat op basis van de rest (zie \cref{exo:b3:regression-discontinuity:8}).
+
+\section{Drempelwaarden in de praktijk}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[De wettelijke minimumleeftijd voor alcohol]
+In de Verenigde Staten is de wettelijke minimumleeftijd voor alcohol 21, en leeftijd is een \omterm{def:b3:regression-discontinuity:running-variable}{looping
+variabele} die niemand kan manipuleren. Carpenter en Dobkin (2009) vonden dat op 21 het
+aantal dagen waarop jongvolwassenen drinken met 21~\% springt, en het
+sterftecijfer springt met 9~\%. % ledger: b3rd:cd09.mortality
+Het ontwerp beantwoordt één vraag helder: wat er gebeurt met mensen die 21 worden
+onder een wet van 21. Of een andere leeftijd de totale sterfte zou veranderen, of
+alleen verschuiven, is een vraag die de drempel niet kan beantwoorden.
+\end{record}
+
+\begin{model}{Regressiediscontinuïteit}
+\assumes De behandeling, of de kans erop, springt bij een bekende \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} van een waargenomen
+\omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}; eenheden kunnen zichzelf niet precies aan één kant plaatsen; de
+gemiddelde potentiële uitkomsten zijn continu bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}; in een fuzzy ontwerp,
+het overschrijden van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} beïnvloedt de uitkomst alleen via de behandeling.
+\predicts Een sprong in de uitkomst bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} gelijk aan het effect daar; geen sprong
+in vooraf bepaalde covariaten; een gladde dichtheid van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele}; geen sprong bij
+\omterm{def:b3:regression-discontinuity:running-variable}{placebo-drempelwaarden} waar niets verandert.
+\tested Bij nauwe verkiezingen springt het stemaandeel vóór de verkiezing niet
+terwijl dat na de verkiezing wel doet; histogrammen van de \omterm{def:b3:regression-discontinuity:running-variable}{looping variabele} hebben echte
+sortering aan het licht gebracht, zoals bij inschrijvingsdrempels op Israëlische scholen.
+\breaks Wanneer eenheden precies sorteren (inschrijvingen, herbeoordeelde tentamens, inkomen net onder
+een \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}); wanneer een ander beleid dezelfde \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} gebruikt (de leeftijd van 21 kan ook
+andere regels veranderen); wanneer de curve te ver van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} wordt geschat; en
+voor vragen over eenheden ver van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, waarover het niets zegt.
+\end{model}
+
+\section{Oefeningen}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+Lees de openingsgrafiek af: de waarden van de twee geschatte lijnen bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} en
+de sprong. Waarom zijn de stippen nabij $\pm 0.4$ meer verspreid dan die nabij de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+Bereken de klassengrootte die volgens de regel van Maimonides wordt voorspeld bij inschrijvingen van 40, 41, 80,
+81 en 121. Bij welke inschrijvingen springt de klassengrootte, en met hoeveel bij elk?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+Onder kandidaten die 68 of 69 scoren op een toelatingstoets, vindt 40\,\% binnen een
+jaar werk; onder wie 70 of 71 scoort en is toegelaten tot een opleidingsregeling, vindt 52\,\%.
+Schat het effect van de regeling op de werkgelegenheid. Wat veronderstelt de schatting, en
+waarom zou ze het effect kunnen overschatten als de werkgelegenheidsgraad stijgt met de score?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+Een balanstest vindt dat het inkomen van ouders met 8~\% springt bij de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} van een studiebeurs. Wat suggereert dat, en wat moet men daarna onderzoeken?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+Vergelijk op 300 steekproeven van 800 gesimuleerde verkiezingen globale polynomen van orde
+1, 2, 4 en 6 aan elke kant, geschat op alle data, met een \omterm{def:b3:regression-discontinuity:local-linear}{lokale lineaire regressie}
+binnen 0.25. Rapporteer de vertekening en de standaarddeviatie van elk, en geef aan welke
+de voorkeur verdient.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+Bij een leeftijdsdrempel springt het aandeel mensen met een zorgverzekering van 0.60
+naar 0.85, en het aandeel dat in een jaar een arts bezoekt springt van 0.70 naar 0.75.
+\begin{enumerate}
+  \item Schat het effect van de verzekering op de bezoeken, en geef aan voor wie.
+  \item Waarom is de verhouding niet het effect van de verzekering op de 60~\% die al
+verzekerd is onder de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+Studenten die net onder de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} van een studiebeurs scoren, kunnen vragen om hun tentamen
+te laten herbeoordelen, en de meest vastberaden studenten doen dat. Als vastberadenheid het later
+inkomen verhoogt, in welke richting is de scherpe schatting van het effect van de studiebeurs
+vertekend?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+Geef de herbeoordeelde tentamens van \cref{lst:b3:regression-discontinuity:density} een
+uitkomst: het logaritme van het inkomen, dat stijgt met de ware score met 0.01 per punt en
+springt met 0.10 voor wie slaagt. Schat de sprong met alle genoteerde scores en met
+donuts die de één en twee punten aan elke kant van de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} weglaten. Verklaar de
+resultaten.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+Een stad kondigt aan dat huishoudens onder een inkomensgrens een subsidie krijgen,
+maar stelt de grens pas vast nadat de inkomens van het jaar zijn gemeld. Welk patroon
+in de gegevens zou erop wijzen dat de grens is gekozen om bepaalde
+huishoudens op te nemen, en waarom zou dat uitmaken voor een regressiediscontinuïteitsstudie?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+Toon aan dat bij uniforme gewichten de lokale lineaire schatting van de limiet van boven,
+$\hat a_1$, is een gewogen gemiddelde van de uitkomsten in het venster boven de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, $\hat a_1 = \sum_i \omega_i Y_i$, met gewichten $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$, waarbij $x_i$ gemeten wordt vanaf de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}, $n_1$ het
+aantal waarnemingen is en $S_k = \sum_i x_i^k$. Toon aan dat de gewichten optellen tot
+één, dat sommige negatief zijn, en welke.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+Bereken op 500 gesimuleerde steekproeven van de verkiezingen uit de openingsgrafiek hoe vaak het
+95~\%-betrouwbaarheidsinterval van de lokale lineaire schatting de ware sprong bevat, bij vensters
+0.02, 0.10, 0.25 en 0.50. Verklaar het patroon aan de hand van \cref{out:b3:regression-discontinuity:bandwidth}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+Een studie met regressiediscontinuïteit vindt dat een studiebeurs die wordt aangeboden vanaf een score
+van 70 het inkomen met 12~\% verhoogt voor leerlingen op 70. Een minister stelt voor
+de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} naar 50 te verlagen. Geef twee redenen waarom het effect bij 50 kan verschillen, en
+beschrijf een ontwerp waarmee het geschat zou kunnen worden.
+\end{exercise}
+
+\section{Probleem: de Brenmoorstudiebeurs}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{Weekendprobleem --- de Brenmoorstudiebeurs}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor, de hoofdstad van Brenland (verzonnen), biedt een studiebeurs aan elke
+schoolverlater die op het eindexamen 70 of meer van de 100 punten haalt. Scores zijn
+gehele punten. Een onderzoek volgt 6\,000 schoolverlaters tot de leeftijd van 30 jaar en registreert
+hun logaritme van het inkomen, of zij de studiebeurs of een gelijkwaardige toekenning van elders
+hebben gekregen, en het logaritme van het inkomen van hun ouders op het moment van het examen. Een
+statisticus past \omterm{def:b3:regression-discontinuity:local-linear}{lokale lineaire regressies} met driehoekige gewichten toe, met de
+\omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} op 69.5 gelegd, eerst voor alle leerlingen en daarna voor alle leerlingen behalve die
+van één school, waar, zo bleek, een docent tentamens had herbeoordeeld, waarbij sommige
+tentamens met 67--69 naar 70 werden opgehoogd. Robuuste
+standaardfouten staan tussen haakjes. % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={Sprong in}, column type=l, string replace={award}{beurs}, string replace={earnings}{arbeidsinkomen}, string replace={earnings at 60}{arbeidsinkomen op 60-jarige leeftijd}, string replace={parents' income}{inkomen van ouders}},
+  columns/window/.style={column name={Venster}, column type=c},
+  columns/all/.style={column name={Alle leerlingen}, column type=l},
+  columns/without/.style={column name={Zonder de school}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+``Inkomen'' en ``toekenning'' liggen op de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} van 70; ``inkomen bij 60'' plaatst
+de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} in plaats daarvan op 59.5, waar niets gebeurt. Een dichtheidstest bij de \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde}
+(venster 10) geeft een logaritmische sprong in de dichtheid van de scores van 0.3036 (0.0798) voor alle
+leerlingen en 0.0623 (0.0841) zonder de school. % figdata: scholarship_density
+
+\medskip\noindent\textbf{Deel I --- het aanbod.}
+\begin{enumerate}
+\item Is het ontwerp scherp of fuzzy voor het aanbod? Voor de toekenning?
+\item Interpreteer de sprong in het inkomen bij een venster van 10, voor alle leerlingen, als een
+effect van het krijgen van het aanbod van de studiebeurs.
+\item Geef het 95~\%-betrouwbaarheidsinterval. Is het effect van het aanbod
+van nul verschillend?
+\item Vergelijk de schattingen bij vensters 5, 10 en 20. Wat wijst de stabiliteit van die
+schattingen erop, en waarom dalen de standaardfouten?
+\item Interpreteer de sprong in het inkomen van de ouders. Waarom is dat geruststellend?
+\item Waarom is het effect van het aanbod kleiner dan het effect van de
+studiebeurs zelf?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- benutting.}
+\begin{enumerate}[resume]
+\item Interpreteer de sprong in de toekenning bij een venster van 10.
+\item Bereken de fuzzy-schatting van het effect van de toekenning op het logaritme van het inkomen bij
+een venster van 10, en reken die om naar een percentage.
+\item Bereken die bij vensters 5 en 20.
+\item Benader de standaardfout van de fuzzy-schatting bij een venster van 10 door
+de standaardfout van de sprong in het inkomen te delen door de sprong in de toekenning, en geef een
+95~\%-betrouwbaarheidsinterval.
+\item Voor wie is de fuzzy-schatting een effect? Beschrijf de twee soorten leerlingen
+die de schatting buiten beschouwing laat.
+\item Formuleer de aanname dat het aanbod het inkomen alleen beïnvloedt via de
+toekenning, en geef één manier waarop ze zou kunnen mislukken.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- controles.}
+\begin{enumerate}[resume]
+\item Interpreteer de sprong in het inkomen bij 60.
+\item De placebo gebruikt alleen scores van 50 tot 69. Waarom moet het venster van een
+placebodrempelwaarde vóór de echte \omterm{def:b3:regression-discontinuity:running-variable}{drempelwaarde} eindigen?
+\item Bij welk venster rapporteert men de hoofdschatting, en wat wordt er naast die
+schatting nog gerapporteerd?
+\item De critici van de studie stellen dat het effect van de studiebeurs vooral het effect is van
+het halen van een prestigieuze drempel, die werkgevers zien. Welk bewijs kan
+de twee van elkaar onderscheiden?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- de docent.}
+\begin{enumerate}[resume]
+\item Bereken de $t$-statistiek van de dichtheidstest voor alle leerlingen en zonder
+de school. Wat laten ze zien?
+\item Reken de logaritmische sprong voor alle leerlingen om naar een verhouding van dichtheden.
+\item Wie zijn de herbeoordeelde leerlingen, en hoe verschillen zij van de anderen net
+boven 70?
+\item In welke richting zou de herbeoordeling de sprong in het inkomen moeten vertekenen? Vergelijk
+de schattingen met en zonder de school bij elk venster.
+\item Waarom onthullen de sprong in het inkomen van de ouders de herbeoordeling niet?
+\item Het weglaten van de school verwijdert de manipulatie, maar ook enkele eerlijke leerlingen.
+Wanneer zou dat een probleem zijn?
+\item Stel een donutontwerp voor de volledige steekproef voor en zeg wat het zou weglaten.
+\item Formuleer het resultaat: het effect van de studiebeurs op het inkomen bij de
+drempel, met het bijbehorende interval en het bewijs uit de dichtheidstest.
+\end{enumerate}
+\end{problem}

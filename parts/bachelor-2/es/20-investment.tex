@@ -1,0 +1,395 @@
+\chapter{Inversión}\label{ch:b2:investment}
+
+% figdata: recession (inv -31.4, cons -1.9); iy_summary (USA late 20.3)
+La inversión es la componente más volátil del gasto. En Estados Unidos ha representado, en promedio, alrededor de una quinta parte del PIB desde
+1950, y desde finales de 2007 hasta mediados de 2009 la inversión privada real cayó un 31 por ciento, mientras que el consumo real cayó
+un 2 por ciento. La teoría de este capítulo afirma que una empresa invierte cuando el mercado valora su capital por encima de
+lo que cuesta reponerlo. El gráfico somete esa idea a una primera prueba con los datos que Grunfeld recopiló sobre once grandes empresas
+estadounidenses entre 1935 y 1954.
+
+\begin{openingchart}{Inversión bruta frente al valor de mercado de la empresa, once empresas de Estados Unidos, 1935--1954, cada una
+  dividida por el promedio propio de la empresa en el período (220 observaciones empresa-año).}{Datos incluidos en statsmodels (dominio público), grunfeld
+  (datos de Grunfeld recreados por Kleiber y Zeileis); cálculo propio}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.5\linewidth, xmin=0, xmax=2.5, ymin=0, ymax=2.6,
+    xlabel={Valor de mercado, relativo al promedio de la empresa}, ylabel={Inversión, relativa al promedio de la empresa}]
+  \addplot[only marks, mark=*, mark size=1.2pt, omDef, fill opacity=0.6]
+    table[x=v_rel, y=i_rel] {figdata/bachelor-2/20-investment/out/grunfeld.csv};
+  \addplot[omThm, thick, domain=0:2.5, samples=2] {0.93*x + 0.07};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: grunfeld_summary (n 220, firms 11, corr 0.57, slope 0.93)
+En los años en que el valor de mercado de una empresa era alto en relación con su propio promedio, invertía más: la correlación en las
+220 observaciones empresa-año es 0.57, y la recta ajustada tiene una pendiente de 0.93. Pero la nube de puntos es amplia: con el mismo valor relativo, algunas
+empresas invirtieron la mitad de su promedio y otras el doble. Este capítulo construye la teoría que predice la pendiente y
+se pregunta qué más impulsa la inversión: la incertidumbre, que hace valioso esperar, y las finanzas, cuyo papel es objeto de debate.
+
+\begin{recall}
+Del volumen de primer año: el precio de alquiler del capital y el producto marginal del capital. Del \cref{ch:b2:asset-prices}: el
+valor de un activo como el valor actual de lo que paga. De los libros de matemáticas: sistemas de dos ecuaciones diferenciales
+y sus diagramas de fases.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b2:investment:symbols}
+$K$ es el stock de capital e $I$ la inversión bruta; $\delta$ la tasa de depreciación; $r$ el tipo de interés real; $p_K$ el precio de una
+unidad de capital; $q$ el valor de una unidad de capital instalado en relación con su precio; $\chi$ el parámetro de \omterm{def:b2:investment:adjustment-cost}{coste de ajuste}.
+\end{notation}
+
+\section{El coste de uso del capital}\label{sec:b2:investment:user-cost}
+
+Una empresa que compra una máquina a precio $p_K$ y la conserva durante un año renuncia a intereses $rp_K$, pierde $\delta p_K$ por desgaste y gana $\pi_K p_K$ si el
+precio de las máquinas sube a una tasa $\pi_K$.
+
+\begin{definition}[Coste de uso del capital]\label{def:b2:investment:user-cost}
+El \emph{coste de uso del capital}\index{coste de uso del capital} es el coste de mantener una unidad de capital durante un período:
+$p_K(r + \delta - \pi_K)$, donde $\pi_K$ es la tasa de variación del precio de los bienes de capital.
+\end{definition}
+
+\begin{definition}[Stock de capital deseado]\label{def:b2:investment:desired-capital}
+El \emph{stock de capital deseado}\index{stock de capital deseado} es el stock en el que el valor del producto marginal del
+capital iguala a su coste de uso.
+\end{definition}
+
+Con producción $Y = AK^\alpha L^{1-\alpha}$ y precio del producto igual a 1, el producto marginal es $\alpha Y/K$, de modo que el stock deseado es $K^* = \alpha Y/(p_K(r + \delta - \pi_K))$. Con $\alpha = 0.3$, $Y = 1\,000$, $p_K = 1$,
+$r = 0.05$, $\delta = 0.10$ y $\pi_K = 0$, el coste de uso es 0.15 y $K^* = 2\,000$. Una subida del tipo de interés hasta 0.07 eleva el coste de uso a 0.17 y reduce $K^*$ a 1\,765.
+Los impuestos actúan de la misma manera: un impuesto sobre los beneficios reduce el valor del producto marginal después de impuestos, y las deducciones por
+depreciación o los créditos por inversión reducen el precio efectivo $p_K$.
+
+El \omterm{def:b2:investment:desired-capital}{stock de capital deseado} indica dónde quiere estar la empresa, no con qué rapidez llega allí. Si la empresa pudiera ajustarse sin
+coste, una caída del tipo de interés produciría un salto instantáneo del stock de capital, una tasa de inversión infinita durante
+un instante. En realidad, la inversión se reparte a lo largo de varios años.
+
+\section{Costes de ajuste y \texorpdfstring{$q$}{q} de Tobin}\label{sec:b2:investment:q}
+
+\begin{definition}[Coste de ajuste]\label{def:b2:investment:adjustment-cost}
+Un \emph{coste de ajuste}\index{coste de ajuste} es un coste de modificar el stock de capital además del precio de los
+bienes de capital, como la instalación, las interrupciones y la formación, que crece más que proporcionalmente a la velocidad de
+la inversión.
+\end{definition}
+
+Sea el coste de invertir $I$ con capital $K$ igual a $I + \tfrac{\chi}{2}(I/K - \delta)^2K$: el precio de los bienes, más un coste convexo que es nulo cuando la empresa solo repone
+el capital desgastado. Sea $q$ el valor para la empresa, en valor actual, de una unidad adicional de capital instalado, medido en relación con
+su precio $p_K = 1$. La empresa invierte hasta que el coste marginal de una unidad, $1 + \chi(I/K - \delta)$, iguala a $q$:
+\begin{equation}\label{eq:b2:investment:q}
+\frac{I}{K} = \delta + \frac{q - 1}{\chi}.
+\end{equation}
+Con $\chi = 10$ y $\delta = 0.08$, una empresa con $q = 1.3$ invierte el 11 por ciento de su capital al año; con $q = 1$ solo repone lo que se desgasta.
+
+\begin{definition}[q de Tobin]\label{def:b2:investment:tobins-q}
+La \emph{q de Tobin}\index{q de Tobin} es la razón entre el valor del capital y su coste de reposición. La \emph{$q$ marginal} es el valor
+de una unidad adicional de capital instalado entre su precio; la \emph{$q$ media} es el valor de mercado de la empresa entre el
+coste de reposición de todo su stock de capital.
+\end{definition}
+
+La $q$ marginal impulsa la inversión, pero no puede observarse; la $q$ media sí, a partir de los precios de las acciones. Cuando la empresa tiene rendimientos constantes a
+escala en la producción y en los \omterm{def:b2:investment:adjustment-cost}{costes de ajuste} y toma los precios como dados, ambas coinciden, un resultado que este libro
+acepta. La teoría afirma entonces que, si se regresa la inversión sobre la $q$ media, nada más debería importar.
+
+\begin{model}{Teoría $q$ de la inversión}
+\assumes Empresas que maximizan su valor de mercado, \omterm{def:b2:investment:adjustment-cost}{costes de ajuste} convexos y, para la prueba, rendimientos constantes, de modo que
+la $q$ media, observada en los precios de las acciones, iguala a la $q$ marginal.
+\predicts La inversión crece con la $q$, y dada la $q$, nada más, como el flujo de caja o las ventas, ayuda a predecir la inversión.
+\tested Dentro de las empresas de Grunfeld, manteniendo fijo el stock de capital, la inversión crece con el valor de mercado (la regresión de efectos
+fijos de \cref{exo:b2:investment:7}, 0.110 por dólar de valor); el gráfico inicial ilustra la misma correlación.
+El valor de mercado no es aquí la $q$, así que esto es consistente con la teoría y no una prueba de ella; la prueba de su segunda
+predicción está en el siguiente campo.
+\breaks El ajuste es bajo, y el flujo de caja predice la inversión dada la $q$, sobre todo en algunos grupos de empresas (Fazzari,
+Hubbard y Petersen, 1988); si eso refleja las finanzas o una $q$ mal medida es objeto de debate (véase el recuadro siguiente).
+\end{model}
+
+\section{El diagrama de fases de \texorpdfstring{$q$}{q}}\label{sec:b2:investment:phase}
+
+Dos ecuaciones describen la dinámica. El stock de capital crece cuando $q > 1$: $\dot K = K(q - 1)/\chi$ según \eqref{eq:b2:investment:q}. El valor del capital instalado produce su
+producto marginal más las ganancias de capital, y debe rendir la rentabilidad exigida: $(r + \delta)q = \mathit{MPK}(K) + \dot q$, cerca del estado estacionario, donde el
+término de \omterm{def:b2:investment:adjustment-cost}{coste de ajuste} es despreciable. Así, $\dot q = 0$ donde $q = \mathit{MPK}(K)/(r + \delta)$, una curva decreciente, y $\dot K = 0$ donde $q = 1$. En el estado estacionario $\mathit{MPK}(K^*) = r + \delta$: el \omterm{def:b2:investment:desired-capital}{stock de capital deseado}
+de la sección sobre el coste de uso.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.95]
+  \draw[->] (0,0) -- (7,0) node[below] {$K$};
+  \draw[->] (0,0) -- (0,4.6) node[left] {$q$};
+  \draw[omThm, thick] (0,2) -- (6.6,2) node[right, font=\footnotesize] {$\dot K = 0$};
+  \draw[omDef, thick, domain=1:6.4, samples=40] plot (\x, {6/(\x+0.5)}) node[right, font=\footnotesize] {$\dot q = 0$};
+  \draw[omMeth, very thick, domain=1.1:6.4, samples=40] plot (\x, {2 + 0.9*(2.5-\x)/(\x-0.3)});
+  \node[omMeth, font=\footnotesize, anchor=west] at (1.85,3.45) {senda de silla};
+  \draw[omMeth, thin] (1.85,3.4) -- (1.3,3.1);
+  \node[eqpoint] at (2.5,2) {};
+  \draw[guide] (2.5,2) -- (2.5,0) node[below] {$K^*$};
+  \node[left] at (0,2) {1};
+  \draw[->, thick] (1.2,1.1) -- (1.2,0.65);
+  \draw[->, thick] (1.2,1.1) -- (0.75,1.1);
+  \draw[->, thick] (5.3,3.4) -- (5.3,3.85);
+  \draw[->, thick] (5.3,3.4) -- (5.75,3.4);
+  \draw[->, thick] (5.3,1.5) -- (5.3,1.95);
+  \draw[->, thick] (5.3,1.5) -- (4.85,1.5);
+  \draw[->, thick] (1.6,2.45) -- (1.6,2.0);
+  \draw[->, thick] (1.6,2.45) -- (2.05,2.45);
+\end{tikzpicture}
+
+{\small El diagrama de fases de $q$. Por encima de $q = 1$ el stock de capital crece; por encima de la curva $\dot q = 0$, $q$ aumenta. Solo la senda de silla, que tiene pendiente
+negativa y pasa por el estado estacionario, conduce a él: una empresa con poco capital tiene un $q$ alto, invierte, y $q$ desciende a medida que el capital
+se acumula.}
+\end{omfigure}
+
+Una empresa con menos capital que $K^*$ tiene un producto marginal elevado, y por tanto un $q$ alto, e invierte; a medida que el capital se acumula, $q$ vuelve a 1. El
+diagrama muestra lo que ocurre con un cambio en la política o en los precios. Considérese una reducción permanente del impuesto sobre los beneficios, anunciada y en vigor
+de inmediato: el producto marginal después de impuestos aumenta, y la curva $\dot q = 0$ se desplaza hacia arriba. El capital no puede saltar, pero $q$, un precio fijado en un
+mercado, sí puede: salta a la nueva senda de silla, y la empresa invierte hasta que el capital alcanza su nuevo y más alto estado estacionario.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=1.15]
+  \draw[->] (0,0) -- (7,0) node[below] {$K$};
+  \draw[->] (0,0) -- (0,4.6) node[left] {$q$};
+  \draw[omThm, thick] (0,2) -- (6.6,2) node[right, font=\footnotesize] {$\dot K = 0$};
+  \draw[omDef, thick, domain=1:6.4, samples=40] plot (\x, {6/(\x+0.5)});
+  \node[omDef, font=\footnotesize, anchor=west] at (6.4,0.75) {antes};
+  \draw[omDef, thick, dashed, domain=1.6:6.4, samples=40] plot (\x, {8/(\x+0.5)});
+  \node[omDef, font=\footnotesize, anchor=west] at (6.4,1.15) {después};
+  \draw[omMeth, very thick, domain=2.5:5.6, samples=40] plot (\x, {2 + 0.6*(3.5-\x)/(\x-1.5)});
+  \node[omMeth, font=\footnotesize, anchor=south west] at (4.3,2.0) {nueva senda de silla};
+  \node[eqpoint] at (2.5,2) {};
+  \node[eqpoint] at (3.5,2) {};
+  \node[font=\footnotesize, below] at (2.5,1.95) {$E_0$};
+  \node[font=\footnotesize, below] at (3.6,1.95) {$E_1$};
+  \node[left] at (0,2) {1};
+  \draw[->, thick, black!70] (2.5,2.06) -- (2.5,2.56);
+  \node[font=\footnotesize, anchor=east] at (2.3,2.3) {salto};
+  \draw[->, thick, black!70] (2.62,2.66) -- (3.3,2.2);
+\end{tikzpicture}
+
+{\small Una reducción permanente del impuesto sobre los beneficios. La curva $\dot q = 0$ se desplaza hacia arriba; el stock de capital parte de $E_0$, $q$ salta de inmediato a la nueva
+senda de silla, y el capital y $q$ se mueven juntos a lo largo de ella hasta el nuevo estado estacionario $E_1$, con $q$ de nuevo en 1.}
+\end{omfigure}
+
+El mismo diagrama sirve para los demás casos. Una reducción anunciada hoy pero en vigor solo el año siguiente hace que $q$ salte hoy, en menor medida, y
+la inversión empiece antes de la reducción. Una reducción temporal eleva $q$ en menor medida que una permanente, y por tanto eleva la inversión en menor medida:
+la empresa no instalará capital cuya instalación tiene \omterm{def:b2:investment:adjustment-cost}{coste de ajuste} y que luego querría desprenderse.
+
+\section{Inversión irreversible en condiciones de incertidumbre}\label{sec:b2:investment:irreversible}
+
+Gran parte del capital, una vez instalado, no puede revenderse salvo con una gran pérdida: un atracadero, una mina, una máquina construida para una sola planta.
+Entonces, invertir hoy tiene un coste que el coste de uso no recoge: renuncia a la posibilidad de esperar a ver cómo evoluciona la situación.
+
+\begin{definition}[Valor de opción de esperar]\label{def:b2:investment:option-value}
+El \emph{valor de opción de esperar}\index{valor de opción de esperar} es la cuantía en que el valor de poder
+decidir más tarde sobre una inversión irreversible supera al valor de decidir ahora.
+\end{definition}
+
+Considérese un proyecto que cuesta 100, un coste hundido una vez desembolsado, que obtiene un beneficio $x_0$ este año y que, desde el año siguiente, obtiene $x_0(1 + u)$ o $x_0(1 - u)$ para siempre,
+igual de probables; $r = 0.10$. Invertir ahora vale $11x_0 - 100$, ya que 1 al año para siempre a partir de hoy vale $1.1/0.1 = 11$. El valor actual neto es positivo
+cuando $x_0 > 9.09$. Si se espera un año, la empresa invierte solo en el estado bueno. Con $x_0 = 10$ y $u = 0.5$, invertir ahora vale 10; esperar vale
+$\tfrac12(11 \times 15 - 100)/1.1 = 29.55$, ya que en el estado malo, con beneficio 5, la empresa no invierte. Aunque el proyecto tiene un valor actual neto positivo, la empresa espera.
+El listado obtiene, para cada grado de incertidumbre $u$, el beneficio por encima del cual la empresa invierte de inmediato.
+
+\omcode{code/bachelor-2/20-investment/listings/wait.py}{1}{31}{El beneficio que desencadena una inversión irreversible, para
+cuatro grados de incertidumbre.}\label{lst:b2:investment:wait}
+
+\omoutput{code/bachelor-2/20-investment/outputs/wait.txt}{Sin incertidumbre, la empresa invierte en cuanto el valor actual
+neto es positivo; con más incertidumbre espera a un beneficio más alto.}\label{out:b2:investment:wait}
+
+% code: listings/wait.py
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=18, ymin=-40, ymax=110, width=0.62\linewidth,
+    height=0.42\linewidth, xlabel={Beneficio de este año, $x_0$}, ylabel={Valor}, xtick={0,9.09,15.58},
+    xticklabels={0,9.09,15.58}, legend style={at={(1.03,0.5)}, anchor=west}]
+  \addplot[omDef, very thick, domain=0:18, samples=2] {11*x - 100};
+  \addlegendentry{Invertir ahora}
+  \addplot[omThm, very thick, domain=0:18, samples=80] {max(0, (16.5*x - 100)/2.2) + max(0, (5.5*x - 100)/2.2)};
+  \addlegendentry{Esperar un año}
+  \draw[black!40] (axis cs:0,0) -- (axis cs:18,0);
+  \node[eqpoint] at (axis cs:15.584,71.43) {};
+  \draw[guide] (axis cs:15.584,71.43) -- (axis cs:15.584,-40);
+  \draw[guide] (axis cs:9.09,0) -- (axis cs:9.09,-40);
+\end{axis}
+\end{tikzpicture}
+
+{\small El umbral del valor de opción, $u = 0.5$. Invertir ahora tiene un valor actual neto positivo por encima de un beneficio de 9.09, pero esperar vale
+más hasta que el beneficio alcanza 15.58, donde se cruzan las dos líneas.}
+\end{omfigure}
+
+El umbral sube con la incertidumbre: 11.48 cuando $u = 0.25$, 15.58 cuando $u = 0.5$, 24.24 cuando $u = 0.75$. De ello se derivan dos predicciones. En épocas de mayor incertidumbre las empresas invierten
+menos, y responden menos a un aumento dado de la demanda, porque la demanda debe superar un umbral más alto antes de que actúen.
+
+\begin{model}{Inversión irreversible}
+\assumes Inversión que no puede deshacerse sin pérdida, incertidumbre sobre los beneficios futuros que el tiempo resuelve, y la
+posibilidad de aplazarla.
+\predicts Las empresas esperan a beneficios muy por encima del nivel en el que el valor actual neto se vuelve positivo; mayor incertidumbre
+reduce la inversión y su respuesta a la demanda.
+\tested En un panel de empresas, pasar del cuartil inferior al superior de incertidumbre suele reducir a la mitad la respuesta
+de la inversión en el primer año a un shock de demanda (Bloom, Bond y Van Reenen 2007).
+\breaks Cuando la inversión puede revenderse, cuando esperar permite entrar primero a un competidor, o cuando la incertidumbre no se resuelve con
+la espera: entonces el valor de opción se reduce.
+\end{model}
+
+\section{Restricciones de financiación}\label{sec:b2:investment:finance}
+
+\begin{definition}[Restricción de financiación]\label{def:b2:investment:financing-constraint}
+Una empresa se enfrenta a una \emph{restricción de financiación}\index{restricción de financiación} cuando los fondos externos, procedentes de prestamistas o de nuevas acciones,
+le cuestan más que los fondos internos, de modo que su inversión depende de su propio flujo de caja además del valor de la
+inversión.
+\end{definition}
+
+Si los prestamistas saben menos sobre un proyecto que la empresa, como en el \cref{ch:b2:adverse-selection}, la financiación externa lleva aparejada una prima, y una empresa con
+poca liquidez puede renunciar a proyectos con $q > 1$. La contrastación regresa la inversión sobre $q$ y sobre el flujo de caja: según la teoría de $q$ por sí sola, el flujo de caja
+no debería importar.
+
+\begin{debate}[¿Las restricciones de financiación determinan la inversión?]
+% ledger: b2:fhp1988, b2:kz1997
+Fazzari, Hubbard y Petersen (1988) hallaron que la inversión respondía con fuerza al flujo de caja, dado $q$, entre empresas de rápido crecimiento
+que no pagaban dividendos, cuyo $q$ se mantenía alto durante largos periodos: empresas que, según sostenían, no podían captar fondos externos.
+Kaplan y Zingales (1997) analizaron en profundidad las 49 empresas con dividendos bajos de aquel estudio: solo en el 15 por ciento de las
+observaciones empresa-año había alguna duda sobre si la empresa podía conseguir fondos para invertir más, y las empresas que parecían menos
+restringidas tenían la mayor sensibilidad de la inversión al flujo de caja. Una sensibilidad alta, concluyeron, no puede interpretarse como
+prueba de la existencia de una restricción. Las dos interpretaciones difieren en lo que mide el coeficiente del flujo de caja; la evidencia disponible hasta ahora no
+permite zanjar cuánta inversión frenan las restricciones de financiación ni en qué empresas.
+\end{debate}
+
+\section{Inventarios y vivienda}\label{sec:b2:investment:housing}
+
+Los inventarios, es decir, los bienes que las empresas mantienen en stock, son una parte pequeña de la inversión, pero una parte grande de sus oscilaciones, ya que una empresa
+que espera que sus ventas caigan reduce la producción por debajo de las ventas y consume sus existencias. La vivienda es capital en poder de los hogares,
+y a ella se le aplica la lógica de $q$: cuando los precios de la vivienda son altos en relación con el coste de construirla, la construcción aumenta.
+
+\begin{record}[Inversión en vivienda en torno a 2006]
+% figdata: house_summary (rise_96_06 49.4, fall_06_12 -25.8, iy_2006 22.9, iy_2010 18)
+En Estados Unidos, los precios de la vivienda (base de datos Jordà--Schularick--Taylor), deflactados por el índice de precios al consumo del BLS, aumentaron un 49 por ciento entre 1996 y 2006 y luego descendieron un 26
+por ciento hasta 2012. La inversión total, de la que la vivienda forma parte, pasó del 22.9 por ciento del PIB en 2006 al 18.0 por ciento en 2010.
+\end{record}
+
+El caso es un episodio concreto. A más largo plazo, la participación del producto que invierten las economías ha variado mucho.
+
+\begin{omchart}{Inversión bruta como porcentaje del PIB, Estados Unidos, Alemania y Japón, 1870--2020; los huecos
+  corresponden a series sin datos.}{Base de datos Jordà--Schularick--Taylor Macrohistory Database (iy)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.8\linewidth, height=0.42\linewidth, xmin=1870, xmax=2020, ymin=0, ymax=40,
+    xlabel={Año}, ylabel={Porcentaje del PIB}, xtick={1880,1900,1920,1940,1960,1980,2000,2020},
+    xticklabel style={/pgf/number format/1000 sep=}, unbounded coords=jump, legend style={at={(0.5,-0.3)},
+    anchor=north, legend columns=3, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/20-investment/out/iy.csv};
+  \addplot[omThm, thick, dashed] table[x=year, y=DEU] {figdata/bachelor-2/20-investment/out/iy.csv};
+  \addplot[omMeth, thick, dotted] table[x=year, y=JPN] {figdata/bachelor-2/20-investment/out/iy.csv};
+  \legend{Estados Unidos, Alemania, Japón}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: iy_summary (USA 16.9 then 20.3; DEU 12.8 then 23.4, peak 29.8 in 1964; JPN 15.5 then 27.7, peak 36.5 in 1973)
+Antes de 1914, los tres países invertían entre el 13 y el 17 por ciento del PIB de media; desde 1950, las medias son del 20.3 por ciento en
+Estados Unidos, del 23.4 en Alemania y del 27.7 en Japón, donde la participación alcanzó su máximo del 36.5 por ciento en 1973.
+
+\section{Ejercicios}\label{sec:b2:investment:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:investment:1}
+Léase el gráfico de apertura. ¿Qué predice la teoría de $q$ para la relación que muestra y qué del gráfico no explica el
+valor de mercado?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:investment:2}
+Una máquina cuesta 200; el tipo de interés es del 4 por ciento, la depreciación del 6 por ciento y los precios de las máquinas suben un 1 por ciento al año.
+Calcúlese el coste de uso.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:investment:3}
+Léase el gráfico de las participaciones de la inversión. ¿Cuándo alcanzó Japón su máximo y cómo se comparan las medias anteriores a 1914 y posteriores a 1950?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:investment:4}
+¿Qué observación en un panel de empresas refutaría la predicción de la teoría de $q$ según la cual, dado $q$, ningún otro factor predice
+la inversión? ¿Reporta alguna el recuadro de debate?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:investment:5}
+Con $\alpha = 0.3$, $Y = 1\,000$ y un coste de uso de 0.15, el \omterm{def:b2:investment:desired-capital}{stock de capital deseado} es 2\,000. Prevéase y luego calcúlese el stock deseado si el
+tipo de interés sube dos puntos.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:investment:6}
+Con $\chi = 10$ y $\delta = 0.08$, hállese la tasa de inversión cuando $q = 1.3$ y cuando $q = 0.9$. ¿Qué significa un $q$ inferior a 1?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:investment:7}
+\textbf{(D)} Con los datos de Grunfeld, regrésese la inversión sobre el valor de mercado y el capital, primero agrupados y luego con una constante para
+cada empresa. Compárense los coeficientes y explíquese por qué difieren.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:investment:8}
+Utilícese el diagrama de fases para predecir la trayectoria de $q$ y de la inversión tras un aumento permanente de los beneficios anunciado hoy para
+entrar en vigor dentro de un año.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:investment:9}
+En el proyecto de la sección de inversión irreversible, sea $u = 0.25$ y $x_0 = 10$. ¿Debe la empresa invertir ahora?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:investment:10}
+Derívese \eqref{eq:b2:investment:q} a partir del coste de la inversión $I + \tfrac{\chi}{2}(I/K - \delta)^2K$ y del valor $q$ de una unidad de capital instalado.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:investment:11}
+Para el proyecto de la sección de inversión irreversible, muéstrese que, mientras el estado malo no invierte, el beneficio de activación
+es $x^* = C(1 - 1/k)/(L(1 - (1 + u)/k))$, donde $C$ es el coste del proyecto, $k = 2(1 + r)$ y $L = (1 + r)/r$, y que aumenta con $u$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:investment:12}
+Supóngase que el flujo de caja de hoy señala mayores beneficios en años futuros y que la $q$ del mercado bursátil mide la $q$ marginal con error.
+Explíquese por qué el flujo de caja puede entonces predecir la inversión, dada la $q$ medida, incluso para una empresa sin \omterm{def:b2:investment:financing-constraint}{restricción de financiación}.
+\end{exercise}
+
+\section{Problema: el terminal de contenedores de Brenmoor}\label{sec:b2:investment:problem}
+
+\begin{problem}[{Problema de fin de semana --- el terminal de contenedores de Brenmoor decide cuántas grúas poseer, con qué rapidez comprarlas y
+cuándo construir un nuevo muelle irreversible}]
+\label{pb:b2:investment:1}
+Los importes están en millones de dalens.
+
+\medskip
+\noindent\textbf{Parte I --- El coste de uso.} Una grúa cuesta 50; el tipo de interés es del 6 por ciento, las grúas se deprecian al 8 por ciento al
+año y los precios de las grúas suben un 2 por ciento al año. El ingreso marginal de la $K$-ésima grúa es $20 - K$ al año.
+\begin{enumerate}
+  \item ¿Cuál es el coste de uso de una grúa?
+  \item ¿Cuántas grúas quiere el terminal?
+  \item El tipo de interés sube al 8 por ciento. ¿Cuáles son el coste de uso y el stock deseado?
+  \item En cambio, los precios de las grúas dejan de subir. ¿Cuál es el coste de uso?
+  \item En cambio, una subvención reduce el precio de una grúa a 45. ¿Cuáles son el coste de uso y el stock deseado?
+  \item ¿Por qué la depreciación entra en el coste de uso si no se paga ningún dinero por ella?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Costes de ajuste y $q$.} El terminal posee 10 grúas; sus acciones valen 900. Tómese $\chi = 10$ y
+$\delta = 0.08$.
+\begin{enumerate}[resume]
+  \item ¿Cuál es su $q$ medio?
+  \item ¿Bajo qué condición es igual el $q$ medio al $q$ marginal?
+  \item Suponiendo que ambos son iguales, ¿cuál es su tasa de inversión y cuántas grúas al año compra?
+  \item ¿Cuánto invertiría si $q = 1$?
+  \item ¿Y con $q = 0.8$?
+  \item ¿Por qué el terminal no compra de una vez las cuatro grúas adicionales que desea?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Un atraque irreversible.} Un atraque nuevo cuesta 100, no puede revenderse y obtiene 12 este año. A partir del
+próximo año obtiene 18 o 6 al año para siempre, con igual probabilidad. El tipo de interés es del 10 por ciento.
+\begin{enumerate}[resume]
+  \item ¿Cuál es el valor actual neto de construir ahora?
+  \item ¿Cuál es el valor de esperar un año?
+  \item ¿Cuál es el \omterm{def:b2:investment:option-value}{valor de opción de esperar}?
+  \item ¿Qué debe hacer el terminal?
+  \item Si el atraque pudiera revenderse a su coste, ¿qué haría?
+  \item Si los beneficios del próximo año fueran 15 o 9, ¿cuánto valdría esperar y qué debería hacer?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- El desencadenante.} Los beneficios del próximo año son $x_0(1 + u)$ o $x_0(1 - u)$.
+\begin{enumerate}[resume]
+  \item ¿Para qué beneficio $x_0$ es nulo el valor actual neto de construir ahora?
+  \item Con $u = 0.5$, ¿a partir de qué beneficio construye el terminal de inmediato?
+  \item ¿Y con $u = 0.75$?
+  \item ¿Por qué varios terminales que se enfrentan a un aumento de la incertidumbre reducen conjuntamente la inversión agregada?
+  \item ¿Qué evidencia contradiría la predicción de la pregunta 22?
+  \item Enúnciese el resultado: el \omterm{def:b2:investment:option-value}{valor de opción de esperar} con un beneficio de 12 y el beneficio que desencadena la inversión, frente
+    a la regla del valor actual neto.
+\end{enumerate}
+\end{problem}

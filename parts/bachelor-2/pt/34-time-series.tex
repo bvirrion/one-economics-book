@@ -1,0 +1,425 @@
+\chapter{Séries temporais: um primeiro curso}\label{ch:b2:time-series}
+
+A maior parte dos dados macroeconômicos são séries temporais: um país, observado trimestre após trimestre. Cada observação se parece com a
+anterior, as amostras são curtas e muitas séries oscilam sem voltar a um nível fixo. Os métodos de regressão dos últimos quatro capítulos
+supunham observações independentes; este capítulo mostra o que muda quando elas não são. O gráfico
+mostra o principal perigo: duas séries que não têm nada a ver uma com a outra.
+
+\begin{openingchart}{Dois passeios aleatórios simulados e independentes de 200 passos (cada passo, uma extração da normal padrão), e a
+  regressão de um sobre o outro: $R^2 = 0.548$, $t = -15.5$.}{Simulação (com semente fixa); cálculo próprio}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={Passo}, ylabel={Nível},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{passeio A}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{passeio B}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+Cada passeio acrescenta um passo aleatório independente ao seu valor anterior; os dois foram sorteados separadamente. No entanto, a regressão de B sobre
+A tem um $R^2$ de 0.55 e uma estatística $t$ de $-15.5$. O par foi escolhido para ilustrar o ponto; a primeira listagem do capítulo
+mede com que frequência um resultado desses aparece por acaso.
+
+\begin{recall}
+Do volume do primeiro ano: logaritmos e taxas de crescimento, o estimador de MQO, $R^2$, testes e intervalos de confiança. Do
+\cref{ch:b2:regression-inference}: erros padrão robustos e o tamanho de um teste. Do \cref{ch:b2:business-cycles}:
+remoção da tendência e o \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico}.
+\end{recall}
+
+\section{Tendência e sazonalidade}\label{sec:b2:time-series:trend}
+
+Uma série $y_t$, $t = 1, \dots, T$, costuma ter uma \emph{tendência}, um movimento lento e persistente, como o crescimento do PIB real,
+e uma \emph{sazonalidade}, um padrão que se repete a cada ano, como as vendas no varejo, que atingem o pico em dezembro. As estatísticas oficiais
+costumam publicar séries com ajuste sazonal, nas quais a sazonalidade foi estimada e removida; todas as séries usadas a seguir
+são dessazonalizadas. Para tratar a tendência, tomam-se logaritmos e diferenças: $100\Delta\ln y_t$ é a taxa de crescimento
+em por cento e, para uma série trimestral, quatro vezes esse valor é a taxa anualizada. O desvio em relação a uma tendência suave foi o
+ciclo econômico do \cref{ch:b2:business-cycles}.
+
+\section{Autocorrelação}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[Função de autocorrelação]\label{def:b2:time-series:acf}
+A \emph{função de autocorrelação}\index{função de autocorrelação} de uma série fornece, para cada defasagem $k$, a correlação
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$ entre a série e ela mesma $k$ períodos antes. Sua
+versão amostral é $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$.
+\end{definition}
+
+\begin{omchart}{Autocorrelações amostrais da inflação trimestral dos EUA (anualizada) e da taxa de desemprego, defasagens de 1 a 12
+  trimestres, 1959--2009. Linhas tracejadas: $\pm1.96/\sqrt{T}$, a faixa de 95 por cento para uma série sem
+  autocorrelação.}{Banco de dados macrodata do statsmodels (FRED e Bureau of Labor Statistics); cálculo próprio}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={Defasagem (trimestres)}, ylabel={Autocorrelação},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{inflação}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{desemprego}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{Autocorrelações amostrais, com a defasagem 1 também calculada
+à mão.}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{Ambas as séries têm memória: o desemprego quase perfeitamente de um
+trimestre para o seguinte.}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+A inflação tem uma primeira autocorrelação de 0.64, e o desemprego, de 0.96; ambas permanecem acima da faixa durante doze trimestres. Uma
+regressão com dados desse tipo tem muito menos observações independentes do que sugerem seus 203 trimestres.
+
+\section{Estacionariedade}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[Estacionariedade fraca]\label{def:b2:time-series:stationarity}
+Uma série é \emph{fracamente estacionária}\index{estacionariedade fraca} se sua média $E[y_t]$ e sua variância $\operatorname{Var}(y_t)$
+não dependem de $t$, e a covariância $\operatorname{Cov}(y_t, y_{t-k})$ depende apenas da defasagem $k$.
+\end{definition}
+
+\begin{definition}[Ruído branco]\label{def:b2:time-series:white-noise}
+Um \emph{ruído branco}\index{ruído branco} é uma série $\varepsilon_t$ com média zero, variância constante $\sigma^2$ e nenhuma
+autocorrelação em qualquer defasagem.
+\end{definition}
+
+Uma série estacionária retorna à sua média; seu passado informa sobre seu futuro, mas cada vez menos em
+horizontes mais longos. Uma série com tendência não é estacionária, nem o é um passeio aleatório (veja a \cref{sec:b2:time-series:unit-roots}). Os
+mínimos quadrados, seus erros padrão e seus testes mantêm o comportamento usual em grandes amostras quando as séries envolvidas são
+estacionárias e suas autocorrelações se extinguem com rapidez suficiente; perdem essa propriedade quando as séries não o são.
+
+\section{Modelos autorregressivos e de médias móveis}\label{sec:b2:time-series:arma}
+
+\begin{definition}[Processo autorregressivo]\label{def:b2:time-series:ar}
+Um \emph{processo autorregressivo}\index{processo autorregressivo} de ordem $p$, AR($p$), é $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$, com $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{ruído branco}.
+\end{definition}
+
+\begin{definition}[Processo de médias móveis]\label{def:b2:time-series:ma}
+Um \emph{processo de médias móveis}\index{processo de médias móveis} de ordem $q$, MA($q$), é $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$, com $\varepsilon_t$ \omterm{def:b2:time-series:white-noise}{ruído branco}.
+\end{definition}
+
+\begin{proposition}[Momentos de um AR(1)]\label{prop:b2:time-series:ar1}
+Se $y_t = c + \phi y_{t-1} + \varepsilon_t$ com $|\phi| < 1$ e $y_t$ estacionária, então
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+Calcula-se a esperança: $\mu = c + \phi\mu$, logo $\mu = c/(1 - \phi)$. Calcula-se a variância, usando que $\varepsilon_t$ é
+não correlacionado com $y_{t-1}$ (que depende apenas de choques anteriores): $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. Multiplica-se $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ por $y_{t-k} - \mu$ e calcula-se a esperança: $\gamma_k = \phi\gamma_{k-1}$ para $k
+\ge 1$, logo $\gamma_k = \phi^k\gamma_0$ e $\rho_k = \phi^k$.
+\end{proof}
+
+Um choque em um AR(1) decai geometricamente: após $h$ períodos resta uma fração $\phi^h$, e metade dela se foi após
+$\ln 0.5/\ln\phi$ períodos, a \emph{meia-vida} do choque. Um MA(1) tem memória de apenas um período: $\rho_1 = \theta/(1 +
+\theta^2)$ e $\rho_k = 0$ para $k \ge 2$ (Exercício 10). Um modelo AR é ajustado por mínimos quadrados de $y_t$ sobre suas próprias defasagens.
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{AR(1) e AR(2) para o desemprego nos EUA, por mínimos quadrados e pelo
+AutoReg do statsmodels.}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{As duas rotas concordam. O coeficiente do AR(1) está próximo de um;
+o AR(2) tem uma segunda defasagem grande e negativa.}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+O coeficiente do AR(1), de 0.988, implica uma meia-vida de 58 trimestres, mais de catorze anos, o que não é uma
+descrição crível de como o desemprego se recupera de uma recessão. O AR(2) conta uma história diferente: uma alta do desemprego é
+seguida de novas altas ($\phi_1 = 1.64$), depois de uma queda ($\phi_2 = -0.68$, $t = -12.9$), a corcova de uma recessão e sua
+recuperação. Um coeficiente tão próximo de um também levanta a questão da próxima seção.
+
+\section{Raízes unitárias e regressão espúria}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[Raiz unitária]\label{def:b2:time-series:unit-root}
+Uma série tem uma \emph{raiz unitária}\index{raiz unitária} se for uma autorregressão cujos coeficientes somam um; o caso mais simples
+é o passeio aleatório $y_t = y_{t-1} + \varepsilon_t$. Seus choques nunca decaem, e sua variância cresce com $t$.
+\end{definition}
+
+\begin{definition}[Regressão espúria]\label{def:b2:time-series:spurious}
+Uma \emph{regressão espúria}\index{regressão espúria} é uma regressão entre séries com raízes unitárias que mostra um
+$R^2$ grande e estatísticas $t$ significativas, embora as séries não tenham nenhuma relação entre si.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{Dois mil pares de passeios aleatórios independentes,
+regredidos em níveis e em diferenças.}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{Em níveis, um teste de tamanho 5 por cento rejeita em 84 por cento
+das vezes; em diferenças, apenas 6 por cento.}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+Em níveis, o teste $t$ rejeita a hipótese nula verdadeira de nenhuma relação em 84 por cento das amostras, e a mediana de $R^2$ é
+0.17. Os resíduos de tal regressão são, eles próprios, um passeio aleatório, e as fórmulas dos erros padrão supõem
+que eles não o são. Em diferenças, em que cada série é \omterm{def:b2:time-series:white-noise}{ruído branco}, o teste rejeita em 5.9 por cento das vezes, como deveria.
+
+\begin{definition}[Teste de Dickey-Fuller]\label{def:b2:time-series:dickey-fuller}
+O \emph{teste de Dickey-Fuller}\index{teste de Dickey-Fuller} testa a hipótese nula de \omterm{def:b2:time-series:unit-root}{raiz unitária} por meio da regressão de $\Delta y_t$
+sobre uma constante (e, possivelmente, uma tendência), $y_{t-1}$ e defasagens de $\Delta y_t$; a estatística é a razão $t$ do coeficiente
+de $y_{t-1}$, comparada com valores críticos obtidos sob a hipótese nula de \omterm{def:b2:time-series:unit-root}{raiz unitária}, que são mais negativos que os da
+distribuição normal.
+\end{definition}
+
+Sob uma \omterm{def:b2:time-series:unit-root}{raiz unitária}, a razão $t$ não segue a distribuição usual: o valor crítico de 5 por cento é de cerca de $-2.9$ com uma
+constante e $-3.4$ com constante e tendência, contra $-1.65$ de um teste normal unilateral. A versão com defasagens de
+$\Delta y_t$ é chamada aumentada.
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{\omterm{def:b2:time-series:dickey-fuller}{Testes de Dickey-Fuller} aumentados sobre o logaritmo do PIB real dos EUA (com uma
+tendência) e sobre sua taxa de crescimento.}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{Não se rejeita a \omterm{def:b2:time-series:unit-root}{raiz unitária} no nível do logaritmo do PIB, e rejeita-se claramente
+na sua taxa de crescimento.}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+O logaritmo do PIB real dá $-2.38$, acima do valor crítico de $-3.43$: os dados não permitem rejeitar uma \omterm{def:b2:time-series:unit-root}{raiz unitária} em torno de uma tendência.
+Sua taxa de crescimento dá $-6.97$, bem abaixo de $-2.88$. O teste tem baixo poder: muitas vezes deixa de rejeitar uma \omterm{def:b2:time-series:unit-root}{raiz unitária} em séries
+que são estacionárias mas persistentes, e 50 anos de dados trimestrais raramente resolvem a questão. A lição prática é
+mais restrita: uma regressão em níveis de séries persistentes precisa de uma justificativa para ser crível, e regressões em taxas de crescimento são
+a escolha padrão mais segura.
+
+\section{Defasagens distribuídas}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[Modelo de defasagens distribuídas]\label{def:b2:time-series:distributed-lag}
+Um \emph{modelo de defasagens distribuídas}\index{modelo de defasagens distribuídas} relaciona $y_t$ aos valores correntes e passados de um regressor:
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$.
+\end{definition}
+
+\begin{definition}[Multiplicador dinâmico]\label{def:b2:time-series:dynamic-multiplier}
+Em um \omterm{def:b2:time-series:distributed-lag}{modelo de defasagens distribuídas}, o \emph{multiplicador dinâmico}\index{multiplicador dinâmico} no horizonte $h$ é $\beta_h$, o efeito
+sobre $y_{t+h}$ de uma variação de uma unidade em $x_t$ isoladamente; o \emph{multiplicador de longo prazo} é $\beta_0 + \beta_1 + \dots + \beta_q$,
+o efeito de uma variação permanente de uma unidade em $x$.
+\end{definition}
+
+Se uma alta de um ponto percentual na alíquota do imposto reduz as vendas em 0.2 por cento no mesmo trimestre, em 0.3 no seguinte e em 0.1 no
+trimestre seguinte, os \omterm{def:b2:time-series:dynamic-multiplier}{multiplicadores dinâmicos} são $-0.2$, $-0.3$ e $-0.1$, e o efeito de longo prazo de uma alta permanente é de $-0.6$ por
+cento. Os coeficientes têm leitura causal apenas se $x$ não estiver relacionado ao erro em todos os avanços e defasagens, as condições do
+\cref{ch:b2:causality-and-experiments} enunciadas no tempo; e, como $u_t$ costuma ser autocorrelacionado, os erros padrão precisam
+da correção da \cref{sec:b2:time-series:hac}.
+
+\section{Previsão e como avaliá-la}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[Previsão fora da amostra]\label{def:b2:time-series:oos}
+Uma \emph{previsão fora da amostra}\index{previsão fora da amostra} de $y_{t+h}$ é feita com um modelo ajustado apenas aos dados
+disponíveis na data $t$; um exercício de \emph{pseudo fora da amostra} repete isso para cada $t$ em um período passado, reajustando-o a cada
+vez, e compara as previsões com o que aconteceu.
+\end{definition}
+
+\begin{definition}[Raiz do erro quadrático médio de previsão]\label{def:b2:time-series:rmse}
+A \emph{raiz do erro quadrático médio de previsão}\index{raiz do erro quadrático médio de previsão} das previsões $\hat y_{t+h}$ é
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$ sobre as $m$ previsões feitas.
+\end{definition}
+
+O ajuste de um modelo dentro da própria amostra o favorece: ele foi escolhido para se ajustar a esses dados. O teste honesto é fora da amostra, contra
+um referencial simples. Para a inflação, o referencial é o \emph{passeio aleatório}: a inflação dos próximos quatro trimestres é igual
+à inflação dos quatro trimestres anteriores.
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{A cada trimestre a partir de 1985, uma previsão por regressão da inflação
+quatro trimestres à frente, reajustada com os dados então disponíveis, contra o passeio aleatório.}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{O passeio aleatório vence.}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{Inflação ao consumidor dos EUA em quatro trimestres, 1986--2009, e suas previsões feitas quatro trimestres antes:
+  por uma regressão sobre a inflação passada, reajustada a cada trimestre, e pelo passeio aleatório (inflação dos quatro trimestres anteriores), por
+  cento.}{statsmodels macrodata (FRED); cálculo nosso}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={Por cento},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{observada}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{regressão}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{passeio aleatório}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+Em 95 previsões, a regressão erra, em raiz do erro quadrático médio, 1.77 ponto percentual, e o passeio aleatório, 1.62. As previsões da regressão
+ficam, em média, acima do resultado observado (um erro médio de $-0.72$): ajustada a dados que incluem a alta inflação dos
+anos 1970, ela continua prevendo um retorno a uma média mais alta, que não se concretizou. Ambas erram a queda de 2009 por vários pontos percentuais.
+
+\begin{record}[Previsões de inflação contra um passeio aleatório]
+% ledger: b2:atkeson-ohanian2001
+Atkeson e Ohanian (2001) compararam três conjuntos de previsões de inflação construídos a partir da relação entre inflação e
+desemprego (um modelo de livro-texto, dois modelos de um tipo então comum na pesquisa, e as previsões do Federal Reserve
+Board) com a previsão ingênua de que a inflação do próximo ano é igual à inflação do ano passado, ao longo dos 15 anos anteriores.
+Nenhuma delas foi mais precisa do que a previsão ingênua, e elas previram a direção da mudança na inflação não
+melhor do que um lance de moeda.
+\end{record}
+
+\section{O que a causalidade de Granger faz e não significa}\label{sec:b2:time-series:granger}
+
+\begin{definition}[Causalidade de Granger]\label{def:b2:time-series:granger}
+Uma série $x$ \emph{causa no sentido de Granger}\index{causa no sentido de Granger} uma série $y$ se valores passados de $x$ ajudam a prever $y_t$ dados os
+valores passados de $y$; o teste é um teste $F$ de que os coeficientes das defasagens de $x$ são todos nulos em uma regressão de $y_t$
+sobre defasagens de $y$ e de $x$.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{O crescimento da moeda ajuda a prever a inflação, e o
+inverso? Quatro defasagens em cada caso.}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{Nenhum dos dois testes rejeita a 5 por cento.}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+Com quatro defasagens trimestrais, o crescimento da moeda não ajuda a prever a inflação ao nível de 5 por cento ($p = 0.076$), nem a
+inflação ajuda a prever o crescimento da moeda ($p = 0.213$). O nome promete mais do que o teste entrega. A causalidade de Granger trata
+de previsão, não de efeitos no sentido do \cref{ch:b2:causality-and-experiments}: uma variável que reage a
+expectativas sobre o futuro, como o preço de um ativo, pode prever um resultado que não causa, e uma política que compensa
+choques pode causar um resultado sem conseguir prevê-lo. O teste responde a uma pergunta de previsão; para essa pergunta, é
+o teste adequado.
+
+\section{Correlação serial em regressões}\label{sec:b2:time-series:hac}
+
+Quando os erros de uma regressão são autocorrelacionados, os mínimos quadrados continuam não viesados se os regressores não estiverem relacionados aos
+erros, mas o erro padrão clássico e o \omterm{def:b2:regression-inference:robust-se}{erro padrão robusto à heterocedasticidade} estão ambos errados: eles ignoram que erros vizinhos se movem juntos.
+Dados sobrepostos tornam o problema inevitável: a variação da inflação nos quatro trimestres seguintes,
+medida a cada trimestre, compartilha três trimestres com a vizinha.
+
+\begin{definition}[Erro padrão HAC]\label{def:b2:time-series:hac}
+Um \emph{erro padrão HAC}\index{erro padrão HAC} (consistente à heterocedasticidade e à autocorrelação) substitui o
+termo central da fórmula sanduíche por $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$ com pesos $w_j = 1 - j/(L + 1)$; este é o estimador de Newey--West.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{A variação da inflação nos quatro trimestres seguintes contra o
+desemprego atual: erros padrão clássico e de Newey--West.}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{Os resíduos são fortemente autocorrelacionados, e o erro padrão honesto
+é 60 por cento maior.}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+O coeficiente angular é $-0.29$: um desemprego maior é seguido de queda da inflação. Os resíduos têm uma primeira autocorrelação de
+0.78, e o erro padrão de Newey--West, 0.151, é 1.6 vezes o clássico, 0.095. A estatística $t$ cai de $-3.0$ para
+$-1.9$: significante a 5 por cento com o erro padrão errado, mas não exatamente com o correto.
+
+\begin{model}{Modelo AR(1)}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$ com $|\phi| < 1$ e choques de \omterm{def:b2:time-series:white-noise}{ruído branco}: a série retorna a uma média fixa
+e um choque decai pelo fator $\phi$ a cada período.
+\predicts Autocorrelações $\phi^k$; uma previsão que se move do último valor em direção à média $c/(1 - \phi)$; intervalos
+de previsão que se alargam com o horizonte em direção à dispersão própria da série.
+\tested O desemprego dos EUA se ajusta a um AR(1) com $\phi = 0.988$, uma meia-vida de 58 trimestres, em desacordo com suas recuperações; um AR(2)
+se ajusta a sua corcova muito melhor. Previsões de inflação a partir de regressões sobre a inflação passada não foram melhores do que um passeio aleatório no
+período de 1986 a 2009, como Atkeson e Ohanian (2001) constataram para modelos mais ricos.
+\breaks Quando a média muda (a inflação nos anos 1970 e depois de 1985) ou a série tem uma \omterm{def:b2:time-series:unit-root}{raiz unitária}, o $\phi$ ajustado e
+a média implícita descrevem a amostra, não o futuro; amostras curtas não conseguem distinguir um $\phi$ grande de uma \omterm{def:b2:time-series:unit-root}{raiz unitária}.
+\end{model}
+
+\section{Exercícios}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+Leia o gráfico de abertura. Sem saber nada sobre como os passeios foram construídos, o que a regressão sugeriria? Por que a
+sugestão está errada?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+A partir do gráfico da FAC, dê a primeira e a décima segunda autocorrelações da inflação e do desemprego, e a faixa. Qual
+série é mais persistente?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+Um \omterm{def:b2:time-series:distributed-lag}{modelo de defasagens distribuídas} tem $\beta_0 = 0.4$, $\beta_1 = 0.3$, $\beta_2 = 0.2$, $\beta_3 = 0.1$. Calcule os
+\omterm{def:b2:time-series:dynamic-multiplier}{multiplicadores dinâmicos} e o multiplicador de longo prazo.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+O preço de uma ação prevê o PIB do próximo trimestre. Ela \omterm{def:b2:time-series:granger}{causa no sentido de Granger} o PIB? Ela causa o PIB?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+Para um AR(1) com $\phi = 0.5$, $c = 1$, $\sigma = 1$: calcule a média, a variância, as três primeiras autocorrelações e
+a meia-vida de um choque.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+A partir da saída do AR(1) para o desemprego, calcule a média implícita e a meia-vida. Compare a média implícita com a
+média amostral da taxa de desemprego (5.9 por cento). O que explica a diferença?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(D)} Acrescente a taxa de desemprego na data da previsão à regressão de previsão da listagem e repita o
+exercício. A raiz do erro quadrático médio diminui?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+Por que a regressão em diferenças da listagem de passeio aleatório rejeita ao nível nominal, enquanto a regressão em
+níveis não rejeita?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+A partir da saída HAC, calcule a estatística $t$ da inclinação com cada erro padrão. Qual conclusão muda ao
+nível de 5 por cento, e qual não muda?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+Para o MA(1) $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$, obtenha a variância e as autocorrelações. Qual
+valor de $\theta$ dá a maior primeira autocorrelação?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+Para um passeio aleatório que começa em $y_0 = 0$, mostre que $\operatorname{Var}(y_t) = t\sigma^2$ e que a correlação de $y_t$
+com $y_{t-k}$ é $\sqrt{(t - k)/t}$. Por que isso descarta a estacionariedade?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+Para um AR(1) com $c$, $\phi$ e $\sigma$ conhecidos, obtenha a previsão de $h$ passos $E[y_{t+h} \mid y_t]$ e sua variância do erro.
+Para o que elas tendem quando $h$ cresce?
+\end{exercise}
+
+\section{Problema: inflação de Brenland}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{Problema de fim de semana --- inflação de Brenland: taxas de crescimento e autocorrelação, um AR(1), um teste de raiz unitária,
+e uma previsão de dois anos}]
+\label{pb:b2:time-series:1}
+O índice de preços ao consumidor de Brenland para 2000--2025 está nas contas nacionais do país (\texttt{accounts}, coluna
+\texttt{cpi}, 2015 = 100). Use a inflação anual $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$, 2001--2025.
+
+\medskip
+\noindent\textbf{Parte I --- Taxas de crescimento e autocorrelação.}
+\begin{enumerate}
+  \item Quantas observações de $\pi_t$ há?
+  \item Dê a média e o desvio padrão da inflação.
+  \item Em que ano a inflação foi mais alta, e quão alta?
+  \item Dê a inflação em 2025.
+  \item Dê a primeira autocorrelação amostral.
+  \item Ela está fora da banda de 95 por cento para \omterm{def:b2:time-series:white-noise}{ruído branco}?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Um AR(1).}
+\begin{enumerate}[resume]
+  \item Ajuste $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$ por mínimos quadrados: dê $c$ e $\phi$.
+  \item Dê o erro padrão de $\phi$ e sua estatística $t$ em relação a zero.
+  \item Dê a média implícita e compare-a com a média amostral.
+  \item Dê a meia-vida de um choque de inflação.
+  \item Dê o desvio padrão dos resíduos.
+  \item O que o AR(1) diz sobre a disparada de 2022?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Um teste de raiz unitária.}
+\begin{enumerate}[resume]
+  \item Escreva a regressão de Dickey--Fuller com constante e sem defasagens.
+  \item Dê a estatística.
+  \item Dê o valor crítico de 5 por cento para esta amostra.
+  \item A \omterm{def:b2:time-series:unit-root}{raiz unitária} é rejeitada a 5 por cento? E a 10 por cento?
+  \item Como $\hat\phi = 0.48$ pode não rejeitar $\phi = 1$?
+  \item O que isso significa para a Parte IV?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Uma previsão e seu intervalo.}
+\begin{enumerate}[resume]
+  \item Preveja a inflação de 2026.
+  \item Preveja a inflação de 2027.
+  \item Dê o erro padrão de cada previsão, desconsiderando a incerteza em $c$ e $\phi$.
+  \item Dê o intervalo de 95 por cento para 2027.
+  \item Por que o intervalo de 2027 é mais largo que o de 2026, e para que largura ele tende?
+  \item O que daria uma previsão de passeio aleatório para 2027?
+  \item Enuncie o resultado: a persistência do AR(1), a meia-vida de um choque de inflação e a previsão de dois anos, com seu
+  intervalo.
+\end{enumerate}
+\end{problem}

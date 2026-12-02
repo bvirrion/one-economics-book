@@ -1,0 +1,800 @@
+\chapter{Modelos y datos}\label{ch:b1:models-and-data}
+
+Un viernes, en el mercado de pescado de Brenmoor, el precio del bacalao fue más alto
+que el jueves, y se vendió más. Un lector que ha dibujado una curva de demanda
+sabe que un precio más alto debería significar menos ventas. O bien la demanda de
+pescado tiene pendiente positiva, o bien los dos días no son dos puntos de una
+misma curva de demanda. Este capítulo trata de distinguir entre esas dos respuestas. Expone
+qué es un modelo en este libro --- una aplicación desde las variables que toma
+como dadas hasta las variables que explica --- y la contabilidad que
+usa cada capítulo posterior: \omterm{def:b1:models-and-data:stock-flow}{stocks} y \omterm{def:b1:models-and-data:stock-flow}{flujos}, tasas de crecimiento, valores reales y nominales,
+y la notación de la serie. Termina con la trampa más antigua en
+la lectura de datos económicos: una nube de precios y cantidades no es una
+curva.
+
+\begin{openingchart}{El mercado de trabajo como un precio y una cantidad: la variación anual
+de las horas totales trabajadas frente a la variación anual de la remuneración del trabajo
+por hora (deflactada con el deflactor del PIB), Estados Unidos, 1981--2023, en por ciento.
+Cada punto es un año.}{Penn World Table 11.0; horas = personas empleadas $\times$
+horas medias anuales; remuneración por hora = participación del trabajo $\times$ PIB real a
+precios nacionales constantes $\div$ horas}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Variación de la remuneración real por hora (\%)},
+  ylabel={Variación de las horas trabajadas (\%)}, xmin=-3, xmax=8, ymin=-8, ymax=6,
+  height=0.55\linewidth]
+  \addplot table[x=dwage, y=dhours] {figdata/bachelor-1/01-models-and-data/out/labour_cloud.csv};
+  \node[font=\footnotesize, anchor=west] at (axis cs:1.5,-5.9) {2009};
+  \node[font=\footnotesize, anchor=east] at (axis cs:6.6,-6.7) {2020};
+  \node[font=\footnotesize, anchor=west] at (axis cs:-0.3,4.4) {2021};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+El gráfico trata el mercado de trabajo estadounidense como un solo mercado con un precio,
+la remuneración real de una hora de trabajo, y una sola cantidad, las horas trabajadas. Sus
+43 puntos no se sitúan sobre una curva. Su correlación es $-0.42$ y la
+recta que mejor los ajusta tiene una pendiente de $-0.53$: un año en el que la remuneración por hora
+subió un 1 por ciento más de lo habitual fue, por término medio, un año en el que las horas
+crecieron medio por ciento menos. % figdata: labour_cloud_stats
+Leída como curva de demanda de trabajo, eso es una pendiente negativa suave. Leída como
+curva de oferta, dice que la gente trabaja menos cuando cobra más. Ambas lecturas son
+erróneas de la misma manera: cada punto es el punto de encuentro de una
+curva de demanda y una curva de oferta en un año, y ambas curvas se desplazaron cada
+año. El punto de 2020 lo muestra con claridad. Las horas cayeron un 6.7 por ciento y
+la remuneración por hora subió un 6.8 por ciento, % figdata: labour_cloud
+el mayor aumento del período, en el año de la caída más pronunciada de las horas.
+La \Cref{sec:b1:models-and-data:identification} presenta el modelo que lee
+una nube de este tipo, y lo que se necesita para recuperar una curva a partir de ella.
+
+\begin{recall}
+Un modelo conserva las pocas causas que importan para una pregunta y declara qué
+lo demostraría falso; un hecho no es un juicio de valor, y una correlación no es
+una causa. Una tasa de crecimiento es un cambio relativo, y una cantidad que crece a
+una tasa constante crece en razones iguales. Un índice de precios compara el coste de una
+cesta en dos períodos; un valor real es un valor nominal dividido por un
+índice de precios. El logaritmo convierte productos en sumas: $\ln(xy) = \ln x + \ln y$.
+\end{recall}
+
+\section{Variables dadas y explicadas}\label{sec:b1:models-and-data:variables}
+
+Un modelo en este libro tiene el esquema que la serie ha usado desde los volúmenes
+escolares: qué supone, qué predice, dónde se contrastó y dónde
+falla. Con el cálculo a mano, los dos primeros apartados pueden hacerse exactos. Un
+modelo es un conjunto de ecuaciones. Algunas de sus variables son explicadas por él,
+otras se le introducen desde fuera, y unos pocos números fijan la forma de las
+ecuaciones.
+
+\begin{definition}[Variables endógenas y exógenas, parámetros]\label{def:b1:models-and-data:variables}
+\index{variable endógena}\index{variable exógena}\index{parámetro}
+Un modelo es un sistema de ecuaciones $F(y, x; \theta) = 0$ que, para cada valor
+de $x$ y $\theta$, tiene una solución $y = g(x; \theta)$. Las variables $y$
+que el modelo resuelve son sus \emph{variables endógenas}. Las variables
+$x$ que toma como dadas, y que cambian de una observación a la
+siguiente, son sus \emph{variables exógenas}. Los números $\theta$ que fijan la
+forma de las ecuaciones y son los mismos para cada observación son sus
+\emph{parámetros}. La función $g$ es la predicción del modelo.
+\end{definition}
+
+La misma variable puede ser endógena en un modelo y exógena en otro.
+En un modelo del mercado de pescado, el tiempo en el mar es exógeno: nada en
+el mercado lo cambia. El precio del pescado es endógeno. En un modelo del
+presupuesto de la compra de un hogar, el precio del pescado es exógeno, porque un
+solo hogar no puede moverlo. La elección forma parte de los supuestos del modelo,
+y se contrasta como cualquier otro: si resultara que el tiempo depende del
+mercado, el modelo sería erróneo.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \node[draw, thick, rounded corners, minimum width=38mm, minimum height=14mm,
+        align=center] (m) at (0,0) {modelo\\[1pt] $F(y, x; \theta) = 0$};
+  \node[align=center] (x) at (-4.6,0) {exógena $x$\\(dada)};
+  \node[align=center] (y) at (4.6,0) {endógena $y$\\(explicada)};
+  \node[align=center] (t) at (0,1.9) {parámetros $\theta$\\(fijos)};
+  \draw[->, thick] (x) -- (m);
+  \draw[->, thick] (m) -- (y);
+  \draw[->, thick] (t) -- (m);
+\end{tikzpicture}
+
+{\small Un modelo como aplicación: las \omterm{def:b1:models-and-data:variables}{variables exógenas} y los \omterm{def:b1:models-and-data:variables}{parámetros} entran,
+las \omterm{def:b1:models-and-data:variables}{variables endógenas} salen, $y = g(x; \theta)$.}
+\end{omfigure}
+
+El modelo de mercado es el primer ejemplo. La demanda y la oferta son lineales, y
+cada una se desplaza por un término que el modelo no explica:
+\begin{equation}\label{eq:b1:models-and-data:market}
+Q^d = a - b\,p + u^d, \qquad Q^s = c + d\,p + u^s, \qquad Q^d = Q^s = q,
+\end{equation}
+con $b > 0$ y $d > 0$. Las \omterm{def:b1:models-and-data:variables}{variables endógenas} son $p$ y $q$. Los
+\emph{shocks} $u^d$ y $u^s$ son exógenos: representan todo lo que
+mueve la demanda o la oferta en un período dado, como el tiempo, una fiesta,
+el precio del pienso o un cambio en los gustos. Los \omterm{def:b1:models-and-data:variables}{parámetros} son $a$, $b$, $c$
+y $d$.
+
+\begin{definition}[Equilibrio de un modelo]\label{def:b1:models-and-data:equilibrium}
+\index{equilibrio (de un modelo)}
+Un \emph{equilibrio} de un modelo es un valor de sus \omterm{def:b1:models-and-data:variables}{variables endógenas} en
+el que se cumplen a la vez todas sus ecuaciones, para valores dados de las
+\omterm{def:b1:models-and-data:variables}{variables exógenas} y de los \omterm{def:b1:models-and-data:variables}{parámetros}. Cuando el modelo describe un proceso que
+se repite, $y_{t+1} = h(y_t; x, \theta)$, un equilibrio es un punto fijo
+$y^* = h(y^*; x, \theta)$: una vez alcanzado, el modelo permanece en él.
+\end{definition}
+
+\begin{proposition}[Equilibrio del mercado lineal]\label{prop:b1:models-and-data:linear}
+\index{modelo de mercado!lineal}
+Si $b + d > 0$, el modelo \eqref{eq:b1:models-and-data:market} tiene exactamente un
+\omterm{def:b1:models-and-data:equilibrium}{equilibrio},
+\[
+p^* = \frac{a - c + u^d - u^s}{b + d}, \qquad
+q^* = \frac{ad + bc + d\,u^d + b\,u^s}{b + d}.
+\]
+\end{proposition}
+
+\begin{proof}
+Igualando $Q^d = Q^s$ se obtiene $a - bp + u^d = c + dp + u^s$, una ecuación lineal
+en $p$ con coeficiente $b + d \neq 0$, por lo que tiene una única raíz
+$p^*$. Entonces $q^* = c + d p^* + u^s
+= \bigl[c(b + d) + d(a - c + u^d - u^s) + (b + d)u^s\bigr]/(b + d)$, lo que
+se simplifica en la expresión enunciada.
+\end{proof}
+
+La proposición es la predicción del modelo, $g$ de
+la \cref{def:b1:models-and-data:variables}. Sus derivadas son las
+estática comparativa del mercado, ya vista en los manuales escolares:
+$\partial p^*/\partial u^d = 1/(b + d) > 0$ y
+$\partial q^*/\partial u^d = d/(b + d) > 0$, así que un aumento de la demanda eleva tanto
+el precio como la cantidad, mientras que $\partial p^*/\partial u^s < 0 <
+\partial q^*/\partial u^s$. El \cref{ch:b1:comparative-statics} hace esto para
+cualquier modelo, lineal o no.
+
+\begin{example}[El mercado de pescado en cifras]\label{ex:b1:models-and-data:fish}
+En Brenmoor, con $p$ en dalens por kilogramo y $q$ en cajas vendidas por
+día, se toman $Q^d = 180 - 10p + u^d$ y $Q^s = 20 + 10p + u^s$ (datos
+inventados). En un día sin shocks, $p^* = 160/20 = 8$ y
+$q^* = (180 \times 10 + 10 \times 20)/20 = 100$. Una tormenta que retiene 30
+cajas de oferta en el puerto, $u^s = -30$, eleva el precio hasta
+$p^* = 190/20 = 9.5$ y reduce la cantidad a
+$q^* = (2000 - 300)/20 = 85$. Una fiesta que trae 30 cajas de demanda
+adicional, $u^d = 30$, da $p^* = 9.5$ y $q^* = 115$: un precio más alto y
+más pescado vendido. Así es el viernes en el mercado.
+\end{example}
+
+\section{Stock, flujos, niveles y tasas}\label{sec:b1:models-and-data:stocks}
+
+\begin{definition}[Stock, flujo]\label{def:b1:models-and-data:stock-flow}
+\index{stock}\index{flujo}
+Un \emph{stock} es una cantidad medida en una fecha: su unidad no contiene
+tiempo (dalens, cajas, máquinas, personas). Un \emph{flujo} es una cantidad
+medida a lo largo de un período: su unidad es por unidad de tiempo (dalens por año,
+cajas por día). Un stock solo cambia a través de los flujos: en un período, el
+cambio en un stock es igual a sus entradas menos sus salidas.
+\end{definition}
+
+El patrimonio, el capital de un país, el dinero en circulación, la deuda pública
+y el número de personas sin empleo son \omterm{def:b1:models-and-data:stock-flow}{stocks}. La renta, la inversión, el PIB,
+el déficit público y el número de personas que pierden su empleo cada
+mes son \omterm{def:b1:models-and-data:stock-flow}{flujos}. El error clásico es comparar ambos tipos: una deuda de
+\dal{236818} millones no es «mayor» que un PIB de \dal{393264} millones en
+el mismo sentido en que un PIB es mayor que otro, % (Brenland 2025, accounts.csv: debt, gdp; invented)
+porque la primera es una cantidad y la segunda una cantidad por año. Su
+razón, el 60 por ciento del PIB de un año, es un número con una unidad de tiempo incluida.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+  \fill[omDef!14] (0,0) rectangle (4,1.6);
+  \draw[very thick] (0,2.6) -- (0,0) -- (4,0) -- (4,2.6);
+  \draw[omDef, thick] (0,1.6) -- (4,1.6);
+  \node at (2,0.8) {stock $K_t$};
+  \draw[->, very thick, omThm] (-1.6,3.2) node[above, black] {entrada $I_t$}
+        to[out=0, in=100] (0.9,1.9);
+  \draw[->, very thick, omThm] (3.6,0.3) to[out=0, in=180] (5.6,-0.4)
+        node[right, black] {salida $\delta K_t$};
+\end{tikzpicture}
+
+{\small \omterm{def:b1:models-and-data:stock-flow}{Stock} y \omterm{def:b1:models-and-data:stock-flow}{flujo}: el \omterm{def:b1:models-and-data:stock-flow}{stock} de capital $K_t$ es el agua de la bañera;
+la inversión $I_t$ entra, la depreciación $\delta K_t$ sale, y
+$K_{t+1} = (1 - \delta)K_t + I_t$.}
+\end{omfigure}
+
+La acumulación de capital es el ejemplo que más se usa en este libro:
+\begin{equation}\label{eq:b1:models-and-data:accumulation}
+K_{t+1} = (1 - \delta)K_t + I_t ,
+\end{equation}
+donde $\delta$ es la participación del \omterm{def:b1:models-and-data:stock-flow}{stock} de capital que se desgasta en un año.
+Si la inversión se mantiene en $I$ para siempre, el \omterm{def:b1:models-and-data:stock-flow}{stock} se estabiliza donde la entrada iguala
+a la salida, $\delta K^* = I$, así que $K^* = I/\delta$: un \omterm{def:b1:models-and-data:equilibrium}{equilibrio} en el sentido
+de la \cref{def:b1:models-and-data:equilibrium}, un punto fijo de
+\eqref{eq:b1:models-and-data:accumulation}. Con $I = 30$ y
+$\delta = 0.05$, $K^* = 600$, veinte años de inversión. El modelo de Solow
+del \cref{ch:b1:solow-model} es esta ecuación con la inversión hecha
+endógena.
+
+Una tasa de crecimiento convierte un nivel en una tasa. Los manuales escolares la medían como
+el cambio relativo de un año al siguiente, $(x_{t+1} - x_t)/x_t$. Con
+el cálculo, el objeto más limpio es la tasa en un instante.
+
+\begin{definition}[Tasa de crecimiento continuo]\label{def:b1:models-and-data:growth-rate}
+\index{tasa de crecimiento continuo}\index{tasa de crecimiento!continuo}
+La \emph{tasa de crecimiento continuo} de una magnitud positiva y derivable
+$x(t)$ es
+\[
+g_x = \frac{\dot x}{x} = \frac{\dd \ln x}{\dd t}, \qquad \dot x = \frac{\dd x}{\dd t}.
+\]
+Entre dos fechas $t_0 < t_1$ su media es
+$\bar g_x = \bigl[\ln x(t_1) - \ln x(t_0)\bigr]/(t_1 - t_0)$, y una magnitud
+con una tasa de crecimiento continuo constante $g$ es $x(t) = x(t_0)\,\eu^{g(t - t_0)}$.
+\end{definition}
+
+\begin{proposition}[Crecimiento de un producto y de una razón]\label{prop:b1:models-and-data:product}
+\index{tasa de crecimiento!de un producto}
+Para $x$ y $z$ positivas y derivables, y para cualquier constante $\alpha$,
+\[
+g_{xz} = g_x + g_z, \qquad g_{x/z} = g_x - g_z, \qquad g_{x^\alpha} = \alpha\, g_x .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln(xz) = \ln x + \ln z$, $\ln(x/z) = \ln x - \ln z$ y
+$\ln x^\alpha = \alpha \ln x$; se deriva cada una respecto de $t$.
+\end{proof}
+
+Así, la producción por trabajador $Y/L$ crece a la tasa de crecimiento de la producción menos la del
+empleo, y el PIB nominal crece a la tasa de crecimiento del PIB real más la del
+nivel de precios. Estas reglas son exactas para las tasas continuas. Para las tasas
+anuales son aproximaciones, y conviene conocer el tamaño del error.
+
+\begin{proposition}[Tasas anuales y tasas continuas]\label{prop:b1:models-and-data:log-approx}
+\index{tasa de crecimiento!anual y continua}
+Una magnitud que crece a la tasa anual $g$, $x_{t+1} = (1 + g)x_t$, tiene
+la \omterm{def:b1:models-and-data:growth-rate}{tasa de crecimiento continuo} $\ln(1 + g)$, y para $|g| < 1$
+\[
+\ln(1 + g) = g - \frac{g^2}{2} + \frac{g^3}{3} - \dotsb ,
+\qquad 0 \le g - \ln(1 + g) \le \frac{g^2}{2} \text{ para } g \ge 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln x_{t+1} - \ln x_t = \ln(1 + g)$, así que la tasa continua media a lo largo
+del año es $\ln(1 + g)$. La serie es el desarrollo de Taylor de $\ln(1 + g)$
+en $0$. Para la cota, $h(g) = g - \ln(1 + g)$ tiene $h(0) = 0$ y
+$h'(g) = g/(1 + g) \in [0, g]$ para $g \ge 0$; integrando desde $0$ se obtiene
+$0 \le h(g) \le g^2/2$.
+\end{proof}
+
+Para $g = 1\%$ las dos tasas difieren en menos de $0.005$ puntos porcentuales
+($\ln 1.01 = 0.00995$); con $5\%$ la diferencia es de $0.12$ puntos ($\ln 1.05 = 0.0488$); con
+$40\%$ la diferencia supera los seis puntos ($\ln 1.40 = 0.336$). Para el crecimiento de una
+economía rica la diferencia es ruido. Para una inflación del 40 por ciento
+no lo es, y la \cref{sec:b1:models-and-data:real} vuelve a ello.
+
+Un eje logarítmico dibuja $\ln x$ frente al tiempo mientras rotula el eje
+con $x$ en sí. Una tasa de crecimiento constante dibuja entonces una recta, y la
+pendiente de la recta es la tasa de crecimiento: la recta sube la misma distancia
+cada vez que $x$ se multiplica por el mismo factor.
+
+\begin{omchart}{PIB por habitante del Reino Unido y Japón, 1870--2022, en
+dólares de 2011 a paridad del poder adquisitivo, en un eje logarítmico. Cada marca es diez
+veces la de abajo, de modo que una recta más empinada indica una tasa de crecimiento mayor.}{Maddison
+Project Database 2023; PIB por habitante}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Año}, ylabel={Dólares por persona},
+  ymin=1000, ymax=60000, xmin=1870, xmax=2022, legend pos=north west]
+  \addplot table[x=year, y=GBR] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \addplot table[x=year, y=JPN] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \legend{Reino Unido, Japón}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Conviene observar las pendientes. De 1950 a 1973 el PIB por habitante de Japón pasó de
+\usd{3062} a \usd{18226}, una tasa media de crecimiento continuo de
+$\ln(18226/3062)/23 = 7.76\%$ al año, % figdata: gbr_jpn_growth
+el tramo más empinado de cualquiera de las dos rectas. En esos mismos años el Reino
+Unido creció a una tasa de $2.39\%$. % figdata: gbr_jpn_growth
+En 2022 los dos niveles distaban menos de medio por ciento entre sí, \usd{38406}
+y \usd{38269}. % figdata: gbr_jpn
+En un eje ordinario los primeros ochenta años del gráfico quedarían apretados
+contra la parte inferior y las pendientes no podrían compararse en absoluto.
+
+\section{Real y nominal}\label{sec:b1:models-and-data:real}
+
+Un valor en dinero, el valor nominal, mezcla dos cosas: una cantidad y el
+precio al que se valora. La contabilidad nacional las separa valorando los bienes de cada
+año a los precios de un año base, lo que da el PIB real. La
+razón entre ambos es el deflactor del PIB, ya visto en los libros de la etapa escolar:
+\[
+\text{deflactor}_t = 100 \times \frac{\text{PIB nominal}_t}{\text{PIB real}_t},
+\qquad
+\text{PIB real}_t = \frac{\text{PIB nominal}_t}{\text{deflactor}_t/100}.
+\]
+
+\begin{omchart}{PIB por habitante de Estados Unidos, 1960--2024, en dólares corrientes
+(nominales) y en dólares de 2020 (reales), en un eje logarítmico. Las
+líneas se cruzan en 2020, el año base; la distancia vertical entre ellas es el
+nivel de precios.}{Banco Mundial, World Development Indicators; PIB per cápita en
+unidades de moneda local corrientes y constantes}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Año}, ylabel={Dólares por persona},
+  ymin=1000, ymax=100000, xmin=1960, xmax=2024, legend pos=south east]
+  \addplot table[x=year, y=nominal] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \addplot table[x=year, y=real] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \legend{Nominal, Real (dólares de 2020)}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+El PIB nominal por habitante de Estados Unidos fue de \usd{3000} en 1960 y
+\usd{86170} en 2024, 28.7 veces más. % figdata: us_gdppc, us_gdppc_growth
+En dólares de 2020 pasó de \usd{20565} a \usd{72395}, 3.52 veces
+más. % figdata: us_gdppc, us_gdppc_growth
+A lo largo de los 64 años las tasas medias de crecimiento continuo fueron $5.25\%$ al año
+para la serie nominal, $1.97\%$ para la serie real y $3.28\%$ para el
+deflactor, y $5.25 = 1.97 + 3.28$, % figdata: us_gdppc_growth
+tal como indica la \cref{prop:b1:models-and-data:product}, y así debe ser: el PIB nominal es el
+producto del PIB real y el deflactor.
+
+\begin{proposition}[Crecimiento real]\label{prop:b1:models-and-data:real-growth}
+\index{crecimiento real}
+Si un valor nominal crece a la tasa anual $g_N$ y el índice de precios a la
+tasa anual $\pi$, el valor real crece a la tasa anual
+\[
+g_R = \frac{1 + g_N}{1 + \pi} - 1 = \frac{g_N - \pi}{1 + \pi},
+\]
+y las tasas continuas se suman exactamente: $\ln(1 + g_N) = \ln(1 + g_R) + \ln(1 + \pi)$.
+La regla $g_R \approx g_N - \pi$ sobrestima $g_R$ en $\pi\, g_R$, el
+producto de las dos tasas.
+\end{proposition}
+
+\begin{proof}
+El valor real es $R_t = N_t/P_t$, así que
+$R_{t+1}/R_t = (N_{t+1}/N_t)/(P_{t+1}/P_t) = (1 + g_N)/(1 + \pi)$.
+Tomando logaritmos se obtiene la segunda afirmación. Para la tercera, $1 + g_N =
+(1 + g_R)(1 + \pi) = 1 + g_R + \pi + g_R\pi$, de modo que
+$g_N - \pi = g_R + \pi g_R$.
+\end{proof}
+
+\begin{measure}[Valores reales y el deflactor]
+Una oficina estadística no divide el PIB nominal entre un índice de precios
+elegido de antemano. Valora las cantidades de cada año, producto por producto, a los
+precios de un año base (o, en un índice encadenado, a los precios del año
+anterior, enlazando los años entre sí), y el deflactor es lo que queda:
+el nominal dividido entre el real. El año base es una elección. En la tabla del Banco Mundial
+utilizada para el gráfico, la serie real estadounidense está en dólares de 2020, así que
+el nominal y el real son iguales en 2020 y el deflactor vale 100 ahí; fue
+de 14.59 en 1960 y de 119.03 en 2024. % figdata: us_gdppc
+Un cambio de año base modifica el nivel de todos los valores reales y deja
+casi inalteradas las tasas de \omterm{prop:b1:models-and-data:real-growth}{crecimiento real}; son los cocientes los que contienen
+información. Los valores reales de países distintos constituyen un segundo
+problema, separado: convertirlos a una moneda común requiere precios de los mismos bienes en
+ambos lugares (\cref{ch:b1:national-accounts-in-depth}).
+\end{measure}
+
+\section{La notación de la serie}\label{sec:b1:models-and-data:notation}
+
+Los libros de esta serie que utilizan álgebra emplean una única notación, recogida en
+\cref{tab:b1:models-and-data:notation}. Un símbolo conserva su significado a lo largo de
+los capítulos y de los libros. Cuando una letra es necesaria dos veces --- $M$ para
+importaciones y para dinero, $u$ para utilidad, para desempleo y para un shock ---
+el contexto las distingue, y se añade un subíndice o un superíndice cuando
+ambos coinciden en una misma ecuación.
+
+\begin{table}[ht]
+\centering\small
+\caption{La notación de la serie.}\label{tab:b1:models-and-data:notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}
+                >{\raggedright\arraybackslash}p{0.48\linewidth}
+                >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\toprule
+Símbolo & Significado & Se usa desde \\
+\midrule
+$p$, $q$ & precio y cantidad de un bien ($P$ es el nivel de precios) & este capítulo \\
+$Q^d$, $Q^s$ & cantidad demandada y ofrecida ($D$, $S$ designan las curvas) & este capítulo \\
+$x_1$, $x_2$, $u(x_1, x_2)$ & las cantidades y la utilidad del consumidor ($m$ renta; $\lambda$ un multiplicador de Lagrange) & \cref{ch:b1:preferences-and-utility} \\
+$\varepsilon$ & una elasticidad ($\varepsilon_d$, $\varepsilon_s$); un término de error es $u_i$ o $e_t$, nunca $\varepsilon$ & \cref{ch:b1:comparative-statics} \\
+$Y$ & producción ($y = Y/L$; $Y^*$ o $\bar Y$ producto potencial) & \cref{ch:b1:national-accounts-in-depth} \\
+$C$, $I$, $G$, $X$, $M$, $NX$ & consumo, inversión, compras públicas, exportaciones, importaciones, exportaciones netas ($T$ impuestos netos, $S$ ahorro) & \cref{ch:b1:national-accounts-in-depth} \\
+$K$, $L$, $A$, $H$ & capital, trabajo, productividad, capital humano ($k = K/L$; $\delta$ depreciación, $s$ tasa de ahorro, $n$ crecimiento de la población, $g$ crecimiento de la productividad) & este capítulo \\
+$\alpha$ & participación del capital, en $Y = AK^\alpha L^{1-\alpha}$ & \cref{ch:b1:technology} \\
+$w$, $W$ & salario real, salario nominal ($r$ es la tasa de alquiler en el problema de la empresa) & \cref{ch:b1:cost-minimisation} \\
+$i$, $r$ & tipos de interés nominal y real ($r \approx i - \pi^e$; $i^*$ el tipo extranjero) & \cref{ch:b1:labour-supply-and-saving} \\
+$\pi$, $\pi^e$ & inflación, inflación esperada (el beneficio es $\Pi$) & este capítulo \\
+$u$, $u^n$ & tasa de desempleo, tasa natural & \cref{ch:b1:unemployment-flows} \\
+$M$ & oferta monetaria ($M^s$ cuando pudiera confundirse con las importaciones) & \cref{ch:b1:money-and-inflation} \\
+$e$, $\varepsilon_r$ & tipo de cambio nominal (moneda nacional por unidad de extranjera; una subida es una depreciación), tipo de cambio real & \cref{ch:b1:open-economy} \\
+$\beta$ & el factor de descuento (años 2--3); los coeficientes de regresión son $\beta_0$, $\beta_1$, con sombreros para las estimaciones & \cref{ch:b1:simple-regression} \\
+$t$, $\tau$ & tiempo, un tipo impositivo & este capítulo \\
+$\mathrm{MC}$, $\mathrm{AC}$, $\mathrm{AVC}$, $\mathrm{MR}$, $\mathrm{TR}$, $\mathrm{TC}$, $\mathrm{FC}$ & medidas de coste e ingresos, en tipo recto & \cref{ch:b1:cost-minimisation} \\
+$\mathrm{CS}$, $\mathrm{PS}$, $\mathrm{DWL}$ & excedente del consumidor, excedente del productor, pérdida irrecuperable de eficiencia & \cref{ch:b1:consumer-welfare} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dos convenciones de la tabla tienen un papel en capítulos posteriores. El tipo de cambio
+es el precio de la moneda extranjera, así que una subida de $e$ es una caída del valor de
+la moneda nacional (\cref{ch:b1:open-economy}). La relación
+$r \approx i - \pi^e$, el tipo de interés real como el tipo nominal menos la
+inflación esperada, es la \cref{prop:b1:models-and-data:real-growth} aplicada
+a un préstamo: quien presta y recupera $1 + i$ dalens cuando los precios han
+subido en $\pi$ recupera $(1 + i)/(1 + \pi)$ en bienes (\cref{ch:b1:labour-supply-and-saving}).
+
+\section{Precios y cantidades observados}\label{sec:b1:models-and-data:identification}
+
+Volvamos al gráfico inicial. Cada año, el modelo de mercado
+\eqref{eq:b1:models-and-data:market} produce un punto $(p^*_t, q^*_t)$,
+el encuentro de las curvas de demanda y de oferta de ese año. Si solo se desplazara la demanda,
+todos los puntos estarían sobre la única curva de oferta y la nube la trazaría.
+Si solo se desplazara la oferta, la nube trazaría la demanda. Cuando se desplazan ambas,
+la nube no traza ninguna de las dos.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Cantidad $q$}, ylabel={Precio $p$}, xmin=0, xmax=10,
+  ymin=0, ymax=10, width=0.62\linewidth, height=0.55\linewidth, grid=none,
+  clip=true]
+  \addplot[demand] table[x=qd1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, black] table[x=q, y=p]
+    {figdata/bachelor-1/01-models-and-data/out/cloud.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small Treinta extracciones del modelo de mercado con $a = 10$, $b = 1$, $c = 2$,
+$d = 1$ y perturbaciones de igual dispersión (simuladas). Se dibujan tres de los treinta pares de
+curvas: la demanda en azul, la oferta en rojo; los puntos son los treinta
+\omterm{def:b1:models-and-data:equilibrium}{equilibrios}. La nube muestra casi ninguna relación entre precio y cantidad:
+no es ni una curva ni la otra.}
+\end{omfigure}
+
+¿Cuán débil es la relación? La recta que mejor se ajusta a una nube de puntos, en el
+sentido de mínimos cuadrados, tiene la pendiente
+\[
+\hat\beta = \frac{\sum_t (p_t - \bar p)(q_t - \bar q)}{\sum_t (p_t - \bar p)^2},
+\]
+donde las barras indican medias sobre las observaciones
+(\cref{ch:b1:simple-regression} la deduce). Escríbase
+$\tilde u^d_t = u^d_t - \bar u^d$ para la desviación de una perturbación respecto de su
+media, y
+\[
+S_d = \sum_t (\tilde u^d_t)^2, \qquad S_s = \sum_t (\tilde u^s_t)^2, \qquad
+S_{ds} = \sum_t \tilde u^d_t\, \tilde u^s_t .
+\]
+
+\begin{proposition}[La pendiente de la nube]\label{prop:b1:models-and-data:cloud}
+\index{curva de demanda estadística}
+En el modelo de mercado \eqref{eq:b1:models-and-data:market}, si los dos shocks
+no están relacionados en el sentido de que $S_{ds} = 0$, la pendiente de mínimos cuadrados de $q$
+sobre $p$ a lo largo de los \omterm{def:b1:models-and-data:equilibrium}{equilibrios} es
+\[
+\hat\beta = w\,d - (1 - w)\,b, \qquad w = \frac{S_d}{S_d + S_s} \in [0, 1].
+\]
+Es una media ponderada de la pendiente de la oferta $d$ y de la pendiente de la demanda $-b$,
+siendo los pesos las participaciones de los dos shocks en la variación total.
+\end{proposition}
+
+\begin{proof}
+Por la \cref{prop:b1:models-and-data:linear}, $p_t - \bar p = (\tilde u^d_t -
+\tilde u^s_t)/(b + d)$ y $q_t - \bar q = (d\,\tilde u^d_t + b\,\tilde
+u^s_t)/(b + d)$. Multiplicar y sumar:
+$\sum_t (p_t - \bar p)(q_t - \bar q) = (d S_d - b S_s + (b - d)S_{ds})/(b +
+d)^2$, y $\sum_t (p_t - \bar p)^2 = (S_d + S_s - 2S_{ds})/(b + d)^2$. Con
+$S_{ds} = 0$ la razón es $(d S_d - b S_s)/(S_d + S_s) = w d - (1 - w) b$.
+\end{proof}
+
+En la figura simulada $b = d = 1$ y los dos shocks tienen casi la misma
+dispersión, así que $w$ está cerca de la mitad y la pendiente de mínimos cuadrados de $q$ sobre $p$
+está cerca de cero: la
+fórmula da $-0.13$ y la recta ajustada $-0.18$. % figdata: cloud_stats
+La diferencia se debe al término $S_{ds}$: en treinta extracciones los dos shocks resultaron
+moverse juntos un poco, y la fórmula completa del
+\cref{exo:b1:models-and-data:cross} da $-0.18$ exactamente. % figdata: cloud_stats
+La proposición responde a la pregunta de la apertura. La pendiente de una nube
+de precios y cantidades indica lo grandes que fueron los shocks de demanda
+en relación con los shocks de oferta. No indica la pendiente de ninguna
+de las dos curvas.
+
+\begin{definition}[Problema de identificación]\label{def:b1:models-and-data:identification}
+\index{problema de identificación}\index{parámetro identificado}
+Un \omterm{def:b1:models-and-data:variables}{parámetro} de un modelo está \emph{identificado} por un tipo de datos si no hay dos
+valores suyos que, combinados con los supuestos del modelo, pudieran haber producido
+los mismos datos. El \emph{problema de identificación} de un mercado consiste en que
+los precios y cantidades de \omterm{def:b1:models-and-data:equilibrium}{equilibrio} observados, por sí solos, no identifican ni la pendiente
+de la demanda ni la pendiente de la oferta.
+\end{definition}
+
+Lo que rompe el callejón sin salida es una variable que mueve una curva y no la
+otra.
+
+\begin{definition}[Variable de desplazamiento]\label{def:b1:models-and-data:shifter}
+\index{variable de desplazamiento}\index{variable de desplazamiento de la demanda}\index{variable de desplazamiento de la oferta}
+Una \emph{variable de desplazamiento de la oferta} es una \omterm{def:b1:models-and-data:variables}{variable exógena} que entra en la ecuación de oferta
+y no en la ecuación de demanda. Una \emph{variable de desplazamiento de la demanda} es una
+\omterm{def:b1:models-and-data:variables}{variable exógena} que entra en la ecuación de demanda y no en la
+ecuación de oferta.
+\end{definition}
+
+\begin{proposition}[Trazado de una curva con una variable de desplazamiento]\label{prop:b1:models-and-data:trace}
+\index{variable de desplazamiento!trazado de una curva}
+Se dividen las observaciones del modelo de mercado en dos grupos según una \omterm{def:b1:models-and-data:shifter}{variable de
+desplazamiento de la oferta} $z \in \{0, 1\}$: la oferta es $Q^s = c + dp - \gamma z + u^s$. Si los
+shocks de demanda tienen la misma media en ambos grupos, $\bar u^d_1 = \bar
+u^d_0$, y las medias de los precios difieren, entonces
+\[
+\frac{\bar q_1 - \bar q_0}{\bar p_1 - \bar p_0} = -b ,
+\]
+la pendiente de la demanda. De forma simétrica, una \omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la demanda} traza la oferta.
+\end{proposition}
+
+\begin{proof}
+Cada \omterm{def:b1:models-and-data:equilibrium}{equilibrio} está sobre la curva de demanda de ese período: $q_t = a - b p_t +
+u^d_t$, porque $z$ no entra en la demanda. Se promedia en cada grupo: $\bar
+q_g = a - b \bar p_g + \bar u^d_g$ para $g = 0, 1$. Se restan las dos ecuaciones y
+se usa $\bar u^d_1 = \bar u^d_0$: $\bar q_1 - \bar q_0 = -b(\bar p_1 - \bar
+p_0)$. Se divide por $\bar p_1 - \bar p_0 \neq 0$.
+\end{proof}
+
+Ambos supuestos son decisivos. La \omterm{def:b1:models-and-data:shifter}{variable de desplazamiento} no debe entrar en la ecuación de
+demanda, y los shocks de demanda no deben diferir entre los dos grupos:
+las tormentas no deben ser más frecuentes en los días en que hay menos compradores. Ninguno de los dos
+puede comprobarse solo con precios y cantidades. Son afirmaciones sobre el
+mundo, que se defienden con conocimiento del mercado. La idea, una variable externa
+que mueve el mercado a lo largo de una curva, es el instrumento del
+volumen del tercer año, donde adquiere su forma general.
+
+\begin{model}{El modelo de mercado con curvas que se desplazan}
+\assumes Demanda lineal $Q^d = a - bp + u^d_t$ y oferta $Q^s = c + dp +
+u^s_t$; el precio vacía el mercado en cada período; los shocks de las dos
+curvas no están relacionados.
+\predicts La pendiente de mínimos cuadrados de la nube de \omterm{def:b1:models-and-data:equilibrium}{equilibrios} es una media
+ponderada de las dos pendientes, con pesos dados por la variación de los shocks; una
+\omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la oferta} traza la demanda, y una \omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la demanda} traza la oferta.
+\tested La nube anual del mercado de trabajo estadounidense es consistente con él (con una
+correlación de $-0.42$ y una pendiente de $-0.53$, % figdata: labour_cloud_stats
+ninguna de las dos curvas), pero una nube por sí sola no permite contrastarlo. El mercado de pescado de Fulton
+sí puede: la recta ajustada tiene una pendiente de $-0.54$, mientras que los días de tormenta en el mar, una
+\omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la oferta}, trazan una pendiente de demanda de $-1.08$ (véase el recuadro
+siguiente). % ledger: b1:graddy-ols, b1:graddy-iv
+\breaks Cuando los dos shocks se mueven juntos ($S_{ds} \neq 0$), como cuando un
+suceso mueve ambas curvas; cuando la cantidad se fija antes de conocerse el precio, como
+en una cosecha sembrada con meses de antelación; y cuando el precio medido es
+una media sobre una composición cambiante de bienes o de trabajadores.
+\end{model}
+
+El último de estos casos de ruptura se aplica al gráfico de apertura. En abril de 2020 el
+salario medio por hora de los empleados privados estadounidenses subió en \usd{1.34},
+hasta \usd{30.01}, % ledger: b1:bls2020-ahe
+y la oficina estadística que los publica explicó que el aumento
+se debió en gran medida a la pérdida de empleos entre los trabajadores peor pagados. % ledger: b1:bls2020-ahe
+El salario por hora subió porque las horas que desaparecieron eran baratas, no
+porque la hora de un trabajador cualquiera costara más. El punto de 2020 no es un punto
+de ninguna curva de oferta o de demanda; es un cambio en la composición de los trabajadores.
+
+\begin{record}[Un mercado de pescado leído dos veces]
+De diciembre de 1991 a mayo de 1992 se registraron las ventas diarias de pescadilla de un
+comerciante en el mercado de pescado de Fulton, en Nueva York, a lo largo de 111 días de mercado (Graddy
+1995). % ledger: b1:graddy-days
+La recta de mínimos cuadrados que pasa por la nube de logaritmos de cantidades y precios
+tiene una pendiente de $-0.54$ (error estándar 0.18): lo que un primer análisis de
+rectas ajustadas de este tipo (Working 1927) llamó «\omterm{prop:b1:models-and-data:cloud}{curva de demanda estadística}».
+% ledger: b1:graddy-ols, b1:working1927
+El mal tiempo en el mar es una \omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la oferta}: mantiene los barcos en puerto y no
+altera cuánta pescadilla quiere comprar un pescadero esa mañana. En los días de tormenta
+el logaritmo de la cantidad fue menor en 0.36 y el logaritmo del precio mayor en 0.34, y
+la razón, aproximadamente $-0.36/0.34 = -1.06$ con estos efectos redondeados, y
+$-1.08$ (error estándar 0.46) con los no redondeados, es la pendiente de
+demanda que recupera la \cref{prop:b1:models-and-data:trace} (Imbens 2014).
+% ledger: b1:graddy-iv
+Las dos cifras difieren en un factor de dos. Solo la segunda tiene motivos para
+ser la curva de demanda, y su error estándar muestra cuánto dejan aún
+abierto los datos.
+\end{record}
+
+\section*{Ejercicios}\label{sec:b1:models-and-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:read-cloud}
+En el gráfico de apertura, 2009 tiene horas $-5.9\%$ y salario por hora $+1.3\%$;
+2021 tiene horas $+4.4\%$ y salario por hora $-0.4\%$. % figdata: labour_cloud
+\begin{enumerate}
+  \item Si solo se desplazó una curva entre 2008 y 2009, ¿cuál fue y en qué dirección?
+  \item Plantéese la misma pregunta para el periodo de 2020 a 2021.
+  \item Indíquese una razón, tomada del capítulo, para no tomar al pie de la letra la respuesta de 2009.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:per-worker}
+La producción crece un $3\%$ anual y el empleo un $1\%$.
+\begin{enumerate}
+  \item Con tasas continuas, ¿a qué ritmo crece la producción por trabajador?
+  \item Con tasas anuales, calcúlese la tasa exacta $(1.03/1.01) - 1$ y compárese.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:brenland}
+El PIB nominal de Brenland fue \dal{248438} millones en 2015 y \dal{393264}
+millones en 2025; su deflactor del PIB, 2015 = 100, fue 134.5 en 2025
+(datos inventados, \code{accounts.csv}).
+\begin{enumerate}
+  \item Calcúlese el PIB real de 2025, en millones de dalens de 2015.
+  \item Calcúlense las tasas medias de crecimiento continuo del PIB nominal, del PIB real y del deflactor entre 2015 y 2025.
+  \item Compruébese que la primera es la suma de las otras dos.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:stock-or-flow}
+Indíquese si cada una es un \omterm{def:b1:models-and-data:stock-flow}{stock} o un \omterm{def:b1:models-and-data:stock-flow}{flujo}, y su unidad: (a) la deuda pública
+de Brenland; (b) el déficit público; (c) el número de personas
+desempleadas; (d) el número de personas que encuentran empleo en un mes; (e) el saldo
+de la cuenta de ahorro de un hogar; (f) el ahorro de un hogar; (g) el
+bacalao en la cámara frigorífica de Brenmoor; (h) la captura desembarcada en el puerto.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:high-inflation}
+En un año en el que los salarios nominales suben un $50\%$ y los precios un $40\%$:
+\begin{enumerate}
+  \item calcúlese el \omterm{prop:b1:models-and-data:real-growth}{crecimiento real} exacto de los salarios;
+  \item calcúlese la regla $g_N - \pi$ y el error que comete;
+  \item calcúlese la diferencia de las tasas continuas, $\ln 1.5 - \ln 1.4$, y dígase cuál de los tres números es el \omterm{prop:b1:models-and-data:real-growth}{crecimiento real} anual.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:doubling}
+\begin{enumerate}
+  \item ¿Cuánto tarda en duplicarse una cantidad que crece a la tasa continua constante del $2\%$?
+  \item ¿Y una que crece un $2\%$ cada año?
+  \item Compárense ambos resultados con la regla del 70, $70/2$, y explíquese de dónde proviene el 70.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:slope-numbers}
+En el modelo de mercado tómense $b = 2$ y $d = 1$, y supóngase que los choques de oferta
+varían tres veces más que los de demanda: $S_s = 3S_d$, con $S_{ds} =
+0$.
+\begin{enumerate}
+  \item Calcúlense el peso $w$ y la pendiente de mínimos cuadrados de la nube.
+  \item ¿Está la nube más cerca de la curva de demanda o de la curva de oferta? ¿Por qué?
+  \item Prevéase cómo cambia la pendiente si los choques de oferta se hacen más pequeños.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:one-curve}
+Prevéanse el signo y el tamaño de la pendiente de la nube, a partir de
+la \cref{prop:b1:models-and-data:cloud}, cuando (a) solo se desplace la demanda y (b)
+solo se desplace la oferta. En cada caso, dígase qué traza la nube, y qué
+observación en un mercado así mostraría errónea la predicción.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:log-chart}
+En el gráfico logarítmico del Reino Unido y Japón:
+\begin{enumerate}
+  \item El Reino Unido pasó de \usd{11061} en 1950 a \usd{19168} en 1973, y de \usd{19168} a \usd{31946} en 2000. % figdata: gbr_jpn_growth
+    Calcúlese la tasa media de crecimiento de cada período. ¿Cuál es más pronunciada en el gráfico?
+  \item En 1913 los dos países se encontraban en \usd{8212} y \usd{2431}. % figdata: gbr_jpn_growth
+    ¿En qué factor estaba por delante el Reino Unido, y cómo se refleja ese factor en un eje logarítmico?
+  \item ¿Por qué un eje ordinario haría engañosa la comparación de la pregunta 1?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:cross}
+Elimínese el supuesto $S_{ds} = 0$ en la \cref{prop:b1:models-and-data:cloud}.
+\begin{enumerate}
+  \item Derívese la pendiente de mínimos cuadrados de la nube en función de $b$, $d$, $S_d$, $S_s$ y $S_{ds}$.
+  \item Tómense $b = 2$, $d = 1$, $S_d = 1$, $S_s = 3$, $S_{ds} = 1$ y calcúlese.
+  \item Indíquese un suceso que desplace ambas curvas en la misma dirección el mismo día, y dígase cómo hace positivo $S_{ds}$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:bad-shifter}
+En Brenmoor, $Q^d = 180 - 10p + u^d$ y $Q^s = 20 + 10p + u^s$. Una tormenta
+elimina 30 cajas de oferta, y además mantiene a los compradores en casa, eliminando 10
+cajas de demanda.
+\begin{enumerate}
+  \item Calcúlese el cambio en el precio y en la cantidad que provoca la tormenta.
+  \item Calcúlese la razón entre los dos cambios, como lo haría la \cref{prop:b1:models-and-data:trace}, y compárese con la pendiente de la demanda.
+  \item ¿Qué supuesto de la proposición no se cumplió? ¿Qué datos, además de los precios y las cantidades, revelarían ese fallo?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:falsify}
+Alguien afirma que el mercado de trabajo estadounidense del gráfico de apertura
+se movió solo por desplazamientos de la demanda de trabajo, de modo que la nube traza una
+curva de oferta fija.
+\begin{enumerate}
+  \item ¿Cómo sería la nube si la afirmación fuera cierta?
+  \item Indíquese el rasgo del gráfico que contradice la afirmación, y el
+    punto que la contradice con mayor claridad.
+  \item Tómese ahora la afirmación de que solo se desplazó la oferta. ¿Cómo sería la nube,
+    y qué en el gráfico la contradice?
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: El mercado de pescado de Brenmoor}\label{sec:b1:models-and-data:problem}
+
+\begin{problem}[{Problema de fin de semana --- cuarenta días en el mercado de pescado}]\label{pb:b1:models-and-data:fish}
+El mercado de pescado de Brenmoor (inventado) vende bacalao por cajón, a un precio
+en dalens por kilogramo; un cajón contiene 10~kilogramos. A lo largo de cuarenta días de la
+temporada de 2025 el mercado llevó un registro diario del precio y de los cajones
+vendidos. En diez días una tormenta mantuvo parte de la flota en puerto. En cuatro días,
+un fin de semana de festival en dos partes, la ciudad se llenó de visitantes. El gráfico
+muestra los cuarenta días y la tabla las sumas de cada tipo de día.
+
+\begin{omchart}{Cuarenta días en el mercado de pescado de Brenmoor: precio y cajones
+vendidos, por tipo de día (datos inventados).}{el guion del capítulo, con semilla; sin datos reales}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Precio (dalens por kilogramo)},
+  ylabel={Cajones vendidos}, xmin=7, xmax=10, ymin=75, ymax=120,
+  width=0.7\linewidth, height=0.48\linewidth, legend pos=south west]
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_calm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_storm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_fest.csv};
+  \legend{Días ordinarios en calma, Días de tormenta, Días de festival}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={kind,days,sum_price,sum_crates},
+  columns/kind/.style={column name={Tipo de día}, column type={l}, string replace={Calm ordinary days}{Días ordinarios tranquilos}, string replace={Festival days}{Días de festival}, string replace={Storm days}{Días de tormenta}},
+  columns/days/.style={column name={Días}, column type={r}},
+  columns/sum_price/.style={column name={Suma de precios}, column type={r}},
+  columns/sum_crates/.style={column name={Suma de cajones}, column type={r}},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule}]
+  {figdata/bachelor-1/01-models-and-data/out/fish_groups.csv}
+\end{center}
+
+Al calcular promedios, los precios se mantienen con cuatro decimales y los cajones con dos.
+
+\medskip\noindent\textbf{Parte I --- El almacén frigorífico.}
+El bacalao no vendido pasa al almacén frigorífico del mercado, donde cada día se estropea el $2\%$ del \omterm{def:b1:models-and-data:stock-flow}{stock}.
+Sea $S_t$ el número de cajones en almacén al inicio del día $t$, $C_t$
+los cajones desembarcados el día $t$ y $Q_t$ los cajones vendidos. El almacén frigorífico
+tiene 50 cajones al inicio del día 1. Los barcos desembarcan 110, 95 y 120 cajones
+los días 1 a 3, y el mercado vende 99, 99 y 80.
+\begin{enumerate}
+  \item ¿Cuáles de $S_t$, $C_t$ y $Q_t$ son \omterm{def:b1:models-and-data:stock-flow}{stocks} y cuáles son \omterm{def:b1:models-and-data:stock-flow}{flujos}? Indíquense las unidades.
+  \item Escríbase la ecuación que lleva de $S_t$ a $S_{t+1}$.
+  \item Calcúlense $S_2$, $S_3$ y $S_4$, con un decimal.
+  \item Si cada día desembarcan dos cajones más de los que se venden, ¿en qué nivel se estabiliza el \omterm{def:b1:models-and-data:stock-flow}{stock}?
+  \item Demuéstrese que ese nivel es un \omterm{def:b1:models-and-data:equilibrium}{equilibrio} en el sentido de la \cref{def:b1:models-and-data:equilibrium}.
+  \item Partiendo de $S_1 = 50$, ¿el \omterm{def:b1:models-and-data:stock-flow}{stock} aumenta o disminuye hacia ese nivel? Justifíquese.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Real y nominal.}
+En los mismos cuarenta días de 2024 el precio medio fue \dal{7.90} por
+kilogramo (inventado). A lo largo de los cuarenta días de 2025 fue \dal{8.50}, con dos
+decimales. El índice de precios al consumo de Brenland fue 140.0 en 2024 y 143.5 en
+2025 (\code{accounts.csv}).
+\begin{enumerate}[resume]
+  \item Calcúlese el aumento nominal del precio del bacalao, en por ciento, con un decimal.
+  \item Calcúlese la tasa de inflación del índice de precios al consumo.
+  \item Calcúlese el aumento real del precio del bacalao, de forma exacta y mediante la regla aproximada.
+  \item Exprésese el precio de 2025 en dalens de 2024.
+  \item Un pescador afirma: «el bacalao es un 7.6~por ciento más caro que el año pasado». ¿Es eso cierto en términos reales? Dígase cuál es la afirmación correcta.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- La nube.}
+\begin{enumerate}[resume]
+  \item Calcúlense el precio medio y los cajones medios en los días ordinarios en calma, en los días de tormenta y en los días de festival.
+  \item La pendiente por mínimos cuadrados de los cajones sobre el precio en los cuarenta días es $-5.32$. % figdata: fish_stats
+    Utilizando la \cref{prop:b1:models-and-data:cloud}, explíquese por qué no es la pendiente de la demanda de bacalao.
+  \item Compárense los días de festival con los días en calma. ¿Qué curva desplazó el festival, y en qué dirección?
+  \item Calcúlese la razón de diferencias $(\bar q_{\text{fiesta}} - \bar q_{\text{calma}})/(\bar p_{\text{fiesta}} - \bar p_{\text{calma}})$. ¿La pendiente de qué curva estima, y bajo qué supuesto?
+  \item Calcúlense los ingresos del mercado, en dalens, en un día medio en calma y en un día medio de tormenta.
+  \item Explíquese por qué ambos ingresos son parecidos, utilizando lo que se encontrará en la Parte IV.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- Uso de las tormentas.}
+\begin{enumerate}[resume]
+  \item Explíquese por qué una tormenta es una \omterm{def:b1:models-and-data:shifter}{variable de desplazamiento de la oferta} y no de la demanda en este mercado. ¿Qué haría que fuera ambas cosas a la vez?
+  \item Calcúlese la razón de diferencias entre los días de tormenta y los días en calma. ¿Por qué se dejan fuera los días de festival?
+  \item En los cuarenta días el precio medio es \dal{8.4998} por kilogramo y la venta media, 98.25 cajones. % figdata: fish_stats
+    Calcúlese la elasticidad-precio de la demanda en estos promedios implícita en la pendiente de la pregunta 19.
+  \item ¿Es la demanda elástica o inelástica en los promedios? ¿Qué hace entonces una tormenta con los ingresos totales de los pescadores?
+  \item El guion que generó los cuarenta días usó una pendiente de demanda de exactamente $-10$ cajones por dalen. Calcúlese la elasticidad en los promedios con esa pendiente, y dése una razón por la que la pregunta 19 no recuperó exactamente $-10$.
+  \item Los días de tormenta son los días 3, 7, 8, 14, 19, 22, 23, 29, 33 y 38. Indíquese una forma en que el supuesto de la \cref{prop:b1:models-and-data:trace} podría seguir fallando con esas fechas.
+  \item Enúnciese el resultado del capítulo para este mercado en una sola frase: la elasticidad de la demanda de bacalao en el promedio, recuperada a partir de los días de tormenta, y lo que habría dicho en cambio la nube tal cual.
+\end{enumerate}
+\end{problem}

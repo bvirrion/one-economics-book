@@ -1,0 +1,586 @@
+\chapter{Optimización con restricciones}\label{ch:b1:constrained-optimisation}
+
+Un estudiante de Brenmoor dispone de sesenta horas a la semana para repartir entre el trabajo remunerado en
+una cafetería y el estudio. Cada hora de trabajo se paga a \dal{15}. Una beca de \dal{200} a
+la semana lleva asociada una regla: una vez que el estudiante gana más de \dal{100} a la semana,
+la beca se reduce en medio dalen por cada dalen adicional ganado, hasta
+que no queda nada. ¿Cuántas horas debería trabajar el estudiante? La pregunta tiene
+la forma de casi todos los problemas de la microeconomía de este libro: una
+persona o una empresa quiere obtener tanto como sea posible de algo, y una restricción
+—horas, renta, tierra, un presupuesto— les impide tenerlo todo. Este
+capítulo presenta el método que resuelve estos problemas, y el número que
+produce por el camino: el valor de relajar la restricción en una unidad.
+
+\begin{openingchart}{Horas trabajadas al año por una persona ocupada, frente a la
+remuneración por hora, 111 países, 2019. La remuneración está en dólares de 2021 a
+paridad del poder adquisitivo, en un eje logarítmico. Venezuela, con 5 centavos por hora en
+estos datos, queda fuera.}{Penn World Table 11.0; media anual de horas trabajadas
+por personas ocupadas; remuneración por hora = participación del trabajo $\times$ PIB real del lado de la producción
+a PPA corrientes $\div$ (personas ocupadas $\times$ horas)}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omincomex, xlabel={Remuneración por hora (dólares, eje logarítmico)},
+  ylabel={Horas trabajadas al año}, xmin=0.5, xmax=100, ymin=1200, ymax=2600,
+  height=0.55\linewidth]
+  \addplot table[x=wage, y=hours] {figdata/bachelor-1/02-constrained-optimisation/out/hours_wage.csv};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Cuando una hora de trabajo se paga más, las personas trabajan menos horas. La
+correlación entre las horas y el logaritmo de la remuneración por hora en los 111
+países es $-0.53$, y la recta ajustada desciende 162 horas al año por
+cada unidad del logaritmo, unas 1.6 horas al año menos por cada por ciento
+más de remuneración. % figdata: hours_wage_stats
+En el décimo de países con la remuneración más baja (una mediana de \usd{2.20} por
+hora) el trabajador mediano trabaja 2064 horas al año; en el décimo con la
+remuneración más alta (\usd{49.48}) la mediana es de 1504 horas. % figdata: hours_wage_tenths
+En Estados Unidos, a \usd{45.86} por hora, la cifra es de 1797. % figdata: hours_wage_stats
+Un salario más alto encarece una hora de ocio, lo que debería llevar
+a las personas a trabajar más, y las hace más ricas, lo que debería hacerlas tomar
+más ocio. El gráfico indica que, entre países, gana la segunda fuerza,
+o que otra cosa distingue a los países ricos de los pobres. Para saber cuál,
+hay que saber primero cómo elige una persona sus horas bajo una restricción. Ese es
+el tema de este capítulo, y el \cref{ch:b1:labour-supply-and-saving}
+vuelve al gráfico con la respuesta.
+
+\begin{recall}
+Para una función $f(x, y)$, la derivada parcial $f_x = \pd{f}{x}$ es la
+derivada respecto de $x$ manteniendo $y$ fijo. El gradiente $\nabla f = (f_x, f_y)$
+apunta en la dirección de máximo crecimiento. Una curva de nivel es el conjunto de
+puntos donde $f$ toma un valor. Un punto crítico, donde $\nabla f = 0$, es
+un candidato a máximo sin restricciones.
+\end{recall}
+
+\section{Funciones de dos variables}\label{sec:b1:constrained-optimisation:two-variables}
+
+Un objetivo en economía depende habitualmente de dos o más magnitudes: las
+cantidades de dos bienes, de dos insumos, de trabajo y ocio. Sus curvas de nivel
+—curvas de indiferencia para un consumidor, isocuantas para una empresa— concentran la mayor parte
+del razonamiento, y la pendiente de una curva de nivel es el número que más se utiliza.
+
+\begin{proposition}[Pendiente de una curva de nivel]\label{prop:b1:constrained-optimisation:level-slope}
+\index{curva de nivel!pendiente}
+Sea $f$ una función con derivadas parciales continuas, y sea la curva de nivel
+$f(x, y) = c$, en un entorno de un punto donde $f_y \neq 0$, la gráfica de una
+función derivable $y(x)$. Su pendiente allí es
+\[
+y'(x) = -\frac{f_x}{f_y}.
+\]
+\end{proposition}
+
+\begin{proof}
+A lo largo de la curva, $f(x, y(x)) = c$ para todo $x$. Se deriva respecto de
+$x$ por la regla de la cadena: $f_x + f_y\, y'(x) = 0$. Se divide entre $f_y \neq 0$.
+\end{proof}
+
+Que la curva sea la gráfica de una función así siempre que $f_y \neq 0$ es el
+teorema de la función implícita de los libros de matemáticas; aquí se admite.
+La proposición dice que, al moverse a lo largo de una curva de nivel, un pequeño aumento
+$\dd x$ debe compensarse con $\dd y = -(f_x/f_y)\dd x$: la razón entre las
+derivadas parciales es la tasa a la que la función permite intercambiar una variable
+por la otra. Para $f(x, y) = x^{1/2}y^{1/2}$,
+$f_x = \tfrac12 x^{-1/2}y^{1/2}$ y $f_y = \tfrac12 x^{1/2}y^{-1/2}$, de modo que la
+pendiente de una curva de nivel es $-y/x$. El gradiente $(f_x, f_y)$ es
+perpendicular a la curva de nivel, ya que es perpendicular a la
+tangente, el vector $(1, y')$: $f_x + f_y y' = 0$.
+
+\section{Un máximo con una restricción de igualdad}\label{sec:b1:constrained-optimisation:equality}
+
+\begin{definition}[Máximo y mínimo con restricción]\label{def:b1:constrained-optimisation:constrained-max}
+\index{máximo con restricción}\index{mínimo con restricción}
+Sean $f$ y $g$ funciones de $(x, y)$ y $b$ un número. Un punto
+$(x^*, y^*)$ con $g(x^*, y^*) = b$ es un \emph{máximo con restricción} de $f$
+con la restricción $g = b$ si $f(x^*, y^*) \ge f(x, y)$ para todo $(x, y)$
+con $g(x, y) = b$ (en la región donde se plantea el problema). Un
+\emph{mínimo con restricción} invierte la desigualdad. El problema se escribe
+$\max_{x, y} f(x, y)$ sujeto a $g(x, y) = b$.
+\end{definition}
+
+El primer método es la sustitución: se despeja una variable de la restricción y se
+maximiza una función de la otra, con el cálculo de una variable.
+
+\begin{example}[Sustitución]\label{ex:b1:constrained-optimisation:substitution}
+Maximícese $f(x, y) = x^{1/2}y^{1/2}$ sujeto a $x + 2y = 12$, con $x, y > 0$.
+La restricción da $x = 12 - 2y$. Como la raíz cuadrada es creciente,
+maximizar $f$ equivale a maximizar $h(y) = (12 - 2y)y = 12y - 2y^2$:
+$h'(y) = 12 - 4y = 0$ en $y = 3$, y $h'' = -4 < 0$, así que este es el
+máximo. Entonces $x = 6$ y $f^* = \sqrt{18} = 4.243$.
+\end{example}
+
+La sustitución funciona cuando la restricción puede despejarse, y oculta la
+geometría. La geometría es esta: en el mejor punto de la restricción, la
+curva de nivel de $f$ que pasa por ese punto no puede cortar la restricción, ya que, si
+lo hiciera, un desplazamiento a lo largo de la restricción alcanzaría una curva de nivel más alta.
+
+\begin{definition}[Condición de tangencia]\label{def:b1:constrained-optimisation:tangency}
+\index{condición de tangencia}
+Para el problema de maximizar $f$ sujeto a $g = b$, la \emph{condición de
+tangencia} en un punto es que la curva de nivel de $f$ y la curva de la
+restricción tengan allí la misma pendiente:
+\[
+\frac{f_x}{f_y} = \frac{g_x}{g_y}.
+\]
+\end{definition}
+
+\begin{proposition}[Tangencia en un óptimo interior]\label{prop:b1:constrained-optimisation:tangency}
+\index{condición de tangencia!necesidad}
+Sean $f$ y $g$ con derivadas parciales continuas, sea $(x^*, y^*)$ un máximo
+condicionado de $f$ sujeto a $g = b$ que no esté en el borde de la región,
+y sean $g_y \neq 0$ y $f_y \neq 0$ allí. Entonces se cumple la \omterm{def:b1:constrained-optimisation:tangency}{condición de
+tangencia} en $(x^*, y^*)$.
+\end{proposition}
+
+\begin{proof}
+Cerca de $(x^*, y^*)$ la restricción es la gráfica de una función $y(x)$ con
+$y' = -g_x/g_y$ (aplicando la \cref{prop:b1:constrained-optimisation:level-slope}
+a $g$). La función $h(x) = f(x, y(x))$ tiene un máximo en $x^*$, un punto
+interior, así que $h'(x^*) = f_x + f_y y' = f_x - f_y g_x/g_y = 0$. Dividimos
+entre $f_y \neq 0$: $f_x/f_y = g_x/g_y$.
+\end{proof}
+
+En el \cref{ex:b1:constrained-optimisation:substitution}, la pendiente de la
+curva de nivel en $(6, 3)$ es $-y/x = -1/2$ y la pendiente de la restricción
+$x + 2y = 12$ es $-1/2$: hay tangencia.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=13,
+  ymin=0, ymax=7, width=0.62\linewidth, height=0.44\linewidth, samples=120,
+  clip mode=individual]
+  \addplot[demand, domain=1.3:13] {9/x};
+  \addplot[demand, domain=2.6:13] {18/x};
+  \addplot[demand, domain=3.6:13] {25/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[guide] coordinates {(6,0) (6,3)};
+  \addplot[guide] coordinates {(0,3) (6,3)};
+  \addplot[only marks, mark=*, black] coordinates {(6,3)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.385) {$f = \sqrt{18}$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.923) {$f = 5$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,0.692) {$f = 3$};
+  \node[font=\footnotesize, anchor=west, text=omThm] at (axis cs:4.3,6.4) {restricción $x + 2y = 12$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Curvas de nivel de $f = x^{1/2}y^{1/2}$ (azul) y la restricción
+$x + 2y = 12$ (rojo). La curva de nivel más alta que alcanza la restricción,
+$f = \sqrt{18}$, la toca en $(6, 3)$; la curva $f = 5$ queda fuera de alcance.}
+\end{omfigure}
+
+\section{Método de Lagrange}\label{sec:b1:constrained-optimisation:lagrange}
+
+La \omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia} y la restricción son dos ecuaciones con dos
+incógnitas. El \omterm{met:b1:constrained-optimisation:lagrange}{método de Lagrange} las escribe de una forma que se extiende a
+muchas variables y muchas restricciones, y que proporciona un número más.
+
+\begin{definition}[Lagrangiano]\label{def:b1:constrained-optimisation:lagrangian}
+\index{lagrangiano}
+Para el problema $\max f(x, y)$ sujeto a $g(x, y) = b$, el
+\emph{lagrangiano} es la función de tres variables
+\[
+\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda\bigl(g(x, y) - b\bigr),
+\]
+donde la nueva variable $\lambda$ es el multiplicador de Lagrange.
+\end{definition}
+
+\begin{theorem}[Condiciones de Lagrange]\label{thm:b1:constrained-optimisation:lagrange}
+\index{condiciones de Lagrange}
+Sean $f$ y $g$ con derivadas parciales continuas en un conjunto abierto, y sea
+$(x^*, y^*)$ un máximo (o mínimo) condicionado de $f$ sujeto a $g = b$ en el
+que $\nabla g \neq 0$. Entonces existe un número $\lambda^*$ tal que
+$(x^*, y^*, \lambda^*)$ es un punto crítico de $\mathcal L$:
+\[
+f_x = \lambda g_x, \qquad f_y = \lambda g_y, \qquad g(x, y) = b .
+\]
+Lo mismo vale con $n$ variables y $m < n$ restricciones, con un multiplicador
+por restricción, cuando los gradientes de las restricciones son linealmente
+independientes.
+\end{theorem}
+\admitted
+
+\begin{proposition}[Lagrange y tangencia]\label{prop:b1:constrained-optimisation:equivalence}
+\index{condiciones de Lagrange!y tangencia}
+En un punto donde $f_y \neq 0$ y $g_y \neq 0$, las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange} se
+cumplen para algún $\lambda$ si y solo si se cumplen la restricción y la
+\omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia}; entonces $\lambda = f_y/g_y = f_x/g_x$ (esta última cuando $g_x \neq 0$).
+\end{proposition}
+
+\begin{proof}
+Si $f_x = \lambda g_x$ y $f_y = \lambda g_y$, entonces $\lambda = f_y/g_y \neq 0$
+y $f_x/f_y = \lambda g_x/(\lambda g_y) = g_x/g_y$. Recíprocamente, si
+$f_x/f_y = g_x/g_y$, tomamos $\lambda = f_y/g_y$: la segunda condición se
+cumple por construcción, y $f_x = f_y g_x/g_y = \lambda g_x$ da la primera.
+\end{proof}
+
+\begin{method}[Resolución de un problema con el método de Lagrange]\label{met:b1:constrained-optimisation:lagrange}
+\index{método de Lagrange}
+\begin{enumerate}
+  \item Escríbase el \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangiano} $\mathcal L = f - \lambda(g - b)$.
+  \item Iguálense a cero sus tres derivadas parciales.
+  \item Elimínese $\lambda$ dividiendo las dos primeras condiciones: esto da
+    la \omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia}, una relación entre $x$ e $y$.
+  \item Sustitúyase esa relación en la restricción, resuélvase y recupérese
+    $\lambda$ a partir de cualquiera de las dos primeras condiciones.
+  \item Compruébese que el punto es un máximo: compárese su valor con los
+    bordes de la región (\cref{sec:b1:constrained-optimisation:corners}).
+\end{enumerate}
+\end{method}
+
+Para el \cref{ex:b1:constrained-optimisation:substitution}: $\tfrac12\sqrt{y/x}
+= \lambda$ y $\tfrac12\sqrt{x/y} = 2\lambda$. Dividiendo la segunda entre la
+primera, $x/y = 2$, luego $x = 2y$; la restricción da $4y = 12$, $y = 3$,
+$x = 6$, y $\lambda = \tfrac12\sqrt{3/6} = 0.354$. El mismo punto, hallado
+sin resolver la restricción, y un número nuevo, $\lambda$.
+
+\section{El multiplicador como precio sombra}\label{sec:b1:constrained-optimisation:shadow}
+
+\begin{definition}[Función valor]\label{def:b1:constrained-optimisation:value-function}
+\index{función valor}
+La \emph{función valor} del problema $\max f$ sujeto a $g = b$ es el
+mejor valor alcanzable en función del nivel de la restricción,
+$V(b) = f\bigl(x^*(b), y^*(b)\bigr)$, donde $(x^*(b), y^*(b))$ es la solución
+para ese $b$.
+\end{definition}
+
+\begin{proposition}[El multiplicador es la derivada de la función valor]\label{prop:b1:constrained-optimisation:shadow}
+\index{precio sombra!como derivada}
+Si la solución $(x^*(b), y^*(b))$ y su multiplicador $\lambda^*(b)$ satisfacen
+las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange} y $x^*$, $y^*$ son derivables en $b$, entonces
+\[
+V'(b) = \lambda^*(b).
+\]
+\end{proposition}
+
+\begin{proof}
+Derivando $V(b) = f(x^*(b), y^*(b))$:
+$V'(b) = f_x \,x^{*\prime} + f_y \,y^{*\prime}$. Por las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange}
+esto es $\lambda^*(g_x x^{*\prime} + g_y y^{*\prime})$. El corchete es la
+derivada de $g(x^*(b), y^*(b))$, que vale $b$ para todo $b$, así que el
+corchete vale $1$.
+\end{proof}
+
+\begin{definition}[Precio sombra]\label{def:b1:constrained-optimisation:shadow-price}
+\index{precio sombra}\index{multiplicador de Lagrange!como precio sombra}
+El \emph{precio sombra} de una restricción es el valor de su multiplicador de Lagrange
+en el óptimo, $\lambda^* = V'(b)$: el aumento del mejor valor alcanzable de la función
+objetivo por unidad en que se relaja la
+restricción. Su unidad es la de la función objetivo dividida por la
+unidad de la restricción.
+\end{definition}
+
+En el ejemplo, $x^* = b/2$ e $y^* = b/4$, así que
+$V(b) = \sqrt{b^2/8} = b/(2\sqrt2)$ y $V'(b) = 1/(2\sqrt 2) = 0.354$, el
+$\lambda$ hallado antes. Al relajar la restricción de 12 a 14 aumenta el
+valor en $2 \times 0.354 = 0.71$, de $4.243$ a $4.950$; aquí la
+aproximación es exacta porque $V$ es lineal en $b$. En general $\lambda$
+da el cambio de primer orden, $\Delta V \approx \lambda \Delta b$, como lo hace
+cualquier derivada.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=15,
+  ymin=0, ymax=8, width=0.62\linewidth, height=0.44\linewidth, samples=120]
+  \addplot[demand, domain=2.6:15] {18/x};
+  \addplot[demand, shifted, domain=3.2:15] {24.5/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[supply, shifted, domain=0:14] {(14 - x)/2};
+  \addplot[only marks, mark=*, black] coordinates {(6,3) (7,3.5)};
+  \node[font=\footnotesize, anchor=north east] at (axis cs:6,3) {$V(12) = 4.243$};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:7.2,3.6) {$V(14) = 4.950$};
+\end{axis}
+\end{tikzpicture}
+
+{\small El \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra}: al relajar la restricción de $b = 12$ a $b = 14$
+(a trazos) desplaza el óptimo de $(6, 3)$ a $(7, 3.5)$ y aumenta el valor en
+$\lambda^* \Delta b = 0.354 \times 2 = 0.71$.}
+\end{omfigure}
+
+La unidad es lo que da contenido económico al multiplicador. Si $f$ es el beneficio de una empresa en
+dalens y $b$ son hectáreas de tierra, $\lambda^*$ se mide en dalens por hectárea: el
+máximo que la empresa pagaría por alquilar una hectárea más, sea cual sea el alquiler de
+mercado. Si $f$ es la utilidad y $b$ la renta, $\lambda^*$ es utilidad
+por dalen, la utilidad marginal de la renta. Si la restricción es una
+regulación --- un tope a las emisiones, una cuota --- su \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra} es lo que la
+regulación cuesta a quien la cumple, en el margen.
+\Cref{ch:b1:comparative-statics} extiende la proposición a la derivada
+de una \omterm{def:b1:constrained-optimisation:value-function}{función valor} respecto a cualquier parámetro.
+
+\section{Esquinas y puntos angulosos}\label{sec:b1:constrained-optimisation:corners}
+
+En economía las cantidades no pueden ser negativas, y muchas restricciones son
+desigualdades: un presupuesto no tiene por qué gastarse, una finca no tiene por qué
+estar sembrada por completo.
+
+\begin{definition}[Restricción saturada]\label{def:b1:constrained-optimisation:binding}
+\index{restricción saturada}
+Una restricción de desigualdad $g(x, y) \le b$ está \emph{saturada} en una solución si
+se cumple con igualdad allí, $g(x^*, y^*) = b$, y \emph{no saturada} si se
+cumple estrictamente. Una restricción no saturada tiene un \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra} igual a cero: relajarla un
+poco no cambia nada.
+\end{definition}
+
+\begin{definition}[Soluciones interiores y de esquina]\label{def:b1:constrained-optimisation:corner}
+\index{solución de esquina}\index{solución interior}
+Una solución con todas las cantidades estrictamente positivas es una \emph{solución
+interior}. Una solución en la que alguna cantidad vale cero porque una
+restricción de no negatividad está \omterm{def:b1:constrained-optimisation:binding}{saturada} es una \emph{solución de esquina}.
+\end{definition}
+
+En una esquina la \omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia} no tiene por qué cumplirse, y normalmente no se cumple.
+Sea $f(x, y) = x + \ln y$ con la restricción $x + y = m$ y $x, y \ge 0$.
+El \omterm{met:b1:constrained-optimisation:lagrange}{método de Lagrange} da $1 = \lambda$ y $1/y = \lambda$, luego $y = 1$ y
+$x = m - 1$. Cuando $m < 1$ esto exige una $x$ negativa, lo que no está
+permitido. La solución es la esquina $x = 0$, $y = m$: cada dalen va a $y$,
+porque la última unidad de $y$ vale $1/m > 1$, más que una unidad de $x$.
+En una esquina la regla es una desigualdad: el bien que no se compra vale
+menos, en el margen, que su precio en términos del bien que sí se compra.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.6,
+  ymin=0, ymax=1.6, width=0.5\linewidth, height=0.42\linewidth, samples=100]
+  \addplot[demand, domain=0:1.6] {exp(ln(0.5) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.0) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.5) - x)};
+  \addplot[supply, domain=0:0.5] {0.5 - x};
+  \addplot[only marks, mark=*, black] coordinates {(0,0.5)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.08,0.7) {esquina $(0, 0.5)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Un vértice: las curvas de nivel de $x + \ln y$ (azul) y la restricción
+$x + y = 0.5$ (roja). Cada punto de la restricción con $x > 0$ está en una
+curva de nivel inferior a la del vértice $(0, 0.5)$, donde la curva de nivel es más plana
+que la restricción (pendiente $-0.5$ frente a $-1$): una unidad de $x$ vale allí solo la mitad
+de una unidad de $y$.}
+\end{omfigure}
+
+Las condiciones de primer orden encuentran candidatos; no certifican un máximo.
+Una curva de nivel puede tocar la restricción por el lado equivocado, como las
+curvas de nivel de $x^2 + y^2$ tocan una recta: allí el punto de tangencia es el
+\omterm{def:b1:constrained-optimisation:constrained-max}{mínimo con restricción}. Una condición suficiente con dos variables es que las
+curvas de nivel de $f$ sean convexas hacia el origen --- los conjuntos de nivel
+superiores $\{f \ge c\}$ son convexos --- y que la restricción sea una recta; el
+criterio general, con una matriz orlada de derivadas segundas, aparece en el
+volumen de matemáticas del segundo año. En este libro, los objetivos se elegirán de modo que
+sus conjuntos de nivel superiores sean convexos, y los extremos se comprueban a mano.
+
+Volvamos al estudiante. Con $h$ horas de trabajo, la renta semanal es
+$y = 15h + \max\bigl(0, 200 - 0.5\max(0, 15h - 100)\bigr)$. Por debajo de
+$h = 100/15 = 6.67$ horas, cada hora añade \dal{15}. Desde ahí hasta que la beca
+se agota, en $15h - 100 = 400$, es decir $h = 33.33$, cada hora añade
+$15 \times 0.5 = \num{7.5}$~dalens. Después, \dal{15} de nuevo. La renta en los dos
+quiebros es \dal{300} y \dal{500}. Representada frente a las horas de estudio, $60 - h$, la
+restricción es una recta con dos quiebros.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Horas de estudio a la semana}, ylabel={Renta (dalens a la semana)},
+  xmin=0, xmax=62, ymin=0, ymax=950, width=0.68\linewidth, height=0.44\linewidth]
+  \addplot[supply, domain=60-20/3:60] {200 + 15*(60 - x)};
+  \addplot[supply, domain=60-100/3:60-20/3] {250 + 7.5*(60 - x)};
+  \addplot[supply, domain=0:60-100/3] {15*(60 - x)};
+  \addplot[guide, domain=0:60] {900 - 15*x};
+  \addplot[only marks, mark=*, black] coordinates {(53.333,300) (26.667,500)};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:53.3,300) {300};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:26.7,510) {500};
+\end{axis}
+\end{tikzpicture}
+
+{\small La restricción semanal del estudiante (roja): \dal{15} por hora, una beca de
+\dal{200} que se retira a medio dalen por cada dalen ganado por encima de \dal{100}. En el
+tramo intermedio, una hora de trabajo paga \dal{7.5}. La línea de puntos es la
+restricción sin beca.}
+\end{omfigure}
+
+Un quiebro donde la recompensa por una hora más cae tiene una predicción precisa.
+En el primer quiebro, donde empieza a retirarse la beca, el pago por hora
+baja de \dal{15} a \dal{7.5}. Todo estudiante que trabajaría más allá del quiebro
+con \dal{15} por hora, pero no llegaría a él con \dal{7.5}, se detiene exactamente ahí:
+estudiantes con gustos distintos terminan en el mismo punto. El modelo
+predice \emph{agrupamiento}: más personas exactamente en un quiebro de ese tipo que en
+puntos cercanos. En el segundo quiebro, donde la beca se agota y el pago por hora
+vuelve a \dal{15}, la predicción es la contraria: nadie se detiene allí.
+
+\begin{model}{El optimizador con restricción}
+\assumes Un agente conoce su objetivo y su restricción, y elige el
+punto de la restricción con el valor más alto del objetivo.
+\predicts En un óptimo interior, la tasa de sustitución del agente iguala a la de la
+restricción; una restricción no \omterm{def:b1:constrained-optimisation:binding}{saturada} tiene un \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra} nulo; un quiebro donde
+la recompensa marginal cae atrae a un grupo de agentes con gustos distintos.
+\tested La caída de las horas con el salario entre países (correlación $-0.53$
+con el logaritmo del salario, 111 países) es consistente con ello, pero no es un contraste: el modelo
+predice ningún signo ahí. % figdata: hours_wage_stats
+El contraste es el agrupamiento: los declarantes estadounidenses con renta de trabajo por cuenta propia se agrupan en el primer quiebro del
+crédito fiscal por renta del trabajo (véase el recuadro de registro). % ledger: b1:saez2010-firstkink
+\breaks Cuando los agentes no conocen la restricción: los asalariados no muestran agrupamiento
+en ese mismo quiebro, y la respuesta al crédito es mayor donde es mayor el conocimiento de
+su esquema (Chetty, Friedman y Saez 2013); % ledger: b1:saez2010-firstkink, b1:cfs2013-knowledge
+y cuando las horas las fija el empleador, y no se eligen.
+\end{model}
+
+\begin{record}[Agrupamiento en un quiebro]
+El crédito fiscal estadounidense por renta del trabajo paga a los de bajos ingresos un crédito que crece
+con los ingresos, luego se mantiene constante y después se retira: su esquema tiene quiebros.
+Agrupando las declaraciones fiscales de 1995 a 2004, Saez (2010) halló un agrupamiento claro
+de los ingresos declarados en el primer quiebro, donde el crédito deja de crecer. La
+elasticidad implícita de los ingresos declarados fue de 0.21 para los declarantes con un hijo
+y de 0.15 para los que tenían dos o más. % ledger: b1:saez2010-firstkink
+Todo el efecto provino de los trabajadores por cuenta propia, con elasticidades de 1.1 y
+0.8; los declarantes con solo renta de trabajo asalariado mostraron elasticidades cercanas a cero. % ledger: b1:saez2010-firstkink
+En el umbral donde empieza el impuesto sobre la renta, el agrupamiento fue más claro en la
+década de 1960, con una elasticidad en torno a 0.2, y no hubo ninguno en los quiebros
+superiores del esquema. % ledger: b1:saez2010-bracket
+La predicción se cumple donde el agente puede ajustar la cifra declarada, y falla donde
+las horas son difíciles de ajustar o el esquema no se conoce. Los trabajadores por cuenta propia
+declaran sus propios ingresos; los del asalariado los declara el empleador.
+\end{record}
+
+\section*{Ejercicios}\label{sec:b1:constrained-optimisation:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:read-chart}
+A partir de la tabla que acompaña al gráfico inicial: en la décima parte de países con el
+salario más bajo, el salario mediano es \usd{2.20} por hora y las horas medianas son 2064;
+en la décima superior, \usd{49.48} y 1504. % figdata: hours_wage_tenths
+\begin{enumerate}
+  \item ¿En cuánto difiere el salario, y en cuántas horas al año y en qué porcentaje difieren las horas?
+  \item ¿Cuántas horas menos supone eso por semana, a lo largo de 48 semanas laborables?
+  \item ¿Es esta la pendiente de la oferta de trabajo de un trabajador? Explíquese por qué no en una frase.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:substitution}
+Maximícese $xy$ sujeto a $2x + 3y = 24$, $x, y > 0$, por sustitución. Compruébese
+la \omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia} en la solución.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:level-slope}
+Calcúlese la pendiente de la curva de nivel de $f(x, y) = x^2 y$ que pasa por el punto
+$(1, 2)$. ¿Cuál es ese nivel y cuál es la ecuación de la curva?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:binding}
+La solución de $\max x^{1/2}y^{1/2}$ sujeta a $x + 2y \le 12$, $x \le 8$ y
+$y \le 5$ es $(6, 3)$. ¿Qué restricciones están \omterm{def:b1:constrained-optimisation:binding}{saturadas} y cuáles tienen un \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra}
+igual a cero? ¿Qué ocurre con la solución si la segunda restricción pasa a ser
+$x \le 4$?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lagrange-log}
+Maximícese $\ln x + 2\ln y$ sujeta a $p_1 x + p_2 y = m$ con el \omterm{met:b1:constrained-optimisation:lagrange}{método de
+Lagrange}. Obténganse $x^*$, $y^*$ y $\lambda^*$ en función de $p_1$, $p_2$, $m$, y
+evalúense después en $p_1 = 1$, $p_2 = 2$, $m = 30$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lambda-units}
+En el \cref{exo:b1:constrained-optimisation:lagrange-log}, con $p_1 = 1$,
+$p_2 = 2$, $m = 30$:
+\begin{enumerate}
+  \item Indíquese la unidad de $\lambda^*$ y explíquese con palabras qué mide;
+  \item predígase, con ayuda de $\lambda^*$, el cambio en el valor máximo si $m$ sube a 40;
+  \item calcúlese el cambio exacto y explíquese la diferencia.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:corner}
+Maximícese $x + \ln y$ sujeta a $x + y = 0.5$, $x, y \ge 0$. Muéstrese que
+el \omterm{met:b1:constrained-optimisation:lagrange}{método de Lagrange} da un punto no admisible, encuéntrese la solución y
+calcúlese en ese punto la razón de los valores marginales de $y$ y $x$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:student-kinks}
+Para el estudiante del capítulo:
+\begin{enumerate}
+  \item calcúlense las horas en las que se producen los dos quiebros y la renta en ese punto;
+  \item calcúlese lo que añade una hora de trabajo a la renta en cada uno de los tres tramos;
+  \item calcúlese la renta semanal con 20 horas y con 40 horas de trabajo.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:withdrawal}
+La tasa de retirada de la ayuda sube de 0.5 a 0.75, sin cambios en las demás
+reglas. Prevéase, con razones, el sentido del cambio en las horas para
+tres estudiantes: uno que trabajó 5 horas, otro que trabajó 20 y otro que
+trabajó 40. ¿Cuál de ellos podría acabar en un quiebro?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:equivalence}
+Sean $f$ y $g$ funciones suaves, y sea $(x^*, y^*)$ un punto que cumple $g = b$ con
+$g_x \neq 0$, $g_y \neq 0$ y $f_y \neq 0$.
+\begin{enumerate}
+  \item Muéstrese que, si los gradientes $\nabla f$ y $\nabla g$ son paralelos en $(x^*, y^*)$, se cumplen las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange}.
+  \item Muéstrese que las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange} se cumplen si y solo si la curva de nivel de $f$ y la restricción tienen una recta tangente común.
+  \item Póngase un ejemplo en el que las \omterm{thm:b1:constrained-optimisation:lagrange}{condiciones de Lagrange} se cumplan en un \omterm{def:b1:constrained-optimisation:constrained-max}{mínimo con restricción}, y dibújese.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:dual}
+Minimícese el coste $x + 2y$ de alcanzar la curva de nivel $x^{1/2}y^{1/2} = u_0$.
+\begin{enumerate}
+  \item Resuélvase con el \omterm{met:b1:constrained-optimisation:lagrange}{método de Lagrange}; obténganse el coste mínimo $C(u_0)$ y el multiplicador $\mu^*$.
+  \item Muéstrese que $C'(u_0) = \mu^*$ e indíquese su unidad.
+  \item Tómese $u_0 = \sqrt{18}$. Compárese con la \cref{ex:b1:constrained-optimisation:substitution} y muéstrese que $\mu^* = 1/\lambda^*$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:falsify}
+Alguien lee el gráfico de apertura como prueba de que «cuando sube el salario, un trabajador
+trabaja menos porque el efecto renta supera al efecto sustitución».
+\begin{enumerate}
+  \item ¿Qué aspecto tendría el gráfico si la lectura fuera falsa y todos los trabajadores tuvieran una curva de oferta de trabajo creciente?
+  \item Nómbrense dos diferencias entre los países ricos y los pobres, aparte del salario, que podrían producir la nube descendente.
+  \item ¿Qué tipo de datos, sobre las mismas personas a lo largo del tiempo, podría contradecir la lectura?
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: una granja con un solo campo}\label{sec:b1:constrained-optimisation:problem}
+
+\begin{problem}[{Problema de fin de semana --- la renta sombra de una hectárea}]\label{pb:b1:constrained-optimisation:farm}
+Una granja cerca de Brenmoor (ficticia) tiene un campo de 20 hectáreas que repartir
+entre patatas y cebada. En $x$ hectáreas de patatas, el beneficio de la temporada es
+$2400\sqrt x$ dalens, y en $y$ hectáreas de cebada, $1200\sqrt y$ dalens; las
+raíces cuadradas indican que el agricultor planta primero la mejor tierra. El agricultor
+maximiza el beneficio total $\Pi(x, y) = 2400\sqrt x + 1200\sqrt y$ sujeto a
+$x + y = 20$, $x, y \ge 0$.
+
+\medskip\noindent\textbf{Parte I --- Por sustitución.}
+\begin{enumerate}
+  \item Escríbase el beneficio en función de $x$ únicamente.
+  \item Encuéntrese el valor de $x$ que anula su derivada, y el $y$ correspondiente.
+  \item Compruébese que se trata de un máximo, usando la derivada segunda.
+  \item Calcúlese el beneficio máximo.
+  \item Compárese con plantar todo el campo de patatas y con plantarlo todo de cebada.
+  \item Calcúlese el beneficio marginal de una hectárea de patatas y de una de cebada en el óptimo. ¿Por qué deben ser iguales?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Por el método de Lagrange.}
+\begin{enumerate}[resume]
+  \item Escríbase el \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangiano}.
+  \item Escríbanse las tres condiciones.
+  \item Divídanse las dos primeras para obtener la \omterm{def:b1:constrained-optimisation:tangency}{condición de tangencia} y despéjese $x/y$.
+  \item Resuélvanse $x$, $y$ y $\lambda$.
+  \item Dibújense la restricción y la curva de nivel de $\Pi$ que pasa por el óptimo, y márquese el óptimo.
+  \item Explíquese por qué el \omterm{met:b1:constrained-optimisation:lagrange}{método de Lagrange} y la sustitución deben dar aquí el mismo punto.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- El precio sombra de la tierra.}
+\begin{enumerate}[resume]
+  \item Resuélvase el problema con $L$ hectáreas en lugar de 20, y muéstrese que la \omterm{def:b1:constrained-optimisation:value-function}{función valor} es $V(L) = 6000\sqrt{L/5}$.
+  \item Calcúlese $V'(20)$ y compárese con $\lambda$.
+  \item Indíquese la unidad de $\lambda$ y su significado.
+  \item Un vecino ofrece alquilar una hectárea a la granja por \dal{250} para la temporada. ¿Debe la granja, que maximiza el beneficio, aceptarla? ¿Y por \dal{350}?
+  \item Calcúlese la ganancia exacta de una vigésima primera hectárea, $V(21) - V(20)$, y compárese con $\lambda$.
+  \item ¿Sube o baja la renta sombra al crecer el tamaño del campo? Explíquese a partir de $V(L)$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- Una segunda restricción.}
+Las patatas necesitan 500 metros cúbicos de agua por hectárea en la temporada; la cebada
+100. La granja dispone de una dotación de agua de $W$ metros cúbicos.
+\begin{enumerate}[resume]
+  \item ¿Cuánta agua utiliza el plan de la Parte II? ¿Está \omterm{def:b1:constrained-optimisation:binding}{saturada} la restricción de agua cuando $W = 9000$? ¿Cuál es entonces su \omterm{def:b1:constrained-optimisation:shadow-price}{precio sombra}?
+  \item Tómese $W = 6000$. Muéstrese que ambas restricciones están \omterm{def:b1:constrained-optimisation:binding}{saturadas} y calcúlense $x$ e $y$ a partir de las dos restricciones.
+  \item Calcúlese el beneficio y el beneficio perdido por la dotación de agua.
+  \item Escríbase el \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangiano} con dos multiplicadores, $\lambda$ para la tierra y $\mu$ para el agua, y sus condiciones en el nuevo plan.
+  \item Resuélvanse $\mu$ y $\lambda$.
+  \item Enúnciese el resultado del capítulo: la renta sombra de una hectárea cuando el agua abunda y cuando escasea, y lo que pagaría la granja por un metro cúbico más de agua.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{Contante waarde}\label{ch:g12:present-value}
+
+In 1981 kon de Amerikaanse overheid op lange termijn alleen geld lenen door een rente van 13.9\,\% per jaar te beloven. In 2020 betaalde zij 0.9\,\%. Een belofte van één dollar per jaar voor altijd, geprijsd
+tegen die opbrengsten, was 7.2 dollar waard in 1981 en 111.8 dollar in 2020: meer dan vijftien keer zoveel, voor dezelfde belofte.
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+Een dollar die in de toekomst ontvangen wordt, is minder waard dan een dollar vandaag, omdat een dollar vandaag tegen rente kan worden uitgeleend. Hoeveel minder hangt af van de rentevoet,
+en van hoe ver de betaling in de toekomst ligt. Dit hoofdstuk maakt van dat idee een instrument, de \omterm{def:g12:present-value:present-value}{contante waarde}, waarmee men een \omterm{def:g12:present-value:bond}{obligatie} kan prijzen en een betaling nu kan vergelijken met betalingen
+later, en beslissen of een investering haar kosten waard is.
+
+\begin{openingchart}{De Verenigde Staten en het Verenigd Koninkrijk, 1980--2020. Links: opbrengst op langlopende staatsobligaties, procent per jaar. Rechts: de prijs van een belofte om 1 per jaar te betalen
+voor altijd, berekend uit die opbrengst als $1/\text{opbrengst}$ (een berekening, geen marktprijs)}{Jordà--Schularick--Taylor Macrohistory Database; prijs berekend}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={procent per jaar}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {Verenigde Staten};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {Verenigd Koninkrijk};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={prijs van 1 per jaar voor altijd}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Uit het deel voor de leerjaren 6--9: samengestelde rente en verdubbelingstijd. Uit \cref{ch:g10:price-indices}: de \omterm{def:g10:price-indices:real-interest-rate}{reële rente}, ongeveer gelijk aan de nominale rentevoet min inflatie. Uit
+de wiskundeboeken: de som van een eindige meetkundige reeks, $1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$ voor $q \ne 1$; de exponentiële functie en de logaritme; limieten van
+rijen.
+\end{recall}
+
+\section{Verrekening van rente}\label{sec:g12:present-value:compounding}
+
+Een bedrag $V$ dat tegen de rentevoet $r$ per jaar wordt uitgeleend, met de rente één keer per jaar bijgeschreven, is $V(1 + r)^t$ waard na $t$ jaar. Wordt de rente $n$ keer per jaar bijgeschreven, elke keer tegen de rentevoet $r/n$
+dan is het $V(1 + r/n)^{nt}$ waard; hoe vaker het wordt bijgeschreven, hoe meer het oplevert, maar er zit een plafond aan.
+
+\begin{proposition}[De limiet van de verrekening]\label{prop:g12:present-value:limit}
+Voor elk reëel getal $r$ geldt $(1 + r/n)^n \to e^r$ voor $n \to \infty$.
+\end{proposition}
+\begin{proof}
+Voor $n > |r|$ geldt $(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$. Met $x = r/n$ geldt $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$ als $r \ne 0$, en $\ln(1 + x)/x \to 1$ voor
+$x \to 0$, omdat dit de afgeleide van $\ln$ in 1 is. De exponent nadert dus $r$, en omdat $\exp$ continu is, volgt het resultaat. (Voor $r = 0$ zijn beide zijden 1.)
+\end{proof}
+
+\begin{definition}[Continue verrekening van rente]\label{def:g12:present-value:continuous-compounding}
+\emph{Continue verrekening van rente}\index{continue verrekening van rente} tegen de rentevoet $r$ is de limiet van de verrekening die steeds vaker plaatsvindt: een bedrag $V$ groeit tot $Ve^{rt}$ na $t$ jaar.
+\end{definition}
+
+Bij 5\,\% per jaar groeit 1000 in tien jaar tot 1628.89 bij jaarlijkse verrekening en tot $1000e^{0.5} \approx 1648.72$ bij continue verrekening: het verschil is klein bij lage
+rentevoeten.
+
+\section{Disconteren en contante waarde}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[Contante waarde en disconteringsvoet]\label{def:g12:present-value:present-value}
+De \emph{contante waarde}\index{contante waarde} van een betaling $C$ die over $t$ jaar verschuldigd is, tegen de jaarlijkse rentevoet $r$, is $C/(1 + r)^t$: het bedrag dat, vandaag tegen $r$ uitgeleend, zou groeien tot
+$C$ over $t$ jaar. De gebruikte rentevoet $r$ is de \emph{disconteringsvoet}\index{disconteringsvoet}%
+\phantomsection\label{def:g12:present-value:discount-rate}, en het berekenen van contante waarden is \emph{disconteren}\index{disconteren}%
+\phantomsection\label{def:g12:present-value:discounting}.
+\end{definition}
+
+De \omterm{def:g12:present-value:present-value}{contante waarde} van een reeks betalingen $C_1, C_2, \dots, C_T$, waarvan er één aan het eind van elk jaar valt, is de som van hun \omterm{def:g12:present-value:present-value}{contante waarden}:
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {jaar};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small Een tijdlijn van betalingen. Elke betaling $C_t$, die aan het eind van jaar $t$ verschuldigd is, wordt naar vandaag teruggebracht door haar te vermenigvuldigen met haar disconteringsfactor $1/(1 + r)^t$; de
+\omterm{def:g12:present-value:present-value}{contante waarde} is de som van de uitkomsten.}
+\end{omfigure}
+
+\begin{definition}[Annuïteit en eeuwigdurende rente]\label{def:g12:present-value:annuity}
+Een \emph{annuïteit}\index{annuïteit} keert aan het eind van elk jaar hetzelfde bedrag uit gedurende een vast aantal jaren. Een \emph{eeuwigdurende rente}\index{eeuwigdurende rente}%
+\phantomsection\label{def:g12:present-value:perpetuity} keert aan het eind van elk jaar hetzelfde bedrag uit voor altijd.
+\end{definition}
+
+\begin{proposition}[Annuïteit en eeuwigdurende rente]\label{prop:g12:present-value:annuity}
+Bij een rentevoet $r > 0$ heeft een \omterm{def:g12:present-value:annuity}{annuïteit} die $C$ per jaar uitkeert gedurende $T$ jaar een \omterm{def:g12:present-value:present-value}{contante waarde} van $C\,\dfrac{1 - (1 + r)^{-T}}{r}$, en een \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} die $C$ per jaar uitkeert, heeft een \omterm{def:g12:present-value:present-value}{contante waarde} van
+$C/r$.
+\end{proposition}
+\begin{proof}
+Met $q = 1/(1 + r)$ is de \omterm{def:g12:present-value:annuity}{annuïteit} waard $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$. Omdat $1 - q = r/(1 + r)$, geldt $q/(1 - q) = 1/r$, wat geeft
+$C(1 - q^T)/r$. Voor $T \to \infty$ geldt $q^T \to 0$, omdat $0 < q < 1$, en de waarde nadert $C/r$.
+\end{proof}
+
+Bij 4\,\% is 7 per jaar gedurende 30 jaar vandaag $7 \times 17.292 \approx 121.0$ waard, tegenover $7/0.04 = 175$ voor 7 per jaar voor altijd: de betalingen na jaar 30 zijn
+vandaag nog maar 54 waard.
+
+\section{Obligaties en hun opbrengsten}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[Obligatie en coupon]\label{def:g12:present-value:bond}
+Een \emph{obligatie}\index{obligatie} is een lening in de vorm van een effect dat verkocht kan worden: de lener belooft vaste betalingen op vaste data. De meeste obligaties betalen een \emph{coupon}%
+\index{coupon}\phantomsection\label{def:g12:present-value:coupon}, een vast bedrag per jaar, en betalen hun nominale waarde terug op de vervaldag.
+\end{definition}
+
+\begin{definition}[Rendement op vervaldag]\label{def:g12:present-value:yield}
+Het \emph{rendement op vervaldag}\index{rendement op vervaldag} van een \omterm{def:g12:present-value:bond}{obligatie} is de \omterm{def:g12:present-value:present-value}{disconteringsvoet} waarbij de \omterm{def:g12:present-value:present-value}{contante waarde} van de betalingen gelijk is aan de prijs.
+\end{definition}
+
+\begin{measure}[Wat het rendement van een obligatie is]
+De prijs van een \omterm{def:g12:present-value:bond}{obligatie} wordt op de markt waargenomen; het rendement wordt daaruit berekend, samen met de beloofde betalingen. Wanneer het rendement op langlopende staatsobligaties wordt vermeld, zoals
+in de openingsgrafiek, dan is het dit rendement voor \omterm{def:g12:present-value:bond}{obligaties} met één lange looptijd, vaak tien jaar. Een rendement is een nagekomen belofte, mits de betalingen worden gedaan en de \omterm{def:g12:present-value:bond}{obligatie} tot de vervaldag wordt aangehouden;
+het zegt niets over de inflatie die die betalingen zal uithollen.
+\end{measure}
+
+\begin{proposition}[Prijs en rendement bewegen in tegengestelde richting]\label{prop:g12:present-value:price-yield}
+De prijs van een \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} die $C$ betaalt, daalt wanneer het rendement stijgt, en dat geldt ook voor de prijs van een tweejarige \omterm{def:g12:present-value:bond}{obligatie} die een \omterm{def:g12:present-value:bond}{coupon} $C$ betaalt en daarna $C + F$.
+\end{proposition}
+\begin{proof}
+De prijs van de \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} is $C/y$, dalend in $y > 0$. De prijs van de tweejarige \omterm{def:g12:present-value:bond}{obligatie} is $C/(1 + y) + (C + F)/(1 + y)^2$, een som van twee termen die elk dalen naarmate $y$
+stijgt, omdat $C$ en $C + F$ positief zijn.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={rendement, procent per jaar}, ylabel={prijs per 100 nominale waarde},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {eeuwigdurende rente, 5 per jaar};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {obligatie van tien jaar, coupon 5};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small Prijs tegen rendement voor twee \omterm{def:g12:present-value:bond}{obligaties} die 5 per jaar betalen per 100 nominale waarde: een \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} en een \omterm{def:g12:present-value:bond}{obligatie} die na tien jaar haar 100 terugbetaalt. Beide zijn 100 waard bij een rendement van 5\,\%
+rendement; de prijs van de \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} beweegt veel sterker wanneer het rendement verandert, omdat meer van haar betalingen ver in de toekomst liggen.}
+\end{omfigure}
+
+\begin{model}{Obligatieprijs via contante waarde}
+\assumes De beloofde betalingen zijn zeker; de prijs is hun \omterm{def:g12:present-value:present-value}{contante waarde} tegen het marktrendement.
+\predicts De prijs van een \omterm{def:g12:present-value:bond}{obligatie} daalt wanneer de rendementen stijgen en stijgt wanneer ze dalen, sterker voor langlopende \omterm{def:g12:present-value:bond}{obligaties} dan voor kortlopende.
+\tested In overeenstemming hiermee: van 1981 tot 2020 daalden de langlopende rendementen in de Verenigde Staten van 13.9\,\% naar 0.9\,\%; een index van het totaalrendement op Amerikaanse
+  staatsobligaties, koersen plus \omterm{def:g12:present-value:bond}{coupons}: de index steeg van 100 aan het eind van 1979 naar 2396 in 2020, en naar 718 na inflatie (de grafiek hieronder). Het grootste deel van
+  die stijging bestaat uit herbelegde \omterm{def:g12:present-value:bond}{coupons}, zodat de index het koerseffect niet afzonderlijk meet; een toets zou de koersen van lange en korte \omterm{def:g12:present-value:bond}{obligaties} volgen
+  bij dezelfde veranderingen in het rendement.
+\breaks Wanneer betalingen niet zeker zijn: een lener die mogelijk in wanbetaling raakt, ziet zijn \omterm{def:g12:present-value:bond}{obligaties} dalen, ook als de rendementen op veilige \omterm{def:g12:present-value:bond}{obligaties} dalen; en wanneer de inflatie hoger is dan verwacht, kopen de vaste
+  betalingen minder, wat het nominale rendement niet laat zien.
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{Totaalrendement op langlopende staatsobligaties, coupons herbelegd, Verenigde Staten en Verenigd Koninkrijk, 1980--2020, index eind 1979 = 100, logaritmische schaal;
+nominaal (doorgetrokken) en na inflatie van de consumentenprijzen (gestreept).}{Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={index}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {Verenigd Koninkrijk};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {Verenigde Staten};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[Britse eeuwigdurende obligaties]
+% ledger: g12:consols-2015
+Een eeuwigdurende \omterm{def:g12:present-value:bond}{obligatie} betaalt haar \omterm{def:g12:present-value:bond}{coupon} voor altijd en lost niets af, tenzij de lener ervoor kiest haar terug te kopen. Op 5 juli 2015 heeft de Britse regering de laatste vier eeuwigdurende \omterm{def:g12:present-value:bond}{obligaties} in haar schuld tegen hun nominale waarde afgelost,
+waaronder 161.2 miljoen pond van een effect dat 2.5\,\% per jaar betaalt, 2.50 per 100 nominale waarde; de aflossing voltooide de
+verwijdering van alle zulke \omterm{def:g12:present-value:bond}{obligaties} uit haar schuld.
+\end{record}
+
+\section{Netto contante waarde}\label{sec:g12:present-value:npv}
+
+\begin{definition}[Netto contante waarde]\label{def:g12:present-value:npv}
+De \emph{netto contante waarde}\index{netto contante waarde} van een investering is de \omterm{def:g12:present-value:present-value}{contante waarde} van alle betalingen en ontvangsten, waarbij kosten als negatief worden geteld: een investering
+met een positieve netto \omterm{def:g12:present-value:present-value}{contante waarde} tegen de \omterm{def:g12:present-value:present-value}{disconteringsvoet} levert meer op dan het geld tegen die rentevoet uit te lenen.
+\end{definition}
+
+Een brug die nu 100 kost (de grafiek hieronder) en 30 jaar lang netto 7 per jaar opbrengt, heeft een \omterm{def:g12:present-value:npv}{netto contante waarde} van $-100 + 121.0 = 21.0$ bij 4\,\%, en van $-100 + 96.4 = -3.6$ bij 6\,\%. Hetzelfde
+project loont al dan niet de moeite, afhankelijk van de \omterm{def:g12:present-value:present-value}{disconteringsvoet}: hoe hoger die is, hoe minder de verre ontvangsten tellen.
+
+\begin{omchart}{Netto contante waarde van de brug tegen de disconteringsvoet (verzonnen; het weekendprobleem).}{verzonnen gegevens}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={disconteringsvoet, procent per jaar},
+  ylabel={miljoen dalen}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Twee regels houden de berekening eerlijk. Betalingen in geld van dat moment worden gedisconteerd tegen een nominale rentevoet; betalingen in prijzen van vandaag tegen een \omterm{def:g10:price-indices:real-interest-rate}{reële rente}, dicht bij de nominale rentevoet
+min de verwachte inflatie. Dat door elkaar halen, betalingen die met de prijzen meegroeien tegen een nominale rentevoet \omterm{def:g12:present-value:present-value}{disconteren}, of vaste betalingen tegen een \omterm{def:g10:price-indices:real-interest-rate}{reële rente}, geeft het verkeerde antwoord. En de rentevoet
+moet het rendement zijn dat het geld elders bij een vergelijkbaar risico kan opleveren.
+
+\section{Oefeningen}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+Bereken de waarde van 1000 die gedurende 10 jaar tegen 3\,\% per jaar wordt uitgeleend, met jaarlijkse verrekening van de rente.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+Vergelijk de uitkomst met de verdubbelingstijd die volgt uit de regel van 70 in het deel voor leerjaar~6--9. Bereken de waarde van 500 die gedurende 12 jaar tegen 6\,\% per jaar wordt uitgeleend.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} van 1000 die over 5 jaar betaald moet worden, bij 4\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} van 200 die over één jaar betaald moet worden, en van 200 die over twee jaar betaald moet worden, bij 5\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+Geef aan de hand van de openingsgrafiek het Amerikaanse langlopende rendement en de berekende prijs van 1 per jaar voor altijd in 1981 en in 2020. Met welke factor steeg de prijs?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} van 1000 per jaar gedurende 20 jaar, bij 3\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+Een lening van 10\,000 bij 5\,\% wordt in gelijke betalingen aan het eind van elk van de 10 jaar terugbetaald. Bereken de jaarlijkse betaling.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+Bereken de prijs van een \omterm{def:g12:present-value:annuity}{eeuwigdurende rente} die 50 per jaar uitkeert bij een rendement van 4\,\% en bij 5\,\%. Met hoeveel procent daalt de prijs?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+Twee \omterm{def:g12:present-value:bond}{obligaties} betalen elk eenmalig 100, de ene over één jaar en de andere over tien jaar, en verder niets. Bereken hun prijzen bij rendementen van 3\,\% en 4\,\%, en de procentuele daling van elk.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+Een machine kost 1000 en levert gedurende 4 jaar 300 per jaar op, in prijzen van vandaag. De nominale rentevoet bedraagt 5\,\% en de verwachte inflatie 2\,\%. Bereken met de benaderde \omterm{def:g10:price-indices:real-interest-rate}{reële rente},
+bereken de \omterm{def:g12:present-value:npv}{netto contante waarde}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+Bereken de waarde van 1000 na 10 jaar bij 5\,\% met \omterm{def:g12:present-value:continuous-compounding}{continue verrekening van rente}, en met jaarlijkse verrekening van rente.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+De prijzen van de \omterm{def:g12:present-value:bond}{obligaties} van een overheid dalen, terwijl ook de rendementen van veilige \omterm{def:g12:present-value:bond}{obligaties} met dezelfde looptijd dalen. Leg uit of dit het model van obligatieprijzen tegenspreekt en wat het suggereert.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+Een \omterm{def:g12:present-value:bond}{obligatie} met een looptijd van twee jaar betaalt na één jaar een \omterm{def:g12:present-value:bond}{coupon} van 5 en na twee jaar 105, en wordt verhandeld voor 96.38. Bereken het \omterm{def:g12:present-value:yield}{rendement op vervaldag} door een kwadratische vergelijking in $x = 1/(1 + y)$ op te lossen.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+Toon aan dat $(1 + r/n)^{nt} \to e^{rt}$ voor $t > 0$, met behulp van de propositie over de limiet van de verrekening van rente.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+Project A kost 100 en levert na tien jaar 150 op. Project B kost 100 en levert gedurende 4 jaar elk jaar 30 op. Bereken beide \omterm{def:g12:present-value:npv}{netto contante waarden} bij 2\,\% en bij 5\,\%, en verklaar waarom
+de rangorde verandert.
+\end{exercise}
+
+\section{Probleem: Financiering van een brug}
+
+\begin{problem}[{Weekendprobleem --- een brug, haar waarde en haar obligatie}]
+\label{pb:g12:present-value:1}
+Een stad in Brenland kan een brug bouwen voor 100 miljoen dalen, nu te betalen. De tolgelden leveren 8 per jaar op en het onderhoud kost 1 per jaar, beide aan het eind van elk van de komende
+30 jaar, waarna de brug versleten is.
+
+\medskip
+\noindent\textbf{Deel I --- Contante waarden.}
+\begin{enumerate}
+\item Bereken de disconteringsfactoren voor de jaren 1, 10 en 30 bij 4\,\%.
+\item Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} bij 4\,\% van de nettoontvangsten van 7 per jaar, met de annuïteitsformule.
+\item Bereken de \omterm{def:g12:present-value:npv}{netto contante waarde} van de brug bij 4\,\%.
+\item Bereken die bij 2\,\%.
+\item Bereken die bij 6\,\%.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- De break-evenrentevoet.}
+\begin{enumerate}[resume]
+\item Verklaar waarom de \omterm{def:g12:present-value:npv}{netto contante waarde} daalt naarmate de rentevoet stijgt.
+\item Bereken die bij 5\,\%. Tussen welke twee van de berekende rentevoeten wordt nul bereikt?
+\item Halveer het interval: bereken die bij 5.5\,\%.
+\item Bereken die bij 5.75\,\%, en geef het interval dat nu de break-evenrentevoet bevat.
+\item Hoeveel halveringen van een interval van 2 procentpunt (van 4 tot 6\,\%) zijn nodig om de rentevoet tot binnen 0.01 procentpunt te bepalen? De grafiek van de \omterm{def:g12:present-value:npv}{netto contante waarde} van de brug in dit
+  hoofdstuk toont de curve; lees de break-evenrentevoet daaruit af.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Een eeuwigdurende obligatie.}
+\begin{enumerate}[resume]
+\item De stad leent de 100 door een eeuwigdurende \omterm{def:g12:present-value:bond}{obligatie} te verkopen bij een rendement van 4\,\%. Welke \omterm{def:g12:present-value:bond}{coupon} moet zij elk jaar betalen?
+\item Elk jaar gedurende 30 jaar betaalt de stad de \omterm{def:g12:present-value:bond}{coupon} uit de netto tolopbrengsten. Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} bij 4\,\% van wat overblijft.
+\item Na jaar 30 moeten de \omterm{def:g12:present-value:bond}{coupons} uit belastingen worden betaald. Bereken de \omterm{def:g12:present-value:present-value}{contante waarde} vandaag van die \omterm{def:g12:present-value:bond}{coupons} en controleer of de vragen 12 en 13 samen de \omterm{def:g12:present-value:npv}{netto contante
+  waarde} van vraag 3 geven.
+\item Een jaar na de uitgifte stijgen de rendementen op dergelijke \omterm{def:g12:present-value:bond}{obligaties} tot 5\,\%. Bereken de nieuwe prijs van de \omterm{def:g12:present-value:bond}{obligatie} per 100. Wie verliest?
+\item Hoeveel zou een \omterm{def:g12:present-value:bond}{obligatie} met een looptijd van twee jaar, die eerst een \omterm{def:g12:present-value:bond}{coupon} van 4 en daarna 104 betaalt, waard zijn bij 5\,\%? Waarom daalt de eeuwigdurende \omterm{def:g12:present-value:bond}{obligatie} meer?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Interpretatie.}
+\begin{enumerate}[resume]
+\item De tolgelden en de onderhoudskosten stijgen mee met de prijzen, zodat de 7 is uitgedrukt in prijzen van vandaag; de nominale rentevoet is 6\,\% en de verwachte inflatie 2\,\%. Welke rentevoet moet
+  worden gebruikt, en wat is de \omterm{def:g12:present-value:npv}{netto contante waarde}?
+\item Het verkeer valt tegen, en de nettoontvangsten bedragen slechts 5 per jaar. Bereken de \omterm{def:g12:present-value:npv}{netto contante waarde} bij 4\,\%.
+\item Bereken de jaarlijkse nettoontvangsten waarbij de \omterm{def:g12:present-value:npv}{netto contante waarde} bij 4\,\% nul is.
+\item Geef twee redenen waarom de juiste \omterm{def:g12:present-value:present-value}{disconteringsvoet} voor de brug mogelijk afwijkt van de rentevoet op de \omterm{def:g12:present-value:bond}{obligaties} van de stad.
+\item Geef het resultaat van het probleem: de \omterm{def:g12:present-value:npv}{netto contante waarde} bij 4\,\% en de break-evendisconteringsvoet.
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

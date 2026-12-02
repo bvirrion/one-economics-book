@@ -1,0 +1,625 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-01. Data and models; statements of fact
+% and of value; correlation and cause. Every number about a real country comes from
+% figdata/grade-10/01-economic-models/ (Maddison Project Database 2023, WDI); Brenland is invented.
+\chapter{Model Ekonomi}\label{ch:g10:economic-models}
+
+Bayangkan seorang juru tulis pada 1929 dengan penggaris, selembar kertas bergaris skala perpangkatan sepuluh, dan data enam puluh tahun.
+Diminta menaksir pendapatan orang Amerika rata-rata dan orang Argentina rata-rata
+pada 2022, sembilan puluh tiga tahun kemudian, juru tulis itu melakukan hal paling sederhana yang mungkin: menggambar
+pendapatan per orang tahun demi tahun sejak 1870, letakkan penggaris di sepanjang titik-titik itu, lalu perpanjang garisnya.
+Pada 1929 itu bukanlah taruhan yang konyol. Argentina saat itu termasuk salah satu negara terkaya di dunia,
+dengan pendapatan per orang sekitar 58\,\% dari pendapatan orang Amerika, dan selama enam puluh tahun sebelumnya,
+negara itu tumbuh sedikit lebih cepat.
+% figdata: trend_points (ARG 6961 / USA 11954 = 0.582, 1929); trend_fit (rates 1.64 and 1.53 % a year)
+
+Grafik pembuka memperlihatkan apa yang terjadi pada kedua garis juru tulis itu. Untuk Amerika Serikat, nilai
+yang teramati pada 2022 sekitar 17\,\% di atas garis itu: pada skala grafik, selisihnya kecil.
+Untuk Argentina, yang teramati pada 2022 sedikit lebih dari separuh nilai garisnya. Metode yang sama,
+dengan tahun yang sama, menghasilkan dua hasil yang sangat berbeda. Bab ini membahas metode itu: apa itu sebuah
+\omterm{def:g10:economic-models:model}{model ekonomi}, bagaimana ia dinyatakan, bagaimana ia diuji terhadap apa yang saat itu teramati, dan
+di mana ia gagal. Bab ini ditutup dengan pertanyaan yang diajukan grafik pembuka dan tidak dijawabnya:
+ketika dua hal bergerak bersama, bagaimana kita dapat mengetahui apakah yang satu menyebabkan yang lain?
+% figdata: trend_fit (USA pct 117: observed / line = 1.17; ARG pct 56)
+
+\begin{openingchart}{Pendapatan per orang di Amerika Serikat dan Argentina, 1870--2022 (garis utuh),
+dan garis pertumbuhan konstan yang dicocokkan pada titik-titik tiap negara tahun 1870--1929, lalu diperpanjang hingga
+2022 (putus-putus), pada skala perpangkatan sepuluh. Garis ini adalah garis lurus yang paling dekat dengan
+titik 1870--1929; tidak ada data setelah 1929 yang dipakai untuk menggambarnya. Maddison tidak memiliki taksiran untuk
+Argentina pada 1871--1874.}{Maddison Project Database 2023; PDB per orang dalam dolar 2011 pada paritas daya beli}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.94\linewidth, height=7.4cm, xmin=1865, xmax=2028,
+  ymin=1000, ymax=100000, xlabel={tahun}, ylabel={dolar per orang (harga 2011)},
+  xtick={1870,1890,...,2010}, legend pos=north west]
+\addplot[omDef, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_usa.csv};
+\addlegendentry{Amerika Serikat, teramati}
+\addplot[omThm, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_arg.csv};
+\addlegendentry{Argentina, teramati}
+\addplot[omDef, thick, dashed] table[x=year, y=usa] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Amerika Serikat, garis 1870--1929}
+\addplot[omThm, thick, dashed] table[x=year, y=arg] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Argentina, garis 1870--1929}
+\draw[black!55, line width=0.6pt] (axis cs:1929.5,1000) -- (axis cs:1929.5,100000);
+\node[font=\footnotesize, anchor=south east, text=black!70] at (axis cs:1928,1150) {dicocokkan pada tahun-tahun ini};
+\node[font=\footnotesize, anchor=south west, text=black!70] at (axis cs:1931,1150) {diuji pada tahun-tahun ini};
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Dari buku kelas~6--9: \emph{laju pertumbuhan} suatu besaran ialah perubahannya dalam satu tahun sebagai
+persentase dari nilai awalnya; pertumbuhan dengan laju yang sama dari tahun ke tahun disebut \emph{pertumbuhan
+majemuk}, yang mengalikan besaran dengan faktor yang sama, $1+g$, setiap tahun. Pada
+\emph{skala perpangkatan sepuluh}, setiap langkah pada sumbu dikalikan sepuluh, sehingga pertumbuhan majemuk pada laju tetap
+menghasilkan garis lurus. Buku itu juga menyajikan model kecil dalam empat bagian, dan menyatakan bahwa sebuah
+\emph{korelasi} antarnegara belum merupakan sebab.
+\end{recall}
+
+\section{Apa itu model}\label{sec:g10:economic-models:what}
+
+Peta jalan hampir tidak memuat apa pun tentang sebuah kota: warna rumah, orang-orang,
+cuaca, tinggi pepohonan. Itulah sebabnya peta berguna. Peta yang digambar dalam ukuran penuh, dengan
+setiap detail, akan sama besarnya dengan kota itu dan tidak membantu mencari stasiun. \omterm{def:g10:economic-models:model}{Model ekonomi}
+bekerja dengan cara serupa: ia menyimpan beberapa besaran, menyatakan bagaimana keduanya terkait, dan meninggalkan sisanya
+dengan sengaja. Apa yang ditinggalkan merupakan pilihan, dan pilihan itu dinyatakan secara jelas.
+
+\begin{definition}[Model ekonomi]\label{def:g10:economic-models:model}
+Yang disebut \emph{model ekonomi}\index{model ekonomi} adalah deskripsi sederhana tentang sebagian ekonomi,
+dibangun di atas asumsi yang dinyatakan, dan dari situ prediksi tentang besaran yang dapat diamati
+diturunkan.
+\end{definition}
+
+Penggaris juru tulis itu adalah sebuah model. Misalkan $y_t$ menyatakan pendapatan per orang $t$ tahun setelah tahun awal,
+$y_0$ nilainya pada tahun awal, dan $g$ laju pertumbuhan, ditulis sebagai desimal ($g =
+0.02$ untuk 2\,\% per tahun). Asumsinya ialah bahwa $g$ sama setiap tahun. Maka setiap tahun
+mengalikan pendapatan dengan $1+g$, dan setelah $t$ tahun
+\begin{equation}\label{eq:g10:economic-models:growth}
+  y_t = y_0\,(1+g)^t .
+\end{equation}
+Model ini mengambil $y_0$ dan $g$ sebagai data yang diberikan: ia tidak menjelaskan dari mana asalnya. Ia menjelaskan $y_t$,
+untuk setiap $t$. Ekonom menamai kedua peran itu.
+
+\begin{definition}[Variabel endogen dan eksogen]\label{def:g10:economic-models:endogenous}
+Yang disebut \emph{variabel endogen}\index{variabel endogen} ialah besaran yang nilainya dijelaskan
+oleh model: persamaan model memberikannya setelah besaran lain diketahui. Yang disebut \emph{variabel
+eksogen}\index{variabel eksogen} adalah besaran yang diambil model sebagai diberikan dari luar: model
+memakai nilainya, tetapi tidak menjelaskannya.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:exogenous}
+
+Pada \eqref{eq:g10:economic-models:growth}, $y_t$ bersifat endogen; $y_0$, $g$, dan jumlah tahun
+$t$ bersifat eksogen. Besaran yang sama dapat berperan sebagai salah satu peran itu dalam model yang berbeda. Sebuah model tentang
+tabungan dan investasi suatu negara, yang dipelajari di kelas~12, akan berusaha menjelaskan laju pertumbuhan $g$ yang
+dianggap diberikan oleh model ini. Tidak ada model yang menjelaskan segalanya; setiap model menarik garis antara apa yang
+dijelaskannya dan apa yang diambil dari luar, dan model yang baik menarik garis itu di tempat
+besaran-besaran luar itu diketahui atau dapat diukur.
+
+\begin{example}[Toko roti di Brenland]\label{ex:g10:economic-models:bakery}
+Brenland adalah ekonomi rekaan yang dipakai buku ini untuk latihan; mata uangnya ialah dalen. Sebuah
+toko roti di Brenland menjual $q$ roti sehari dengan harga $p$ dalen masing-masing, dan pendapatannya $R =
+p\,q$ dalen per hari. Dalam model kecil ini $R$ bersifat endogen, $p$ dan $q$ eksogen. Model yang lebih besar
+tentang toko roti yang sama dapat menambahkan bahwa jumlah roti yang terjual lebih sedikit saat harganya lebih tinggi; maka $q$ menjadi
+endogen, dijelaskan oleh $p$, dan hanya $p$ (serta apa pun lain yang menggerakkan jumlah pembeli) yang
+bersifat eksogen.
+\end{example}
+
+Model juga memerlukan satu klausa yang dalam tuturan sehari-hari biasanya tidak dinyatakan. ``Harga roti yang lebih tinggi berarti
+roti yang terjual lebih sedikit'' tidak benar jika, dalam minggu yang sama, gelombang panas menutup pesaing toko roti itu atau
+libur membawa pengunjung ke kota: jumlah roti yang terjual berubah karena beberapa alasan sekaligus.
+Pernyataan itu berarti bahwa hanya harga yang berubah.
+
+\begin{definition}[Ceteris paribus]\label{def:g10:economic-models:other-things-equal}
+Suatu prediksi berlaku \emph{ceteris paribus}\index{ceteris paribus} apabila ia menggambarkan efek
+perubahan pada satu \omterm{def:g10:economic-models:endogenous}{variabel eksogen} sementara setiap \omterm{def:g10:economic-models:endogenous}{variabel eksogen} lain dalam model mempertahankan
+nilainya.
+\end{definition}
+
+``\omterm{def:g10:economic-models:other-things-equal}{Ceteris paribus}'' bukan cara untuk lolos dari sebuah uji. Ia menunjukkan kepada penguji apa yang harus dicari: sebuah kasus
+tempat satu variabel berubah dan yang lain tidak, atau cara memperhitungkan perubahan pada yang lain
+dan seluruh ekonometrika dalam buku-buku tingkat universitas, berpusat pada
+menemukan kasus semacam itu.
+
+\section{Kerangka empat butir}\label{sec:g10:economic-models:frame}
+
+Setiap model dalam buku ini diringkas dalam sebuah kotak dengan empat isian, selalu dalam urutan yang sama. Buku
+kelas~6--9 memakai kotak yang sama; bagian ini menjelaskan apa yang harus dimuat setiap isian.
+
+\begin{itemize}
+\item \textbf{Asumsi.} Pernyataan yang dirumuskan agar orang dapat memeriksa apakah kasus nyata
+  memenuhinya. ``Laju pertumbuhan sama setiap tahun'' dapat diperiksa; ``perekonomian berperilaku normal''
+  tidak.
+\item \textbf{Prediksi.} Besaran yang dapat diamati, arahnya, dan jika memungkinkan ukurannya. ``Pendapatan
+  per orang akan lebih tinggi'' adalah prediksi yang lemah; ``pendapatan per orang akan sekitar
+  \usd{50000} pada 2022'' adalah prediksi yang kuat, karena banyak pengamatan akan membantahnya.
+\item \textbf{Diuji.} Saat prediksi dibandingkan dengan data yang \emph{tidak} dipakai untuk
+  membangun model. Garis yang dicocokkan pada tahun 1870--1929 selalu melewati dekat titik-titik
+  1870--1929: begitulah cara garis itu digambar, dan itu tidak membuktikan apa pun. Ujinya adalah apa yang dikatakan garis tentang
+  1930--2022, sebelum siapa pun melihat tahun-tahun itu.
+\item \textbf{Gagal.} Kasus-kasus nyata ketika suatu asumsi tidak berlaku dan prediksinya ikut gagal. Sebuah
+  model yang tidak pernah dinyatakan kapan ia gagal berarti belum diuji.
+\end{itemize}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, node distance=4mm and 9mm,
+  box/.style={draw=omModel!75!black, fill=omModel!6, rounded corners=1.5mm, minimum width=31mm,
+    minimum height=15mm, align=center, text width=29mm, font=\small}]
+\node[box] (a) {\textbf{Asumsi}\\[1pt] apa yang diambil model sebagai benar};
+\node[box, right=of a] (p) {\textbf{Prediksi}\\[1pt] besaran, arah, ukuran};
+\node[box, below=of p] (t) {\textbf{Diuji}\\[1pt] terhadap data yang tidak dipakai untuk membangunnya};
+\node[box, below=of a] (b) {\textbf{Gagal}\\[1pt] ketika suatu asumsi tidak berlaku};
+\draw[->, thick, omModel!75!black] (a) -- (p);
+\draw[->, thick, omModel!75!black] (p) -- (t);
+\draw[->, thick, omModel!75!black] (t) -- (b);
+\draw[->, thick, omModel!75!black, dashed] (b) -- node[left, font=\footnotesize, align=right]
+  {revisi\\asumsi} (a);
+\end{tikzpicture}
+
+{\small Kerangka empat butir. Sebuah model dinyatakan lewat asumsinya, dinilai lewat prediksinya pada data
+yang tidak dipakai untuk membangunnya, dan dikenali dari tempat ia gagal; kegagalan mengembalikan pemodel ke
+asumsinya.}
+\end{omfigure}
+
+Untuk mencocokkan garis juru tulis itu dengan tangan, dua titik sudah cukup: tahun pertama dan tahun terakhir periode pencocokan
+periode itu. Jika pendapatan berubah dari $y_0$ ke $y_T$ dalam $T$ tahun dengan laju konstan, maka $y_T = y_0(1+g)^T$,
+sehingga $(1+g)^T = y_T/y_0$, dan $1+g$ adalah bilangan yang, dikalikan dengan dirinya sendiri $T$ kali, menghasilkan
+rasio $y_T/y_0$. Kalkulator mencarinya sebagai pangkat $(y_T/y_0)^{1/T}$.
+
+\begin{method}[Prakiraan pertumbuhan konstan dari dua titik]\label{met:g10:economic-models:two-points}
+Untuk mencocokkan model pertumbuhan konstan dengan nilai $y_0$ dan $y_T$, terpaut $T$ tahun, dan memproyeksikannya $s$
+tahun melampaui tahun terakhir:
+\begin{enumerate}
+\item hitung rasio $y_T / y_0$;
+\item hitung faktor tahunan $1 + g = (y_T/y_0)^{1/T}$, dan laju pertumbuhan $g$;
+\item proyeksikan: $y_{T+s} = y_T\,(1+g)^s$.
+\end{enumerate}
+\end{method}
+
+\begin{example}[Amerika Serikat, dicocokkan pada 1870 dan 1929]\label{ex:g10:economic-models:us}
+% figdata: trend_points (USA 4803, 11954, 58488)
+Pendapatan per orang di Amerika Serikat adalah \usd{4803} pada 1870 dan \usd{11954} pada 1929, 59 tahun
+kemudian (dolar 2011).
+\begin{enumerate}
+\item Rasionya adalah $11954 / 4803 \approx 2.489$.
+\item Faktor tahunannya adalah $2.489^{1/59} \approx 1.0156$: laju pertumbuhan sekitar 1.56\,\% per tahun.
+\item Dari 1929 hingga 2022 ada 93 tahun, sehingga prakiraan untuk 2022 adalah $11954 \times 1.0156^{93}
+  \approx 11954 \times 4.219 \approx \usd{50434}$.
+\end{enumerate}
+Nilai yang teramati pada 2022 adalah \usd{58488}, sehingga pengamatan itu sebesar $58488 / 50434 \approx 1.16$
+kali prakiraan: 16\,\% di atasnya. Garis komputer pada grafik pembuka, yang memakai seluruh enam puluh
+titik 1870--1929, bukan dua, menghasilkan 17\,\%.
+% figdata: trend_fit (USA pct 117)
+\end{example}
+
+\begin{measure}[Cara menggambar garis tren pada skala perpangkatan sepuluh]
+Sebuah \emph{garis tren} merangkum rentang tahun dengan satu garis lurus pada skala perpangkatan sepuluh, yaitu
+dengan satu laju pertumbuhan konstan. Dengan tangan, garis itu digambar melalui titik pertama dan terakhir dari
+rentang itu, seperti pada \cref{met:g10:economic-models:two-points}. Cara itu hanya memakai dua dari enam puluh data, dan
+jika salah satu tahun tidak biasa (perang, panen buruk), garis itu ikut miring. Sebaliknya, komputer
+memilih garis lurus yang melewati sedekat mungkin dengan semua titik sekaligus; pada
+grafik pembuka, untuk Amerika Serikat, ia memberi 1.53\,\% per tahun, bukan 1.56\,\% hasil dua titik, dan untuk Kanada 2.01\,\%, bukan 1.87\,\%, cukup untuk mengubah prakiraan yang hampir sempurna menjadi meleset 13\,\%.
+Dua aturan lebih penting daripada metodenya. Pertama, sebutkan tahun-tahun tempat garis itu dicocokkan. Kedua, nilai
+garis itu hanya pada tahun lain.
+% figdata: trend_fit (USA rate 1.53); trend_misses (CAN 2.01, pct 87); trend_points (CAN two-point 1.87)
+\end{measure}
+
+Model penggaris juru tulis kini dapat dimasukkan ke dalam kotaknya.
+
+\begin{model}{Pertumbuhan konstan pendapatan per orang}
+\assumes Pendapatan per orang tumbuh pada laju tahunan $g$ yang sama setiap tahun; laju dari suatu rentang tahun lampau
+  berlanjut ke masa depan.
+\predicts Pada skala perpangkatan sepuluh, pendapatan per orang mengikuti garis lurus; dari nilai
+  1870 dan 1929, ia memberi nilai untuk setiap tahun setelahnya, misalnya \usd{50434} untuk Amerika
+  Serikat pada 2022.
+\tested Pada 21 negara dengan deret Maddison yang panjang, garis yang dicocokkan pada 1870--1929 berada dalam 25\,\%
+  dari nilai yang teramati pada 2022 untuk empat di antaranya: Kanada, Chili, Amerika Serikat, dan
+  Swiss.
+\breaks Dalam perang dan depresi (Amerika Serikat pada 1930-an), dalam stagnasi panjang
+  (Argentina setelah 1930), dan dalam pengejaran cepat, ketika suatu negara tumbuh jauh lebih cepat dari sebelumnya
+  (Eropa Barat setelah 1950: sebagian besar negara berakhir jauh di atas garis mereka).
+\end{model}
+% figdata: trend_misses (CAN 87, CHL 88, USA 117, CHE 122; 21 countries)
+
+\begin{omchart}{Yang terlewat oleh garis 1870--1929: pendapatan per orang yang teramati pada 2022, sebagai
+persentase dari nilai yang diprediksi garis pertumbuhan konstan yang dicocokkan pada 1870--1929 untuk 2022. Pada 100\,\%
+prediksinya tepat. Negara dengan sedikitnya 50 dari 60 tahun 1870--1929 dalam
+basis data.}{Maddison Project Database 2023; PDB per orang dalam dolar 2011 pada paritas daya beli}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, width=0.82\linewidth, height=10.5cm, xmin=0, xmax=1050,
+  ymin=0.3, ymax=21.7, y dir=reverse, ytick=data, grid=none, xmajorgrids,
+  yticklabels={{Argentina},{Kanada},{Cile},{Amerika Serikat},{Swiss},{Swedia},{Denmark},{Prancis},{Selandia Baru},{Inggris},{Belgia},{Belanda},{Jerman},{Finlandia},{Italia},{Uruguay},{Australia},{Norwegia},{Spanyol},{Portugal},{Brasil}},
+  xlabel={teramati pada 2022, sebagai \% dari prediksi garis}, bar width=2.6mm,
+  y tick label style={font=\footnotesize}, xtick={0,100,200,...,1000},
+  nodes near coords, nodes near coords style={font=\scriptsize}, point meta=x]
+\addplot[fill=omDef!55, draw=omDef!80!black] table[x=pct, y=pos] {figdata/grade-10/01-economic-models/out/trend_misses.csv};
+\draw[omThm!85!black, thick] (axis cs:100,0.3) -- (axis cs:100,21.7);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Diagram salah prediksi ini sama mendidiknya dengan diagram pembuka. Keempat negara yang dekat 100\,\%
+  tidak tumbuh pada laju yang sama sepanjang waktu: Amerika Serikat kehilangan sepertiga pendapatan per orangnya
+antara 1929 dan 1933 ($8048 / 11954 \approx 0.67$). Mereka kembali mendekati garisnya. Sebagian besar negara lain tidak: enam belas dari
+dua puluh satu berakhir pada lebih dari satu setengah kali nilai yang diprediksi garisnya, dan satu,
+Argentina, sekitar setengahnya.
+% figdata: obs_usa (1929 11954, 1933 8048: a fall of 33 %); trend_misses (16 at >= 153 %; ARG 56)
+Penurunan sepertiga dalam empat tahun, lalu kembali ke garis, persis hal yang
+tidak dapat dijelaskan oleh model pertumbuhan konstan, dan memang tidak dicobanya.
+
+\begin{record}[Ramalan yang bertahan, dan yang tidak]
+% figdata: trend_points (ARG 6961 and USA 11954 in 1929; 18292 and 58488 in 2022)
+Pada 1929, pendapatan per orang di Argentina sebesar \usd{6961} dan di Amerika Serikat \usd{11954}:
+Argentina memiliki 58\,\% dari tingkat Amerika. Kedua negara telah tumbuh sedikit lebih dari
+1.5\,\% per tahun sejak 1870, dan model pertumbuhan konstan memprediksi bahwa keduanya akan tetap berada dalam
+proporsi yang kurang lebih sama. Pada 2022, pendapatan per orang Argentina sebesar \usd{18292} dan
+milik Amerika \usd{58488}: Argentina memiliki 31\,\% dari tingkat Amerika. Model itu bertahan untuk satu
+negara dan gagal untuk negara lainnya. Yang ditunjukkan catatan ini adalah \emph{bahwa} model itu gagal dan \emph{kapan}:
+kurva Argentina meninggalkan garisnya pada 1930-an dan tidak pernah kembali. Catatan itu tidak menunjukkan
+\emph{mengapa}. Model yang memperpanjang garis tidak memuat sebab sama sekali, sehingga ia tidak dapat memberi tahu kita apa
+yang berubah di Argentina; pertanyaan itu memerlukan jenis model lain, tentang institusi,
+investasi dan kebijakan, yang dipelajari di kelas~12.
+\end{record}
+
+Model pertumbuhan konstan memberikan sifat berguna yang sering dipakai bab-bab berikutnya, ketika dua
+negara dibandingkan.
+
+\begin{proposition}[Rasio dua lintasan pertumbuhan konstan]\label{prop:g10:economic-models:ratio}
+Jika pendapatan per orang tumbuh pada laju konstan $g_1$ di satu negara dan $g_2$ di negara lain, rasio pendapatan pertama
+terhadap pendapatan kedua dikalikan dengan $(1+g_1)/(1+g_2)$ setiap tahun. Rasio itu
+konstan saat $g_1 = g_2$, naik saat $g_1 > g_2$, dan turun saat $g_1 < g_2$.
+\end{proposition}
+\begin{proof}
+Setelah $t$ tahun, kedua pendapatan itu $a(1+g_1)^t$ dan $b(1+g_2)^t$, dengan $a$ dan $b$ adalah
+nilai awal. Rasionya adalah
+\[
+  \frac{a(1+g_1)^t}{b(1+g_2)^t} = \frac{a}{b}\left(\frac{1+g_1}{1+g_2}\right)^{t},
+\]
+sehingga setiap tahun tambahan dikali dengan $(1+g_1)/(1+g_2)$. Faktor ini sama dengan 1 saat $g_1 = g_2$,
+lebih besar dari 1 saat $g_1 > g_2$, dan lebih kecil dari 1 saat $g_1 < g_2$.
+\end{proof}
+
+Dengan garis-garis diagram pembuka, Amerika Serikat sebesar 1.53\,\% dan Argentina sebesar 1.64\,\%, maka
+faktornya adalah $1.0153/1.0164 \approx 0.9989$: model memprediksi bahwa Argentina akan sangat perlahan
+mengejar Amerika Serikat. Sebaliknya, Argentina justru tertinggal, dan itulah yang menjadikan garis Argentina
+kegagalan yang jelas, bukan sekadar meleset.
+% figdata: trend_fit (rates 1.53 and 1.64)
+
+\section{Fakta dan nilai}\label{sec:g10:economic-models:facts-values}
+
+``Pendapatan per orang Argentina tumbuh lebih lambat daripada Kanada setelah 1929'' dan ``Ar\-gen\-ti\-na seharusnya
+tumbuh lebih cepat'' keduanya kalimat tentang Argentina, tetapi berbeda jenisnya. Yang
+pertama dapat diperiksa dengan catatan; yang kedua tidak, karena ia menyatakan apa yang baik,
+dan catatan hanya menyatakan apa yang terjadi.
+
+\begin{definition}[Pernyataan positif dan normatif]\label{def:g10:economic-models:positive}
+Yang disebut \emph{pernyataan positif}\index{pernyataan positif} menyatakan apa yang ada, pernah ada, atau akan ada; pengamatan
+dapat, setidaknya secara prinsip, menunjukkannya benar atau salah. Yang disebut
+\emph{pernyataan normatif}\index{pernyataan normatif} menyatakan apa yang seharusnya, atau apa yang lebih baik atau lebih buruk; ia bertumpu pada nilai, dan tidak ada
+pengamatan saja yang dapat memutuskannya.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:normative}
+
+Tiga catatan menjaga pembedaan ini tetap berguna.
+\begin{itemize}
+\item \omterm{def:g10:economic-models:positive}{Pernyataan positif} bisa keliru. ``Menaikkan harga tiket bus sebesar 10\,\% akan memangkas
+  separuh jumlah penumpang'' bersifat positif, dan kemungkinan besar keliru; jenisnya ditentukan oleh fakta bahwa
+  data dapat memutuskannya.
+\item \omterm{def:g10:economic-models:positive}{Pernyataan positif} tentang kebijakan tetap positif. ``Pajak satu dalen per liter atas
+  bensin akan menurunkan penjualan bensin di Brenland sekitar 3\,\%'' adalah sebuah prediksi. Apakah pajak
+  itu sepadan dengan penurunan itu adalah normatif.
+\item Kata-kata bisa memuat penilaian tanpa menyatakannya. ``Harga terlalu tinggi'', ``upah yang adil'' dan
+  ``laba yang berlebihan'' masing-masing memuat penilaian normatif yang terselip dalam sesuatu yang tampak seperti
+  deskripsi. Jika ditulis tanpa penilaian itu, kalimat-kalimat tersebut dapat diperiksa: ``harga naik 8\,\% sementara
+  upah naik 3\,\%''.
+\end{itemize}
+
+\begin{remark}[Apa yang dilakukan buku ini dengan nilai]\label{rem:g10:economic-models:values}
+Buku ini menyajikan model dan mengujinya: kalimat-kalimatnya bersifat positif. Ketika suatu pilihan bergantung pada
+nilai --- seberapa besar keuntungan bagi satu kelompok sepadan dengan kerugian bagi yang lain --- buku ini menyatakan apa
+yang dilakukan setiap pilihan, kepada siapa dan seberapa besar, dan menyerahkan penimbangannya kepada pembaca. Ekonomi positif
+tidak membuat pilihan semacam itu untuk siapa pun; ia membuat orang lebih terinformasi saat memilih.
+\end{remark}
+
+\section{Korelasi dan sebab}\label{sec:g10:economic-models:cause}
+
+Diagram di bawah ini menyandingkan sebuah fakta tentang pertanian dengan sebuah pertanyaan. Negara-negara yang petaninya menebar lebih banyak
+pupuk pada setiap hektare lahan memanen lebih banyak serealia per hektare. Di antara enam belas negara
+yang menggunakan kurang dari \qty{10}{kg} pupuk per hektare, negara tengah (median) memanen
+sekitar \qty{920}{kg} serealia per hektare; di antara lima puluh enam negara yang menggunakan \qty{100}{kg} atau lebih, sekitar
+\qty{4900}{kg}, lebih dari lima kali lipat.
+% figdata: yield_groups (n 16, 57, 56; median 920, 2250, 4900)
+
+\begin{omchart}{Hasil serealia terhadap penggunaan pupuk, 129 negara dengan setidaknya 100\,000 hektare
+lahan serealia, rata-rata 2018--2020, keduanya pada skala perpangkatan sepuluh. Pupuk diukur dalam kilogram
+unsur hara per hektare lahan pertanian.}{Bank Dunia, World Development Indicators (dari FAO): hasil serealia dan konsumsi pupuk}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log basis x=10, log basis y=10, log ticks with fixed point,
+  xtickten={0,...,3}, ytickten={2,...,5}, width=0.82\linewidth, height=7cm, xmin=1, xmax=1000,
+  ymin=300, ymax=20000, xlabel={pupuk (kg per hektare)}, ylabel={hasil serealia (kg per hektare)}]
+\addplot[omDef, only marks, mark=*, mark size=1.3pt, fill opacity=0.7]
+  table[x=fert, y=yld] {figdata/grade-10/01-economic-models/out/yield_fert.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Titik-titik naik dari kiri ke kanan: kedua besaran itu berkorelasi. Apakah itu berarti bahwa
+pupuk \emph{menyebabkan} hasil yang lebih tinggi, dan seberapa besar?
+
+\begin{definition}[Efek kausal]\label{def:g10:economic-models:causal-effect}
+Yang disebut \emph{efek kausal}\index{efek kausal} dari perubahan satu variabel terhadap variabel lain adalah perubahan
+pada variabel kedua yang dihasilkan oleh perubahan pertama, \omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}.
+\end{definition}
+
+Korelasi adalah yang kita lihat; \omterm{def:g10:economic-models:causal-effect}{efek kausal} adalah yang ingin kita ketahui, sebab hanya \omterm{def:g10:economic-models:causal-effect}{efek kausal}
+menyatakan apa yang akan terjadi jika seseorang mengubah variabel pertama. Diagram pencar tidak dapat memberikannya, karena
+dua alasan.
+
+Negara yang banyak memakai pupuk pada umumnya
+lebih kaya: petaninya juga punya traktor, irigasi, benih yang lebih baik, jalan ke pasar, dan
+nasihat para agronom. Masing-masing hal ini menaikkan hasil panen dengan sendirinya. Sebagian dari
+kenaikan awan titik-titik --- mungkin sebagian besar, mungkin sedikit --- berasal dari perbedaan lain
+ini, yang bergerak bersama pupuk.
+
+\begin{definition}[Faktor perancu]\label{def:g10:economic-models:confounder}
+Yang disebut \emph{faktor perancu}\index{faktor perancu} dari hubungan dua variabel adalah variabel ketiga
+yang memengaruhi keduanya. Ia menciptakan korelasi antara keduanya, bahkan ketika tidak satu pun menyebabkan
+yang lain, dan ia membuat \omterm{def:g10:economic-models:causal-effect}{efek kausal} yang nyata tampak lebih besar atau lebih kecil dari yang sebenarnya.
+\end{definition}
+
+Alasan kedua adalah bahwa sebab mungkin berjalan ke arah sebaliknya. Di tanah yang dalam dan hujan yang dapat diandalkan,
+sekarung pupuk terbayar kembali beberapa kali lipat, sehingga petani membeli lebih banyak. Hasil panen tinggi
+kemudian menyebabkan pemakaian pupuk yang tinggi, bukan sebaliknya.
+
+\begin{definition}[Kausalitas terbalik]\label{def:g10:economic-models:reverse}
+Terjadi \emph{kausalitas terbalik}\index{kausalitas terbalik} apabila variabel yang dianggap sebagai
+akibat ternyata, setidaknya sebagian, menyebabkan variabel yang dianggap sebagai sebab.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, v/.style={draw, rounded corners=1mm, minimum width=20mm, minimum
+  height=7mm, font=\small, fill=white}, c/.style={->, very thick, omDef!80!black},
+  k/.style={<->, thick, dashed, black!55}]
+\begin{scope}
+\node[v] (f1) at (0,0) {pupuk}; \node[v] (y1) at (3.2,0) {hasil panen};
+\draw[c] (f1) -- (y1);
+\node[font=\small\bfseries] at (1.6,-1.2) {(a) suatu sebab};
+\end{scope}
+\begin{scope}[xshift=6.4cm]
+\node[v] (z2) at (1.6,1.5) {kekayaan petani}; \node[v] (f2) at (0,0) {pupuk}; \node[v] (y2) at (3.2,0) {hasil panen};
+\draw[c] (z2) -- (f2); \draw[c] (z2) -- (y2); \draw[k] (f2) -- (y2);
+\node[font=\small\bfseries] at (1.6,-1.2) {(b) faktor perancu};
+\end{scope}
+\begin{scope}[yshift=-3.0cm, xshift=1.6cm]
+\node[v] (f3) at (0,0) {pupuk}; \node[v] (y3) at (3.2,0) {hasil panen}; \node[v] (s3) at (6.4,0) {tanah subur};
+\draw[c] (y3) -- (f3); \draw[c] (s3) -- (y3);
+\node[font=\small\bfseries] at (3.2,-1.2) {(c) kausalitas terbalik};
+\end{scope}
+\end{tikzpicture}
+
+{\small Tiga cara untuk mendapatkan korelasi yang sama. Panah padat adalah \omterm{def:g10:economic-models:causal-effect}{efek kausal}; garis putus-putus di
+(b) adalah korelasi tanpa sebab langsung. Diagram pencar tidak dapat membedakan ketiganya; dalam praktik,
+ketiganya mungkin bekerja sekaligus.}
+\end{omfigure}
+
+Lalu, bagaimana \omterm{def:g10:economic-models:causal-effect}{efek kausal} dapat diukur? Jawaban para agronom lebih tua daripada ekonomi: ambil
+sebidang lahan, bagi menjadi petak-petak, dan biarkan peluang menentukan petak mana yang menerima pupuk.
+
+\begin{definition}[Eksperimen acak]\label{def:g10:economic-models:randomised-experiment}
+Yang disebut \emph{eksperimen acak}\index{eksperimen acak} adalah perbandingan ketika peluang ---
+sebuah undian, sebuah koin, sebuah tabel bilangan acak --- menentukan unit mana (petak, orang, perusahaan, sekolah)
+yang menerima perlakuan dan yang tidak. Unit yang menerimanya membentuk \emph{kelompok perlakuan}, dan
+sisanya membentuk \emph{kelompok kontrol}.
+\end{definition}
+
+\begin{proposition}[Apa yang didapat dari undian]\label{prop:g10:economic-models:lottery}
+Dalam \omterm{def:g10:economic-models:randomised-experiment}{eksperimen acak} dengan banyak unit, kelompok perlakuan dan kelompok kontrol rata-rata hanya berbeda
+oleh perlakuan. Selisih antara rata-rata hasil kelompok perlakuan dan rata-rata hasil
+kelompok kontrol kemudian menaksir \omterm{def:g10:economic-models:causal-effect}{efek kausal} rata-rata dari perlakuan, dan
+taksiran itu makin mendekatinya seiring bertambahnya jumlah unit.
+\end{proposition}
+\admitted
+
+Proposisi ini dibuktikan di buku-buku universitas, dengan perangkat teori peluang. Gagasannya dapat
+dilihat tanpa perangkat itu. Ketika koin yang menentukan, kualitas tanah, keterampilan petani, dan kemiringan lahan
+tidak dapat memengaruhi siapa yang menerima perlakuan, sehingga semuanya tersebar di kedua kelompok dengan cara yang kurang lebih sama,
+dan makin banyak petak, makin dekat kedua kelompok itu. Hanya pupuk yang diberikan pada satu kelompok
+dan tidak kepada yang lain. \omterm{def:g10:economic-models:confounder}{Faktor perancu} tidak punya celah, dan \omterm{def:g10:economic-models:reverse}{kausalitas terbalik} tersingkir:
+hasil panen tidak dapat menentukan siapa yang mendapat pupuk, karena yang menentukan koin. Uji lapangan semacam ini
+ada untuk pupuk dan banyak praktik pertanian lainnya, dan satu bab kelas~11 memakai salah satunya.
+
+\omterm{def:g10:economic-models:randomised-experiment}{Eksperimen acak} tidak selalu mungkin dilakukan: tidak seorang pun dapat mengundi untuk memutuskan negara mana
+akan mendapatkan hak kepemilikan yang aman. Buku kelas~6--9 memperkenalkan \emph{eksperimen alamiah}, yaitu kondisi ketika
+sejarah atau alam, bukan peneliti, membagi populasi menjadi dua, seperti yang dilakukan pembagian Korea.
+Eksperimen alamiah hanya sebaik satu asumsi, yaitu bahwa tanpa perlakuan, kedua bagian akan bergerak
+dengan cara yang sama. Asumsi itu tidak dapat diperiksa secara langsung, sebab untuk setiap bagian hanya satu
+dari dua lintasan yang pernah terlihat. Yang bisa diperiksa adalah periode sebelum pemisahan: jika
+kedua bagian sudah bergerak saling menjauh, asumsi itu patut diragukan.
+
+\begin{remark}[Mengapa model pertumbuhan konstan lolos dari semua ini]\label{rem:g10:economic-models:no-cause}
+Model pada bagan pembuka membuat ramalan tanpa mengklaim sebab apa pun: ia mengatakan ``jika laju masa lalu
+terus berlanjut, maka\ldots'', dan tidak mengatakan apa pun tentang mengapa laju itu seperti itu. Hal itu membuatnya mudah
+diuji tetapi mustahil dipakai untuk mengambil keputusan, karena model itu tidak dapat mengatakan apa yang berubah jika sebuah negara
+melakukan sesuatu secara berbeda. Model-model pada bab-bab berikutnya bersifat kausal: mereka mengatakan apa yang terjadi pada
+besaran ketika harga, pajak, atau teknologi berubah, \omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}. Model-model itu lebih sulit
+diuji, dan bingkai empat titik adalah cara buku ini menjaga agar model-model itu tetap jujur.
+\end{remark}
+
+\section{Latihan}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:1}
+Baca bagan pembuka. Kira-kira seberapa besar pendapatan per orang di Amerika Serikat dan di Argentina
+pada 1929, dan pada 2022? Di negara mana kurva yang teramati tetap lebih dekat ke garisnya?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:2}
+Nyatakan apakah tiap pernyataan berikut bersifat positif atau normatif.
+\begin{enumerate}
+\item Pada 2022, pendapatan per orang di Kanada lebih tinggi daripada di Chile.
+\item Brenland seharusnya membelanjakan lebih banyak untuk jalur kereta apinya.
+\item Jika tarif bus gratis, jumlah perjalanan bus akan menjadi dua kali lipat.
+\item Upah minimum tidak adil bagi pengusaha.
+\item Pendapatan per orang di Argentina tumbuh lebih lambat setelah 1929 dibandingkan sebelumnya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:3}
+Dalam model $y_t = y_0\,(1+g)^t$, variabel mana yang endogen dan mana yang eksogen? Dalam
+model roti $R = p\,q$ pada \cref{ex:g10:economic-models:bakery}, variabel mana yang endogen?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:4}
+Bacalah grafik meleset. Berapa negara yang berakhir antara 75\,\% dan 125\,\% dari
+prediksi garisnya? Negara mana yang berakhir paling jauh di bawah garisnya, dan mana yang paling jauh di atas?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:5}
+``Ketika harga es krim naik, semakin sedikit es krim yang terjual.'' Pada Juli, harga es krim
+naik di Brenland dan lebih banyak es krim terjual dibanding Mei. Apakah ini bertentangan dengan pernyataan tersebut?
+Gunakan frasa \emph{\omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}} dalam jawabanmu.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:6}
+Pendapatan per orang suatu negara adalah \usd{20000} dan tumbuh konstan 2\,\% per tahun. Hitung nilainya setelah
+10 tahun dan setelah 35 tahun. Perkirakan kira-kira berapa tahun yang dibutuhkan untuk menjadi dua kali lipat.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:7}
+% figdata: trend_points (CAN 2702, 8074, 45530)
+Pendapatan per orang di Kanada adalah \usd{2702} pada 1870 dan \usd{8074} pada 1929. Gunakan
+\cref{met:g10:economic-models:two-points} untuk mencari laju pertumbuhan 1870--1929, dibulatkan hingga dua
+angka desimal dalam persen, serta prakiraan untuk 2022. Nilai yang teramati pada 2022 adalah \usd{45530}.
+Dengan persentase berapa prakiraan itu meleset?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:8}
+Dua negara memulai dengan pendapatan per orang yang sama. Satu tumbuh 2\,\% per tahun, yang lain 1\,\%.
+Gunakan \cref{prop:g10:economic-models:ratio} untuk memprediksi rasio pendapatan mereka setelah 70 tahun.
+Pada grafik pembuka, garis-garisnya tumbuh 1.53\,\% (Amerika Serikat) dan 1.64\,\% (Argentina) per tahun.
+Dengan faktor berapa model itu mengalikan rasio pendapatan Argentina terhadap Amerika selama 93 tahun
+dari 1929 hingga 2022? Pada 1929 rasio itu adalah 0.582: apa yang diprediksi model untuk 2022?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:9}
+Bacalah diagram pencar pupuk dan hasil panen. Berapa kali lebih besar median hasil panen negara-negara yang memakai
+\qty{100}{kg} atau lebih pupuk per hektare dibandingkan negara-negara yang memakai
+kurang dari \qty{10}{kg}? Jelaskan mengapa angka ini bukan \omterm{def:g10:economic-models:causal-effect}{efek kausal} pupuk terhadap hasil panen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:10}
+Antarnegara, jumlah telepon seluler per seratus orang berkorelasi positif dengan harapan
+hidup. Sebutkan satu \omterm{def:g10:economic-models:confounder}{faktor perancu}, dan jelaskan dalam dua kalimat bagaimana faktor itu menciptakan korelasi tersebut.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:11}
+Perusahaan yang mengeluarkan lebih banyak untuk iklan memiliki penjualan lebih besar. Jelaskan bagaimana kausalitas dapat berjalan, setidaknya
+sebagian, dari penjualan ke iklan. Lalu sebutkan satu pengamatan yang mengarah pada efek iklan
+terhadap penjualan.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:12}
+Berikan dua pengamatan, masing-masing jenis yang dapat ditemukan dalam data satu negara, yang
+menyanggah model pertumbuhan konstan pendapatan per orang. Untuk masing-masing, sebutkan asumsi
+model yang disanggahnya.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:13}
+Sebuah kantor pertanian di Brenland ingin tahu seberapa besar \qty{50}{kg} pupuk per hektare menaikkan
+hasil jagung. Kantor itu dapat bekerja dengan 200 petani. Jelaskan sebuah \omterm{def:g10:economic-models:randomised-experiment}{eksperimen acak}: bagaimana petani dipilih
+untuk perlakuan, apa yang diukur, dan angka apa yang menjadi taksiran efeknya. Jelaskan mengapa
+membiarkan petani menjadi sukarelawan untuk pupuk akan memberi jawaban yang menyesatkan, dan ke arah mana
+jawaban itu paling mungkin keliru.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:14}
+% figdata: trend_fit (pred2022 50167 and 32520; act2022 58488 and 18292); trend_points (1929)
+Garis-garis komputer pada grafik pembuka memprediksi \usd{50167} untuk Amerika Serikat dan
+\usd{32520} untuk Argentina pada 2022; nilai yang teramati adalah \usd{58488} dan \usd{18292}. Pada 1929
+nilainya adalah \usd{11954} dan \usd{6961}. Hitung rasio pendapatan Amerika terhadap Argentina pada
+1929, rasio yang diprediksi garis-garis untuk 2022, dan rasio yang teramati pada 2022. Dari kedua
+negara, prakiraan mana yang lebih besar menyumbang kesalahan pada rasio? Jelaskan mengapa pengamatan ini
+menyanggah model meskipun kedua negara sama-sama tumbuh.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:15}
+Pada 2019 banjir menghancurkan panen di separuh timur sebuah lembah di Brenland, tetapi tidak di
+separuh barat. Seorang peneliti membandingkan pendapatan keluarga petani timur dan barat pada 2020 untuk
+mengukur efek banjir. Asumsi apa yang harus dipenuhi peneliti agar perbandingan ini mengukur
+\omterm{def:g10:economic-models:causal-effect}{efek kausal} banjir? Data dari sebelum 2019 mana yang akan membuat asumsi itu lebih masuk akal,
+dan mana yang akan meragukannya?
+\end{exercise}
+
+\section{Soal: Tren Brenland}
+
+\begin{problem}[{Soal akhir pekan --- prakiraan yang dibuat pada 2007, dinilai pada 2025}]
+\label{pb:g10:economic-models:1}
+% figdata: brenland_gdppc (2000 24675, 2007 27027, 2009 25840, 2010 26170, 2014 27905,
+% 2019 29997, 2020 28371, 2025 31470; Brenland is invented, code/shared/country)
+Pada akhir 2007, seorang ekonom di Brenland diminta memprakirakan PDB riil per orang untuk 2025. Kantor
+statistik menerbitkan deret ini dalam dalen tahun 2015 per orang. Beberapa nilainya, termasuk
+yang diterbitkan belakangan, adalah:
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+tahun & 2000 & 2007 & 2009 & 2010 & 2014 & 2019 & 2020 & 2025 \\
+\midrule
+dalen per orang & 24\,675 & 27\,027 & 25\,840 & 26\,170 & 27\,905 & 29\,997 & 28\,371 & 31\,470 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Ekonom itu menggunakan model pertumbuhan konstan, yang dicocokkan dengan data 2000 dan 2007 oleh
+\cref{met:g10:economic-models:two-points}. Bulatkan laju pertumbuhan hingga dua angka desimal dalam persen dan
+faktor tahunan hingga empat angka desimal.
+
+\medskip
+\noindent\textbf{Bagian I --- Datanya.}
+\begin{enumerate}
+\item Dengan persentase berapa PDB riil per orang naik dari 2000 ke 2007?
+\item Dengan persentase berapa nilainya berubah dari 2007 ke 2009?
+\item Dengan persentase berapa nilainya berubah dari 2019 ke 2020?
+\item Dalam model ekonom itu, apakah PDB riil per orang tahun 2025 merupakan \omterm{def:g10:economic-models:endogenous}{variabel endogen} atau
+  eksogen? Bagaimana dengan laju pertumbuhannya?
+\item ``Brenland tumbuh terlalu lambat setelah 2008.'' Apakah pernyataan ini positif atau normatif? Tulis ulang
+  sebagai \omterm{def:g10:economic-models:positive}{pernyataan positif} yang dapat diperiksa dengan tabel.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Laju yang dicocokkan.}
+\begin{enumerate}[resume]
+\item Hitung rasio 2007 terhadap 2000 dan laju pertumbuhan tahunan $g$ periode 2000--2007.
+\item Periksa kecocokannya: mulai dari nilai tahun 2000, berapa nilai yang diberikan model untuk 2007?
+\item Pada laju ini, kira-kira berapa tahun yang dibutuhkan PDB riil per orang untuk berlipat dua?
+\item Apa yang diasumsikan model tentang tahun-tahun setelah 2007? Sebutkan satu peristiwa yang, jika terjadi,
+  akan mematahkan asumsi itu.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Proyeksinya.}
+\begin{enumerate}[resume]
+\item Apa yang diprediksi model untuk 2009? Dengan persentase berapa nilai teramati 2009 berada di bawah
+  prediksi ini?
+\item Apa yang diprediksi model untuk 2025?
+\item Hitung galat peramalan tahun 2025: nilai teramati dikurangi ramalan, sebagai persentase dari
+  ramalan.
+\item Selisih antara ramalan dan pengamatan tahun 2025 setara dengan berapa tahun pertumbuhan pada laju
+  $g$, kira-kira? Bandingkan $(1+g)^6$ dengan rasio ramalan terhadap nilai teramati.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Apa yang rusak.}
+\begin{enumerate}[resume]
+\item Hitung laju pertumbuhan 2010--2019 dari kedua titik ujungnya. Bandingkan dengan $g$.
+\item Andaikan ekonom itu memulai ulang ramalan dari nilai teramati 2009, dengan tetap memakai laju
+  $g$. Berapa ramalan untuk 2025 seharusnya, dan berapa galatnya?
+\item Bandingkan galat pada pertanyaan 12 dan 15. Asumsi model yang mana yang lebih banyak gagal: bahwa
+  laju tetap sama, atau bahwa tidak ada yang mengganggu lintasannya?
+\item Penurunan pada 2020 diikuti pemulihan. Apakah satu tahun penurunan pendapatan, dengan sendirinya,
+  bertentangan dengan model? Pola apa selama beberapa tahun yang justru akan bertentangan?
+\item Seorang ekonom kedua meramal pada 2014, dengan mencocokkan model pada data 2000 dan 2014. Hitung laju dan
+  ramalan untuk 2025, serta galatnya.
+\item Ramalan 2014 meleset lebih kecil daripada ramalan 2007. Apakah itu menunjukkan bahwa metodenya lebih baik?
+  Jelaskan.
+\item Nyatakan hasil soal ini dalam satu kalimat: galat ramalan 2007 untuk 2025
+  dalam persen, dan peristiwa yang menjadi penyebab sebagian besar galat itu.
+\end{enumerate}
+\end{problem}

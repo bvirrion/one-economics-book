@@ -1,0 +1,481 @@
+\chapter{汇率}\label{ch:b3:exchange-rates}
+
+汇率是一种货币以另一种货币表示的价格，它在
+世界上规模最大、流动性最强的市场中形成。其理论建立在两个套利条件之上，
+一个针对商品，一个针对资产——而经验证据表明，其中一个
+缓慢成立，另一个则完全不成立。本章检验\omterm{def:b3:exchange-rates:ppp}{购买力平价}
+理论在一个半世纪内的表现，解释富国为何物价高昂，并表明
+\omterm{def:b3:exchange-rates:interest-parity}{抵补利率平价}成立而\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}不成立，并推导
+货币模型中的汇率及其\omterm{def:b3:exchange-rates:overshooting}{超调}，最后得出
+随机游走对汇率的预测优于这些模型的结论。
+
+\begin{openingchart}{价格水平指数（GDP；美国 = 100）与人均
+GDP（2021 年不变价购买力平价美元，对数刻度）的关系，197 个国家，2023 年，附价格水平对数对收入对数的
+拟合线。}{世界银行，World Development Indicators
+（PA.NUS.GDP.PLI, NY.GDP.PCAP.PP.KD）；作者计算}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmode=log, log ticks with fixed point, width=0.66\linewidth,
+  height=0.44\linewidth, xmin=800, xmax=150000, ymin=0, ymax=130,
+  xlabel={人均 GDP}, ylabel={价格水平（美国 = 100）}]
+  \addplot table[x=y, y=pli] {figdata/bachelor-3/13-exchange-rates/out/pli.csv};
+  \addplot[omThm, thick, no marks, smooth] table[x=y, y=pli] {figdata/bachelor-3/13-exchange-rates/out/pli_fit.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: pli_stats
+按市场汇率计算，同一篮子最终产品在瑞士的价格为 111，
+而在美国为 100，在中国为 51，在印度为 25，在埃及为 19。
+跨国比较，人均收入高一倍的国家，价格水平约高出 15~\%
+（斜率为 0.20，$2^{0.20} = 1.15$），仅收入一项即可解释
+价格水平差异的三分之一。一价定律并不意味着价格水平相等。
+
+\begin{recall}
+第~1~册定义了名义汇率 $S$（此处指每单位外币的本币数，因此 $S$
+上升即意味着本币贬值），
+并定义了实际汇率 $Q = SP^*/P$。第~2~册证明了资产的
+一价定律，并对预期进行了建模。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:exchange-rates:symbols}
+小写字母表示对数：$s = \ln S$，$p = \ln P$，$q = s + p^* - p$，$m$ 为货币量。
+$F$ 为一年期远期汇率，$i$ 与 $i^*$ 分别为本国与外国的一年期
+利率，$\lambda$ 为货币需求的利率半弹性，$\theta$ 为偏差收敛的
+速度。带星号的变量表示外国。
+\end{notation}
+
+\section{购买力平价}\label{sec:b3:exchange-rates:ppp}
+
+\begin{definition}[绝对购买力平价与相对购买力平价]\label{def:b3:exchange-rates:ppp}
+\index{购买力平价}
+\emph{绝对购买力平价}成立，即同一篮子商品经汇率换算后在两国的
+价格相同，$S = P/P^*$，实际汇率为 1。\emph{相对购买力平价}成立，
+即汇率随两国通货膨胀率之差变动，$\Delta s = \pi - \pi^*$，
+此时实际汇率保持
+不变。
+\end{definition}
+
+绝对\omterm{def:b3:exchange-rates:ppp}{购买力平价}蕴含相对\omterm{def:b3:exchange-rates:ppp}{购买力平价}（对 $S = P/P^*$ 取对数差分即可得），
+反之则不然：实际汇率为不等于 1 的常数时，只满足
+后者。两者均不逐年成立。问题在于偏差是否会
+消失。
+
+\begin{definition}[偏差的半衰期]\label{def:b3:exchange-rates:half-life}
+\index{偏差的半衰期}
+若实际汇率服从 $q_t - \bar q = \rho(q_{t-1} - \bar q) + \varepsilon_t$，且 $0 < \rho < 1$，则
+\emph{半衰期}是指偏差消失一半所需的时间，
+即 $\ln 0.5/\ln \rho$ 期。
+\end{definition}
+
+\begin{omchart}{对美元的实际汇率，1870--2020 年（相对各国
+1870--2020 年均值的对数偏差，百分比；上升表示相对美元实际贬值）。
+1914--1919 年和 1939--1949 年的战争年份（官方汇率受管制、
+战时通货膨胀严重）不予计入。}{Jordà、Schularick 与 Taylor，Macrohistory Database（xrusd, cpi）；
+作者计算}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.46\linewidth, xmin=1865, xmax=2025,
+  ymin=-130, ymax=100, ylabel={百分比}, unbounded coords=jump, legend columns=5,
+  legend style={at={(0.5,1.03)}, anchor=south, font=\footnotesize}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=GBR] {figdata/bachelor-3/13-exchange-rates/out/real_rates.csv};
+  \addplot[omThm, thick, mark=none] table[x=year, y=JPN] {figdata/bachelor-3/13-exchange-rates/out/real_rates.csv};
+  \addplot[black, thick, mark=none] table[x=year, y=CHE] {figdata/bachelor-3/13-exchange-rates/out/real_rates.csv};
+  \addplot[omDef, thick, dashed, mark=none] table[x=year, y=CAN] {figdata/bachelor-3/13-exchange-rates/out/real_rates.csv};
+  \addplot[gray, thick, dotted, mark=none] table[x=year, y=AUS] {figdata/bachelor-3/13-exchange-rates/out/real_rates.csv};
+  \legend{英国, 日本, 瑞士, 加拿大, 澳大利亚}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: half_life_stats
+英国、加拿大和澳大利亚的实际汇率围绕一个稳定水平波动。
+日本和瑞士则不然：两国货币在该期间内的实际升值
+幅度均超过 100 个对数点。对数据库中的 17 个经济体分别估计 $\rho$，
+得到 1870--2020 年期间的半衰期中位数为 5.5 年，1974--2020 年期间为
+2.5 年（剔除战争年份后，1870--2020 年为 5.4 年），与 1996 年综述的
+研究共识三至五年相比——这一速度太慢，仅靠价格黏性无法解释。
+% ledger: b3xr:rog.halflife
+短样本中较短的半衰期，不应被解读为收敛更快：
+最小二乘法在短样本中会低估 $\rho$，这种偏差会缩短
+半衰期。
+
+\begin{model}{购买力平价}
+\assumes 商品套利：一国较便宜的一篮子商品在该国被买入，
+并在另一国卖出，直至两国以同种货币计价的价格相等。
+\predicts 实际汇率会回归到一个不变的水平；名义汇率
+长期而言跟随通货膨胀差异变动。
+\tested 偏差会消失，长样本中的半衰期为三至五年
+（此处中位经济体为 5.5 年）；短期内偏差很大，并且
+部分实际汇率在一个世纪内呈趋势性变动。 % ledger: b3xr:rog.halflife
+\breaks \omterm{def:b3:ricardian-trade:iceberg}{不可贸易品}，其价格在各国间存在差异；贸易成本；
+短期（此时名义汇率的变动远大于价格）；生产率的趋势。
+\end{model}
+
+\section{生产率与价格水平}\label{sec:b3:exchange-rates:balassa-samuelson}
+
+\begin{definition}[巴拉萨–萨缪尔森效应]\label{def:b3:exchange-rates:balassa-samuelson}
+\index{巴拉萨–萨缪尔森效应}
+\emph{巴拉萨–萨缪尔森效应}是指一国价格水平
+相对于其他国家的上升，这种上升来自贸易品部门
+的生产率增长快于非贸易品部门。
+\end{definition}
+
+\begin{proposition}[巴拉萨–萨缪尔森]\label{prop:b3:exchange-rates:balassa-samuelson}
+设每个国家仅用劳动生产一种贸易品和一种非贸易品，
+$y_T = a_TL_T$ 与 $y_N = a_NL_N$；设劳动可在部门间自由流动，对贸易品成立一价
+定律成立，且价格水平为 $P = P_T^{1-\gamma}P_N^\gamma$。则
+\[
+\frac{P}{SP^*} = \left(\frac{a_T/a_N}{a_T^*/a_N^*}\right)^{\gamma}.
+\]
+\end{proposition}
+
+\begin{proof}
+企业均为竞争性的，各部门按劳动的边际产量价值支付工资：
+即 $W = P_Ta_T = P_Na_N$，故 $P_N/P_T = a_T/a_N$。于是 $P = P_T(P_N/P_T)^\gamma = P_T(a_T/a_N)^\gamma$，国外
+同样成立。两式相除，并利用 $P_T = SP_T^*$，即得结论。
+\end{proof}
+
+制造业的生产率增长快于理发服务。一国贸易部门
+若赶上，两个部门的工资都会上升，非贸易品的价格
+也随之上涨。日本是第二次世界大战后收入增长最快的主要经济体，
+是持续性实际升值的典型案例
+（见实际利率图）；开篇图的斜率反映的是横截面。
+% ledger: b3xr:rog.japan
+
+\begin{measure}[价格水平指数是如何编制的]
+价格水平指数是用一国的\omterm{def:b3:exchange-rates:ppp}{购买力平价}
+换算系数——即在该国买得到一美元在美国所能买到之物的本国货币单位数，
+依据可比商品与服务的价格估算，这些价格收集自
+国际比较项目——再除以该国的市场汇率。一个指数
+为 25 说明：一美元按市场汇率兑换后，在该国所能买到的
+东西是国内的四倍。比较要求篮子可比，这一点在质量有差异的
+服务上最难做到，例如一次看病、一年的学校教育。
+\end{measure}
+
+\section{利率平价}\label{sec:b3:exchange-rates:interest-parity}
+
+\begin{definition}[抵补利率平价与非抵补利率平价]\label{def:b3:exchange-rates:interest-parity}
+\index{抵补利率平价}\index{非抵补利率平价}
+\emph{抵补利率平价}成立时，$F/S = (1 + i)/(1 + i^*)$：国内存款
+的收益与外国存款相同，即以即期汇率兑换为外币存入，再按今日约定的
+远期汇率兑换回本币。\emph{非抵补利率平价}成立时，预期的贬值率
+等于利差：$E_t s_{t+1} - s_t = i - i^*$。
+\end{definition}
+
+\begin{proposition}[由套利得出的抵补利率平价]\label{prop:b3:exchange-rates:cip}
+若资金可在国内以 $i$、在国外以 $i^*$ 借贷，且远期合约
+可无成本交易且不存在违约，则 $F = S(1 + i)/(1 + i^*)$。
+\end{proposition}
+
+\begin{proof}
+以 $i$ 借入一单位本币，按 $1/S$ 兑换为外币，
+再以 $i^*$ 借出，并卖出一年后到期的 $(1 + i^*)/S$ 单位外币，
+远期价格为 $F$。所有价格今日均已知，该策略无需资本，到期时
+无风险地获得 $F(1 + i^*)/S - (1 + i)$。若该值为正，人人都会这样做；
+若为负，则反向操作。无套利要求该值为零。
+\end{proof}
+
+\omterm{def:b3:exchange-rates:interest-parity}{抵补利率平价}是教科书式的套利，但在主要货币中，对它的偏离
+一直很大、持久且具有系统性，无法用信用风险或
+交易成本解释，并且在季末最为明显，那时银行的资产负债表
+被披露：套利需要资产负债表，而银行监管使其成本高昂。
+% ledger: b3xr:dtv.cip
+\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}不是套利：不进行抵补的投资者要承担
+汇率风险。它是关于预期的预测，可以加以检验。若
+投资者风险中性且预期是理性的，则已实现贬值率对利差的
+回归斜率为一。
+
+\begin{omchart}{未来一年对美元的贬值幅度（百分比）与对美国的短期利差（个百分点）的关系，
+共 17 个经济体，
+1974--2019 年，附拟合线与非抵补利率平价
+线。}{Jordà、Schularick 与 Taylor，Macrohistory Database (xrusd, stir)；
+本文计算}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.6\linewidth, height=0.44\linewidth, xmin=-14, xmax=14,
+  ymin=-30, ymax=40, xlabel={利差（个百分点）},
+  ylabel={未来一年的贬值幅度（\%）}, legend pos=north west,
+  legend style={font=\footnotesize}]
+  \addplot+[mark size=0.8pt] table[x=diff, y=dep] {figdata/bachelor-3/13-exchange-rates/out/uip.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=diff, y=dep] {figdata/bachelor-3/13-exchange-rates/out/uip_fit.csv};
+  \addplot[black, thick, dashed, no marks, sharp plot] table[x=diff, y=uip] {figdata/bachelor-3/13-exchange-rates/out/uip_fit.csv};
+  \legend{国家-年份, 拟合线, 非抵补利率平价}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: uip_stats
+合并估计的斜率为 $-0.10$（标准误 0.13），基于 782 个国家-年份：若
+若有的话，高利率货币反而升值。利差
+几乎不能解释汇率的任何变动（$R^2$ 小于 0.001）。
+
+\begin{definition}[远期升水之谜；套息交易]\label{def:b3:exchange-rates:forward-premium}
+\index{远期升水之谜}\index{套息交易}
+\emph{远期升水之谜}是指这样一项发现：\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}回归的斜率
+小于一，且常常为负。\emph{套息交易}
+是指在低利率货币中借入、在高利率货币中借出，且不进行抵补。
+\end{definition}
+
+\begin{record}[套息交易]
+在\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}下，\omterm{def:b3:exchange-rates:forward-premium}{套息交易}平均而言一无所获：高利率货币
+的贬值幅度恰好等于利差。在数据中，\omterm{def:b3:exchange-rates:forward-premium}{套息交易}曾获得
+可观的平均收益，这些收益大多与常见的风险度量无关。一种
+解释是一种罕见事件：亏损，或仅仅是糟糕的时期，它们出现在
+世界的某些状态中，即投资者最看重货币的时候，而较短的样本
+可能几乎未包含此类情形。
+% ledger: b3xr:bekr.carry
+\end{record}
+
+\section{货币模型}\label{sec:b3:exchange-rates:monetary}
+
+\begin{definition}[汇率的货币模型]\label{def:b3:exchange-rates:monetary-model}
+\index{汇率的货币模型}
+\emph{汇率的货币模型}综合了各国货币市场的均衡，
+即 $m - p = \phi y - \lambda i$，并与\omterm{def:b3:exchange-rates:ppp}{购买力平价}
+及\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}相结合。
+\end{definition}
+
+\begin{proposition}[汇率是一种资产价格]\label{prop:b3:exchange-rates:monetary}
+在货币模型中，若基本面为 $f_t = (m_t - m_t^*) - \phi(y_t - y_t^*)$，且不存在泡沫，
+\[
+s_t = \frac{1}{1 + \lambda}\sum_{k=0}^{\infty}\left(\frac{\lambda}{1 + \lambda}\right)^{k}E_tf_{t+k}.
+\]
+\end{proposition}
+
+\begin{proof}
+由本国货币市场减去外国货币市场，得 $p - p^* = f + \lambda(i - i^*)$。
+由商品市场平价得 $s = p - p^*$，由资产市场平价得 $i - i^* = E_ts_{t+1} - s_t$，于是 $s_t = f_t +
+\lambda(E_ts_{t+1} - s_t)$，或 $s_t = (f_t + \lambda E_ts_{t+1})/(1 + \lambda)$。以同一方程代入
+$E_ts_{t+1}$，如此重复 $K$ 次（这是本系列十至十二年级数学书中
+讨论过的一类递推式），得到前 $K$ 项之和加上 $(\lambda/(1 + \lambda))^{K+1}E_ts_{t+K+1}$，该项
+在不存在泡沫时为零。
+\end{proof}
+
+汇率是一种资产价格：它今天的变动取决于关于未来
+货币与产出的消息。预期货币增长率上升会使本币立即贬值，
+在货币实际印发之前（见\cref{exo:b3:exchange-rates:11}）。
+
+\section{超调}\label{sec:b3:exchange-rates:overshooting}
+
+\begin{definition}[超调]\label{def:b3:exchange-rates:overshooting}
+\index{超调}\index{多恩布什模型}
+当一种货币对永久性冲击的即时反应
+超过其长期反应时，称该货币\emph{超调}。在\emph{多恩布什模型}中，价格调整缓慢，
+而汇率迅速跳跃，货币扩张使该货币
+出现超调。
+\end{definition}
+
+\begin{proposition}[超调]\label{prop:b3:exchange-rates:dornbusch}
+取本国货币市场 $m - p = -\lambda i$（产出固定），\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}
+$i = i^* + E\dot s$，并假设价格调整缓慢，使汇率预期
+缩小其与长期汇率 $\bar s$ 的缺口，速度为 $\theta$：$E\dot s = \theta(\bar s - s)$。
+货币量永久增加 $dm$ 后，$d\bar s = dm$，即时变动为 $ds = dm(1 + 1/(\lambda\theta))$。
+\end{proposition}
+
+\begin{proof}
+长期中 $i = i^*$，$p$ 随 $m$ 上升，因此由商品市场平价，$\bar s$ 上升
+$dm$。即时 $p$ 尚未变动，因此货币市场要求 $i$ 下降
+$dm/\lambda$。于是非抵补平价要求预期升值 $dm/\lambda$：$\theta(s -
+\bar s) = dm/\lambda$，故 $s - \bar s = dm/(\lambda\theta)$，且 $ds = d\bar s + dm/(\lambda\theta)$。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=0.62cm, y=0.12cm]
+  \draw[econ axes] (-2,0) -- (12.5,0) node[right] {年};
+  \draw[econ axes] (0,0) -- (0,23) node[above] {\% 变化率（\%）};
+  \draw[guide] (-2,10) node[above right, font=\scriptsize] {长期} -- (12,10);
+  \draw[curve, omDef] (-2,0) -- (0,0) -- (0,20);
+  \draw[curve, omDef, domain=0:12, samples=60] plot (\x, {10 + 10*exp(-0.35*\x)});
+  \node[omDef, font=\scriptsize, anchor=south west] at (2.2,14.8) {汇率 $s$};
+  \draw[curve, omThm, domain=0:12, samples=60] plot (\x, {10 - 10*exp(-0.35*\x)});
+  \node[omThm, font=\scriptsize, anchor=north west] at (2.4,5.2) {价格水平 $p$};
+  \draw[curve, omThm] (-2,0) -- (0,0);
+  \foreach \t in {0,2,...,12} \draw (\t,0) -- (\t,-0.8) node[below, font=\scriptsize] {\t};
+  \foreach \v in {10,20} \draw (0,\v) -- (-0.15,\v) node[left, font=\scriptsize] {\v};
+\end{tikzpicture}
+\par\smallskip{\small 货币在第 0 年永久上升 10~\%，$\lambda\theta = 1$，$\theta = 0.35$：
+货币立即贬值 20~\%，随后逐步升值，
+随价格上涨回到长期贬值 10~\% 的水平。}
+\end{omfigure}
+
+\begin{model}{多恩布什超调模型}
+\assumes 商品价格有黏性，资产价格灵活，满足\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}，
+货币需求稳定。
+\predicts 货币扩张使货币立即贬值，且幅度大于长期水平，随后
+货币升值，同时价格上涨；
+汇率的波动比价格更剧烈。
+\tested 浮动汇率的波动性比
+相对价格高出一个数量级，与预测相符。 % ledger: b3xr:rog.volatility
+但在
+可识别的美国货币扩张之后，美元持续贬值，且
+其最大跌幅出现在延迟之后，而非即时发生。 % ledger: b3xr:ee.delayed
+\breaks 非抵补平价是跳跃所依赖的前提，但它在数据中不成立（见上图）；
+货币需求并不稳定。
+\end{model}
+
+\section{预测}\label{sec:b3:exchange-rates:forecasting}
+
+\begin{record}[米斯与罗戈夫，1983 年]
+20 世纪 70 年代的汇率模型，在浮动汇率最初几年
+的样本外接受了检验。对于美元兑英镑、马克和日元，以及贸易加权美元，
+一种随机游走——明天的汇率等于今天的汇率——
+预测效果不逊于任何已估计的模型，预测期限为一至十二个月。
+结构性模型表现很差，即使已给出其解释变量的
+未来的实际值，仍然表现不佳。 % ledger: b3xr:mr.rw
+名义汇率的短期波动，用后来一篇综述的话说，
+仍然是出了名地难以解释的，即使在事后也是如此。
+% ledger: b3xr:rog.volatility
+\end{record}
+
+本章的两部分是相互吻合的。若汇率是一种资产价格，
+它随关于未来的消息而变动，其变化大多不可预测，与资产
+价格的情形一样；若偏离平价的状况以数年为半衰期消退，
+一个知道汇率将走向何处的模型，对下个月几乎没有什么可说的。
+
+\section{练习}\label{sec:b3:exchange-rates:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:exchange-rates:1}
+在开篇图表中，哪个国家的价格水平最高，哪个最低？
+哪个国家比其收入所预测的要便宜得多？拟合直线表明，收入翻倍时
+价格水平会上升多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:exchange-rates:2}
+本国通货膨胀率为每年 6~\%，外国通货膨胀率为 2~\%。相对\omterm{def:b3:exchange-rates:ppp}{购买力平价}
+对汇率的预测是什么，近似与精确结果各为多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:exchange-rates:3}
+即期汇率为每 1 kest 兑 1.10 dalen，一年期 dalen 利率为 4~\%，kest 利率为
+2~\%。求一年期远期汇率。dalen 处于远期升水还是远期贴水？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:exchange-rates:4}
+长期中，哪些证据会与\omterm{def:b3:exchange-rates:ppp}{购买力平价}相矛盾？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:exchange-rates:5}
+估计每个 JST 经济体实际汇率相对美元的半衰期，
+分别取 1870--2020 年与 1974--2020 年两个样本区间。在长样本中，哪些经济体
+的半衰期最长？其原因是什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:exchange-rates:6}
+在巴拉萨–萨缪尔森模型中，$\gamma = 0.5$，本国比率 $a_T/a_N$ 为
+外国的两倍。本国价格水平高出多少？若本国可贸易品的
+生产率此后每年比外国快 3~\%，且各地 $a_N$ 均保持不变，
+则其实际汇率每年升值多快？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:exchange-rates:7}
+在\omterm{def:b3:exchange-rates:overshooting}{多恩布什模型}中，取 $\lambda = 2$，$\theta = 0.25$，货币量增加 10~\%。求
+冲击当期、一年后和长期的贬值幅度，以及冲击当期
+本国利率的变化。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:exchange-rates:8}
+利用 JST 数据，逐国估计非抵补平价回归，
+样本区间为 1974--2019 年。在多少个经济体中斜率为负？在多少个经济体中，
+可以在 5~\% 的水平上拒绝斜率为 1 的假设？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:exchange-rates:9}
+怎样的预测记录会与 Meese--Rogoff 结果相矛盾？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:exchange-rates:10}
+在本章的\omterm{def:b3:exchange-rates:overshooting}{多恩布什模型}中，证明冲击之后的缺口 $s - \bar s$
+与价格缺口 $\bar p - p$ 在每个时点都满足 $s - \bar s = (\bar p - p)/(\lambda\theta)$，并证明
+\omterm{def:b3:exchange-rates:overshooting}{超调}随价格变得更加灵活而缩小。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:exchange-rates:11}
+在货币模型中，取 $\lambda = 4$，相对产出保持不变，相对货币
+每年增长 2~\%，证明 $s_t = f_t + \lambda\mu$，其中 $\mu$ 为货币增长率。中央
+银行宣布，此后货币增长率将为每年 5~\%。宣布当日，
+货币贬值多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:exchange-rates:12}
+一名投资者借入日元，利率为 0.5~\%，借出澳元，利率为 5~\%，
+期限一年，不做抵补。将收益写为利差减去贬值幅度。
+求澳元下跌 3~\% 和下跌 25~\% 时的收益。若
+另一种结果为上涨 2~\%，则使期望收益为零的暴跌
+概率是多少？
+\end{exercise}
+
+\section{问题：dalen 对 kest 的汇率}\label{sec:b3:exchange-rates:problem}
+
+\begin{problem}[{周末问题——dalen 对 kest 的汇率}]\label{pb:b3:exchange-rates:dalen}
+汇率 $S$（每 kest 兑 dalen 数）、Brenland 的消费者价格指数和政策利率均取自其国民
+账户。假设 Kestria 的价格每年上涨 2.7~\%，Kestria 的利率为
+3.0~\%。实际汇率 $Q = SP_K/P_B$ 以 2015 年 = 100 为基期：
+% figdata: dalen_points
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, columns={year,rate,cpi,cpi_k,real,policy_rate},
+  columns/year/.style={column name={年份}, int detect, column type=l},
+  columns/rate/.style={column name={$S$}, fixed, fixed zerofill, precision=3},
+  columns/cpi/.style={column name={$P_B$}, fixed, fixed zerofill, precision=1},
+  columns/cpi_k/.style={column name={$P_K$}, fixed, fixed zerofill, precision=1},
+  columns/real/.style={column name={$Q$}, fixed, fixed zerofill, precision=1},
+  columns/policy_rate/.style={column name={$i_B$ (\%)}, fixed, fixed zerofill, precision=2},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/13-exchange-rates/out/dalen_points.csv}
+\end{center}
+对 2000--2025 年的 $\ln Q$ 做 AR(1) 回归，得 $\rho = 0.948$。2021 年，$S = 1.120$，$P_B = 115.9$，
+$P_K = 117.3$；2022 年，$S = 1.148$，$P_B = 127.7$，$P_K = 120.5$，$i_B = 5.42~\%$；2023 年
+$S = 1.183$。2016--2020 年间，Brenland 的政策利率介于 2.23~\% 至
+2.72~\% 之间。Kestria 的利率始终为 3.0~\%。% figdata: dalen_stats, dalen
+
+\medskip\noindent\textbf{第一部分——商品层面的平价。}
+\begin{enumerate}
+\item 相对\omterm{def:b3:exchange-rates:ppp}{购买力平价}预测，2000 年至 2025 年间 $S$ 将如何变化？实际情况如何？
+\item 表中哪一年 dalen 按实际汇率计最弱？
+它比 2015 年低多少？
+\item 证明表中 2025 年的 $Q$ 可由 $S$、$P_K$ 和 $P_B$ 推出。
+\item 求由 $\rho$ 推出的实际偏离的半衰期。
+\item 将其与 JST 的中位数（分别为 5.5 年和 2.5 年）相比较。为何由
+26 年数据得出的估计不精确？
+\item 该估计是否表明 Brenland 与 Kestria 之间\omterm{def:b3:exchange-rates:ppp}{购买力平价}不成立？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——资产层面的平价。}
+\begin{enumerate}[resume]
+\item 利用\omterm{def:b3:exchange-rates:interest-parity}{抵补利率平价}求 2022 年的一年期远期汇率。
+\item \omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}预测 2022--2023 年间 dalen 将贬值多少？
+实际发生了什么？
+\item 一名 Kestria 人投资者于 2022 年以 3.0~\% 的利率借入 kest，并以 5.42~\% 的利率借出 dalen，
+期限一年，不做抵补。求收益占所借金额的百分比。
+\item 2016--2020 年间，Brenland 的利率低于 Kestria 的。\omterm{def:b3:exchange-rates:interest-parity}{非抵补
+利率平价}预测了什么，dalen 实际又如何变动？
+\item 将 Brenland 的记录与 JST 回归斜率 $-0.10$ 进行比较。
+\item 举出两个理由，说明即使投资者理性，\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}仍可能不成立。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——Kestria 的一次货币扩张。} Kestria 的货币
+供给永久上升 10~\%。在 Kestria 的货币市场中 $\lambda = 4$，
+价格以半衰期 2.5 年消除偏离。
+\begin{enumerate}[resume]
+\item 长期中 $S$ 会发生什么变化？
+\item 求 $\theta$，其中 $e^{-\theta \times 2.5} = 0.5$。
+\item 求冲击当期 $S$ 的变动。
+\item dalen \omterm{def:b3:exchange-rates:overshooting}{超调}了多少个百分点？
+\item 求冲击发生一年后 $S$ 的变动。
+\item 冲击当期 Kestria 的利率下降多少？
+\item 若价格完全灵活，会发生什么？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——预测竞赛。} 对 2016--2025 年的
+$S$ 作一年期提前预测：随机游走；\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}，$S_t(1 + i_B - i_K)$；以及
+一种\omterm{def:b3:exchange-rates:ppp}{购买力平价}规则，它按截至预测日期的数据所估计的速度缩小实际缺口，
+并且与米斯和罗戈夫所检验的模型一样，被给予其所预测年份的实际通货膨胀率。
+三者的均方根误差分别为 2.32~\%、1.73~\% 和 2.64~\%。
+\begin{enumerate}[resume]
+\item 哪一种预测胜出？哪一种表现最差？
+\item 求 2023 年随机游走与\omterm{def:b3:exchange-rates:interest-parity}{非抵补利率平价}的预测及其
+误差。
+\item 该结果是否与米斯和罗戈夫的结论相矛盾？
+\item \omterm{def:b3:exchange-rates:ppp}{购买力平价}规则在 2022 年表现为何很差？
+\item 要说某一种预测优于另一种，还需要什么？
+\item 陈述结论：dalen 的\omterm{def:b3:exchange-rates:overshooting}{超调}幅度（以个百分点计）和
+其实际偏离的半衰期。
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,484 @@
+\chapter{أخذ العينات والاستدلال}\label{ch:b1:sampling-and-inference}
+
+يُقدَّر معدل البطالة في الولايات المتحدة كل شهر من مسح يشمل نحو
+60\,000 أسرة معيشية. % ledger: b1:bls-cps-design
+عند معدل يقارب $6\%$، يعطي المكتب الإحصائي فترة ثقة $90\%$
+بمقدار نحو $\pm 0.3$ نقطة مئوية للتغيّر من شهر إلى الشهر الذي يليه. % ledger: b1:bls-se-change
+لا يمكن تمييز ارتفاع بمقدار $0.1$ نقطة مئوية، يُعلن خبرًا، عن الضوضاء الناجمة عن
+سحب عينة مختلفة. يتناول هذا الفصل ما يمكن أن تقوله عينة واحدة
+عن \omterm{def:b1:sampling-and-inference:population}{المجتمع الإحصائي}: المقدرات وأخطاؤها، وفترات الثقة،
+والاختبارات، وكيفية تصميم المسوح وترجيحها.
+
+\begin{openingchart}{معدل البطالة للفئة العمرية من 15 إلى 74 سنة، بالنسبة المئوية من القوى العاملة،
+ربعية، من 2010 إلى 2026: معدّلة موسميًّا (خط رفيع) والاتجاه والدورة (خط سميك)،
+ألمانيا (يسارًا) وإستونيا (يمينًا).}{يوروستات، une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={السنة}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={بالنسبة المئوية}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+السلسلتان كلتاهما تقديرات مسحية. يبقى المعدل المعدَّل موسميًّا في ألمانيا
+ضمن انحراف معياري قدره $0.07$ نقطة مئوية من اتجاهه العام، بينما يتذبذب معدل إستونيا
+حوله بانحراف معياري قدره $0.51$ نقطة مئوية، ويتحرّك بمقدار $0.72$ نقطة مئوية
+من ربع إلى الربع الذي يليه في المتوسط، مقابل $0.13$ في ألمانيا. % figdata: noise
+يعود جزء من الفارق إلى أن سوق العمل في إستونيا أكثر تحرّكًا؛ ويعود جزء آخر إلى أن
+مسح دولة صغيرة يأخذ عينة أقل بكثير من الناس، فتكون تقديراتها
+أكثر تشويشًا.
+
+\begin{recall}
+توزيعات المعاينة، والتوزيع الطبيعي وتوزيع ستيودنت $t$، ونظرية النهاية
+المركزية موجودة في \cref{ch:b1:random-variables-for-econometrics}؛ \omterm{def:b1:describing-data:conditional-mean}{والمتوسط الشرطي}
+موجود في \cref{ch:b1:describing-data}. وقد تعرّفنا إلى مسح البطالة وتعريفاته
+في المدرسة.
+\end{recall}
+
+\section{المجتمع الإحصائي والعينة}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[معلمة المجتمع]\label{def:b1:sampling-and-inference:population}
+\index{معلمة المجتمع}
+في الإحصاء، \emph{المجتمع الإحصائي} هو مجموعة الوحدات التي يُطرح بشأنها
+سؤال، و\emph{معلمة المجتمع} عدد يصفه،
+مثل متوسطه $\mu$ أو معدل البطالة فيه. وهي ثابتة ومجهولة.
+(معالم النموذج في \cref{ch:b1:models-and-data}، هي استعمال مختلف للكلمة.)
+\end{definition}
+
+\begin{definition}[المقدر، غير متحيز، متسق]\label{def:b1:sampling-and-inference:estimator}
+\index{المقدر}\index{المقدر غير المتحيز}\index{المقدر المتسق}
+\emph{المقدر} قاعدة تحوّل العينة إلى تخمين لمعلمة $\theta$؛
+والعدد الذي يعطيه في عينة واحدة هو تقدير. يكون المقدر $\hat\theta_n$
+\emph{غير متحيز} عندما $\E[\hat\theta_n] = \theta$، و\emph{متسق} عندما، لكل $\varepsilon > 0$،
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$ عندما يكبر حجم العينة $n$.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {\foreignlanguage{arabic}{معلمة المجتمع}\\\foreignlanguage{arabic}{$\theta$}};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {\foreignlanguage{arabic}{العينة}\\\foreignlanguage{arabic}{$x_1, \dots, x_n$}};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {\foreignlanguage{arabic}{التقدير}\\\foreignlanguage{arabic}{$\hat\theta$}};
+  \draw[->, thick] (pop) -- node[above]{سحب} (s);
+  \draw[->, thick] (s) -- node[above]{قاعدة} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{\foreignlanguage{arabic}{الاستدلال: ما مدى بُعده عن $\theta$؟}} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{المقدرات: التحيز، والتباين، والاتساق}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[متوسط العينة]\label{prop:b1:sampling-and-inference:mean}
+لسحوبات مستقلة متوسطها $\mu$ وتباينها $\sigma^2$، فإنّ متوسط العينة $\bar X_n$
+هو مقدّر غير متحيز ومتسق لمعلمة $\mu$.
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$. وتباينه $\sigma^2/n$ (انظر \cref{ch:b1:random-variables-for-econometrics})،
+ومنه، بمتراجحة تشيبيشيف، $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$.
+\end{proof}
+
+\begin{proposition}[القسمة على $n - 1$]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ هو مقدّر غير متحيز للتباين $\sigma^2$.
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$. وبأخذ التوقعات،
+$n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$.
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{القسمة على $n$
+أو على $n - 1$، مع عينات حجمها 5.}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{القسمة على $n$
+تُقدِّر أقل من القيمة الحقيقية بالعامل $4/5$.}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[متوسط مربع الخطأ]\label{def:b1:sampling-and-inference:mse}
+\index{متوسط مربع الخطأ}
+\emph{متوسط مربع الخطأ} للمقدّر هو $\E[(\hat\theta - \theta)^2] = \text{التحيز}^2 + \Var(\hat\theta)$.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{مقدّر غير متحيز
+ومقدّر منكمش.}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{يخفض الانكماش
+الانتشار بمقدار الخُمس، لكنه يضيف تحيزًا قدره 4\,297 دولارًا (بأسعار عام 1982، وهي وحدة
+قياس جميع الأجور في هذا الفصل).}\label{out:b1:sampling-and-inference:bias-variance}
+
+انكماش المتوسط نحو الصفر يبادل التحيّز بالتباين. وهنا تكون المبادلة
+سيئة --- إذ يرتفع الجذر التربيعي \omterm{def:b1:sampling-and-inference:mse}{لمتوسط مربع الخطأ} من 4\,917 إلى 5\,825 دولارًا ---
+لأنّ المتوسط بعيد عن الصفر؛ أمّا لمعلمة قريبة من نقطة
+الانكماش فقد تكون المبادلة جيدة. وتتخذ عدة مقدّرات في المجلدات اللاحقة
+هذه المبادلة عمدًا.
+
+\section{الخطأ المعياري وفترات الثقة}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[الخطأ المعياري]\label{def:b1:sampling-and-inference:standard-error}
+\index{الخطأ المعياري}
+\emph{الخطأ المعياري} للمقدّر هو الانحراف المعياري \omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{لتوزيع
+المعاينة} الخاص به؛ وبالنسبة إلى متوسط العينة يساوي $\sigma/\sqrt n$، ويُقدَّر بالعلاقة
+$\widehat{\mathrm{se}} = s/\sqrt n$.
+\end{definition}
+
+\begin{definition}[فترة الثقة]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{فترة الثقة}
+\emph{فترة الثقة} عند المستوى $1 - \alpha$ هي فترة تُحسب من
+العينة وتحتوي المعلمة في حصة $1 - \alpha$ من العينات المتكررة. وبالنسبة إلى
+المتوسط، $\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$، ويقترب $t_{n-1,\,1-\alpha/2}$ من $1.96$ عندما $\alpha = 0.05$ و$n$ كبيرة.
+\end{definition}
+
+المستوى يصف الإجراء لا فترةً بعينها: فبعد حسابها، تكون الفترة
+إمّا أن تحتوي المعلمة أو لا تحتويها.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{متوسط الأجور في
+المجموعة الضابطة، مع فترة ثقة بنسبة 95\%.}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{من 3\,885 إلى 5\,224
+دولارًا.}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{مئة فترة ثقة
+من مئة عينة، كل منها من 30 رجلًا.}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{عشر من المئة
+تُخطئ المتوسط.}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={العينة}, ylabel={الفترة (بدولارات عام 1982)}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small مئة فترة ثقة $95\%$ لمتوسط الأجور، كل منها من 30 رجلًا مسحوبين
+من عينة PSID، ويُرسم متوسط المجتمع بخطٍّ متقطّع. والفترات العشر الحمراء
+تُخطئ المتوسط.}
+\end{omfigure}
+
+عشرة إخفاقات من مئة تزيد على خمسة، لكنّ مئة فترة ثقة لا تعدو أن تكون
+عينة صغيرة من الفترات: فمن بين أكثر من 20\,000 فترة، تحتوي $94.3\%$ منها المتوسط.
+% figdata: coverage_stats
+النقصُ عن $95\%$ حقيقيّ، ومصدره التواء الأجور:
+مع 30 سحبًا، لا تكون فترة $t$ صحيحة إلا تقريبًا.
+
+\section{الاختبارات}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[الفرضية الصفرية، والفرضية البديلة، وإحصائية الاختبار]\label{def:b1:sampling-and-inference:test}
+\index{الفرضية الصفرية}\index{الفرضية البديلة}\index{إحصائية الاختبار}
+يقارن الاختبار \emph{الفرضية الصفرية} $H_0$ (مثلًا $\mu_1 - \mu_0 = 0$) مع
+\emph{الفرضية البديلة} $H_1$ (مثلًا $\mu_1 - \mu_0 \ne 0$). و\emph{إحصائية الاختبار} دالة
+للعينة يكون توزيعها تحت $H_0$ معلومًا، على الأقل تقريبًا،
+مثل $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$.
+\end{definition}
+
+\begin{definition}[مستوى الدلالة، والقيمة الاحتمالية $p$]\label{def:b1:sampling-and-inference:p-value}
+\index{مستوى الدلالة}\index{القيمة الاحتمالية}
+يرفض الاختبار $H_0$ عندما تقع الإحصائية في منطقة الرفض.
+\emph{مستوى الدلالة}، أو \emph{الحجم}، هو احتمال رفض $H_0$ عندما تكون
+صحيحة. و\emph{القيمة الاحتمالية $p$} هي احتمال، محسوب تحت $H_0$، الحصول على إحصائية
+لا تقل تطرفًا عن الإحصائية المشاهدة؛ ويرفض اختبارٌ عند المستوى $\alpha$ حين $p < \alpha$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={إحصائية الاختبار تحت $H_0$}, ylabel={الكثافة}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small اختبار ثنائي الطرف عند $5\%$: منطقتا الرفض خارج $\pm 1.96$
+(المظلّلتان)، وإحصائية تجربة التدريب المهني.}
+\end{omfigure}
+
+\begin{record}[ما الذي لا تعنيه القيمة الاحتمالية $p$]
+في عام 2016 نشرت الجمعية الأمريكية للإحصاء ستة مبادئ بشأن
+القيم الاحتمالية $p$ (واسرشتاين ولازار 2016). من بينها مبدآن: \omterm{def:b1:sampling-and-inference:p-value}{القيمة الاحتمالية} $p$ لا تقيس
+احتمالَ صحة الفرضية المدروسة، أو احتمالَ أن تكون البيانات
+قد وُلّدت بالصدفة وحدها؛ وهي لا
+تقيس حجم الأثر ولا أهمية النتيجة. % ledger: b1:asa2016
+\omterm{def:b1:sampling-and-inference:p-value}{القيمة الاحتمالية} $p$ البالغة $0.008$ تقول إنّ بيانات بهذا القدر من البعد عن $H_0$ ستكون نادرة لو صحّت $H_0$
+--- لا أنّ الفرضية $H_0$ لها احتمال قدره $0.8\%$ بأن تكون صحيحة.
+\end{record}
+
+\begin{model}{المقارنة العشوائية}
+\index{المقارنة العشوائية}
+\assumes يُخصَّص الأشخاص عشوائيًا إلى برنامج أو إلى المجموعة الضابطة،
+ولا يؤثّر تخصيص أحدهم في نتيجة غيره.
+\predicts الفرق بين متوسطي النتائج يقدّر متوسط أثر البرنامج
+تقديرًا غير متحيّز، مع \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للفرق
+بين متوسطين.
+\tested فحصان لتجربة التدريب المهني. الأجور قبل البرنامج،
+وهي مما لم يكن للتخصيص أن يغيّره، متقاربة في المجموعتين
+($p = 0.98$ في 1974 و$0.39$ في 1975، انظر \cref{out:b1:sampling-and-inference:effect})، كما يتنبّأ
+التخصيص العشوائي. واستخدم لالوند (1986) التقدير التجريبي معيارًا
+لم تنجح في إعادة إنتاجه إجراءات كثيرة غير تجريبية (انظر السجل
+أدناه). % ledger: b1:lalonde1986
+\breaks الأشخاص الذين يتركون الدراسة قبل قياس النتيجة، بطريقة
+مرتبطةً بالمعالجة؛ وعيّناتٌ صغيرة إلى درجة أنّ الفترة تكون عريضة
+بحيث لا تفيد بشيء؛ وآثار لا تمتدّ إلى أشخاص آخرين،
+أماكن أو مقاييس أخرى، وهو ما تتناوله السنة الجامعية الثانية ضمن
+السببية والتجارب.
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{تقدير التجربة،
+وخطؤه المعياري، و$t$ \omterm{def:b1:sampling-and-inference:p-value}{والقيمة الاحتمالية} $p$، ودخل العمل للمجموعتين
+قبل البرنامج.}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{فرق قدره
+1\,794 دولارًا، $t = 2.67$، $p = 0.008$؛ قبل البرنامج، لا فرق.}\label{out:b1:sampling-and-inference:effect}
+
+\omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} لفرق متوسطين مستقلّين هو
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$، حيث $s_1$ و$s_0$ الانحرافان المعياريان و$n_1$ و$n_0$ حجما
+المجموعتين. وهو يتيح لكلّ مجموعة أن تحتفظ بتباينها الخاص، والاختبار المبني
+عليه هو \emph{اختبار ولش}. أمّا الصيغة المجمَّعة، التي تفترض
+تباينًا مشتركًا واحدًا، فستكون خاطئة هنا: دخل العمل للرجال المعالَجين في 1978 له
+انحراف معياري قدره 7\,867 دولارًا، وللضوابط 5\,484. يعطي الكود
+قيمتين احتماليتين $p$ للقيمة $t$ نفسها. الأولى تستعمل التوزيع الطبيعي، كما تفعل الفترة
+بمعاملها $1.96$؛ أمّا اختبار ولش فيستعمل توزيع ستيودنت $t$ مع تصحيح
+لدرجات الحرية. ومع مجموعتين بحجمي 185 و260 تتفقان: $0.0075$ و$0.0079$.
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[تجربة التدريب على الوظائف]
+برنامج تدريب مهني في الولايات المتحدة وزّع
+المتقدّمين عشوائيًّا على التدريب أو على مجموعة ضابطة. تعطي التجربة
+تقديرًا لا يحتاج إلى نموذج لمن يختار أن يتدرّب. أحلّ لالوند
+(1986) الضوابط التجريبية بعيّنات مقارنة من
+مسحين كبيرين --- عيّنتي PSID و CPS من \cref{ch:b1:describing-data} --- ووجد
+أن كثيرًا من الإجراءات القياسية المستعملة لم تعِد إنتاج النتيجة
+التجريبية. % ledger: b1:lalonde1986
+أعاد ديهيجيا وواهبا (1999) فحص العيّنات بطرائق أخرى.
+% ledger: b1:dehejia1999
+والدرس: من يُقارَن بمن أهمّ من الصيغة.
+\end{record}
+
+\begin{definition}[قوة الاختبار]\label{def:b1:sampling-and-inference:power}
+\index{قوة الاختبار}
+\emph{قوة الاختبار} ضد بديل معيّن هي احتمال أن يرفض
+$H_0$ عندما يكون ذلك البديل صحيحًا.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{القوة على كشف أثر
+قدره 1\,000 دولار بأحجام المجموعتين في التجربة.}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{أقلّ من فرصة واحدة من
+اثنتين.}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={الأثر الحقيقي بالدولار بأسعار سنة 1982}, ylabel={القوة}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small قوة اختبار ثنائي الطرف بمستوى $5\%$ لفرق في متوسط الدخل من العمل، مع
+الانحراف المعياري للمجموعة الضابطة ومجموعتين متساويتين، بأحجام 100 و445 (حجم
+التجربة) و2\,000 شخص: يُكشف أثر قدره 1\,000 دولار
+باحتمال $0.15$، $0.49$ و$0.98$. % figdata: power
+}
+\end{omfigure}
+
+\section{اختبارات كثيرة في وقت واحد}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[معدل الخطأ العائلي]\label{def:b1:sampling-and-inference:fwer}
+\index{معدل الخطأ العائلي}\index{تصحيح بونفيروني}
+\emph{معدل الخطأ العائلي} لمجموعة من الاختبارات هو احتمال أن يرفض واحد منها على الأقل
+فرضية صفرية صحيحة. وباختبار كل فرضية من $m$
+فرضيات عند مستوى $\alpha/m$ (تصحيح بونفيروني) يُبقي هذا المعدل عند $\alpha$ على الأكثر.
+\end{definition}
+
+يتبع الحدّ من $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$. وبإجراء 20 اختبارًا مستقلًّا عند $5\%$
+وكون كل الفرضيات الصفرية صحيحة، يكون احتمال رفض واحد على الأقل $1 - 0.95^{20} = 64\%$.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{عشرون اختبارًا حيث
+لا شيء موجود.}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{فرق واحد «دالّ إحصائيًّا»
+بين نصفين عشوائيين للرجال أنفسهم.}\label{out:b1:sampling-and-inference:many}
+
+بذرة العشوائية، وهي 7، اختيرت لتُظهر سحبًا نموذجيًّا، مع الرفض الواحد الذي
+تعطيه عشرون اختبارًا عند $5\%$ في المتوسط؛ ومن البذور من 0 إلى 99، تعطي 40 منها عدم رفض،
+و38 منها رفضًا واحدًا، و22 منها رفضين أو أكثر.
+دراسة تُجري عشرين مقارنة وتُبلغ الواحدة التي فيها $p = 0.04$ لم
+تُثبت شيئًا. تعود السنة الجامعية الثالثة إلى البحث عن التوصيفات
+وإلى كيفية حماية العمل الموثوق به ضد ذلك.
+
+\section{تصميم المسح والأوزان}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[عينة طبقية، ووزن المعاينة، وأثر التصميم]\label{def:b1:sampling-and-inference:weights}
+\index{عينة طبقية}\index{وزن المعاينة}\index{أثر التصميم}
+\emph{عينة طبقية} تقسّم \omterm{def:b1:sampling-and-inference:population}{المجتمع الإحصائي} إلى مجموعات (طبقات) وتسحب
+\omterm{def:b1:random-variables-for-econometrics:random-sample}{عينة عشوائية} منفصلة من كل منها. و\emph{وزن المعاينة} لوحدة ما هو
+مقلوب احتمال سحبها: عدد وحدات المجتمع التي
+تمثّلها. و\emph{أثر التصميم} هو تباين التقدير تحت التصميم
+مقسومًا على تباينه تحت \omterm{def:b1:random-variables-for-econometrics:random-sample}{عينة عشوائية} بسيطة من الحجم
+نفسه.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{أصحاب المنازل أُخذوا بأكثر من حجمهم،
+ثم وُزنوا بالعكس.}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{بدون أوزان، تبالغ العينة في الدخل
+بمقدار \mbox{\textdir TLT 1\,555 dalen}؛ وبالأوزان يكون الانحراف \mbox{\textdir TLT 98 dalen}.}\label{out:b1:sampling-and-inference:weights}
+
+يمثّل أصحاب المنازل ثلث الأسر المعيشية لكنهم نصف العينة، ودخولهم أعلى،
+لذلك يكون متوسط العينة غير الموزونة مرتفعًا أكثر من اللازم. والأوزان غير المتساوية تكلّف
+دقّة: \omterm{def:b1:sampling-and-inference:weights}{أثر التصميم} البالغ $1.135$ يجعل 300 أسرة تساوي 264 أسرة مسحوبة
+عشوائيًّا. (الصيغة $1 + \mathrm{CV}^2$ للأوزان هي تقريب كيش
+للترجيح وحده؛ أمّا التطبيق الطبقي فغالبًا ما يخفّض التباين.)
+
+\begin{measure}[مسح البطالة الشهري]
+يسأل مسح القوى العاملة عينةً من الأسر المعيشية عن عمل كلّ فرد فيها
+وعن بحثه عن عمل في أسبوع مرجعي، ويصنّف كلّ شخص
+بأنّه مشتغل أو عاطل عن العمل أو خارج القوى العاملة. ومعدل البطالة هو
+عدد العاطلين الموزون مقسومًا على القوى العاملة الموزونة. \omterm{def:b1:sampling-and-inference:confidence-interval}{وفترة الثقة} $90\%$
+تمتدّ نحو $1.6$ خطأ معياريًّا إلى كلّ جانب؛ وبالنسبة إلى التغيّر الشهري في الولايات المتحدة،
+تبلغ نحو $\pm 0.3$ نقطة عند معدّل يقارب $6\%$. % ledger: b1:bls-se-change
+تبقى الأسر في العينة عدّة أشهر، فتتداخل العيّنات المتعاقبة،
+وهذا يجعل \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للتغيّر أصغر من \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} لعيّنتين
+مستقلّتين.
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{مسح بطالة شهري مُحاكى
+والتغيّر بين شهرين.}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{تغيّر قدره
+$0.10$ نقطة مع أن شيئًا لم يتغيّر.}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{تمارين}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+لعيّنةٍ حجمها 400 انحراف معياري قدره 9\,000. أوجد \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري}
+لمتوسطها.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+حسب \cref{out:b1:sampling-and-inference:effect}، أوجد الأثر المقدَّر وخطأه المعياري
+\omterm{def:b1:sampling-and-inference:p-value}{والقيمة الاحتمالية} $p$ لاختبار ويلش.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+يعطي اختبار ما $p = 0.03$. أيّ العبارات صحيحة؟ (أ) احتمال أن تكون $H_0$
+صحيحة هو $3\%$. (ب) التأثير كبير. (ج) لو كانت $H_0$ صحيحة، لوقعت إحصائية
+بهذه الشدّة أو أشدّ في $3\%$ من العيّنات. (د) للنتيجة احتمال $97\%$ أن
+تُكرَّر.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+توقَّع عرض \omterm{def:b1:sampling-and-inference:confidence-interval}{فترة الثقة} $95\%$ حين يُضرب حجم العيّنة في 4.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+أوجد تحيّز \omterm{def:b1:sampling-and-inference:estimator}{المقدر} $\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ بوصفه مقدرًا للمعلمة $\mu$. هل هو متسق؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+في عيّنتين عشوائيتين حجم كلّ منهما 400، قال 120 شخصًا و90 شخصًا إنّهم يبحثون عن
+عمل آخر. اختبر عند $5\%$ ما إذا كانت حصّتا المجتمعين تختلفان.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+بمعرفة الانحرافين المعياريّين لمجموعتي التجربة (7\,867 و5\,484
+دولارًا)، كم فردًا في كلّ مجموعة يعطي قوةً مقدارها $80\%$ لكشف تأثير
+قدره 1\,000 دولار عند $5\%$، ثنائيّ الطرفين؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+تُختبر خمسون فرضية صفرية صحيحة عند $5\%$. كم رفضًا
+تتوقّع؟ وما عتبة بونفيروني؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+يُفرط مسحٌ ما في معاينة الأسر الشابّة التي يقلّ دخلها عن
+المتوسط. توقَّع أيّ متوسطَي الدخل، الموزون أم غير الموزون، أقرب
+إلى متوسط المجتمع، ولماذا.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+اكتب برهان \cref{prop:b1:sampling-and-inference:variance}، مبرِّرًا
+تجزئة $\sum_i (X_i - \bar X)^2$ وكلّ توقُّع.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+بيّن أنّ \omterm{def:b1:sampling-and-inference:estimator}{المقدر} قد يكون متحيّزًا ومتسقًا، بمثال من
+هذا الفصل.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+ما النمط الذي تُظهره القيم الاحتمالية $p$ المنشورة إذا أُجريت اختبارات كثيرة
+ولم يُنشر منها إلا المعنوية؟
+\end{exercise}
+
+\section{مسألة: مسح القوى العاملة في Brenland}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- ما الحجم الذي يجب أن يبلغه المسح؟}]\label{pb:b1:sampling-and-inference:survey}
+لدى Brenland (دولة متخيّلة) ثلاث مناطق: العاصمة (2.0 مليون في القوى
+العاملة، ومعدّل البطالة الحقيقي $5.0\%$)، والشمال (1.5 مليون، $6.5\%$)،
+والجنوب (1.0 مليون، $7.25\%$). تسحب الهيئة الإحصائية كلّ شهر
+4\,000 شخص من القوى العاملة في كلّ منطقة، باستقلال من شهر إلى
+شهر. وفي الشهر الثاني يرتفع معدل كلّ منطقة بمقدار $0.2$ نقطة. يحاكي نصّ برمجي
+الشهرين؛ وقد اختيرت بذرته 2028 لتُظهر سحبًا نموذجيًّا، يقع فيه التغيّر
+المقاس على مسافة تقلّ عن نصف \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} من التغيّر الحقيقي.
+
+\medskip\noindent\textbf{الجزء الأول --- التصميم.}
+\begin{enumerate}
+  \item أعطِ حصّة كلّ منطقة من القوى العاملة والمعدل الوطني الحقيقي.
+  \item أعطِ احتمال اختيار كلّ منطقة.
+  \item أعطِ أوزان المعاينة.
+  \item لماذا تُعاين العدد نفسه في كلّ منطقة؟
+  \item في أيّ اتجاه سيكون المعدل غير الموزون متحيّزًا؟
+  \item أعطِ \omterm{def:b1:sampling-and-inference:weights}{أثر التصميم} للأوزان بحسب صيغة كيش.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- التقدير.}
+\begin{enumerate}[resume]
+  \item أعطِ عدد العاطلين المُحصى في عيّنة كلّ منطقة في الشهر الأول.
+  \item أعطِ معدّلات المناطق وأخطاءها المعيارية.
+  \item أعطِ المعدل الوطني غير الموزون.
+  \item أعطِ المعدل الوطني الموزون.
+  \item أعطِ خطأه المعياري، $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$، مع $W_h$ حصص المناطق.
+  \item قارن \omterm{def:b1:sampling-and-inference:standard-error}{بالخطأ المعياري} لعيّنة عشوائية بسيطة حجمها 12\,000.
+  \item أعطِ فترة ثقة $95\%$.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- التغيّر.}
+\begin{enumerate}[resume]
+  \item أعطِ المعدل الموزون في الشهر الثاني.
+  \item أعطِ التغيّر.
+  \item أعطِ \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للتغيّر.
+  \item أعطِ إحصائية $t$ \omterm{def:b1:sampling-and-inference:p-value}{والقيمة الاحتمالية} $p$.
+  \item هل يكشف المسح الارتفاع عند $5\%$؟
+  \item هل التغيّر المسحوب بعيد عن التغيّر الحقيقي؟
+  \item كيف سيغيّر إبقاء الأشخاص أنفسهم في العيّنة من شهر إلى
+    الشهر الذي يليه \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للتغيّر؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- حجم العيّنة.}
+\begin{enumerate}[resume]
+  \item ما \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للتغيّر الذي يعطي قوةً مقدارها $80\%$ لكشف
+    ارتفاعٍ قدره $0.2$ نقطة عند $5\%$، ثنائيّ الطرفين؟
+  \item أعطِ \omterm{def:b1:sampling-and-inference:standard-error}{الخطأ المعياري} للتغيّر مع 12\,000 شخص، انطلاقًا من
+    المعدّلات الحقيقية.
+  \item كم شخصًا في الشهر، بالتصميم نفسه، تعطي القوّة الواردة في البند 21؟
+  \item وبعيّنة عشوائية بسيطة؟
+  \item كم شخصًا يلزم مع عيّنات متداخلة تكون تقديراتها مرتبطة بمعامل
+    ارتباط قدره $0.5$ بين الشهرين؟
+  \item بيّن النتيجة.
+\end{enumerate}
+\end{problem}

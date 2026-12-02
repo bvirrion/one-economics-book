@@ -1,0 +1,656 @@
+\chapter{资产价格：第一个模型}\label{ch:b2:asset-prices}
+
+1949 年末投入美国股票的一单位财富，所有股息均再投资，
+% figdata: summary (usa_eq_final 177.6, usa_bill_final 2.37)
+到 2020 年，按同等购买力计算，其价值为 177.6 单位。若投入短期国库券，则
+其价值为 2.37。下方四幅图讲述了四个国家的同一个故事：股票遥遥领先，政府债券次之，
+国库券居末。若投资者早已预见这些收益，便会持续买入股票，直至差距消失。
+本章要问：为何差距没有消失，资产的价格应当是多少，其风险应获得多高的收益，
+以及\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}型储蓄者的模型能解释多少差距。
+
+\begin{openingchart}{1950--2020 年四个国家的累积实际总收益：1949 年末投入一单位实际财富，所有收入均再投资，
+  分别持有股票、长期政府债券和短期国库券的价值。纵轴为十倍对数刻度。}
+  {Jordà--Schularick--Taylor 宏观历史数据库：
+  股票与债券总收益、国库券利率、消费者价格}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 2, horizontal sep=1.2cm, vertical sep=1.3cm},
+    omrecord, ymode=log, log basis y=10, log ticks with fixed point, ymin=0.3, ymax=300,
+    ytick={1,10,100}, xmin=1949, xmax=2020, xtick={1950,1985,2020},
+    x tick label style={/pgf/number format/1000 sep=}, width=0.5\linewidth, height=0.4\linewidth,
+    title style={font=\small, yshift=-1ex}]
+  \nextgroupplot[title={美国}, legend to name=b2assetlegend, legend columns=3]
+    \addplot[omDef, very thick] table[x=year, y=USA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=USA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=USA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \legend{股票, 债券, 国库券}
+  \nextgroupplot[title={英国}]
+    \addplot[omDef, very thick] table[x=year, y=GBR_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=GBR_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=GBR_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={法国}]
+    \addplot[omDef, very thick] table[x=year, y=FRA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=FRA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=FRA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={日本}]
+    \addplot[omDef, very thick] table[x=year, y=JPN_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=JPN_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=JPN_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+\end{groupplot}
+\node[anchor=north] at ($(group c1r2.south)!0.5!(group c2r2.south) + (0,-0.9cm)$)
+  {\pgfplotslegendfromname{b2assetlegend}};
+\end{tikzpicture}
+\end{openingchart}
+
+这一差距并非四个国家的偶然现象。在数据库中全部 15 个具有完整
+% figdata: summary (n_countries 15, median_eq_mean 8.74, median_bill_mean 0.97, median_premium 7.75)
+序列的国家里，中位国家股票的年均实际收益为 8.74\%，其国库券收益为
+0.97\%，中位差距为 7.75 个百分点。但股票在某些年份损失了价值的四分之一或更多，
+而国库券从未出现这种情况。本章的理论对这种风险差异进行定价，
+并发现它远不足以解释这一差距。
+
+\begin{recall}
+见\cref{ch:b2:intertemporal-choice}：\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子} $\beta$ 与\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程} $u'(c_0) =
+\beta(1 + r)u'(c_1)$。见\cref{ch:b2:insurance-and-risk-sharing}：自然状态、\omterm{def:b2:insurance-and-risk-sharing:contingent-commodity}{或有商品}与\omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}；风险资产的\omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{组合份额}。
+来自第一年卷：套利，
+即在一处低价买入、在另一处高价卖出。来自学校各卷：现值。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b2:asset-prices:symbols}
+状态 $s$ 的概率为 $\mu_s$。证券 $j$ 今日价格为 $p_j$，支付 $x_j(s)$，其中 $s$ 为状态；
+组合持有 $h_j$ 单位证券 $j$。$\psi_s$ 为状态 $s$ 的\omterm{def:b2:asset-prices:state-price}{状态价格}，
+$\tilde\zeta$ 为\omterm{def:b2:asset-prices:sdf}{随机贴现因子}。毛收益为 $\tilde R = \tilde x/p$；$R_f$ 为
+毛无风险收益，$\tilde\xi = \tilde R - R_f$ 为\omterm{def:b2:asset-prices:excess-return}{超额收益}。$\beta$ 为\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}；
+带资产下标时，$\beta_i$ 为该资产的\omterm{def:b2:asset-prices:beta}{贝塔系数}（\cref{def:b2:asset-prices:beta}），是一个回归
+系数。$\theta$ 为\omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{组合份额}，$\gamma$ 为 CRRA 系数，$g$ 为毛消费增长率。
+\end{notation}
+
+\section{无套利}\label{sec:b2:asset-prices:no-arbitrage}
+
+设今日与明日两个时点，明日有两种自然状态 $s = 1, 2$。证券是一列收益，每种状态一个，
+并附有今日价格。组合 $(h_1, \dots, h_J)$ 的成本为 $\sum_j h_j p_j$，并支付 $\sum_j
+h_j x_j(s)$，其中 $s$ 表示自然状态；$h_j$ 为负即为卖空。
+
+\begin{definition}[无套利定价]\label{def:b2:asset-prices:no-arbitrage}
+若某组合今日成本不超过零、在每个状态下支付均不少于零，
+且在某处严格获利（即价格为负，或在某一状态下支付为正），则称该组合为\emph{套利}。
+若不存在任何套利组合，则称价格满足\emph{无套利定价}\index{无套利定价}。
+\end{definition}
+
+\begin{definition}[一价定律]\label{def:b2:asset-prices:law-of-one-price}
+若任意两个组合在每个状态下的支付都相同，
+则它们的价格也相同。此时称价格服从\emph{一价定律}\index{一价定律}。
+\end{definition}
+
+违反\omterm{def:b2:asset-prices:law-of-one-price}{一价定律}即为套利：买入较便宜的组合，卖出较昂贵的组合，
+今日赚取差价，明日无需偿付。因此，无套利蕴含\omterm{def:b2:asset-prices:law-of-one-price}{一价定律}。
+反之不成立：一种在每个状态下支付 1、成本为 $-1$ 的证券，
+单独看满足\omterm{def:b2:asset-prices:law-of-one-price}{一价定律}，却仍是套利。
+
+\begin{definition}[状态价格]\label{def:b2:asset-prices:state-price}
+\emph{状态价格}\index{状态价格} $\psi_s$ 是状态 $s$ 的
+今日价格，即在状态 $s$ 下支付一单位货币、在状态 $s$ 之外无支付的\omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}的价格。
+\end{definition}
+
+\begin{proposition}[状态价格]\label{prop:b2:asset-prices:state-prices}
+设两种证券的收益不成比例。在\omterm{def:b2:asset-prices:law-of-one-price}{一价定律}下，存在唯一的数
+$\psi_1, \psi_2$，使得每个组合的价格为
+\[
+p = \psi_1 x(1) + \psi_2 x(2).
+\]
+当且仅当 $\psi_1 > 0$ 且 $\psi_2 > 0$ 时，价格不存在套利。
+\end{proposition}
+
+\begin{proof}
+两个收益向量线性无关，因此每个收益，特别是每个 \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}，
+都是这两者的组合；由\omterm{def:b2:asset-prices:law-of-one-price}{一价定律}，每个 \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}的价格唯一，分别为 $\psi_1$ 和 $\psi_2$。
+每个收益 $x$ 都是 $x(1)$ 单位第一种 \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}与 $x(2)$ 单位第二种 \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{Arrow证券}的组合，
+因此其价格为 $\psi_1x(1) + \psi_2x(2)$。若两个\omterm{def:b2:asset-prices:state-price}{状态价格}均为正，则从不为负且在某处为正的收益
+价格为正；零收益的价格为零，于是不存在
+套利。其逆命题见\cref{exo:b2:asset-prices:10}。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=180, ymin=0, ymax=180, xtick={80,105,130},
+    ytick={80,105,130}, xlabel={繁荣时的收益，$x(1)$}, ylabel={萧条时的收益，$x(2)$},
+    width=0.6\linewidth, height=0.6\linewidth]
+  \addplot[guide, domain=0:180, samples=2] {x};
+  \addplot[omDef, thick, domain=0:180, samples=2] {(100 - 0.37619*x)/0.57619};
+  \addplot[omThm, thick, domain=0:180, samples=2] {(95 - 0.37619*x)/0.57619};
+  \node[eqpoint] at (axis cs:105,105) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:105,105) {债券};
+  \node[eqpoint] at (axis cs:130,80) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:130,80) {股票};
+  \node[anchor=south west, font=\footnotesize, omDef] at (axis cs:62,136) {价格 100};
+  \node[anchor=north east, font=\footnotesize, omThm] at (axis cs:56,126) {价格 95};
+  \node[anchor=south east, font=\footnotesize, black!60, rotate=45] at (axis cs:170,170) {无风险};
+\end{axis}
+\end{tikzpicture}
+
+{\small 收益平面中的\omterm{def:b2:asset-prices:state-price}{状态价格}。债券在两种状态下均支付 105，价格为 100；股票
+在繁荣时支付 130、萧条时支付 80，价格为 95（周末问题中的两种证券）。各直线连接
+价格相同的收益；其斜率为 $-\psi_1/\psi_2 = -0.653$。无套利意味着每一条
+等价格线都向下倾斜：两种状态下收益都更大的，价格必然更高。}
+\end{omfigure}
+
+\section{价格作为期望贴现收益}\label{sec:b2:asset-prices:sdf}
+
+将每个\omterm{def:b2:asset-prices:state-price}{状态价格}除以该状态的概率：$\zeta_s = \psi_s/\mu_s$。则
+\[
+p = \sum_s \psi_s x(s) = \sum_s \mu_s\,\zeta_s\,x(s) = \mathbb{E}[\tilde\zeta\,\tilde x].
+\]
+
+\begin{definition}[随机贴现因子]\label{def:b2:asset-prices:sdf}
+称\emph{随机贴现因子}\index{随机贴现因子}为
+一个随机变量 $\tilde\zeta$，每个状态取一个值，使得每项资产的价格为 $p = \mathbb{E}[\tilde\zeta\,\tilde
+x]$；等价地，每个毛收益满足 $\mathbb{E}[\tilde\zeta\,\tilde R] = 1$。它在
+每个状态下均为正，当且仅当不存在套利。
+\end{definition}
+
+\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}之所以称为“随机的”，是因为一单位货币在某些状态下
+比在其他状态下更值钱。\cref{ch:b2:intertemporal-choice}中的储蓄者说明了是哪些状态。
+
+\begin{proposition}[消费贴现因子]\label{prop:b2:asset-prices:consumption-sdf}
+期望效用为 $u(c_0) + \beta\,\mathbb{E}[u(\tilde c_1)]$ 的储蓄者，可以任意购买价格为 $p$ 的
+资产，且在内点最优处持有该资产，仅当
+\[
+p = \mathbb{E}\Bigl[\beta\,\frac{u'(\tilde c_1)}{u'(c_0)}\,\tilde x\Bigr]:
+\]
+$\tilde\zeta = \beta u'(\tilde c_1)/u'(c_0)$ 是\omterm{def:b2:asset-prices:sdf}{随机贴现因子}。毛无风险收益
+为 $R_f = 1/\mathbb{E}[\tilde\zeta]$；若效用为 CRRA 型、增长率 $g$ 确定，则 $R_f = g^{\gamma}/\beta$。
+\end{proposition}
+
+\begin{proof}
+多买 $\varepsilon$ 单位，今日效用损失 $\varepsilon p\,u'(c_0)$，
+明日效用增加 $\varepsilon\beta\,\mathbb{E}[u'(\tilde c_1)\tilde x]$，取一阶近似；在最优处，
+对于任一符号的小量 $\varepsilon$，两者之差均为零。无风险资产在每个状态下支付 $1$，因此
+其价格为 $\mathbb{E}[\tilde\zeta]$，毛收益为 $1/\mathbb{E}[\tilde\zeta]$。取 $u'(c) =
+c^{-\gamma}$，$\tilde c_1 = gc_0$，则 $\tilde\zeta = \beta g^{-\gamma}$。
+\end{proof}
+
+这又是\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}，只是逐一针对每种资产。一单位货币在消费
+较低的状态下价值最高，因此 $\tilde\zeta$ 在坏时期取值较大。确定增长下，$R_f$ 的公式
+已经含有第一个谜题：$\beta$ 接近 1、年增长率为 2\%，$\gamma$ 取 5 时，
+要求实际安全利率接近 10\%，而国库券的收益约为 1\%
+（见\cref{exo:b2:asset-prices:2}）。
+
+同一公式给出各种期限债券的价格。在 $n$ 年后支付一单位的债券，其价格为 $p^{(n)} =
+\mathbb{E}[\tilde\zeta_1\tilde\zeta_2\cdots\tilde\zeta_n]$，其收益率为 $(p^{(n)})^{-1/n} - 1$。
+若相继各年的\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}相互独立，则 $n$ 年期收益率将接近
+$n$ 年内预期一年期利率的平均值，这即是利率期限结构的\emph{预期假说}；
+它忽略了长期债券因价格在利率上升时可能下跌的风险
+而获得的任何\omterm{def:b2:expected-utility:risk-premium}{风险溢价}；对该假说的检验，即考察这种溢价是否存在、是否随时间变化。
+\Cref{ch:b2:three-equation-model}又回到收益率，将其视为货币政策的传导渠道。
+
+\section{由协方差得到的风险溢价}\label{sec:b2:asset-prices:premium}
+
+\begin{definition}[超额收益]\label{def:b2:asset-prices:excess-return}
+资产的\emph{超额收益}\index{超额收益}是其收益减去无风险收益，
+$\tilde\xi_i = \tilde R_i - R_f$；其均值 $\mathbb{E}[\tilde\xi_i]$ 即为该资产的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。
+\end{definition}
+
+\begin{proposition}[风险溢价]\label{prop:b2:asset-prices:covariance}
+对每项资产，
+\[
+\mathbb{E}[\tilde R_i] - R_f = -R_f\,\mathrm{cov}(\tilde\zeta, \tilde R_i).
+\]
+在\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}较高、即坏时期支付较多的资产，其收益低于
+无风险收益；在好时期支付较多的资产则必须提供更高的收益。
+\end{proposition}
+
+\begin{proof}
+$1 = \mathbb{E}[\tilde\zeta\tilde R_i] = \mathbb{E}[\tilde\zeta]\,\mathbb{E}[\tilde R_i] +
+\mathrm{cov}(\tilde\zeta, \tilde R_i)$，且 $\mathbb{E}[\tilde\zeta] = 1/R_f$。两边乘以 $R_f$，
+整理。
+\end{proof}
+
+只有与\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}的协方差才会被定价。收益有风险，但
+与 $\tilde\zeta$ 无关的资产只能获得无风险收益，无论其波动多大：其风险可以分散掉，并
+不要求任何补偿。在 CRRA 型效用且变化较小时，$\tilde\zeta = \beta\tilde g^{-\gamma} \approx
+\beta(1 - \gamma(\tilde g - 1))$，于是
+\[
+\mathbb{E}[\tilde R_i] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R_i):
+\]
+\omterm{def:b2:expected-utility:risk-premium}{风险溢价}等于\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}乘以该资产收益与
+消费增长率的协方差。\Cref{exo:b2:asset-prices:11}在消费服从对数正态分布的情形下推导出精确形式。
+
+\begin{definition}[股票溢价]\label{def:b2:asset-prices:equity-premium}
+\emph{股票溢价}\index{股票溢价}是宽基股票指数
+相对于无风险资产（通常为短期国库券）的平均\omterm{def:b2:asset-prices:excess-return}{超额收益}。
+\end{definition}
+
+\begin{record}[股票溢价之谜]
+梅赫拉与普雷斯科特（1985）将美国 1889--1978 年的数据代入消费模型。在这些年间，
+% ledger: b2:mehra-prescott1985
+股票的平均毛收益为 $1.0698$，无风险毛收益为 $1.008$，\omterm{def:b2:asset-prices:equity-premium}{股票
+溢价}为 $0.0618$，消费年均增长因子为 $1.018$，其标准差
+仅为 $0.036$。消费如此平稳，使得溢价公式中的协方差很小。
+依据证据将\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}限定在 10 以下，他们将其设为该上
+% ledger: b2:mehra2003-calib
+限，并取 $\beta = 0.99$：模型于是给出无风险利率为 12.7\%，溢价为 1.4
+个百分点，数据中无风险利率为 0.8\%，溢价为 6.18 个百分点（见 Mehra 2003 的重述）。将数据更新至 2000 年，
+% ledger: b2:mehra2003-us
+美国的溢价（相对于较为无风险的资产）为 6.9 个百分点。
+\end{record}
+
+下面的代码在美国 1950--2020 年的 JST 数据上重复这一计算。它
+计算溢价、股票收益与消费增长率的协方差，以及使两者相符的
+\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}。它还计算最小的 $\gamma$，
+若收益与消费完全相关，它便能使两者相符：由于相关系数不超过 1，
+$\mathrm{cov}(\tilde g, \tilde R) \le \sigma_g\sigma_R$，且 $\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/
+\sigma_g$。
+
+\omcode{code/bachelor-2/04-asset-prices/listings/puzzle.py}{1}{30}{\omterm{def:b2:asset-prices:equity-premium}{股票溢价}及其所需的\omterm{def:b2:expected-utility:risk-aversion}{风险
+厌恶}系数，美国，1950--2020 年。}\label{lst:b2:asset-prices:puzzle}
+
+\omoutput{code/bachelor-2/04-asset-prices/outputs/puzzle.txt}{溢价 7.6 个百分点，相对于
+标准差低于 2\% 的消费增长率。}\label{out:b2:asset-prices:puzzle}
+
+溢价 7.6 个百分点需要的\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}为 312，按实测的
+% code: listings/puzzle.py
+相关系数为 0.08；即使相关系数为 1，也至少需要 25。一个 $\gamma = 25$ 的家庭
+愿意付出几乎五分之一的财富，去规避一场赌输或赢得五分之一财富的
+五五开赌局（见\cref{exo:b2:asset-prices:12}）。实测溢价很大，而总消费的风险
+很小，模型却用同一个 $\gamma$ 将二者联系起来，并须同时拟合无风险利率。
+
+\begin{model}{基于消费的资产定价}
+\assumes 一个代表性储蓄者，效用可分离且为 CRRA 型，以
+\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}为每项资产定价；收益与消费均无测量误差。
+\predicts 溢价与收益和消费增长率的协方差成比例，比例因子为
+$\gamma$，它同时决定无风险利率与储蓄者对赌局的态度。
+\tested 梅赫拉与普雷斯科特（1985）以美国数据检验；JST 的 1950--2020 年数据（本章
+的代码清单）。
+\breaks \omterm{def:b2:asset-prices:equity-premium}{股票溢价}需要 $\gamma$ 不低于 25（即\omterm{def:b2:asset-prices:equity-premium}{股票溢价}之谜），而这样的
+$\gamma$ 所预测的无风险利率远高于实际观察值。改变效用函数的
+做法、加入罕见灾难或舍弃代表性储蓄者的模型，属于量化系列与
+研究生课程的主题。
+\end{model}
+
+\begin{measure}[总回报指数的编制方法]
+总回报指数假设每一笔股息或息票在收到时都再投资于同一资产。
+其年名义收益为价格变动加收入，$(p_t + d_t)/p_{t-1} - 1$；实际
+收益率需除以通胀，$(1 + \text{名义})/(1 + \pi_t) - 1$，其中 $\pi_t$ 为
+消费者价格指数的变动；指数将各期收益连乘，$V_t = V_{t-1}(1 + r_t)$。三点须注意。其一，
+该指数忽略税收与交易成本，而这是任何投资者都无法避开的。其二，指数的成分
+取决于编制者能找到的股票，这会使长期序列偏向存活下来的公司。其三，
+年度数据掩盖了年内的路径：指数中最差的一年，也比最差的十二个月温和。
+\end{measure}
+
+\section{均值-方差}\label{sec:b2:asset-prices:mean-variance}
+
+另一种求\omterm{def:b2:expected-utility:risk-premium}{风险溢价}的思路，从投资者的组合而非消费出发。假设
+投资者只关心其组合收益的均值与方差。设有两种风险资产，其份额分别为
+$\theta$ 与 $1 - \theta$，均值关于 $\theta$ 为线性，方差为二次：
+\[
+\mathbb{E}[\tilde R_\theta] = \theta\,\mathbb{E}[\tilde R_1] + (1 - \theta)\,\mathbb{E}[\tilde R_2], \quad
+\sigma^2_\theta = \theta^2\sigma_1^2 + (1 - \theta)^2\sigma_2^2 + 2\theta(1 - \theta)\sigma_{12}.
+\]
+
+\begin{definition}[均值-方差前沿]\label{def:b2:asset-prices:frontier}
+\emph{均值-方差前沿}\index{均值-方差前沿}是在每个给定均值下
+方差最小的组合所构成的集合。其位于最小方差组合上方的上支，
+是喜好均值、厌恶方差的投资者可从中选择的集合。
+\end{definition}
+
+再加入一项无风险资产。$R_f$ 与风险组合 $t$ 的任意混合都位于经过 $(0,
+R_f)$ 与 $(\sigma_t, \mathbb{E}[\tilde R_t])$ 的直线上，该直线位于标准差与均值构成的平面中，
+斜率为 $(\mathbb{E}[\tilde R_t] - R_f)/\sigma_t$，即该组合的\emph{夏普比率}。
+所有此类直线中最陡的一条与前沿相切于\emph{切点组合}；每位均值-方差投资者都
+持有无风险资产与切点组合，两者比例由其对方差的厌恶程度决定。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=20, ymin=0, ymax=8.5, xlabel={标准差
+    （百分比）}, ylabel={平均收益（百分比）}, width=0.66\linewidth, height=0.5\linewidth]
+  \addplot[black, very thick, domain=-0.25:1.15, samples=80, variable=\t]
+    ({100*sqrt(\t^2*0.0324 + (1-\t)^2*0.0036 + 2*\t*(1-\t)*0.00216)}, {100*(0.07*\t + 0.03*(1-\t))});
+  \addplot[omDef, thick, domain=0:18, samples=2] {2 + 0.30003*x};
+  \node[eqpoint] at (axis cs:18,7) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:18,7) {股票};
+  \node[eqpoint] at (axis cs:6,3) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:6,3) {债券};
+  \node[eqpoint] at (axis cs:8.973,4.692) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:8.973,4.692) {切点 $t$};
+  \node[eqpoint] at (axis cs:0,2) {};
+  \node[anchor=west, font=\footnotesize] at (axis cs:0.3,1.6) {$R_f$};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:15,6.8) {资本配置线，斜率 0.30};
+\end{axis}
+\end{tikzpicture}
+
+{\small 股票（均值 7，标准差 18）与债券（3 和 6）的\omterm{def:b2:asset-prices:frontier}{均值-方差前沿}，
+相关系数为 0.2，无风险利率为 2\%，即周末问题中的数字。切点组合
+持有 42.3\% 的股票；经过该点的资本配置线具有最高的夏普比率 $0.300$。}
+\end{omfigure}
+
+\begin{definition}[资产的贝塔系数]\label{def:b2:asset-prices:beta}
+\emph{贝塔系数}\index{贝塔系数（资产）}指资产 $i$ 相对于组合 $t$ 的
+系数 $\beta_i = \mathrm{cov}(\tilde R_i, \tilde R_t)/\sigma_t^2$，即
+资产收益对组合收益回归的斜率。
+\end{definition}
+
+\begin{proposition}[前沿上的期望收益]\label{prop:b2:asset-prices:beta-pricing}
+若 $t$ 为切点组合，则每种资产都满足
+\[
+\mathbb{E}[\tilde R_i] - R_f = \beta_i\,\bigl(\mathbb{E}[\tilde R_t] - R_f\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+切点组合使所有风险资产组合中的夏普比率达到最大。将一笔很小的
+权重 $\varepsilon$ 从 $t$ 转入资产 $i$，以 $R_f$ 融资：\omterm{def:b2:asset-prices:excess-return}{超额收益}均值的变化为
+$\varepsilon(\mathbb{E}[\tilde R_i] - R_f)$，方差变化为 $2\varepsilon\,\mathrm{cov}(\tilde R_i,
+\tilde R_t)$，一阶近似下，标准差变化为 $\varepsilon\,\mathrm{cov}(\tilde R_i, \tilde
+R_t)/\sigma_t$。在夏普比率取最大值时，两个变化量之比等于比率本身：
+$(\mathbb{E}[\tilde R_i] - R_f)\sigma_t/\mathrm{cov}(\tilde R_i, \tilde R_t) = (\mathbb{E}[\tilde R_t]
+- R_f)/\sigma_t$。整理即得公式。
+\end{proof}
+
+\begin{definition}[资本资产定价模型]\label{def:b2:asset-prices:capm}
+\emph{资本资产定价模型}\index{资本资产定价模型}（CAPM）进一步假定切点
+组合就是全部风险资产的市场组合，这正是所有投资者依均值与方差、基于相同信念进行选择时的情形：
+则 $\mathbb{E}[\tilde R_i] - R_f = \beta_i(\mathbb{E}[\tilde R_m] -
+R_f)$，其中\omterm{def:b2:asset-prices:beta}{贝塔系数}以市场为基准度量。以\omterm{def:b2:asset-prices:beta}{贝塔系数}为横轴作图时，期望收益位于同一直线上，
+称为\emph{证券市场线}。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=2, ymin=0, ymax=14, xtick={0,1,2},
+    ytick={2,8}, yticklabels={$R_f$, $\mathbb{E}[\tilde R_m]$}, xlabel={贝塔系数},
+    ylabel={平均收益}, width=0.6\linewidth, height=0.45\linewidth]
+  \addplot[omDef, very thick, domain=0:2, samples=2] {2 + 6*x};
+  \addplot[omThm, thick, dashed, domain=0:2, samples=2] {6.5 + 1.5*x};
+  \draw[guide] (axis cs:1,0) -- (axis cs:1,8) -- (axis cs:0,8);
+  \node[eqpoint] at (axis cs:1,8) {};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:1.5,11) {资本资产定价模型};
+  \node[anchor=north west, font=\footnotesize, omThm] at (axis cs:1.3,8.2) {较平的直线};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:asset-prices:capm}{资本资产定价模型}的证券市场线（实线），以及检验所报告的那类较平直线
+（虚线）：低贝塔资产的收益高于模型预测，高贝塔资产的收益则低于模型预测。这是一幅
+以整数构造的示意图，并非数据。}
+\end{omfigure}
+
+\begin{model}{资本资产定价模型}
+\assumes 投资者依据单期收益的均值和方差选择组合，对收益分布的看法
+一致，并能以同一安全利率借入和贷出。
+\predicts 期望\omterm{def:b2:asset-prices:excess-return}{超额收益}与市场\omterm{def:b2:asset-prices:beta}{贝塔系数}成正比：经过 $R_f$
+的证券市场线，斜率等于市场溢价；除此之外，无其他资产被定价。
+\tested 按\omterm{def:b2:asset-prices:beta}{贝塔系数}和规模分组的美国股票平均收益的横截面（法玛和
+弗伦奇，1992）。
+\breaks 一旦允许\omterm{def:b2:asset-prices:beta}{贝塔系数}独立于规模而变化，\omterm{def:b2:asset-prices:beta}{贝塔系数}与平均收益之间的关系
+% ledger: b2:ff1992-beta
+仍近乎平坦；即使仅以\omterm{def:b2:asset-prices:beta}{贝塔系数}为唯一解释变量，该关系仍近乎平坦；规模与账面市值比捕捉了
+平均收益的横截面（法玛和弗伦奇，1992）。
+\end{model}
+
+下图在标准差与均值构成的平面上标出每个国家的三类资产，时间跨度为
+1950--2020 年。在每个国家内部，收益波动更大的资产平均收益也更高。跨国来看，
+国家层面，波动更大的股票市场收益并不更高：标准差与
+% figdata: summary (eq_sd_mean_corr 0.01)
+均值之间的相关系数在 15 个股票市场中为 0.01。由\cref{prop:b2:asset-prices:covariance}
+可知这并不意外，因为被定价的是资产与投资者所担忧之事的协方差，而非波动率。
+
+\begin{omchart}{1950--2020 年年度实际收益的均值与标准差，单位为百分比：
+  每个国家、每类资产一个点，共 15 个拥有完整序列的国家。}{Jordà--Schularick--Taylor
+  Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0, xmax=35, ymin=-2, ymax=14, xlabel={标准差（百分比）},
+    ylabel={平均实际收益（百分比）}, legend pos=north west, height=0.5\linewidth,
+    width=0.75\linewidth]
+  \addplot+[only marks, mark=*, omDef, mark size=1.6pt]
+    table[x=equity_sd, y=equity_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=square*, omThm, mark size=1.6pt]
+    table[x=bond_sd, y=bond_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=triangle*, black!60, mark size=1.8pt]
+    table[x=bill_sd, y=bill_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \legend{股票, 债券, 国库券}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{有效市场}\label{sec:b2:asset-prices:efficient}
+
+\begin{definition}[有效市场假说]\label{def:b2:asset-prices:emh}
+\emph{有效市场假说}\index{有效市场假说}指价格充分反映给定的信息，
+从而依据该信息的任何策略所获收益，均不超过
+对其风险作补偿的收益。其\emph{弱式有效}所指信息为过去的价格；
+\emph{半强式有效}指全部公开信息；\emph{强式有效}指全部信息，
+包括私人信息在内。
+\end{definition}
+
+\begin{proposition}[不可预测的超额收益]\label{prop:b2:asset-prices:unpredictable}
+若期望收益保持不变，且价格反映过去的收益，则某一年的\omterm{def:b2:asset-prices:excess-return}{超额收益}
+与每一个过去的收益均不相关；特别地，其一阶自相关系数为零。
+\end{proposition}
+
+\begin{proof}
+若 $\mathbb{E}[\tilde R_{t+1} \mid \text{过去的收益}] = \bar R$ 为常数，则
+$\mathrm{cov}(\tilde R_{t+1}, R_{t-k}) = \mathbb{E}[(R_{t-k} - \mathbb{E}R)(\mathbb{E}[\tilde R_{t+1}
+\mid \text{过去}] - \bar R)] = 0$，对每个 $k \ge 0$ 均成立，由迭代期望定律可得。
+\end{proof}
+
+用 JST 数据检验弱式有效很容易。来自 $n$ 个独立年份的样本自相关
+其标准误约为 $1/\sqrt n$；若为 71 年，则超过 $2/\sqrt{71} = 0.237$ 的值
+% figdata: summary (band 0.237, n_outside_band 2)
+若不存在可预测性，则不太可能出现。15 个国家中有两个位于带外，即日本和
+葡萄牙，而在该水平下按偶然性预期约有一个。
+
+\begin{omchart}{按国家划分的 1950--2020 年年度实际股票收益的一阶自相关系数。图中
+  虚线为 $\pm 2/\sqrt{71}$，即收益不可预测时，约 95\% 的样本
+  自相关系数落入的范围。}{Jordà--Schularick--Taylor Macrohistory
+  Database}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xmin=0.3, xmax=15.7, ymin=-0.35, ymax=0.35,
+    xtick=data, xticklabels={{AUS},{GBR},{NOR},{SWE},{BEL},{FRA},{USA},{DNK},{CHE},{DEU},{NLD},{ITA},{FIN},{JPN},{PRT}},
+    x tick label style={font=\scriptsize, rotate=90}, ylabel={自相关系数}, grid=none,
+    ymajorgrids, height=0.42\linewidth, width=0.85\linewidth]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=rho1]
+    {figdata/bachelor-2/04-asset-prices/out/autocorr.csv};
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,0.237) -- (axis cs:15.7,0.237);
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,-0.237) -- (axis cs:15.7,-0.237);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+半强式有效通过\emph{事件研究}来检验：围绕一次公开公告（并购、
+盈利报告、股息变动），股价应在公告时一次性跳动，并且
+此前（除非信息已泄露）与此后均不应漂移。检验测量的是\emph{异常
+收益}，即逐日围绕事件的实际收益减去定价模型所预测的收益。
+
+\begin{definition}[异象]\label{def:b2:asset-prices:anomaly}
+平均收益中的某种规律，若给定的定价模型无法解释，则称之为\emph{异象}\index{异象（资产定价）}：
+一种事先已知的资产特征，在按模型度量的风险已被计入之后，
+仍能预测其收益。
+\end{definition}
+
+任何效率检验都需要一个能补偿风险的收益模型，因此它实际上同时检验
+两者，即\emph{联合假设问题}。\omterm{def:b2:asset-prices:anomaly}{异象}可能说明价格忽视了信息，也可能说明
+一个度量风险不当的模型。规模与账面市值比（法玛与弗伦奇，1992）是
+对 CAPM 而言的\omterm{def:b2:asset-prices:anomaly}{异象}；若将它们作为风险因子加入定价模型，它们便不再是新模型的\omterm{def:b2:asset-prices:anomaly}{异象}。对\omterm{def:b2:asset-prices:anomaly}{异象}最有力的检验，
+是使用其被报告之后收集的数据：通过在一个样本上搜索众多
+候选变量而发现的规律，在新数据中应当消失；而反映风险或市场的某种持久特征的
+规律则不应消失。本系列的量化分册对因子模型及其检验
+作了较为详尽的讨论。
+
+\begin{debate}[股价是否波动过大？]
+若股票价格是其股息在不变贴现率下的期望现值，则
+价格的波动必然小于其后股息的已实现现值，因为预测的波动
+总小于被预测量的波动。席勒（1981）推导出这类界限，并将其与美国
+% ledger: b2:shiller1981, b2:mm1986, b2:cs1988
+数据加以比较：价格的变动远超过其后股息所能支持的程度。马什与默顿
+（1986）指出，若管理者平滑股息，有效价格也可能违反上述界限。坎贝尔
+与席勒（1988）将股息–价格比与未来股息增长及未来贴现率联系起来，
+于是问题变为价格变动中有多少来自贴现率的变化，
+即来自期望收益的变化。证据清楚显示股息–价格比确实在变动，但
+仍未定论的是，其变动中有多少反映了要求收益的理性变化，有多少
+反映了价格偏离基本面。
+\end{debate}
+
+\begin{model}{有效市场}
+\assumes 价格反映某类给定的全部信息；期望收益是补偿风险的收益，
+其中风险由定价模型度量。
+\predicts 基于历史价格（弱式有效）或公开信息（半强式有效）的任何策略，都无法
+跑赢经风险调整的收益；价格在消息出现时跳动，之后不再漂移。
+\tested 年度收益的自相关（本章图表：多数国家接近于零）；
+事件研究。
+\breaks 每一项检验都与某一定价模型联合进行，而当时的定价模型仍留有\omterm{def:b2:asset-prices:anomaly}{异象}
+（对 CAPM 而言的规模与账面市值比，法玛与弗伦奇，1992）；价格的波动是否超过
+基本面所允许的程度，仍有争议（见上文）。
+\end{model}
+
+\section{练习}\label{sec:b2:asset-prices:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:1}
+两种状态。债券在两种状态下均支付 $1$，价格为 $0.96$；股票在第一种状态下支付 $2$，在
+第二种状态下支付 $0.5$，价格为 $1.1$。求\omterm{def:b2:asset-prices:state-price}{状态价格}，并判断是否存在套利。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:2}
+一位储蓄者的 $\beta = 0.98$，效用为 CRRA 形式且 $\gamma = 2$，并确定地预期消费
+增长 2\%。求总毛无风险收益率，并将其与 JST 数据中短期国库券的平均实际收益率
+（约 1\%）相比较。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:3}
+读开篇图：各国哪种资产表现最好，一笔股票投资在法国和美国
+分别增长了多少倍？期末值分别为 11.0 和 177.6；
+将每个期末值换算为 71 年间的年平均实际收益率。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:4}
+举出一个能够否定\omterm{def:b2:asset-prices:emh}{有效市场假说}弱式有效形式的观察，并说明
+为什么仅凭某一年中某项交易规则跑赢市场，不足以否定它。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:5}
+某股票收益与市场收益的协方差为 $0.024$，市场收益的方差为 $0.04$。无风险利率
+为 1\%，市场的期望收益为 7\%。求该股票的\omterm{def:b2:asset-prices:beta}{贝塔系数}，以及其在 CAPM 下的期望
+收益。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:6}
+消费增长的标准差为 2\%，股票指数的标准差为 16\%，两者之间的
+相关系数为 $0.5$。利用 $\mathbb{E}[\tilde R] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R)$，
+预测 $\gamma = 2$ 与 $\gamma = 10$ 时的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。求使\omterm{def:b2:expected-utility:risk-premium}{风险溢价}为 6\% 的 $\gamma$。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:7}
+数据与 Python。利用 \texttt{jst(isos=["USA"], since=1899, until=2020, cols=["eq\_tr", "cpi"])} 从
+\texttt{econdata} 中的数据，计算 1900--2020 年间美国和
+英国各年的实际股票收益率，再求算术平均数与几何平均数。为何几何平均数较小，并
+指出哪一个指标能告诉投资者，1899 年投入的一单位资金最终变成了多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:8}
+两项不相关资产的标准差分别为 20\% 和 10\%。求第一项资产在
+最小方差组合中的\omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{组合份额}，以及该组合的标准差。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:9}
+一项研究发现，小企业股票的收益每年比 CAPM 预测的高出 3 个百分点。给出两种
+联合假设问题仍未排除的解释，并给出各自会得到支持的一项观察。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:10}
+证明\cref{prop:b2:asset-prices:state-prices}中的逆命题：若不存在套利，则两个
+\omterm{def:b2:asset-prices:state-price}{状态价格}均为正。再举一例：仅有一种证券，在状态 1 支付 $1$、在状态 2 支付 $0$，
+价格为 $0.5$，说明若没有第二种证券，状态 2 的\omterm{def:b2:asset-prices:state-price}{状态价格}便无法确定。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:11}
+设 $\tilde\zeta = \beta\tilde g^{-\gamma}$，且 $\ln\tilde g$ 与 $\ln\tilde R$ 联合正态。利用
+$\mathbb{E}[e^{\tilde y}] = e^{\mathbb{E}\tilde y + \mathrm{var}(\tilde y)/2}$ 对正态变量 $\tilde y$ 成立，
+证明 $\ln\mathbb{E}[\tilde R] - \ln R_f = \gamma\,\mathrm{cov}(\ln\tilde g, \ln\tilde R)$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:12}
+利用程序的输出：(a) 解释为何 $\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/\sigma_g$，
+并验证其取值 25.1。(b) 一户效用为 CRRA 型、$\gamma = 25$ 的家庭，面对
+一场等概率的赌局，即以相同概率损失或获得其财富的 20\%。求其\omterm{def:b2:expected-utility:risk-premium}{风险溢价}占财富的份额。
+(c) 该结果对谜题所需 $\gamma$ 的大小说明了什么？
+\end{exercise}
+
+\section{问题：Brenmoor 养老基金}\label{sec:b2:asset-prices:problem}
+
+\begin{problem}[{周末问题——Brenmoor 市政工人的养老基金，位于虚构经济体
+Brenland 中，为其资产定价，求出其成员消费所隐含的贴现因子，
+选择股票与债券的组合，并检验过去的收益能否预测未来的收益}]
+\label{pb:b2:asset-prices:1}
+明年 Brenland 经济体或繁荣或衰退，两种状态的概率各为 $0.5$。一份 Brenland
+政府债券价格为 100~dalen，两种状态下均支付 105；Brenland 股票指数的每单位价格为
+95，繁荣时支付 130，衰退时支付 80。\omterm{def:b2:asset-prices:state-price}{状态价格}与\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}四舍五入至四位小数，
+收益率以百分数计，四舍五入至两位小数。
+
+\medskip
+\noindent\textbf{第一部分——无套利与\omterm{def:b2:asset-prices:state-price}{状态价格}。}
+\begin{enumerate}
+  \item 写出收益表。两种证券的收益是否成比例？
+  \item 求\omterm{def:b2:asset-prices:state-price}{状态价格} $\psi_1$（繁荣）与 $\psi_2$（衰退）。
+  \item 这些价格是否存在套利机会？
+  \item 求总无风险收益率。
+  \item 一份期权在繁荣时支付 30，在衰退时支付 0。求其无套利价格。
+  \item 某交易商以 10 的价格出售该期权。用股票和债券构造一个组合，使其收益与该期权的
+        收益相同，并构造一个利用交易商报价的套利。该套利今日可获利多少？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}。}
+\begin{enumerate}[resume]
+  \item 求每种状态下的\omterm{def:b2:asset-prices:sdf}{随机贴现因子}。
+  \item 对股票验证 $\mathbb{E}[\tilde\zeta\tilde R] = 1$。
+  \item 求股票的期望总收益，以及其相对债券的溢价。
+  \item 计算 $\mathrm{cov}(\tilde\zeta, \tilde R)$，并验证\cref{prop:b2:asset-prices:covariance}。
+  \item 基金成员下一年在繁荣时消费增加 4\%，在衰退时消费减少 2\%。
+        求 $\gamma$ 与 $\beta$，使 $\tilde\zeta = \beta\tilde g^{-\gamma}$ 成立。
+  \item 第 11 题中的 $\gamma$ 是否合理？可与\cref{exo:b2:asset-prices:12}的结果比较。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——均值-方差选择。}多年来，该基金预期股票收益为 7\%，
+标准差为 18，债券收益为 3\%，标准差为
+6；二者的相关系数为 $0.2$。该基金选择股票份额 $\theta$ 以最大化
+$\mathbb{E}[\tilde R_\theta] - \tfrac{\gamma}{2}\sigma^2_\theta$。
+\begin{enumerate}[resume]
+  \item 求 60/40 组合（股票占 60\%）的均值与标准差。
+  \item 求最小方差组合及其标准差。
+  \item 求最优股票份额作为 $\gamma$ 的函数，并求 $\gamma = 2$、$3$ 和
+        $5$ 时的取值。
+  \item 何种 $\gamma$ 使 60/40 组合为最优？
+  \item 现在存在一种安全资产，收益率为 2\%。求切点组合及其均值、标准差，
+        以及夏普比率。
+  \item 比较 60/40 组合与切点组合的夏普比率。
+  \item 有安全资产时，$\gamma = 3$ 的基金应在切点组合中投入多少，
+        其股票份额总体为多少？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——过去的收益能否预测？}该基金的分析师掌握 60 年的 Brenland
+股票收益数据（\texttt{brenland\_returns.csv}，虚构数据）。
+\begin{enumerate}[resume]
+  \item 股票收益的均值为 5.91\%，标准差为 17.55。该均值的精确程度如何
+        （即其标准误）？
+  \item 一阶自相关系数为 $-0.153$。在 5\% 的水平下检验其是否为零。
+  \item 在上升之后的 38 年中，股票平均收益率为 6.28\%；在
+        下降之后的 21 年中，平均收益率为 5.12。检验两者之差是否为零。
+  \item 这些收益率是逐年独立抽取的。若分析师曾在这些数据上尝试二十种不同的
+        规则，在 5\% 的显著性水平下，你预计有多少条规则看起来是显著的？
+  \item 预期收益随时间变化时，
+        为何有效性并不要求收益不可预测？
+  \item 陈述结论：无安全资产时，$\gamma = 3$ 的基金最优股票份额，
+        能使 60/40 组合合理的 $\gamma$，以及可预测性检验发现了什么。
+\end{enumerate}
+\end{problem}

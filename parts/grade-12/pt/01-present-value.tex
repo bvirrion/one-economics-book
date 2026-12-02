@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{Valor presente}\label{ch:g12:present-value}
+
+Em 1981, o governo americano só conseguia tomar empréstimos de longo prazo prometendo pagar 13.9\,\% ao ano. Em 2020, pagava 0.9\,\%. Uma promessa de um dólar por ano para sempre, precificada
+com esses rendimentos, valia 7.2 dólares em 1981 e 111.8 dólares em 2020: mais de quinze vezes mais, pela mesma promessa.
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+Um dólar a ser recebido no futuro vale menos que um dólar hoje, porque um dólar hoje pode ser emprestado a juros. A diferença depende da taxa de juros
+e de quão distante está o pagamento. Este capítulo transforma essa ideia em uma ferramenta, o \omterm{def:g12:present-value:present-value}{valor presente}, com a qual se pode precificar um \omterm{def:g12:present-value:bond}{título de dívida}, comparar um pagamento agora com pagamentos
+posteriores e decidir se um investimento vale o seu custo.
+
+\begin{openingchart}{Estados Unidos e Reino Unido, 1980--2020. À esquerda: rendimento de títulos públicos de longo prazo, por cento ao ano. À direita: o preço de uma promessa de pagar 1 por ano
+para sempre, calculado a partir desse rendimento como $1/\text{rendimento}$ (um cálculo, não um preço de mercado).}{Jordà--Schularick--Taylor Macrohistory Database; preço calculado}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={por cento ao ano}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {Estados Unidos};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {Reino Unido};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={preço de 1 por ano para sempre}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Do volume dos anos 6--9: juros compostos e tempo de duplicação. Do \cref{ch:g10:price-indices}: a \omterm{def:g10:price-indices:real-interest-rate}{taxa de juros real}, próxima da taxa nominal menos a inflação. Dos
+livros de matemática: a soma de uma progressão geométrica finita, $1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$ para $q \ne 1$; a exponencial e o logaritmo; limites de
+sequências.
+\end{recall}
+
+\section{Capitalização composta}\label{sec:g12:present-value:compounding}
+
+Uma soma $V$ emprestada à taxa $r$ ao ano, com juros incorporados uma vez por ano, vale $V(1 + r)^t$ após $t$ anos. Se os juros forem incorporados $n$ vezes por ano, à taxa $r/n$
+a cada vez, vale $V(1 + r/n)^{nt}$; quanto mais vezes, mais rende, mas há um teto.
+
+\begin{proposition}[O limite da capitalização]\label{prop:g12:present-value:limit}
+Para todo real $r$, $(1 + r/n)^n \to e^r$ quando $n \to \infty$.
+\end{proposition}
+\begin{proof}
+Para $n > |r|$, $(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$. Com $x = r/n$, $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$ quando $r \ne 0$, e $\ln(1 + x)/x \to 1$ quando
+$x \to 0$, pois isso é a derivada de $\ln$ em 1. Assim, o expoente tende a $r$ e, como $\exp$ é contínua, segue o resultado. (Para $r = 0$, ambos os lados valem 1.)
+\end{proof}
+
+\begin{definition}[Capitalização contínua]\label{def:g12:present-value:continuous-compounding}
+\emph{Capitalização contínua}\index{capitalização contínua} à taxa $r$ é o limite da capitalização feita cada vez com mais frequência: uma soma $V$ cresce para $Ve^{rt}$ após $t$ anos.
+\end{definition}
+
+A 5\,\% ao ano, 1000 cresce em dez anos para 1628.89 com capitalização anual e para $1000e^{0.5} \approx 1648.72$ com \omterm{def:g12:present-value:continuous-compounding}{capitalização contínua}: a diferença é pequena em
+taxas baixas.
+
+\section{Desconto e valor presente}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[Valor presente e taxa de desconto]\label{def:g12:present-value:present-value}
+O \emph{valor presente}\index{valor presente} de um pagamento $C$ devido em $t$ anos, à taxa anual $r$, é $C/(1 + r)^t$: a soma que, emprestada hoje a $r$, cresceria até
+$C$ em $t$ anos. A taxa $r$ usada é a \emph{taxa de desconto}\index{taxa de desconto}%
+\phantomsection\label{def:g12:present-value:discount-rate}, e o cálculo de valores presentes é \emph{desconto}\index{desconto}%
+\phantomsection\label{def:g12:present-value:discounting}.
+\end{definition}
+
+O \omterm{def:g12:present-value:present-value}{valor presente} de um fluxo de pagamentos $C_1, C_2, \dots, C_T$, um ao fim de cada ano, é a soma de seus \omterm{def:g12:present-value:present-value}{valores presentes}:
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {anos};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small Uma linha do tempo de pagamentos. Cada pagamento $C_t$, devido ao fim do ano $t$, é trazido a hoje multiplicando-o por seu fator de \omterm{def:g12:present-value:present-value}{desconto} $1/(1 + r)^t$; o
+\omterm{def:g12:present-value:present-value}{valor presente} é a soma dos resultados.}
+\end{omfigure}
+
+\begin{definition}[Anuidade e perpetuidade]\label{def:g12:present-value:annuity}
+Uma \emph{anuidade}\index{anuidade} paga a mesma soma ao fim de cada ano, durante um número fixo de anos. Uma \emph{perpetuidade}\index{perpetuidade}%
+\phantomsection\label{def:g12:present-value:perpetuity} paga a mesma soma ao fim de cada ano, para sempre.
+\end{definition}
+
+\begin{proposition}[Anuidade e perpetuidade]\label{prop:g12:present-value:annuity}
+À taxa $r > 0$, uma \omterm{def:g12:present-value:annuity}{anuidade} que paga $C$ por ano durante $T$ anos tem \omterm{def:g12:present-value:present-value}{valor presente} $C\,\dfrac{1 - (1 + r)^{-T}}{r}$, e uma \omterm{def:g12:present-value:annuity}{perpetuidade} que paga $C$ por ano tem \omterm{def:g12:present-value:present-value}{valor presente}
+$C/r$.
+\end{proposition}
+\begin{proof}
+Com $q = 1/(1 + r)$, a \omterm{def:g12:present-value:annuity}{anuidade} vale $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$. Como $1 - q = r/(1 + r)$, temos $q/(1 - q) = 1/r$, o que dá
+$C(1 - q^T)/r$. Quando $T \to \infty$, $q^T \to 0$, pois $0 < q < 1$, e o valor tende a $C/r$.
+\end{proof}
+
+A 4\,\%, 7 por ano durante 30 anos valem $7 \times 17.292 \approx 121.0$ hoje, contra $7/0.04 = 175$ para 7 por ano para sempre: os pagamentos após o ano 30 valem apenas 54
+hoje.
+
+\section{Títulos e seus rendimentos}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[Título de dívida e cupom]\label{def:g12:present-value:bond}
+Um \emph{título de dívida}\index{título de dívida} é um empréstimo na forma de um valor mobiliário que pode ser vendido: o tomador promete pagamentos fixos em datas fixas. A maioria dos títulos paga um \emph{cupom}%
+\index{cupom}\phantomsection\label{def:g12:present-value:coupon}, uma soma fixa a cada ano, e reembolsa seu valor de face no vencimento.
+\end{definition}
+
+\begin{definition}[Taxa de retorno até o vencimento]\label{def:g12:present-value:yield}
+A \emph{taxa de retorno até o vencimento}\index{taxa de retorno até o vencimento} de um \omterm{def:g12:present-value:bond}{título de dívida} é a \omterm{def:g12:present-value:present-value}{taxa de desconto} na qual o \omterm{def:g12:present-value:present-value}{valor presente} de seus pagamentos é igual ao seu preço.
+\end{definition}
+
+\begin{measure}[O que é o rendimento de um título]
+O preço de um título é observado no mercado; seu rendimento é calculado a partir desse preço e dos pagamentos prometidos. Quando se divulga o rendimento dos títulos públicos de longo prazo, como
+no gráfico de abertura, trata-se dessa taxa para títulos de um mesmo prazo longo, muitas vezes dez anos. Um rendimento é uma promessa cumprida, se os pagamentos forem feitos e o título for mantido até o vencimento;
+ele nada diz sobre a inflação que corroerá esses pagamentos.
+\end{measure}
+
+\begin{proposition}[Preço e rendimento se movem em sentidos opostos]\label{prop:g12:present-value:price-yield}
+O preço de uma \omterm{def:g12:present-value:annuity}{perpetuidade} que paga $C$ cai quando seu rendimento sobe, e o mesmo ocorre com o preço de um título de dois anos que paga um \omterm{def:g12:present-value:bond}{cupom} $C$ e depois $C + F$.
+\end{proposition}
+\begin{proof}
+O preço da \omterm{def:g12:present-value:annuity}{perpetuidade} é $C/y$, decrescente em $y > 0$. O preço do título de dois anos é $C/(1 + y) + (C + F)/(1 + y)^2$, uma soma de dois termos, cada um dos quais diminui à medida que $y$
+aumenta, já que $C$ e $C + F$ são positivos.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={rendimento, por cento ao ano}, ylabel={preço por 100 de valor de face},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {perpetuidade, 5 ao ano};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {título de dez anos, cupom 5};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small Preço em função do rendimento de dois títulos que pagam 5 ao ano por 100 de valor de face: uma \omterm{def:g12:present-value:annuity}{perpetuidade} e um título que devolve seus 100 após dez anos. Ambos valem 100 quando o rendimento é de 5\,\%;
+o preço da \omterm{def:g12:present-value:annuity}{perpetuidade} varia muito mais quando o rendimento muda, porque mais de seus pagamentos estão no futuro distante.}
+\end{omfigure}
+
+\begin{model}{Preço do título pelo valor presente}
+\assumes Os pagamentos prometidos são certos; o preço é o seu \omterm{def:g12:present-value:present-value}{valor presente} ao rendimento de mercado.
+\predicts O preço de um título cai quando os rendimentos sobem e sobe quando eles caem, mais nos títulos de longo prazo do que nos de curto prazo.
+\tested Compatível com o modelo: de 1981 a 2020, os rendimentos de longo prazo nos Estados Unidos caíram de 13.9\,\% para 0.9\,\%; um índice do retorno total dos
+  títulos públicos americanos, preços mais cupons, passou de 100 no fim de 1979 para 2396 em 2020, e para 718 já descontada a inflação (o gráfico abaixo). A maior parte
+  dessa alta vem de cupons reinvestidos, de modo que o índice não isola o efeito dos preços; um teste acompanharia os preços de títulos de longo e de curto prazo
+  sob as mesmas variações de rendimento.
+\breaks Quando os pagamentos não são certos: um tomador que pode entrar em inadimplência vê seus títulos caírem mesmo quando os rendimentos seguros caem; e quando a inflação é maior do que o esperado, os pagamentos fixos
+  compram menos, o que o rendimento nominal não revela.
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{Retorno total dos títulos públicos de longo prazo, com cupons reinvestidos, Estados Unidos e Reino Unido, 1980--2020, índice do fim de 1979 = 100, escala logarítmica;
+nominal (linha contínua) e descontada a inflação do índice de preços ao consumidor (tracejada).}{Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={índice}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {Reino Unido};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {Estados Unidos};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[Os títulos perpétuos britânicos]
+% ledger: g12:consols-2015
+Um título perpétuo paga seu \omterm{def:g12:present-value:bond}{cupom} para sempre e não devolve nada, a menos que o tomador escolha recomprá-lo. Em 5 de julho de 2015, o governo britânico reembolsou pelo valor de face
+os últimos quatro títulos perpétuos de sua dívida, entre eles 161.2 milhões de libras de um papel que pagava 2.5\,\% ao ano, ou 2.50 por cada 100 de valor de face; o reembolso completou a
+retirada de todos esses títulos da dívida.
+\end{record}
+
+\section{Valor presente líquido}\label{sec:g12:present-value:npv}
+
+\begin{definition}[Valor presente líquido]\label{def:g12:present-value:npv}
+O \emph{valor presente líquido}\index{valor presente líquido} de um investimento é o \omterm{def:g12:present-value:present-value}{valor presente} de todos os seus pagamentos e recebimentos, com os custos contados como negativos: um investimento
+com \omterm{def:g12:present-value:present-value}{valor presente} líquido positivo à \omterm{def:g12:present-value:present-value}{taxa de desconto} rende mais do que emprestar o dinheiro a essa taxa.
+\end{definition}
+
+Uma ponte que custa 100 agora (o gráfico abaixo) e traz uma receita líquida de 7 por ano durante 30 anos tem \omterm{def:g12:present-value:npv}{valor presente líquido} de $-100 + 121.0 = 21.0$ a 4\,\%, e de $-100 + 96.4 = -3.6$ a 6\,\%. O mesmo
+projeto vale ou não a pena ser realizado, conforme a taxa: quanto maior a taxa, menos contam os recebimentos distantes.
+
+\begin{omchart}{Valor presente líquido da ponte em função da taxa de desconto (dados fictícios; o problema de fim de semana).}{dados fictícios}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={taxa de desconto, por cento ao ano},
+  ylabel={milhões de dalens}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Duas regras mantêm o cálculo correto. Pagamentos em moeda do dia são descontados a uma taxa nominal; pagamentos a preços de hoje, a uma taxa real, próxima da taxa nominal
+menos a inflação esperada. Misturá-los, descontando pagamentos que crescem com os preços a uma taxa nominal, ou pagamentos fixos a uma taxa real, dá a resposta errada. E a taxa
+deve ser o retorno que o dinheiro poderia render em outra aplicação de risco semelhante.
+
+\section{Exercícios}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+Calcule o valor de 1000 emprestados a 3\,\% ao ano durante 10 anos, com capitalização anual.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+Calcule o valor de 500 emprestados a 6\,\% ao ano durante 12 anos. Compare com o tempo de duplicação dado pela regra dos 70 do volume dos anos 6--9.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+Determine o \omterm{def:g12:present-value:present-value}{valor presente} de 1000 a vencer em 5 anos, a 4\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+Determine o \omterm{def:g12:present-value:present-value}{valor presente} de 200 a vencer em um ano e de 200 a vencer em dois anos, a 5\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+A partir do gráfico de abertura, informe o rendimento de longo prazo americano e o preço calculado de 1 por ano para sempre em 1981 e em 2020. Por qual fator o preço aumentou?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+Determine o \omterm{def:g12:present-value:present-value}{valor presente} de 1000 por ano durante 20 anos, a 3\,\%.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+Um empréstimo de 10\,000 a 5\,\% é quitado por pagamentos iguais ao final de cada um dos 10 anos. Determine o pagamento anual.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+Determine o preço de uma \omterm{def:g12:present-value:annuity}{perpetuidade} que paga 50 por ano, a um rendimento de 4\,\% e a 5\,\%. Em quanto por cento ele cai?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+Dois \omterm{def:g12:present-value:bond}{títulos de dívida} pagam, cada um, 100 uma única vez, um em um ano e o outro em dez anos, e nada além disso. Determine os preços deles aos rendimentos de 3\,\% e 4\,\%, e a queda percentual de cada um.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+Uma máquina custa 1000 e rende 300 por ano, a preços de hoje, durante 4 anos. A taxa de juros nominal é de 5\,\%, e a inflação esperada, de 2\,\%. Usando a taxa real aproximada,
+determine o \omterm{def:g12:present-value:npv}{valor presente líquido}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+Determine o valor de 1000 após 10 anos a 5\,\%, com \omterm{def:g12:present-value:continuous-compounding}{capitalização contínua} e com capitalização anual.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+Os preços dos \omterm{def:g12:present-value:bond}{títulos de dívida} de um governo caem enquanto os rendimentos de títulos seguros de mesmo vencimento também caem. Isso contradiz o modelo de preços de títulos? O que isso sugere?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+Um \omterm{def:g12:present-value:bond}{título de dívida} de dois anos paga um \omterm{def:g12:present-value:bond}{cupom} de 5 após um ano e 105 após dois, e é vendido por 96.38. Determine sua \omterm{def:g12:present-value:yield}{taxa de retorno até o vencimento}, resolvendo uma equação do segundo grau em $x = 1/(1 + y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+Demonstre que $(1 + r/n)^{nt} \to e^{rt}$ para $t > 0$, usando a proposição sobre o limite da \omterm{def:g12:present-value:continuous-compounding}{capitalização contínua}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+O projeto A custa 100 e paga 150 em dez anos. O projeto B custa 100 e paga 30 por ano durante 4 anos. Calcule os dois \omterm{def:g12:present-value:npv}{valores presentes líquidos} a 2\,\% e a 5\,\%, e explique por que
+a ordem dos projetos muda.
+\end{exercise}
+
+\section{Problema: financiamento de uma ponte}
+
+\begin{problem}[{Problema de fim de semana --- uma ponte, seu valor e seu título de dívida}]
+\label{pb:g12:present-value:1}
+Uma cidade em Brenland pode construir uma ponte por 100 milhões de dalens, pagos agora. Os pedágios renderão 8 por ano, e a manutenção custará 1 por ano, ambos ao final de cada um dos próximos
+30 anos, após os quais a ponte estará desgastada.
+
+\medskip
+\noindent\textbf{Parte I --- Valores presentes.}
+\begin{enumerate}
+\item Calcule os fatores de \omterm{def:g12:present-value:present-value}{desconto} para os anos 1, 10 e 30 a 4\,\%.
+\item Calcule o \omterm{def:g12:present-value:present-value}{valor presente}, a 4\,\%, das receitas líquidas de 7 por ano, usando a fórmula da \omterm{def:g12:present-value:annuity}{anuidade}.
+\item Determine o \omterm{def:g12:present-value:npv}{valor presente líquido} da ponte a 4\,\%.
+\item Determine esse valor a 2\,\%.
+\item Determine esse valor a 6\,\%.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- A taxa de equilíbrio.}
+\begin{enumerate}[resume]
+\item Explique por que o \omterm{def:g12:present-value:npv}{valor presente líquido} cai à medida que a taxa sobe.
+\item Calcule esse valor a 5\,\%. Entre quais duas das taxas calculadas ele se anula?
+\item Aplique a bisseção e calcule esse valor a 5.5\,\%.
+\item Calcule esse valor a 5.75\,\%, e indique o intervalo que agora contém a taxa de equilíbrio.
+\item Partindo de um intervalo de 2 pontos (de 4 a 6\,\%), quantas divisões ao meio fornecem a taxa com precisão de 0.01 ponto percentual? O gráfico do \omterm{def:g12:present-value:npv}{valor presente líquido} da ponte neste
+  capítulo mostra a curva; leia a taxa de equilíbrio a partir dela.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Um título de dívida perpétuo.}
+\begin{enumerate}[resume]
+\item A cidade toma emprestados os 100 vendendo um \omterm{def:g12:present-value:bond}{título de dívida} perpétuo a um rendimento de 4\,\%. Qual \omterm{def:g12:present-value:bond}{cupom} ela deve pagar a cada ano?
+\item Ano a ano, durante 30 anos, a cidade paga o \omterm{def:g12:present-value:bond}{cupom} com os pedágios líquidos. Determine o \omterm{def:g12:present-value:present-value}{valor presente}, a 4\,\%, do que sobra.
+\item Após o ano 30, os cupons devem ser pagos com impostos. Determine o \omterm{def:g12:present-value:present-value}{valor presente}, hoje, desses cupons, e verifique que as questões 12 e 13 juntas dão o \omterm{def:g12:present-value:npv}{valor presente
+  líquido} da questão 3.
+\item Um ano após a emissão, os rendimentos desses títulos sobem para 5\,\%. Determine o novo preço do título por 100. Quem perde?
+\item Quanto valeria um título de dois anos que paga um \omterm{def:g12:present-value:bond}{cupom} de 4 e depois 104, a 5\,\%? Por que o título perpétuo cai mais?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Interpretação.}
+\begin{enumerate}[resume]
+\item Os pedágios e a manutenção sobem com os preços, de modo que o 7 está a preços de hoje; a taxa nominal é de 6\,\% e a inflação esperada, de 2\,\%. Qual taxa deve
+  ser usada, e qual é o \omterm{def:g12:present-value:npv}{valor presente líquido}?
+\item O tráfego fica abaixo do esperado, e as receitas líquidas são de apenas 5 por ano. Determine o \omterm{def:g12:present-value:npv}{valor presente líquido} a 4\,\%.
+\item Determine as receitas líquidas anuais para as quais o \omterm{def:g12:present-value:npv}{valor presente líquido} a 4\,\% é zero.
+\item Dê duas razões pelas quais a \omterm{def:g12:present-value:present-value}{taxa de desconto} adequada para a ponte pode diferir da taxa dos \omterm{def:g12:present-value:bond}{títulos de dívida} da cidade.
+\item Enuncie o resultado do problema: o \omterm{def:g12:present-value:npv}{valor presente líquido} a 4\,\% e a \omterm{def:g12:present-value:present-value}{taxa de desconto} de equilíbrio.
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

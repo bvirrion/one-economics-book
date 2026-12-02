@@ -1,0 +1,625 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-01. Data and models; statements of fact
+% and of value; correlation and cause. Every number about a real country comes from
+% figdata/grade-10/01-economic-models/ (Maddison Project Database 2023, WDI); Brenland is invented.
+\chapter{Modelos econômicos}\label{ch:g10:economic-models}
+
+Imagine um funcionário em 1929 com uma régua, uma folha de papel quadriculado numa escala de potências de dez e sessenta
+anos de dados. Pedido para estimar a renda de um americano médio e de um
+argentino médio em 2022, noventa e três anos depois, o funcionário faz a coisa mais simples possível: marcar
+a renda por pessoa ano a ano desde 1870, apoiar a régua sobre os pontos e prolongar a reta.
+Em 1929, essa não era uma aposta absurda. A Argentina era então um dos países mais ricos do mundo,
+com uma renda por pessoa de cerca de 58\,\% da americana, e nos sessenta anos anteriores
+crescera um pouco mais depressa.
+% figdata: trend_points (ARG 6961 / USA 11954 = 0.582, 1929); trend_fit (rates 1.64 and 1.53 % a year)
+
+O gráfico de abertura mostra o que aconteceu com as duas retas do funcionário. Para os Estados Unidos, o valor
+observado em 2022 ficou cerca de 17\,\% acima da reta: na escala do gráfico, perto. Para
+a Argentina, o valor observado em 2022 foi um pouco mais da metade do valor da reta. O mesmo
+método, os mesmos anos, dois resultados muito diferentes. Este capítulo trata do método: o que é um
+modelo da economia, como ele é enunciado, como é testado contra o que foi observado na época, e
+onde ele falha. Termina com a pergunta que o gráfico de abertura levanta e não responde:
+quando duas coisas se movem juntas, como saber se uma causa a outra?
+% figdata: trend_fit (USA pct 117: observed / line = 1.17; ARG pct 56)
+
+\begin{openingchart}{Renda por pessoa nos Estados Unidos e na Argentina, 1870--2022 (contínua),
+e a reta de crescimento constante ajustada aos pontos de cada país de 1870--1929 e depois prolongada até
+2022 (tracejada), em escala de potências de dez. A reta é a linha reta que passa mais perto dos
+pontos de 1870--1929; nada posterior a 1929 foi usado para traçá-la. O Maddison não tem estimativas para
+a Argentina em 1871--1874.}{Maddison Project Database 2023; PIB per capita em dólares de 2011 pela paridade do poder de compra}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.94\linewidth, height=7.4cm, xmin=1865, xmax=2028,
+  ymin=1000, ymax=100000, xlabel={ano}, ylabel={dólares por pessoa (preços de 2011)},
+  xtick={1870,1890,...,2010}, legend pos=north west]
+\addplot[omDef, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_usa.csv};
+\addlegendentry{Estados Unidos, observado}
+\addplot[omThm, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_arg.csv};
+\addlegendentry{Argentina, observado}
+\addplot[omDef, thick, dashed] table[x=year, y=usa] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Estados Unidos, reta de 1870--1929}
+\addplot[omThm, thick, dashed] table[x=year, y=arg] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Argentina, reta de 1870--1929}
+\draw[black!55, line width=0.6pt] (axis cs:1929.5,1000) -- (axis cs:1929.5,100000);
+\node[font=\footnotesize, anchor=south east, text=black!70] at (axis cs:1928,1150) {ajustada nestes anos};
+\node[font=\footnotesize, anchor=south west, text=black!70] at (axis cs:1931,1150) {avaliada nestes anos};
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Do livro dos anos 6--9: a \emph{taxa de crescimento} de uma grandeza é sua variação ao longo de um ano, como
+percentual de seu valor inicial; crescimento à mesma taxa ano após ano é \emph{crescimento
+composto}, que multiplica a grandeza pelo mesmo fator $1+g$ a cada ano. Numa
+\emph{escala de potências de dez}, cada divisão do eixo multiplica por dez, de modo que o crescimento composto a uma taxa fixa
+desenha uma reta. Esse volume também trazia pequenos modelos em quatro partes, e dizia que uma
+\emph{correlação} entre países não é ainda uma causa.
+\end{recall}
+
+\section{O que é um modelo}\label{sec:g10:economic-models:what}
+
+Um mapa de ruas deixa de lado quase tudo sobre uma cidade: a cor das casas, as pessoas,
+o clima, a altura das árvores. É por isso que ele é útil. Um mapa desenhado em tamanho real, com
+todos os detalhes, teria o tamanho da cidade e de nada ajudaria a encontrar a estação. Um modelo da
+economia faz o mesmo: mantém algumas grandezas, enuncia como elas se relacionam e deixa o resto
+de fora de propósito. O que ele deixa de fora é uma escolha, e a escolha é explicitada.
+
+\begin{definition}[Modelo econômico]\label{def:g10:economic-models:model}
+Um \emph{modelo econômico}\index{modelo econômico} é uma descrição simplificada de parte da economia,
+construída sobre premissas explícitas, a partir das quais previsões sobre grandezas que podem ser observadas são
+derivadas.
+\end{definition}
+
+A régua do funcionário é um modelo. Indica-se por $y_t$ a renda por pessoa $t$ anos depois de um ano inicial,
+por $y_0$ o seu valor no ano inicial, e por $g$ a taxa de crescimento, escrita como decimal ($g =
+0.02$ para 2\,\% ao ano). Supõe-se que $g$ seja igual em todos os anos. Então, a cada ano
+a renda é multiplicada por $1+g$, e após $t$ anos
+\begin{equation}\label{eq:g10:economic-models:growth}
+  y_t = y_0\,(1+g)^t .
+\end{equation}
+O modelo toma $y_0$ e $g$ como dados: não diz de onde vêm. Explica $y_t$,
+para todo $t$. Os economistas dão nome aos dois papéis.
+
+\begin{definition}[Variáveis endógenas e exógenas]\label{def:g10:economic-models:endogenous}
+Uma \emph{variável endógena}\index{variável endógena} é uma grandeza cujo valor um modelo
+explica: as equações do modelo a determinam quando as demais grandezas são conhecidas. Uma \emph{variável
+exógena}\index{variável exógena} é uma grandeza que o modelo toma como dada, vinda de fora: o
+modelo usa seu valor, mas não o explica.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:exogenous}
+
+Em \eqref{eq:g10:economic-models:growth}, $y_t$ é endógena; $y_0$, $g$ e o número de anos
+$t$ são exógenos. A mesma grandeza pode desempenhar qualquer um dos dois papéis em modelos diferentes. Um modelo de
+poupança e investimento de um país, estudado no ano~12, tentará explicar a taxa de crescimento $g$ que
+este toma como dada. Nenhum modelo explica tudo; cada um traça uma linha entre o que
+explica e o que toma de fora, e um bom modelo traça essa linha onde as grandezas externas
+são conhecidas ou podem ser medidas.
+
+\begin{example}[Uma padaria em Brenland]\label{ex:g10:economic-models:bakery}
+Brenland é uma economia inventada que esta série usa em exercícios; sua moeda é o dalen. Uma
+padaria em Brenland vende $q$ pães por dia ao preço de $p$ dalens cada um, e sua receita é $R =
+p\,q$ dalens por dia. Neste modelo tão simples, $R$ é endógena, $p$ e $q$ são exógenas. Um modelo maior
+da mesma padaria poderia acrescentar que se vendem menos pães quando o preço é mais alto; então $q$ passa a ser
+endógena, explicada por $p$, e apenas $p$ (e o que mais mover o número de compradores) é
+exógena.
+\end{example}
+
+Um modelo também precisa de uma cláusula que a linguagem comum deixa implícita. ``Um preço mais alto do pão significa
+menos pães vendidos'' não é verdadeiro se, na mesma semana, uma onda de calor fechar a concorrente da padaria ou um
+feriado trouxer visitantes à cidade: o número de pães vendidos muda por vários motivos ao mesmo tempo.
+A afirmação significa que só o preço mudou.
+
+\begin{definition}[Tudo o mais constante]\label{def:g10:economic-models:other-things-equal}
+Uma previsão vale \emph{tudo o mais constante}\index{tudo o mais constante} quando descreve o efeito
+de uma mudança em uma \omterm{def:g10:economic-models:endogenous}{variável exógena} enquanto cada outra \omterm{def:g10:economic-models:endogenous}{variável exógena} do modelo mantém seu
+valor.
+\end{definition}
+
+``\omterm{def:g10:economic-models:other-things-equal}{Tudo o mais constante}'' não é uma forma de escapar de um teste. Ela indica ao testador o que procurar: um caso
+em que a única variável mudou e as demais não, ou uma maneira de levar em conta
+a mudança nas demais. Grande parte deste livro, e toda a econometria dos volumes universitários, consiste
+em encontrar esses casos.
+
+\section{O quadro de quatro pontos}\label{sec:g10:economic-models:frame}
+
+Todo modelo deste livro é resumido em uma caixa com quatro campos, sempre na mesma ordem. O
+volume dos anos 6 ao 9 usava as mesmas caixas; esta seção explica o que cada campo deve conter.
+
+\begin{itemize}
+\item \textbf{Pressupõe.} As hipóteses, enunciadas de modo que se possa verificar se um caso real as satisfaz.
+  ``A taxa de crescimento é a mesma em todos os anos'' pode ser verificada; ``a economia se comporta normalmente''
+  não pode.
+\item \textbf{Prevê.} Uma quantidade observável, uma direção e, sempre que possível, um tamanho. ``A renda
+  por pessoa será maior'' é uma previsão fraca; ``a renda por pessoa será de cerca de
+  \usd{50000} em 2022'' é uma previsão forte, pois muitas observações a contradiriam.
+\item \textbf{Testado.} Quando a previsão foi comparada com dados que \emph{não} foram usados para
+  construir o modelo. Uma reta ajustada aos anos 1870--1929 sempre passa perto dos pontos de
+  1870--1929: foi assim que ela foi traçada, e isso não prova nada. O teste é o que a reta diz sobre
+  1930--2022, antes que alguém tenha visto esses anos.
+\item \textbf{Falha.} Os casos reais em que uma hipótese não se verifica e a previsão falha junto com ela. Um
+  modelo que nunca se diz que falha não foi testado.
+\end{itemize}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, node distance=4mm and 9mm,
+  box/.style={draw=omModel!75!black, fill=omModel!6, rounded corners=1.5mm, minimum width=31mm,
+    minimum height=15mm, align=center, text width=29mm, font=\small}]
+\node[box] (a) {\textbf{Pressupõe}\\[1pt] o que o modelo toma como verdadeiro};
+\node[box, right=of a] (p) {\textbf{Prevê}\\[1pt] uma quantidade, uma direção, um tamanho};
+\node[box, below=of p] (t) {\textbf{Testado}\\[1pt] contra dados não usados em sua construção};
+\node[box, below=of a] (b) {\textbf{Falha}\\[1pt] quando uma hipótese não se verifica};
+\draw[->, thick, omModel!75!black] (a) -- (p);
+\draw[->, thick, omModel!75!black] (p) -- (t);
+\draw[->, thick, omModel!75!black] (t) -- (b);
+\draw[->, thick, omModel!75!black, dashed] (b.west) -- ++(-4mm,0) |- node[pos=0.25, left, font=\footnotesize, align=right]
+  {revisar as\\hipóteses} (a.west);
+\end{tikzpicture}
+
+{\small O quadro de quatro pontos. Um modelo é enunciado por suas hipóteses, julgado por suas previsões sobre dados
+com os quais não foi construído, e conhecido pelos pontos em que falha; uma falha leva o modelador de volta às
+hipóteses.}
+\end{omfigure}
+
+Para ajustar a reta do funcionário à mão, bastam dois pontos: o primeiro e o último ano do
+período de ajuste. Se a renda vai de $y_0$ a $y_T$ em $T$ anos a uma taxa constante, então $y_T = y_0(1+g)^T$,
+de modo que $(1+g)^T = y_T/y_0$, e $1+g$ é o número que, multiplicado por si mesmo $T$ vezes,
+dá a razão $y_T/y_0$. Uma calculadora o encontra como a potência $(y_T/y_0)^{1/T}$.
+
+\begin{method}[Uma previsão de crescimento constante a partir de dois pontos]\label{met:g10:economic-models:two-points}
+Para ajustar o modelo de crescimento constante aos valores $y_0$ e $y_T$, separados por $T$ anos, e projetá-lo $s$
+anos além do último:
+\begin{enumerate}
+\item calcula-se a razão $y_T / y_0$;
+\item calcula-se o fator anual $1 + g = (y_T/y_0)^{1/T}$, e a taxa de crescimento $g$;
+\item projeta-se: $y_{T+s} = y_T\,(1+g)^s$.
+\end{enumerate}
+\end{method}
+
+\begin{example}[Os Estados Unidos, ajustados a 1870 e 1929]\label{ex:g10:economic-models:us}
+% figdata: trend_points (USA 4803, 11954, 58488)
+A renda por pessoa nos Estados Unidos foi de \usd{4803} em 1870 e de \usd{11954} em 1929, 59 anos
+depois (dólares de 2011).
+\begin{enumerate}
+\item A razão é $11954 / 4803 \approx 2.489$.
+\item O fator anual é $2.489^{1/59} \approx 1.0156$: uma taxa de crescimento de cerca de 1.56\,\% ao ano.
+\item De 1929 a 2022 há 93 anos, logo a previsão para 2022 é $11954 \times 1.0156^{93}
+  \approx 11954 \times 4.219 \approx \usd{50434}$.
+\end{enumerate}
+O valor observado em 2022 foi de \usd{58488}, portanto a observação foi $58488 / 50434 \approx 1.16$
+vezes a previsão: 16\,\% acima dela. A reta calculada pelo computador no gráfico de abertura, que usa todos os sessenta
+pontos de 1870--1929 em vez de dois, dá 17\,\%.
+% figdata: trend_fit (USA pct 117)
+\end{example}
+
+\begin{measure}[Como se traça uma reta de tendência em escala de potências de dez]
+Uma \emph{reta de tendência} resume um trecho de anos por uma única reta em escala de potências de dez, ou seja,
+por uma única taxa de crescimento constante. À mão, ela é traçada pelo primeiro e pelo último ponto do trecho,
+como no \cref{met:g10:economic-models:two-points}. Isso usa dois números dos sessenta, e
+se qualquer um desses anos foi incomum (uma guerra, uma safra ruim), a reta se inclina com ele. Um computador, em vez disso,
+escolhe a reta que passa o mais perto possível de todos os pontos ao mesmo tempo; no gráfico de abertura,
+para os Estados Unidos, ele dá 1.53\,\% ao ano em vez dos 1.56\,\% obtidos com dois pontos, e para o Canadá 2.01\,\% em vez de 1.87\,\%, o suficiente para transformar uma previsão quase perfeita em um erro de 13\,\%.
+Duas regras importam mais do que o método. Primeiro, diga em quais anos a reta foi ajustada. Segundo, julgue-a
+apenas com outros anos.
+% figdata: trend_fit (USA rate 1.53); trend_misses (CAN 2.01, pct 87); trend_points (CAN two-point 1.87)
+\end{measure}
+
+O modelo da régua do funcionário pode agora ser colocado em sua caixa.
+
+\begin{model}{Crescimento constante da renda por pessoa}
+\assumes A renda por pessoa cresce à mesma taxa anual $g$ em todos os anos; a taxa de um trecho passado
+  de anos se mantém no futuro.
+\predicts Em escala de potências de dez, a renda por pessoa segue uma reta; a partir dos valores de
+  1870 e 1929, ela fornece um valor para cada ano posterior, por exemplo \usd{50434} para os
+  Estados Unidos em 2022.
+\tested Em 21 países com longas séries de Maddison, uma reta ajustada a 1870--1929 fica a menos de 25\,\%
+  do valor observado em 2022 para quatro deles: Canadá, Chile, Estados Unidos e
+  Suíça.
+\breaks Em guerras e depressões (os Estados Unidos nos anos 1930), em longas estagnações
+  (Argentina após 1930), e em rápido alcance, quando um país cresce muito mais depressa do que antes
+  (Europa Ocidental após 1950: a maioria dos países terminou muito acima de sua reta).
+\end{model}
+% figdata: trend_misses (CAN 87, CHL 88, USA 117, CHE 122; 21 countries)
+
+\begin{omchart}{O que a reta de 1870--1929 deixou de captar: renda por pessoa observada em 2022, como uma
+porcentagem do valor que a reta de crescimento constante ajustada a 1870--1929 previu para 2022. Com 100\,\%
+a previsão foi exata. Países com pelo menos 50 dos 60 anos de 1870--1929 no banco de
+dados.}{Maddison Project Database 2023; PIB per capita em dólares de 2011 com paridade do poder de compra}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, width=0.82\linewidth, height=10.5cm, xmin=0, xmax=1050,
+  ymin=0.3, ymax=21.7, y dir=reverse, ytick=data, grid=none, xmajorgrids,
+  yticklabels={{Argentina},{Canadá},{Chile},{Estados Unidos},{Suíça},{Suécia},{Dinamarca},{França},{Nova Zelândia},{Reino Unido},{Bélgica},{Países Baixos},{Alemanha},{Finlândia},{Itália},{Uruguai},{Austrália},{Noruega},{Espanha},{Portugal},{Brasil}},
+  xlabel={observado em 2022, como \% da previsão da reta}, bar width=2.6mm,
+  y tick label style={font=\footnotesize}, xtick={0,100,200,...,1000},
+  nodes near coords, nodes near coords style={font=\scriptsize}, point meta=x]
+\addplot[fill=omDef!55, draw=omDef!80!black] table[x=pct, y=pos] {figdata/grade-10/01-economic-models/out/trend_misses.csv};
+\draw[omThm!85!black, thick] (axis cs:100,0.3) -- (axis cs:100,21.7);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+O gráfico dos desvios é tão instrutivo quanto o gráfico de abertura. Os quatro países perto de 100\,\% não
+cresceram à mesma taxa o tempo todo: os Estados Unidos perderam um terço de sua renda por pessoa
+entre 1929 e 1933 ($8048 / 11954 \approx 0.67$). Voltaram perto de sua reta. A maioria dos demais países não o fez: dezesseis dos
+vinte e um terminaram com mais de uma vez e meia o valor previsto por sua reta, e um,
+a Argentina, com cerca da metade dele.
+% figdata: obs_usa (1929 11954, 1933 8048: a fall of 33 %); trend_misses (16 at >= 153 %; ARG 56)
+Uma queda de um terço em quatro anos, seguida de um retorno à reta, é exatamente o que o modelo de crescimento constante
+não consegue descrever e nem pretende fazê-lo.
+
+\begin{record}[Uma previsão que se sustentou, e outra que não]
+% figdata: trend_points (ARG 6961 and USA 11954 in 1929; 18292 and 58488 in 2022)
+Em 1929, a renda por pessoa na Argentina era \usd{6961} e nos Estados Unidos \usd{11954}:
+a Argentina tinha 58\,\% do nível americano. Os dois países haviam crescido a uma taxa um pouco superior a
+1.5\,\% ao ano desde 1870, e o modelo de crescimento constante previa que os dois permaneceriam na
+aproximadamente a mesma proporção. Em 2022, a renda por pessoa da Argentina era \usd{18292} e a
+americana \usd{58488}: a Argentina tinha 31\,\% do nível americano. O modelo se sustentou para um
+país e falhou no outro. O que o registro mostra é \emph{que} ele falhou e \emph{quando}:
+a curva argentina abandona sua reta na década de 1930 e nunca mais volta. Ela não mostra
+\emph{por que}. Um modelo que prolonga uma reta não contém causa alguma e, por isso, não pode nos dizer o que
+mudou na Argentina; essa pergunta exige outro tipo de modelo, sobre instituições,
+investimento e políticas, estudado no ano~12.
+\end{record}
+
+O modelo de crescimento constante oferece uma propriedade útil, que os capítulos seguintes usam com frequência, quando se comparam
+dois países.
+
+\begin{proposition}[A razão entre dois caminhos de crescimento constante]\label{prop:g10:economic-models:ratio}
+Se a renda por pessoa cresce à taxa constante $g_1$ em um país e $g_2$ em outro, a
+razão entre a primeira renda e a segunda é multiplicada por $(1+g_1)/(1+g_2)$ a cada ano. Ela é
+constante quando $g_1 = g_2$, cresce quando $g_1 > g_2$ e diminui quando $g_1 < g_2$.
+\end{proposition}
+\begin{proof}
+Após $t$ anos, as duas rendas são $a(1+g_1)^t$ e $b(1+g_2)^t$, em que $a$ e $b$ são os
+valores iniciais. A razão entre elas é
+\[
+  \frac{a(1+g_1)^t}{b(1+g_2)^t} = \frac{a}{b}\left(\frac{1+g_1}{1+g_2}\right)^{t},
+\]
+Assim, cada ano adicional a multiplica por $(1+g_1)/(1+g_2)$. Esse fator é igual a 1 quando $g_1 = g_2$, é
+maior que 1 quando $g_1 > g_2$ e menor que 1 quando $g_1 < g_2$.
+\end{proof}
+
+Com as retas do gráfico de abertura, os Estados Unidos a 1.53\,\% e a Argentina a 1.64\,\%, o
+fator é $1.0153/1.0164 \approx 0.9989$: o modelo previa que a Argentina ganharia, muito lentamente,
+terreno sobre os Estados Unidos. Ela perdeu terreno, o que faz da reta argentina um fracasso claro
+e não um quase acerto.
+% figdata: trend_fit (rates 1.53 and 1.64)
+
+\section{Fatos e valores}\label{sec:g10:economic-models:facts-values}
+
+``A renda por pessoa da Argentina cresceu mais devagar que a do Canadá após 1929'' e ``a Argentina deveria
+ter crescido mais rápido'' são ambas frases sobre a Argentina, mas de tipos diferentes. A
+primeira pode ser confrontada com o registro; a segunda não pode, porque diz o que seria bom,
+e o registro apenas diz o que aconteceu.
+
+\begin{definition}[Afirmações positivas e normativas]\label{def:g10:economic-models:positive}
+Uma \emph{afirmação positiva}\index{afirmação positiva} diz o que é, o que foi ou o que seria; a observação
+pode, ao menos em princípio, mostrá-la verdadeira ou falsa. Uma
+\emph{afirmação normativa}\index{afirmação normativa} diz o que deve ser, ou o que é melhor ou pior; ela se apoia em valores, e nenhuma
+observação, sozinha, pode resolvê-la.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:normative}
+
+Três observações mantêm a distinção útil.
+\begin{itemize}
+\item Uma \omterm{def:g10:economic-models:positive}{afirmação positiva} pode ser falsa. ``Elevar o preço da passagem de ônibus em 10\,\% reduziria
+  pela metade o número de passageiros'' é positiva e, provavelmente, errada; seu tipo fica determinado pelo fato de que
+  dados poderiam decidi-la.
+\item Uma \omterm{def:g10:economic-models:positive}{afirmação positiva} sobre uma política continua positiva. ``Um imposto de um dalen por litro sobre a
+  gasolina reduziria as vendas em Brenland em cerca de 3\,\%'' é uma previsão. A questão de saber se o imposto
+  vale essa redução é normativa.
+\item Palavras podem carregar um juízo de valor sem dizê-lo. ``Os preços estão altos demais'', ``um salário justo'' e
+  ``um lucro excessivo'' contêm, cada uma, um juízo normativo embutido no que parece uma
+  descrição. Escritas sem o juízo de valor, tornam-se verificáveis: ``os preços subiram 8\,\% enquanto
+  os salários subiram 3\,\%''.
+\end{itemize}
+
+\begin{remark}[O que este livro faz com os valores]\label{rem:g10:economic-models:values}
+Este livro apresenta modelos e os testa: suas frases são positivas. Quando uma escolha depende de
+valores --- quanto um ganho para um grupo vale frente a uma perda para outro --- o livro diz o que
+cada opção faz, a quem e em quanto, e deixa a ponderação para o leitor. A economia positiva
+não faz tais escolhas por ninguém; ela torna quem escolhe mais bem informado.
+\end{remark}
+
+\section{Correlação e causa}\label{sec:g10:economic-models:cause}
+
+O gráfico abaixo põe um fato sobre a agropecuária ao lado de uma pergunta. Países cujos agricultores aplicam mais
+fertilizante em cada hectare de terra colhem mais grãos de cada hectare. Nos dezesseis países
+que usam menos de \qty{10}{kg} de fertilizante por hectare, o país mediano colhe
+cerca de \qty{920}{kg} de cereais por hectare; nos cinquenta e seis que usam \qty{100}{kg} ou mais, cerca de
+\qty{4900}{kg}, mais de cinco vezes essa quantidade.
+% figdata: yield_groups (n 16, 57, 56; median 920, 2250, 4900)
+
+\begin{omchart}{Rendimento de cereais em função do uso de fertilizante, 129 países com pelo menos 100\,000 hectares
+de cereais, médias de 2018--2020, ambas em escalas de potências de dez. O fertilizante é medido em quilogramas
+de nutrientes por hectare de terra arável.}{Banco Mundial, World Development Indicators (com dados da FAO): rendimento de cereais e consumo de fertilizante}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log basis x=10, log basis y=10, log ticks with fixed point,
+  xtickten={0,...,3}, ytickten={2,...,5}, width=0.82\linewidth, height=7cm, xmin=1, xmax=1000,
+  ymin=300, ymax=20000, xlabel={fertilizante (kg por hectare)}, ylabel={rendimento de cereais (kg por hectare)}]
+\addplot[omDef, only marks, mark=*, mark size=1.3pt, fill opacity=0.7]
+  table[x=fert, y=yld] {figdata/grade-10/01-economic-models/out/yield_fert.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Os pontos sobem da esquerda para a direita: as duas grandezas são correlacionadas. Isso significa que o
+fertilizante \emph{causa} o maior rendimento, e em quanto?
+
+\begin{definition}[Efeito causal]\label{def:g10:economic-models:causal-effect}
+O \emph{efeito causal}\index{efeito causal} de uma mudança em uma variável sobre outra é a mudança
+na segunda variável que a primeira mudança produz, \omterm{def:g10:economic-models:other-things-equal}{tudo o mais constante}.
+\end{definition}
+
+Uma correlação é o que vemos; um \omterm{def:g10:economic-models:causal-effect}{efeito causal} é o que queremos saber, porque apenas um \omterm{def:g10:economic-models:causal-effect}{efeito causal}
+diz o que aconteceria se alguém mudasse a primeira variável. O diagrama de dispersão não pode fornecê-lo, por
+dois motivos.
+
+O primeiro motivo é uma terceira variável. Os países que usam muito fertilizante são, em geral,
+mais ricos: seus agricultores também têm tratores, irrigação, sementes melhores, estradas até o mercado e a
+orientação de agrônomos. Cada um desses fatores eleva os rendimentos por si só. Parte da alta da nuvem de
+pontos --- talvez a maior parte, talvez pouca --- vem dessas outras diferenças, que variam
+juntamente com o fertilizante.
+
+\begin{definition}[Fator de confusão]\label{def:g10:economic-models:confounder}
+Um \emph{fator de confusão}\index{fator de confusão} da relação entre duas variáveis é uma terceira
+variável que afeta as duas. Ele cria uma correlação entre elas mesmo quando nenhuma causa
+a outra, e faz um \omterm{def:g10:economic-models:causal-effect}{efeito causal} real parecer maior ou menor do que é.
+\end{definition}
+
+O segundo motivo é que a causa pode ir no sentido contrário. Onde o solo é profundo e a chuva é
+confiável, um saco de fertilizante se paga várias vezes, e por isso os agricultores compram mais dele. Os
+altos rendimentos passam então a causar o uso intenso de fertilizante, e não o contrário.
+
+\begin{definition}[Causalidade reversa]\label{def:g10:economic-models:reverse}
+Há \emph{causalidade reversa}\index{causalidade reversa} quando a variável tida como o
+efeito causa, pelo menos em parte, a variável tida como a causa.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, v/.style={draw, rounded corners=1mm, minimum width=20mm, minimum
+  height=7mm, font=\small, fill=white}, c/.style={->, very thick, omDef!80!black},
+  k/.style={<->, thick, dashed, black!55}]
+\begin{scope}
+\node[v] (f1) at (0,0) {fertilizante}; \node[v] (y1) at (3.2,0) {rendimento};
+\draw[c] (f1) -- (y1);
+\node[font=\small\bfseries] at (1.6,-1.2) {(a) uma causa};
+\end{scope}
+\begin{scope}[xshift=6.4cm]
+\node[v] (z2) at (1.6,1.5) {riqueza agrícola}; \node[v] (f2) at (0,0) {fertilizante}; \node[v] (y2) at (3.2,0) {rendimento};
+\draw[c] (z2) -- (f2); \draw[c] (z2) -- (y2); \draw[k] (f2) -- (y2);
+\node[font=\small\bfseries] at (1.6,-1.2) {(b) um fator de confusão};
+\end{scope}
+\begin{scope}[yshift=-3.0cm, xshift=1.6cm]
+\node[v] (f3) at (0,0) {fertilizante}; \node[v] (y3) at (3.2,0) {rendimento}; \node[v] (s3) at (6.4,0) {bom solo};
+\draw[c] (y3) -- (f3); \draw[c] (s3) -- (y3);
+\node[font=\small\bfseries] at (3.2,-1.2) {(c) causalidade reversa};
+\end{scope}
+\end{tikzpicture}
+
+{\small Três formas de obter a mesma correlação. Uma seta contínua é um \omterm{def:g10:economic-models:causal-effect}{efeito causal}; a linha tracejada em
+(b) é uma correlação sem causa direta. O diagrama de dispersão não consegue distinguir as três; na
+prática, as três podem atuar ao mesmo tempo.}
+\end{omfigure}
+
+Como, então, pode-se medir um \omterm{def:g10:economic-models:causal-effect}{efeito causal}? A resposta dos agrônomos é mais antiga que a economia: toma-se
+um campo, divide-se em parcelas e deixa-se que o acaso decida quais parcelas recebem fertilizante.
+
+\begin{definition}[Experimento randomizado]\label{def:g10:economic-models:randomised-experiment}
+Um \emph{experimento randomizado}\index{experimento randomizado} é uma comparação na qual o acaso --- um
+sorteio, uma moeda, uma tabela de números aleatórios --- decide quais unidades (parcelas, pessoas, empresas, escolas)
+recebem um tratamento e quais não recebem. As unidades que o recebem formam o \emph{grupo tratado}, e as
+demais, o \emph{grupo de controle}.
+\end{definition}
+
+\begin{proposition}[O que um sorteio garante]\label{prop:g10:economic-models:lottery}
+Em um \omterm{def:g10:economic-models:randomised-experiment}{experimento randomizado} com muitas unidades, os grupos tratado e de controle diferem, em média, apenas
+pelo tratamento. A diferença entre o resultado médio do grupo tratado e o resultado médio do
+grupo de controle estima então o \omterm{def:g10:economic-models:causal-effect}{efeito causal} médio do tratamento, e a
+estimativa se aproxima dele à medida que o número de unidades cresce.
+\end{proposition}
+\admitted
+
+A proposição é demonstrada nos volumes universitários, com as ferramentas da probabilidade. A ideia pode ser
+vista sem elas. Quando uma moeda decide, a qualidade do solo, a habilidade do agricultor e a inclinação da terra
+não podem influenciar quem é tratado, de modo que acabam distribuídos pelos dois grupos de maneira aproximadamente igual,
+e quanto mais parcelas houver, mais parecidos serão os dois grupos. Só o fertilizante é aplicado a um grupo
+e não ao outro. Um \omterm{def:g10:economic-models:confounder}{fator de confusão} não tem nada com que atuar, e a \omterm{def:g10:economic-models:reverse}{causalidade reversa} fica descartada:
+o rendimento não pode decidir quem recebe o fertilizante, porque quem decidiu foi a moeda. Ensaios de campo desse tipo
+existem para o fertilizante e para muitas outras práticas agropecuárias, e um capítulo do ano~11 usa um deles.
+
+\omterm{def:g10:economic-models:randomised-experiment}{Experimentos randomizados} nem sempre são possíveis: ninguém pode fazer sorteio para decidir quais países
+terão direitos de propriedade seguros. O volume dos anos 6--9 apresentou o \emph{experimento natural}, no qual
+a história ou a natureza, e não o pesquisador, divide uma população em duas, como fez a divisão da Coreia.
+Um experimento natural vale apenas o que vale uma suposição: a de que, sem o tratamento, as duas partes
+teriam evoluído da mesma forma. Essa suposição não pode ser verificada diretamente, já que apenas um dos
+dois caminhos é observado para cada parte. O que pode ser verificado é o período anterior à divisão: se as
+duas partes já vinham se afastando, a suposição fica em dúvida.
+
+\begin{remark}[Por que o modelo de crescimento constante escapa de tudo isso]\label{rem:g10:economic-models:no-cause}
+O modelo do gráfico de abertura faz previsões sem afirmar causa alguma: ele diz ``se a taxa passada
+continuar, então\ldots'', e nada diz sobre por que a taxa é o que é. Isso a torna fácil de testar
+e impossível de usar para uma decisão, porque não consegue dizer o que mudaria se um país fizesse
+algo diferente. Os modelos dos próximos capítulos são causais: dizem o que acontece com
+as quantidades quando mudam um preço, um imposto ou uma tecnologia, \omterm{def:g10:economic-models:other-things-equal}{tudo o mais constante}. Eles são mais difíceis de
+testar, e o quadro de quatro pontos é o que este livro usa para mantê-los honestos.
+\end{remark}
+
+\section{Exercícios}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:1}
+Leia o gráfico de abertura. Aproximadamente, qual era a renda por pessoa nos Estados Unidos e na Argentina
+em 1929 e em 2022? Em qual país a curva observada permaneceu mais próxima de sua reta?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:2}
+Diga se cada afirmação é positiva ou normativa.
+\begin{enumerate}
+\item Em 2022, a renda por pessoa no Canadá era maior do que no Chile.
+\item Brenland deveria gastar mais com suas ferrovias.
+\item Se as tarifas de ônibus fossem gratuitas, o número de viagens de ônibus dobraria.
+\item O salário mínimo é injusto com os empregadores.
+\item A renda por pessoa na Argentina cresceu mais lentamente depois de 1929 do que antes.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:3}
+No modelo $y_t = y_0\,(1+g)^t$, quais variáveis são endógenas e quais são exógenas? No
+modelo da padaria $R = p\,q$ do \cref{ex:g10:economic-models:bakery}, qual variável é endógena?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:4}
+Leia o gráfico dos erros de previsão. Quantos países terminaram entre 75\,\% e 125\,\% da previsão de sua
+reta? Qual país ficou mais abaixo de sua reta, e qual ficou mais acima?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:5}
+``Quando o preço do sorvete sobe, vendem-se menos sorvetes.'' Em julho, o preço do sorvete
+subiu em Brenland e venderam-se mais sorvetes do que em maio. Isso contradiz a afirmação?
+Use a expressão \emph{\omterm{def:g10:economic-models:other-things-equal}{tudo o mais constante}} em sua resposta.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:6}
+A renda por pessoa de um país é \usd{20000} e cresce a uma taxa constante de 2\,\% ao ano. Calcule-a após
+10 anos e após 35 anos. Aproximadamente quantos anos são necessários para que dobre?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:7}
+% figdata: trend_points (CAN 2702, 8074, 45530)
+A renda por pessoa no Canadá era \usd{2702} em 1870 e \usd{8074} em 1929. Use
+o \cref{met:g10:economic-models:two-points} para encontrar a taxa de crescimento de 1870--1929, arredondada para duas
+casas decimais em por cento, e a previsão para 2022. O valor observado em 2022 foi \usd{45530}.
+Em quanto por cento a previsão errou?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:8}
+Dois países começam com a mesma renda por pessoa. Um cresce 2\,\% ao ano, e o outro, 1\,\%.
+Use a \cref{prop:g10:economic-models:ratio} para prever a razão entre suas rendas após 70 anos.
+No gráfico de abertura, as retas crescem 1.53\,\% (Estados Unidos) e 1.64\,\% (Argentina) ao ano.
+Por qual fator o modelo multiplica a razão entre a renda argentina e a americana ao longo dos 93 anos
+de 1929 a 2022? Em 1929 essa razão era 0.582: o que o modelo prevê para 2022?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:9}
+Leia o gráfico de dispersão de fertilizante e rendimento. Quantas vezes maior é o rendimento mediano dos países que usam
+\qty{100}{kg} ou mais de fertilizante por hectare do que o dos países que usam menos de
+\qty{10}{kg}? Explique por que esse número não é o \omterm{def:g10:economic-models:causal-effect}{efeito causal} do fertilizante sobre o rendimento.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:10}
+Entre países, o número de telefones celulares por cem habitantes é positivamente correlacionado com a
+expectativa de vida. Dê o nome de um \omterm{def:g10:economic-models:confounder}{fator de confusão}, e explique em duas frases como ele cria a correlação.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:11}
+Empresas que gastam mais em publicidade têm vendas maiores. Explique como a causalidade poderia ir, pelo menos em
+parte, das vendas para a publicidade. Em seguida, dê uma observação que aponte para um efeito da
+publicidade sobre as vendas.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:12}
+Dê duas observações, cada uma do tipo que poderia ser encontrado nos dados de um único país, que
+contradigam o modelo de crescimento constante da renda por pessoa. Para cada uma, diga qual hipótese do
+modelo ela contradiz.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:13}
+Um escritório agrícola em Brenland quer saber quanto \qty{50}{kg} de fertilizante por hectare aumenta o
+rendimento do milho. Ele pode trabalhar com 200 fazendas. Descreva um \omterm{def:g10:economic-models:randomised-experiment}{experimento randomizado}: como as
+fazendas são escolhidas para o tratamento, o que é medido e qual número estima o efeito. Explique por que
+deixar que os agricultores se voluntariem para o fertilizante daria uma resposta enganosa, e em que
+direção ela mais provavelmente erraria.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:14}
+% figdata: trend_fit (pred2022 50167 and 32520; act2022 58488 and 18292); trend_points (1929)
+As retas do gráfico de abertura, calculadas pelo computador, previram \usd{50167} para os Estados Unidos e
+\usd{32520} para a Argentina em 2022; os valores observados foram \usd{58488} e \usd{18292}. Em 1929 os
+valores foram \usd{11954} e \usd{6961}. Calcule a razão entre as rendas americana e argentina em
+1929, a razão prevista pelas retas para 2022 e a razão observada em 2022. Qual das previsões dos dois
+países contribuiu mais para o erro na razão? Explique por que esta observação
+contradiz o modelo, ainda que ambos os países tenham crescido.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:15}
+Em 2019 uma enchente destruiu a colheita na metade leste de um vale em Brenland, mas não na metade
+oeste. Um pesquisador compara as rendas das famílias agricultoras do leste e do oeste em 2020 para
+medir o efeito da enchente. O que o pesquisador precisa supor para que essa comparação meça o \omterm{def:g10:economic-models:causal-effect}{efeito
+causal} da enchente? Quais dados de antes de 2019 tornariam a suposição mais crível, e quais
+a colocariam em dúvida?
+\end{exercise}
+
+\section{Problema: tendência de Brenland}
+
+\begin{problem}[{Problema de fim de semana --- uma previsão feita em 2007, avaliada em 2025}]
+\label{pb:g10:economic-models:1}
+% figdata: brenland_gdppc (2000 24675, 2007 27027, 2009 25840, 2010 26170, 2014 27905,
+% 2019 29997, 2020 28371, 2025 31470; Brenland is invented, code/shared/country)
+No fim de 2007, um economista de Brenland é solicitado a prever o PIB real por pessoa para 2025. O
+escritório de estatística publica a série em dalens de 2015 por pessoa. Alguns de seus valores, inclusive
+os publicados posteriormente, são:
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ano & 2000 & 2007 & 2009 & 2010 & 2014 & 2019 & 2020 & 2025 \\
+\midrule
+dalens por pessoa & 24\,675 & 27\,027 & 25\,840 & 26\,170 & 27\,905 & 29\,997 & 28\,371 & 31\,470 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent O economista usa o modelo de crescimento constante, ajustado a 2000 e 2007 pelo
+\cref{met:g10:economic-models:two-points}. Arredonde as taxas de crescimento para duas casas decimais em por cento e os
+fatores anuais para quatro casas decimais.
+
+\medskip
+\noindent\textbf{Parte I --- Os dados.}
+\begin{enumerate}
+\item Em que percentual o PIB real por pessoa subiu de 2000 para 2007?
+\item Em que percentual ele mudou de 2007 para 2009?
+\item Em que percentual ele mudou de 2019 para 2020?
+\item No modelo do economista, o PIB real por pessoa de 2025 é uma \omterm{def:g10:economic-models:endogenous}{variável endógena} ou
+  exógena? E a taxa de crescimento?
+\item ``Brenland cresceu lentamente demais depois de 2008.'' Esta afirmação é positiva ou normativa?
+  Reescreva-a como uma \omterm{def:g10:economic-models:positive}{afirmação positiva} que a tabela possa verificar.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- A taxa ajustada.}
+\begin{enumerate}[resume]
+\item Calcule a razão entre 2007 e 2000 e a taxa de crescimento anual $g$ de 2000--2007.
+\item Verifique o ajuste: partindo do valor de 2000, o que o modelo fornece para 2007?
+\item Com essa taxa, aproximadamente quantos anos o PIB real por pessoa leva para dobrar?
+\item O que o modelo supõe sobre os anos após 2007? Cite um evento que, se ocorresse,
+  quebraria essa suposição.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- A projeção.}
+\begin{enumerate}[resume]
+\item O que o modelo prevê para 2009? Em que percentual o valor observado de 2009 ficou abaixo
+  dessa previsão?
+\item O que o modelo prevê para 2025?
+\item Calcule o erro de previsão em 2025: o valor observado menos a previsão, como percentual
+  da previsão.
+\item A diferença entre previsão e observação em 2025 equivale aproximadamente a quantos anos de crescimento à taxa
+  $g$, aproximadamente? Compare $(1+g)^6$ com a razão entre a previsão e o valor observado.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- O que quebrou.}
+\begin{enumerate}[resume]
+\item Calcule a taxa de crescimento de 2010--2019 a partir dos dois extremos. Compare-a com $g$.
+\item Suponha que o economista tivesse reiniciado a previsão a partir do valor observado de 2009, mantendo a
+  taxa $g$. Qual teria sido a previsão para 2025 e qual teria sido o erro?
+\item Compare os erros das questões 12 e 15. Qual suposição do modelo falhou mais: que a
+  taxa permanece a mesma, ou que nada interrompe o percurso?
+\item A queda de 2020 foi seguida por uma recuperação. Um único ano de renda em queda, por si só,
+  contradiz o modelo? Que padrão ao longo de vários anos o faria?
+\item Um segundo economista faz uma previsão em 2014, ajustando o modelo a 2000 e 2014. Calcule a taxa e
+  a previsão para 2025, bem como o erro.
+\item A previsão de 2014 errou por menos do que a de 2007. Isso mostra que o método dela era melhor?
+  Explique.
+\item Enuncie o resultado do problema em uma frase: o erro de previsão da previsão de 2007 em
+  2025, em por cento, e o evento ao qual se deve a maior parte dele.
+\end{enumerate}
+\end{problem}

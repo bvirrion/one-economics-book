@@ -1,0 +1,377 @@
+ \chapter{回归中的推断}\label{ch:b2:regression-inference}
+
+回归系数是一个估计量，其标准误说明它可能与被估计量相差多远。默认打印的标准误
+依赖于对误差项的假设，而真实数据常常违背这些假设：误差项的方差都相同，
+且彼此独立。本章陈述这些假设，说明在它们成立时最小二乘法为何是
+最佳线性估计量，并构造在它们不成立时依然有效的标准误。图表
+显示结论可能变化多大。
+
+\begin{openingchart}{异方差稳健标准误与经典标准误之比，对
+  以门诊就诊次数对保险计划与健康变量回归所得的每个系数；20\,190
+  人年。}{兰德健康保险实验，statsmodels randhie 数据集；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{常数},{共付比例对数},{免赔额计划},{激励对数},{最高支出对数},{身体受限},{慢性病},{健康良好},{健康状况一般},{健康不佳}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={稳健 / 经典},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+对大多数系数而言，两种标准误相差在 10\% 之内。对其中四个系数则不然：稳健
+标准误是经典标准误的 1.55 倍（针对自评健康状况差），是 1.29 倍（针对慢性病数量），
+是 1.25 倍（针对身体受限），是 1.18 倍（针对健康状况一般）。经典公式假设每个人的就诊次数
+同样难以预测；而病人的就诊次数远比健康者难以预测。
+
+\begin{recall}
+第一册中的内容：估计量、无偏估计量与一致估计量、标准误、置信区间、$t$ 与
+$F$ 分布、检验与 $p$ 值，以及中心极限定理。来自\cref{ch:b2:multiple-regression}：矩阵形式、
+\omterm{def:b2:multiple-regression:normal-equations}{正规方程}与 Frisch-Waugh-Lovell 定理。
+\end{recall}
+
+\section{高斯-马尔可夫定理}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[高斯-马尔可夫假设]\label{def:b2:regression-inference:gm-assumptions}
+对于 $y = X\beta + u$，\emph{高斯-马尔可夫假设}\index{高斯-马尔可夫假设}为：$X$ 列满秩；
+$E[u \mid X] = 0$；且 $\operatorname{Var}(u \mid X) = \sigma^2I$，即误差项彼此不相关，
+方差也都相同。
+\end{definition}
+
+\begin{definition}[同方差性]\label{def:b2:regression-inference:homoskedasticity}
+若给定回归元时误差项的方差对每个观测都相同，则称误差项为\emph{同方差的}\index{同方差的}，
+即 $\operatorname{Var}(u_i \mid X) = \sigma^2$；若其方差
+随观测而变，则称误差项为\emph{异方差的}\index{异方差的}。
+\end{definition}
+
+在前两个假设下，$\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ 是无偏的。在第三个假设下，
+$\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$，且 $\sigma^2$ 由
+$s^2 = e'e/(n - k)$ 估计。这些就是经典标准误。
+
+\begin{definition}[最佳线性无偏估计量]\label{def:b2:regression-inference:blue}
+若 $\beta$ 的一个估计量关于 $y$ 是线性的且无偏的，
+其方差矩阵在半正定矩阵的意义下不大于任何其他线性无偏估计量的方差矩阵，
+则称它为\emph{最佳线性无偏估计量}\index{最佳线性无偏估计量}。
+\end{definition}
+
+\begin{theorem}[高斯-马尔可夫定理]\label{thm:b2:regression-inference:gauss-markov}
+在\omterm{def:b2:regression-inference:gm-assumptions}{高斯-马尔可夫假设}下，最小二乘估计量是 $\beta$ 的\omterm{def:b2:regression-inference:blue}{最佳线性无偏估计量}。
+\end{theorem}
+
+\begin{proof}
+设 $\tilde\beta = Cy$ 为线性估计量，并记 $C = (X'X)^{-1}X' + D$。则 $E[\tilde\beta \mid X] = \beta + DX\beta$，因此
+无偏性对每个 $\beta$ 都成立，要求 $DX = 0$。于是 $\tilde\beta - \beta = Cu$，且
+$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$，由于 $DX = 0$。与最小二乘估计量方差的差为
+$\sigma^2DD'$，它是半正定的。
+\end{proof}
+
+程序比较了最小二乘法与另一个斜率的线性无偏估计量：按回归元分为上、下两半，
+取两半被解释变量的均值之差，再除以两半回归元均值之差。
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{最小二乘法与分组估计量
+的斜率估计，基于 20\,000 个模拟样本。}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{两者都以真实斜率 0.5 为中心；
+最小二乘法的方差更小，与定理的结论一致。}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+模拟中的方差分别为 0.01145 和 0.01508，公式给出的则为 0.01141 和 0.01521。该定理
+对有偏或非线性的估计量不作任何断言，一旦误差项为\omterm{def:b2:regression-inference:homoskedasticity}{异方差的}，则毫无结论可言。
+
+\section{正态误差：$t$ 与 $F$}\label{sec:b2:regression-inference:tf}
+
+若另外假设给定 $X$ 时误差项服从正态分布，则 $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ 服从
+$t$ 分布，自由度为 $n - k$；单个系数的置信区间与检验与第一册
+中的做法相同。同时存在多个约束时，需要另一个统计量。
+
+\begin{definition}[联合假设]\label{def:b2:regression-inference:joint-hypothesis}
+\emph{联合假设}\index{联合假设}是对系数施加的、同时检验的 $q \geq 2$ 个约束所组成的集合，
+例如 $\beta_2 = \beta_3 = \beta_4 = 0$。
+\end{definition}
+
+\begin{definition}[F 统计量]\label{def:b2:regression-inference:f-statistic}
+对 $q$ 个线性约束，\emph{F 统计量}\index{F 统计量}为 $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$，其中 $\mathit{SSR}_r$ 与 $\mathit{SSR}_u$ 分别是
+有约束与无约束回归的残差平方和。在经典假设与正态误差下，约束成立时它服从 $F(q, n - k)$
+分布。
+\end{definition}
+
+$F$ 统计量所检验的是，施加约束是否使残差平方和的增幅超过了随机波动所能解释的程度。该程序
+将其应用于兰德健康保险实验：实验中家庭被随机分配至不同的保险计划，
+这些计划使家庭承担的医疗费用比例各不相同。
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{以门诊就诊次数对保险计划与健康变量的回归；
+对三个健康虚拟变量的联合检验，分别手工计算与用 statsmodels 计算。}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{各项的系数、经典标准误与 $t$
+统计量；联合检验的 $F$ 统计量。}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+在保持其他计划变量和健康状况不变的情况下，对数共付比例每增加一个单位，就诊次数减少 0.17 次（$t = -8.41$）。
+以健康状况极好为参照，健康虚拟变量的 $t$ 统计量分别为 $-0.73$、$1.81$ 与 $5.53$；三者联合使
+残差平方和增加 667.9，得 $F = 11.78$，远高于 5\% 的临界值 2.605。两次
+计算都采用了经典方差。下一节讨论这样做是否恰当。
+
+\section{误差方差不相等}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{按拟合就诊次数排序后等分为二十组的人年，各组残差
+  的标准差与各组拟合值均值之间的关系。}{RAND Health Insurance Experiment, statsmodels 数据集 randhie；作者
+  计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={平均拟合就诊次数}, ylabel={残差标准差}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+在预测就诊次数最少的人年中，残差的标准差为 2.44；在预测就诊次数
+最多的人年中为 8.20。误差具有异方差性，经典方差公式不再适用。最小二乘估计量仍然
+无偏，但其方差现为
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+其中 $x_i'$ 为第 $i$ 个观测所对应的行（即 $X$ 的一行），$\sigma_i^2 = \operatorname{Var}(u_i \mid X)$（练习 11）。该式的形状使它获得
+“三明治”之名。
+
+\begin{definition}[异方差稳健标准误]\label{def:b2:regression-inference:robust-se}
+称\emph{异方差稳健标准误}\index{异方差稳健标准误}为
+式\eqref{eq:b2:regression-inference:sandwich} 中把每个 $\sigma_i^2$ 替换为平方残差 $e_i^2$ 后所得对角元素的平方根
+（HC0），通常再乘以 $n/(n - k)$ 得到（HC1）。
+\end{definition}
+
+每个 $e_i^2$ 对其 $\sigma_i^2$ 都是很差的估计，但中间的和式对大量观测取平均，因此在
+大样本中，无论异方差采取何种形式，稳健方差都是一致的。
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{手工计算三明治估计量，
+与 statsmodels 的结果对照。}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{经典、HC0 与 HC1 标准误；当样本含
+20\,190 个观测时，HC0 与 HC1 仅在小数点后第四位上有差异。}\label{out:b2:regression-inference:robust}
+
+使用错误的标准误时，检验会怎样？下面的程序抽取真实斜率为
+零、误差分散程度随解释变量增大而增大的样本，并统计名义水平为 5\% 的检验拒绝的频率。
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{真实原假设下的拒绝率，
+分别采用经典与稳健标准误。}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{经典检验在真实原假设下有四分之一的时间拒绝；
+稳健检验则接近名义水平 5\%。}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+经典检验在 25.4\% 的样本中拒绝原假设，是其所声称水平的五倍；稳健检验则为 5.7\%。
+对于\omterm{def:b2:regression-inference:joint-hypothesis}{联合假设}，$F$ 统计量的稳健版本采用稳健方差矩阵；在 RAND 数据中，
+健康虚拟变量的检验统计量由 11.78 降至 5.40，仍高于临界值（练习 6）。
+
+\section{聚类误差}\label{sec:b2:regression-inference:cluster}
+
+观测常以群组形式出现：同一班级中的学生、同一企业中的工人、同一城镇中的家庭，以及同一人在
+若干年间的观测。群组所共有的因素（如教师、经理或局部冲击）会使其
+成员的误差含有共同成分。若解释变量在群组内也是共有的，则样本所含的独立信息远少于
+其样本量所显示的。
+
+设共有 $G$ 组，每组 $m$ 个成员，解释变量 $x$ 对同一群组的每个成员都相同，误差
+的方差为 $\sigma^2$，同一群组成员之间的误差相关系数为 $\rho$。则（练习 12）有
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[Moulton因子]\label{def:b2:regression-inference:moulton}
+称 \emph{Moulton因子}\index{Moulton因子}为系数的真实标准误
+与经典标准误之比（误差在群组内相关时）。对于每组大小均为 $m$、解释变量在组内不变的情形，
+若误差相关系数为 $\rho$，则其值为 $\sqrt{1 + (m - 1)\rho}$。
+\end{definition}
+
+若每组 20 人、相关系数仅为 0.2，则该因子为 2.19：
+经典标准误还不到应有值的一半。
+
+\begin{definition}[聚类稳健标准误]\label{def:b2:regression-inference:cluster-se}
+称\emph{聚类稳健标准误}\index{聚类稳健标准误}为以下式替代三明治中间项所得的标准误：
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$，先在每个群组内部求和，使得
+误差在群组内可以任意相关，群组之间则相互独立。
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{五十组、每组二十人：经典、
+稳健与\omterm{def:b2:regression-inference:cluster-se}{聚类稳健标准误}，与估计量真实的离散程度相比较。}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{只有\omterm{def:b2:regression-inference:cluster-se}{聚类稳健标准误}接近
+估计量的真实标准差。}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+在 500 个样本中，斜率的标准差为 0.0696。经典标准误的平均值为 0.0323，而
+稳健标准误的平均值为 0.0322：对不等方差的稳健处理对群组内的相关毫无作用。
+\omterm{def:b2:regression-inference:cluster-se}{聚类稳健标准误}的平均值为 0.0684，为经典标准误的 2.115 倍，接近 \omterm{def:b2:regression-inference:moulton}{Moulton因子} 2.191。
+\omterm{def:b2:regression-inference:cluster-se}{聚类稳健标准误}需要较多的群组：其中间项是对各群组的平均，群组较少时该项本身波动很大，
+且往往偏小（周末问题中只有三个群组）。
+
+本章的 RAND 数据正属于此类。实验是将保险计划分配给家庭而非个人，
+并使每个家庭在数年内保持原有计划，因此计划变量对家庭中每个成员、每一年都相同，
+同一人的误差在各年之间相关。于是，计划系数的标准误应按家庭聚类，
+上文所列的经典标准误与稳健标准误很可能都偏小。本章所用的文件中
+没有家庭或个人标识符，因此无法进行聚类。
+
+\section{大样本结果}\label{sec:b2:regression-inference:asymptotic}
+
+若误差不服从正态分布，$t$ 分布与 $F$ 分布便不再精确。大样本给出的
+是近似结果，既不要求正态性，也不要求同方差性。
+
+\begin{definition}[渐近正态性]\label{def:b2:regression-inference:asymptotic-normality}
+称估计量 $\hat\theta$ 为\emph{渐近正态的}\index{渐近正态的}，若 $\sqrt n(\hat\theta - \theta)$ 依分布收敛
+于均值为零的正态分布（当 $n \to \infty$ 时）。
+\end{definition}
+
+\begin{theorem}[最小二乘估计量的大样本分布]\label{thm:b2:regression-inference:asymptotic}
+若观测 $(y_i, x_i)$ 独立同分布，$E[x_iu_i] = 0$，$Q = E[x_ix_i']$ 可逆，
+且相关矩均为有限，则 $\hat\beta$ 是一致的，$\sqrt n(\hat\beta - \beta)$ 依分布收敛
+于 $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$。
+\end{theorem}
+\admitted
+
+定理中的方差仍是三明治形式；其样本版本即为稳健方差矩阵。因此，由稳健标准误构造的 $t$ 统计量
+在大样本下近似服从标准正态分布，这正是为什么
+程序清单中的稳健检验拒绝频率接近 5\%。
+
+\section{自助法}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[自助法]\label{def:b2:regression-inference:bootstrap}
+\emph{自助法}\index{自助法}通过在许多样本上重新计算某一统计量来估计其抽样分布，
+这些样本是从数据中有放回地抽取的，并将样本视同总体。
+\end{definition}
+
+对回归系数作\omterm{def:b2:regression-inference:bootstrap}{自助法}时，有放回地抽取 $n$ 个观测（即行），做回归，保留
+该系数，重复一千次或更多次；保留下来的系数的标准差即为标准误。
+按行抽样使每个观测的回归元与误差保持在一起，因此结果对异方差稳健；对于
+分组数据则必须整组抽取。\omterm{def:b2:regression-inference:bootstrap}{自助法}对没有简单方差公式的统计量很有用。它并不能
+修正糟糕的设计：从只有三个群组的样本中抽取，得到的仍是三个群组。
+
+\begin{model}{经典线性模型}
+\assumes \omterm{def:b2:regression-inference:gm-assumptions}{高斯-马尔可夫假设}，以及为使 $t$ 分布和 $F$ 分布精确成立的正态误差。
+\predicts 最小二乘估计量是\omterm{def:b2:regression-inference:blue}{最佳线性无偏估计量}；经典标准误以及 $t$ 检验与 $F$ 检验
+在任何样本量下均具有所述性质。
+\tested 残差相对于拟合值的离散程度，以及经典标准误与稳健标准误、\omterm{def:b2:regression-inference:cluster-se}{聚类稳健
+标准误}的比较：在 RAND 数据上，残差的离散程度在各拟合值之间上升了三倍以上。
+\breaks 异方差使经典标准误在任一方向上都可能出错（模拟中的拒绝率
+为 25.4\%）；组内相关使其偏小，偏小的倍数为 \omterm{def:b2:regression-inference:moulton}{Moulton因子}；稳健标准误与\omterm{def:b2:regression-inference:cluster-se}{聚类稳健
+标准误}在大样本且群组数多时可修正这些问题，群组数少时则不能。
+\end{model}
+
+\section{练习}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+阅读开篇图表。哪些系数的稳健标准误比经典标准误大出 20\% 以上，
+哪些系数的稳健标准误更小？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+对程序清单 \texttt{t\_and\_f.py} 中的回归，解释 \texttt{physlm} 的系数，
+以及它的 $t$ 统计量（分别采用经典标准误和稳健标准误）。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+检验水平为 5\% 的检验，在 25.4\% 的模拟样本中拒绝了真实的原假设。这对于
+一位在此类数据中用经典标准误报告“显著”系数的研究者，意味着什么？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+学生分班上课，每班 25 人，班内误差的相关系数为 0.1。一个回归元在
+同一班级的每名学生中都相同。计算 \omterm{def:b2:regression-inference:moulton}{Moulton因子}，并说明每班样本相当于多少名独立学生。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+根据程序清单的输出，由两个残差平方和手算健康虚拟变量的 $F$ 统计量。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} 利用 RAND 数据，联合检验三个健康虚拟变量为零，并分别检验四个计划变量
+均为零，分别采用经典方差矩阵与稳健方差矩阵。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+在高斯-马尔可夫程序清单中，改用 $x$ 的最低和最高四分之一代替上下两半。先预测，再计算
+分组估计量的方差。它是否优于最小二乘估计量？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+修改检验水平程序清单，使误差为\omterm{def:b2:regression-inference:homoskedasticity}{同方差的}。先预测，再计算两个拒绝率。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+在聚类程序清单中，若误差在群组内互不相关，\omterm{def:b2:regression-inference:moulton}{Moulton因子}将是多少？若回归元
+在群组内有所变化，且同组成员之间不相关，结果又如何？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+证明：$\beta_1$ 的最小二乘估计量在 $y_i = \beta_0 + \beta_1x_i + u_i$ 中，是 $y_i$ 的线性函数，
+其权重之和为零，且满足 $\sum_iw_ix_i = 1$，并直接证明：在同方差下，任何其他满足
+这些条件的权重给出的方差都更大。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+由 $\hat\beta - \beta = (X'X)^{-1}X'u$ 推导 \eqref{eq:b2:regression-inference:sandwich}，并证明它在同方差下
+化为 $\sigma^2(X'X)^{-1}$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+推导 \eqref{eq:b2:regression-inference:moulton}。
+\end{exercise}
+
+\section{问题：Brenland 的企业普查}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{周末问题——Brenland 的企业普查：对数生产函数，稳健与聚类
+置信区间，规模报酬不变的检验，以及三个群组}]
+\label{pb:b2:regression-inference:1}
+Brenland 2025 年的普查涵盖三个行业共 500 家企业：农业 51 家、制造业 123 家和服务业 326 家。
+设 $y$ 为对数产出，$l$ 为对数工人数，$k$ 为对数资本，并估计 $y = \beta_0 + \beta_ll + \beta_kk + u$。
+
+\medskip
+\noindent\textbf{第一部分——对数生产函数。}
+\begin{enumerate}
+  \item 该回归对应的是哪一种生产函数？
+  \item $\beta_l$ 和 $\beta_k$ 衡量的是什么？
+  \item 给出估计值及 $R^2$。
+  \item $\beta_l + \beta_k$ 衡量的是什么？
+  \item 为什么误差 $u$ 较大的企业也可能雇用更多工人？这会对 $\hat\beta_l$ 产生什么影响？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——稳健与聚类置信区间。}
+\begin{enumerate}[resume]
+  \item 给出 $\hat\beta_k$ 的经典标准误。
+  \item 给出\omterm{def:b2:regression-inference:robust-se}{异方差稳健标准误}，并求 95\% 置信区间。
+  \item 给出按行业聚类的标准误。
+  \item 只有三个聚类时，区间应使用哪个临界值？
+  \item 给出聚类 95\% 置信区间。
+  \item 比较三个标准误。哪一个最小？这是否令人放心？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——规模报酬不变的检验。}
+\begin{enumerate}[resume]
+  \item 将规模报酬不变的假设写成一个约束条件。
+  \item 写出受约束回归。
+  \item 给出两个残差平方和。
+  \item 计算 $F$ 统计量。
+  \item 将其与 $F(1, 497)$ 的 5\% 临界值 3.86 进行比较。
+  \item 给出该检验的稳健版本。
+  \item 给出结论。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——三个聚类带来的变化。}
+\begin{enumerate}[resume]
+  \item 为什么由三个聚类得到的聚类稳健方差不可靠？
+  \item 三个聚类下的 $t$ 检验有多少自由度？
+  \item 为什么此处聚类标准误可能小于稳健标准误？
+  \item 行业数如此之少时，什么可以代替按行业聚类？
+  \item 若普查涵盖 300 个村庄，每个村庄有若干家企业，按村庄聚类会有帮助吗？
+  \item \omterm{def:b2:regression-inference:bootstrap}{自助法}能解决三个聚类的问题吗？
+  \item 陈述结论：资本弹性的稳健置信区间与聚类置信区间，以及关于规模报酬不变的结论。
+\end{enumerate}
+\end{problem}

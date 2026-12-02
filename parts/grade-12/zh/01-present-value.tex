@@ -1,0 +1,314 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g12-01. Compounding, yearly and continuous; discounting and the
+% present value of a stream; perpetuity and annuity; bond prices and yields; net present value; real and nominal rates.
+% Real numbers: figdata/grade-12/01-present-value/ (JST ltrate, bond_tr and cpi, USA and GBR 1980-2020; the perpetuity
+% price is computed as 100 / ltrate). Ledger: UK Debt Management Office notice of 27 March 2015 (undated gilts). The
+% bridge of the weekend problem is invented (a town in Brenland).
+\chapter{现值}\label{ch:g12:present-value}
+
+1981 年，美国政府若要借入长期资金，只能承诺每年支付 13.9\,\% 的收益率。2020 年，它只支付 0.9\,\%。每年支付一美元、永远持续的承诺，按
+这些收益率定价，1981 年值 7.2 美元，2020 年值 111.8 美元：同样的承诺，后者是前者的十五倍以上。
+% figdata: yields (USA 1981 13.91, 7.2; 2020 0.89, 111.8)
+
+未来收到的一美元，价值低于今天的一美元，因为今天的一美元可以按利息贷出。其差额大小取决于利率，
+也取决于支付时间有多远。本章把这一想法发展为一个工具，即\omterm{def:g12:present-value:present-value}{现值}，借助它可以给\omterm{def:g12:present-value:bond}{债券}定价、比较现在的一笔支付与以后的多笔支付，
+并判断一项投资是否值得其成本。
+
+\begin{openingchart}{美国和英国，1980--2020 年。左图：长期政府债券收益率，单位为每年百分之几。右图：永远每年支付 1 的承诺的价格，
+由该收益率按 $1/\text{收益率}$ 计算（这是计算值，而非市场价格）。}{Jordà--Schularick--Taylor Macrohistory Database；价格为计算所得}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, omtime, height=5.0cm, xmin=1980, xmax=2020, xtick={1980,1990,...,2020}]
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=16, ylabel={每年百分比}]
+\addplot[omDef, thick] table[x=year, y=usa_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_lt] {figdata/grade-12/01-present-value/out/yields.csv};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1984,15.2) {美国};
+\node[omThm, font=\scriptsize, anchor=west] at (axis cs:1995,11.5) {英国};
+\nextgroupplot[omtime, width=0.47\linewidth, ymin=0, ymax=140, ylabel={每年支付 1 的永续年金价格}]
+\addplot[omDef, thick] table[x=year, y=usa_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_perp] {figdata/grade-12/01-present-value/out/yields.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+六至九年级分册：复利与倍增时间。见\cref{ch:g10:price-indices}：\omterm{def:g10:price-indices:real-interest-rate}{实际利率}约等于名义利率减去通货膨胀率。
+数学各册：有限等比数列的和，$1 + q + \dots + q^{n-1} = (1 - q^n)/(1 - q)$，其中 $q \ne 1$；指数与对数；
+数列的极限。
+\end{recall}
+
+\section{复利}\label{sec:g12:present-value:compounding}
+
+设本金 $V$ 以年利率 $r$ 借出，每年计息一次，则 $V(1 + r)^t$ 为 $t$ 年后的本利和。若每年计息 $n$ 次，每次利率为 $r/n$，
+则本利和为 $V(1 + r/n)^{nt}$；计息越频繁，所得越多，但存在一个上限。
+
+\begin{proposition}[复利的极限]\label{prop:g12:present-value:limit}
+对任意实数 $r$，$(1 + r/n)^n \to e^r$（$n \to \infty$）。
+\end{proposition}
+\begin{proof}
+当 $n > |r|$ 时，$(1 + r/n)^n = \exp\bigl(n \ln(1 + r/n)\bigr)$。令 $x = r/n$，则 $n \ln(1 + r/n) = r \cdot \ln(1 + x)/x$（$r \ne 0$ 时），且 $\ln(1 + x)/x \to 1$，当
+$x \to 0$ 时成立，因为它正是 $\ln$ 在 1 处的导数。于是指数趋于 $r$，又 $\exp$ 连续，结论成立。（$r = 0$ 时两边都为 1。）
+\end{proof}
+
+\begin{definition}[连续复利]\label{def:g12:present-value:continuous-compounding}
+\emph{连续复利}\index{连续复利}是指按利率 $r$ 计息、计息次数无限增多时的极限：本金 $V$ 增长为 $Ve^{rt}$，$t$ 为年数。
+\end{definition}
+
+年利率 5\,\%，1000 经十年按年复利增长为 1628.89，按\omterm{def:g12:present-value:continuous-compounding}{连续复利}增长为 $1000e^{0.5} \approx 1648.72$，
+两者差别在利率较低时很小。
+
+\section{贴现与现值}\label{sec:g12:present-value:discounting}
+
+\begin{definition}[现值与贴现率]\label{def:g12:present-value:present-value}
+设一笔支付 $C$ 在 $t$ 年后到期，按年利率 $r$ 计算，其\emph{现值}\index{现值}为 $C/(1 + r)^t$：即今天按 $r$ 借出，
+到期时恰好增长为 $C$ 的那笔金额，所需时间为 $t$ 年。所用的利率 $r$ 即为\emph{贴现率}\index{贴现率}%
+\phantomsection\label{def:g12:present-value:discount-rate}，计算现值称为\emph{贴现}\index{贴现}%
+\phantomsection\label{def:g12:present-value:discounting}。
+\end{definition}
+
+一系列支付 $C_1, C_2, \dots, C_T$（每年年末一笔）的\omterm{def:g12:present-value:present-value}{现值}，等于各笔\omterm{def:g12:present-value:present-value}{现值}之和：
+\[ PV = \frac{C_1}{1 + r} + \frac{C_2}{(1 + r)^2} + \dots + \frac{C_T}{(1 + r)^T}. \]
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\small, x=2.2cm]
+\draw[->, thick] (0,0) -- (5.4,0) node[right] {年};
+\foreach \t/\lab in {0/0, 1/1, 2/2, 3/3, 5/T} {\draw (\t,0.1) -- (\t,-0.1) node[below] {$\lab$};}
+\node at (4,-0.3) {$\cdots$};
+\foreach \t/\c in {1/C_1, 2/C_2, 3/C_3, 5/C_T} {\draw[->, omThm] (\t,0.9) -- (\t,0.15); \node[omThm, above] at (\t,0.9) {$\c$};}
+\foreach \t/\f in {1/{\frac{1}{1+r}}, 2/{\frac{1}{(1+r)^2}}, 3/{\frac{1}{(1+r)^3}}, 5/{\frac{1}{(1+r)^T}}} {\draw[->, omDef, dashed] (\t,1.7) to[bend right=20] (0.05,0.25);
+  \node[omDef, above, font=\scriptsize] at (\t,1.75) {$\times\,\f$};}
+\end{tikzpicture}
+
+{\small 支付时间轴。每笔支付 $C_t$ 于第 $t$ 年末到期，通过乘以其\omterm{def:g12:present-value:present-value}{贴现}因子 $1/(1 + r)^t$ 折算到今天；
+其\omterm{def:g12:present-value:present-value}{现值}为各结果之和。}
+\end{omfigure}
+
+\begin{definition}[年金与永续年金]\label{def:g12:present-value:annuity}
+\emph{年金}\index{年金}是指在固定年数内每年年末支付相同金额的一系列支付。\emph{永续年金}\index{永续年金}%
+\phantomsection\label{def:g12:present-value:perpetuity}是指每年年末支付相同金额、永远持续的一系列支付。
+\end{definition}
+
+\begin{proposition}[年金与永续年金]\label{prop:g12:present-value:annuity}
+当利率 $r > 0$ 时，每年支付 $C$、持续 $T$ 年的\omterm{def:g12:present-value:annuity}{年金}\omterm{def:g12:present-value:present-value}{现值}为 $C\,\dfrac{1 - (1 + r)^{-T}}{r}$，而每年支付 $C$ 的\omterm{def:g12:present-value:annuity}{永续年金}\omterm{def:g12:present-value:present-value}{现值}为
+$C/r$。
+\end{proposition}
+\begin{proof}
+记 $q = 1/(1 + r)$，则\omterm{def:g12:present-value:annuity}{年金}价值为 $Cq(1 + q + \dots + q^{T-1}) = Cq\,(1 - q^T)/(1 - q)$。由 $1 - q = r/(1 + r)$ 可得 $q/(1 - q) = 1/r$，从而
+$C(1 - q^T)/r$。当 $T \to \infty$ 时，$q^T \to 0$（因 $0 < q < 1$），价值趋于 $C/r$。
+\end{proof}
+
+年利率 4\,\% 时，每年 7、持续 30 年的\omterm{def:g12:present-value:annuity}{年金}今天值 $7 \times 17.292 \approx 121.0$，而每年 7、永远持续的\omterm{def:g12:present-value:annuity}{永续年金}值 $7/0.04 = 175$：第 30 年之后的支付
+今天只值 54。
+
+\section{债券及其收益率}\label{sec:g12:present-value:bonds}
+
+\begin{definition}[债券与息票]\label{def:g12:present-value:bond}
+\emph{债券}\index{债券}是一种可以出售的证券形式的贷款：借款人承诺在固定日期支付固定款项。多数债券会支付\emph{息票}%
+\index{息票}\phantomsection\label{def:g12:present-value:coupon}，即每年一笔固定金额，并于到期时偿还面值。
+\end{definition}
+
+\begin{definition}[到期收益率]\label{def:g12:present-value:yield}
+\omterm{def:g12:present-value:bond}{债券}的\emph{到期收益率}\index{到期收益率}是使其各笔支付的\omterm{def:g12:present-value:present-value}{现值}之和等于其价格的\omterm{def:g12:present-value:present-value}{贴现率}。
+\end{definition}
+
+\begin{measure}[债券收益率是什么]
+\omterm{def:g12:present-value:bond}{债券}价格可在市场上观察到；其收益率则由该价格与承诺的支付算出。当长期政府\omterm{def:g12:present-value:bond}{债券}的收益率被公布时，如
+开篇图所示，它是某一较长期限（通常为十年）\omterm{def:g12:present-value:bond}{债券}的收益率。若支付如期兑现且\omterm{def:g12:present-value:bond}{债券}持有至到期，则收益率是一份兑现的承诺；
+但它并未反映会侵蚀这些支付的通货膨胀。
+\end{measure}
+
+\begin{proposition}[价格与收益率反向变动]\label{prop:g12:present-value:price-yield}
+支付 $C$ 的\omterm{def:g12:present-value:annuity}{永续年金}价格，在其收益率上升时下降；支付\omterm{def:g12:present-value:bond}{息票} $C$、随后再支付 $C + F$ 的两年期\omterm{def:g12:present-value:bond}{债券}价格亦然。
+\end{proposition}
+\begin{proof}
+\omterm{def:g12:present-value:annuity}{永续年金}的价格为 $C/y$，在 $y > 0$ 时递减。两年期\omterm{def:g12:present-value:bond}{债券}的价格为 $C/(1 + y) + (C + F)/(1 + y)^2$，是两项之和，每一项都随 $y$
+上升而递减，因为 $C$ 与 $C + F$ 均为正。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth, height=5.2cm, xmin=2, xmax=10, ymin=0, ymax=260, xlabel={收益率（每年百分比）}, ylabel={每 100 面值的价格},
+  grid=major, grid style={gray!20}]
+\addplot[omThm, thick, domain=2:10, samples=60] {500/x} node[pos=0.12, right, font=\scriptsize] {永续年金，每年 5};
+\addplot[omDef, thick, domain=2:10, samples=60] {5*(1-(1+x/100)^(-10))/(x/100) + 100*(1+x/100)^(-10)}
+  node[pos=0.72, above, font=\scriptsize] {十年期债券，息票 5};
+\draw[dashed, gray] (axis cs:5,0) -- (axis cs:5,100) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
+
+{\small 两只\omterm{def:g12:present-value:bond}{债券}（每年按每 100 面值支付 5）的价格与收益率关系：一只为\omterm{def:g12:present-value:annuity}{永续年金}，另一只为十年后偿还 100 的\omterm{def:g12:present-value:bond}{债券}。两者在 5\,\%
+收益率下价值均为 100；\omterm{def:g12:present-value:annuity}{永续年金}的价格随收益率变动幅度更大，因为其更多支付位于遥远的未来。}
+\end{omfigure}
+
+\begin{model}{以现值计算的债券价格}
+\assumes 承诺的支付是确定的；价格是按市场收益率计算的\omterm{def:g12:present-value:present-value}{现值}。
+\predicts 收益率上升时\omterm{def:g12:present-value:bond}{债券}价格下降，收益率下降时价格上升，且长期\omterm{def:g12:present-value:bond}{债券}的变动幅度大于短期\omterm{def:g12:present-value:bond}{债券}。
+\tested 与此相符：1981 年至 2020 年间，美国长期收益率从 13.9\,\% 降至 0.9\,\%；美国政府\omterm{def:g12:present-value:bond}{债券}的总回报指数
+  （价格加\omterm{def:g12:present-value:bond}{息票}）从 1979 年末的 100 升至 2020 年的 2396，经通胀调整后为 718（见下图）。其中
+  大部分上升来自再投资的\omterm{def:g12:present-value:bond}{息票}，因此该指数并未单独反映价格效应；检验应追踪长期与短期\omterm{def:g12:present-value:bond}{债券}的价格，
+  在相同的收益率变动下的变化。
+\breaks 当支付并不确定时：可能违约的借款人，其\omterm{def:g12:present-value:bond}{债券}价格即使在安全收益率下降时仍会下跌；当通胀高于预期时，固定
+  支付的购买力下降，这一点名义收益率并未反映。
+\end{model}
+% figdata: yields (USA 1981 13.91, 2020 0.89); bond_index (USA 2020 2396, real 718)
+
+\begin{omchart}{美国和英国长期政府债券的总回报，息票再投资，1980--2020 年，指数以 1979 年末为 100，对数刻度；
+名义值（实线）与扣除消费者价格通胀后的值（虚线）。}{Jordà--Schularick--Taylor Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.82\linewidth, height=5.4cm, xmin=1979, xmax=2020, ymode=log, ymin=70, ymax=5000, log ticks with fixed point,
+  ytick={100,200,500,1000,2000,5000}, ylabel={指数}, xtick={1980,1990,...,2020}]
+\addplot[omDef, thick] table[x=year, y=usa_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick] table[x=year, y=gbr_nom] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omDef, thick, dashed] table[x=year, y=usa_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\addplot[omThm, thick, dashed] table[x=year, y=gbr_real] {figdata/grade-12/01-present-value/out/bond_index.csv};
+\node[omThm, font=\scriptsize, anchor=east] at (axis cs:2004,2600) {英国};
+\node[omDef, font=\scriptsize, anchor=west] at (axis cs:1998,150) {美国};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[英国的永续债券]
+% ledger: g12:consols-2015
+永续\omterm{def:g12:present-value:bond}{债券}永远支付\omterm{def:g12:present-value:bond}{息票}，除非借款人选择回购，否则从不偿还本金。2015 年 7 月 5 日，英国政府按面值偿还了
+其债务中最后四只永续\omterm{def:g12:present-value:bond}{债券}，其中包括一种每年付息 2.5\,\%、每 100 面值付 2.50 的国债，共计 1.612 亿英镑；此次偿还完成了
+英国债务中此类\omterm{def:g12:present-value:bond}{债券}的全部清偿。
+\end{record}
+
+\section{净现值}\label{sec:g12:present-value:npv}
+
+\begin{definition}[净现值]\label{def:g12:present-value:npv}
+投资的\emph{净现值}\index{净现值}是其全部支付与收入的\omterm{def:g12:present-value:present-value}{现值}之和，成本计为负值；一项投资
+在该\omterm{def:g12:present-value:present-value}{贴现率}下净\omterm{def:g12:present-value:present-value}{现值}为正，则其收益高于按该利率放贷。
+\end{definition}
+
+一座现在花费 100（见下图）、此后 30 年每年带来净收入 7 的桥梁，在 4\,\% 时\omterm{def:g12:present-value:npv}{净现值}为 $-100 + 121.0 = 21.0$，在 6\,\% 时为 $-100 + 96.4 = -3.6$。同一
+项目是否值得兴建，取决于\omterm{def:g12:present-value:present-value}{贴现率}：\omterm{def:g12:present-value:present-value}{贴现率}越高，远期收入的计入权重越小。
+
+\begin{omchart}{桥梁净现值与贴现率的关系（虚构数据；周末问题）}{虚构数据}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.72\linewidth, height=5.0cm, xmin=0, xmax=8, ymin=-30, ymax=120, xlabel={贴现率（每年百分比）},
+  ylabel={以 百万 dalen 计}, xtick={0,1,...,8}]
+\addplot[omDef, thick] table[x=r, y=npv] {figdata/grade-12/01-present-value/out/bridge_npv.csv};
+\draw[gray] (axis cs:0,0) -- (axis cs:8,0);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+两条规则可保证计算准确。以当时货币计价的支付按名义利率\omterm{def:g12:present-value:present-value}{贴现}；以今日价格计价的支付按\omterm{def:g10:price-indices:real-interest-rate}{实际利率}\omterm{def:g12:present-value:present-value}{贴现}，该利率约等于名义利率
+减去预期通胀率。两者混用，即按名义利率\omterm{def:g12:present-value:present-value}{贴现}随物价增长的支付，或按\omterm{def:g10:price-indices:real-interest-rate}{实际利率}\omterm{def:g12:present-value:present-value}{贴现}固定支付，都会得出错误结果。并且，\omterm{def:g12:present-value:present-value}{贴现率}
+应为该笔资金在相近风险下于别处可获得的收益率。
+
+\section{练习}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:1}
+计算按年利率 3\,\% 借出 1000、借期 10 年、按年复利计息时的本利和。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:2}
+计算按年利率 6\,\% 借出 500、借期 12 年的本利和。将其与六至九年级分册中由 70 法则给出的倍增时间进行比较。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:3}
+求 5 年后到期的 1000 在年利率 4\,\% 下的\omterm{def:g12:present-value:present-value}{现值}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:4}
+求一年后到期的 200 与两年后到期的 200 在 5\,\% 下的\omterm{def:g12:present-value:present-value}{现值}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g12:present-value:5}
+根据开篇图，给出 1981 年和 2020 年美国的长期收益率，并计算每年支付 1 的\omterm{def:g12:present-value:annuity}{永续年金}在这两年的价格。价格上涨了多少倍？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:6}
+求年利率为 3\,\% 时，每年 1000、持续 20 年的\omterm{def:g12:present-value:annuity}{年金}的\omterm{def:g12:present-value:present-value}{现值}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:7}
+一笔金额为 10\,000 的贷款，年利率为 5\,\%，每年年末等额偿还，共 10 年。求每年的还款额。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:8}
+求每年支付 50 的\omterm{def:g12:present-value:annuity}{永续年金}在收益率为 4\,\% 与 5\,\% 时的价格，并求价格下降了百分之几。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:9}
+两种\omterm{def:g12:present-value:bond}{债券}各只支付一次 100：一种在一年后支付，另一种在十年后支付，除此之外不再支付。求两者在收益率为 3\,\% 和 4\,\% 时的价格，并分别求出各自的价格下降百分比。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:10}
+一台机器花费 1000 购得，每年可带来 300 的收益（按今日价格计算），持续 4 年。名义利率为 5\,\%，预期通货膨胀率为 2\,\%。用近似\omterm{def:g10:price-indices:real-interest-rate}{实际利率}，
+求其\omterm{def:g12:present-value:npv}{净现值}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g12:present-value:11}
+求 1000 在年利率为 5\,\% 时，10 年后按\omterm{def:g12:present-value:continuous-compounding}{连续复利}和按年复利计算的终值。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:12}
+某政府发行的\omterm{def:g12:present-value:bond}{债券}价格下跌，而同期限安全\omterm{def:g12:present-value:bond}{债券}的收益率也下降。这与\omterm{def:g12:present-value:bond}{债券}价格模型相矛盾吗？这说明了什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:13}
+一种两年期\omterm{def:g12:present-value:bond}{债券}在一年后支付\omterm{def:g12:present-value:bond}{息票} 5，两年后支付 105，售价为 96.38。通过解关于 $x = 1/(1 + y)$ 的二次方程，求其\omterm{def:g12:present-value:yield}{到期收益率}。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:14}
+利用复利极限的命题，证明 $(1 + r/n)^{nt} \to e^{rt}$，其中 $t > 0$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g12:present-value:15}
+项目 A 的成本为 100，十年后支付 150。项目 B 的成本为 100，每年支付 30，共支付 4 年。求两个项目在 2\,\% 和 5\,\% 时的\omterm{def:g12:present-value:npv}{净现值}，并解释
+排序为何改变。
+\end{exercise}
+
+\section{问题：桥梁融资}
+
+\begin{problem}[{周末问题——一座桥、它的价值与它的债券}]
+\label{pb:g12:present-value:1}
+Brenland 的某镇可以现在一次性支付 1 亿 dalen 建造一座桥。通行费每年带来 8，维护成本每年为 1，两者均在接下来的
+30 年的每年年末发生，此后这座桥报废。
+
+\medskip
+\noindent\textbf{第一部分——\omterm{def:g12:present-value:present-value}{现值}。}
+\begin{enumerate}
+\item 求年利率为 4\,\% 时第 1 年、第 10 年和第 30 年的\omterm{def:g12:present-value:present-value}{贴现}因子。
+\item 利用\omterm{def:g12:present-value:annuity}{年金}公式，求每年净收入为 7、年利率为 4\,\% 时的\omterm{def:g12:present-value:present-value}{现值}。
+\item 求该桥在 4\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。
+\item 求 2\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。
+\item 求 6\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——盈亏平衡利率。}
+\begin{enumerate}[resume]
+\item 解释为何\omterm{def:g12:present-value:npv}{净现值}随利率上升而下降。
+\item 求 5\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。它在哪两个已算出的利率之间变为零？
+\item 用二分法，求 5.5\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。
+\item 求 5.75\,\% 时的\omterm{def:g12:present-value:npv}{净现值}，并给出此时包含盈亏平衡利率的区间。
+\item 从长度为 2 个百分点（4\,\% 至 6\,\%）的区间出发，需要二分多少次，才能使利率的误差不超过 0.01 个百分点？本章中该桥\omterm{def:g12:present-value:npv}{净现值}的
+  图表给出了曲线，请从图中读出盈亏平衡利率。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——永续\omterm{def:g12:present-value:bond}{债券}。}
+\begin{enumerate}[resume]
+\item 该镇以收益率 4\,\% 发行永续\omterm{def:g12:present-value:bond}{债券}借入 100，每年须支付多少\omterm{def:g12:present-value:bond}{息票}？
+\item 在 30 年中，该镇每年用净通行费支付\omterm{def:g12:present-value:bond}{息票}，求剩余部分在 4\,\% 时的\omterm{def:g12:present-value:present-value}{现值}。
+\item 第 30 年之后，\omterm{def:g12:present-value:bond}{息票}须由税收支付。求这些\omterm{def:g12:present-value:bond}{息票}的今日\omterm{def:g12:present-value:present-value}{现值}，并验证第 12 题与第 13 题两者合起来，
+  恰好给出第 3 题的\omterm{def:g12:present-value:npv}{净现值}。
+\item 发行一年后，此类\omterm{def:g12:present-value:bond}{债券}的收益率升至 5\,\%。求该\omterm{def:g12:present-value:bond}{债券}每 100 面值的新价格。谁会受损？
+\item 一种两年期\omterm{def:g12:present-value:bond}{债券}先支付\omterm{def:g12:present-value:bond}{息票} 4、再支付 104，在 5\,\% 时价值为多少？为什么永续\omterm{def:g12:present-value:bond}{债券}的下跌幅度更大？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——结果解读。}
+\begin{enumerate}[resume]
+\item 通行费与维护成本随物价上涨，因此 7 是按今日价格计算的；名义利率为 6\,\%，预期通货膨胀率为 2\,\%。
+  应使用哪个利率，并求\omterm{def:g12:present-value:npv}{净现值}？
+\item 车流量不及预期，每年净收入仅为 5。求 4\,\% 时的\omterm{def:g12:present-value:npv}{净现值}。
+\item 求使 4\,\% 时\omterm{def:g12:present-value:npv}{净现值}为零的每年净收入。
+\item 给出两条理由，说明该桥的合适\omterm{def:g12:present-value:present-value}{贴现率}为何可能不同于该镇\omterm{def:g12:present-value:bond}{债券}的利率。
+\item 写出本题结果：4\,\% 时的\omterm{def:g12:present-value:npv}{净现值}和盈亏平衡\omterm{def:g12:present-value:present-value}{贴现率}。
+\end{enumerate}
+\end{problem}
+
+% figdata: bridge_key (npv2 56.8, npv4 21.0, npv6 -3.6, irr 5.66, bis5 7.6, bis55 1.7, bis575 -1.0)

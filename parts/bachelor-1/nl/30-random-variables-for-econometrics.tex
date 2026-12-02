@@ -1,0 +1,365 @@
+\chapter{Toevalsvariabelen voor de econometrie}\label{ch:b1:random-variables-for-econometrics}
+
+Men trekt willekeurig vijf mannen uit de 2\,490 van de PSID-steekproef en middelt hun
+verdiensten van 1978; men trekt er nog vijf en middelt opnieuw. Herhaald 10\,000 keer verspreiden de
+gemiddelden zich met een standaardafwijking van 6\,979 dollar rond het
+populatiegemiddelde van 21\,554 (dollar van 1982, zoals overal in dit hoofdstuk bij
+de verdiensten). % ledger: b1:nsw-1982dollars
+Met dertig mannen daalt de spreiding tot 2\,840; met
+tweehonderd, tot 1\,093. % figdata: means_stats
+% figdata: pop
+Elk cijfer ligt dicht bij de standaardafwijking van de populatie gedeeld door
+de wortel van de steekproefomvang. Dit hoofdstuk geeft de kansrekening
+achter die regel --- \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{voorwaardelijke verwachtingen}, de verdelingen die
+toetsen gebruiken, de wet van de grote aantallen en de centrale limietstelling ---
+en de gevallen waarin de regel niet opgaat.
+
+\begin{openingchart}{Steekproefgemiddelden van de verdiensten in 1978, 10\,000 steekproeven van 5 (licht),
+30 (blauw) en 200 (rood) mannen getrokken met teruglegging uit de PSID-steekproef,
+dichtheden per 10\,000 dollar; het populatiegemiddelde is gestreept.}{National
+Supported Work-vergelijkingssteekproef (PSID); simulatie met vaste startwaarde}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Steekproefgemiddelde van de verdiensten (dollar van 1982)}, ylabel={Dichtheid}, xmin=0, xmax=50000, ymin=0,
+  ymax=3.8, xtick={0,10000,...,50000}, width=0.7\linewidth, height=0.38\linewidth, scaled x ticks=false]
+  \addplot[gray, thick, const plot mark mid] table[x=mid, y=n5, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=n30, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=n200, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \draw[black, dashed] (axis cs:21553.9,0) -- (axis cs:21553.9,3.8);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De verdiensten zelf zijn rechtsscheef verdeeld (zie \cref{ch:b1:describing-data}); de
+gemiddelden van vijf zijn minder scheef, en de gemiddelden van tweehonderd lijken op een
+klokcurve gecentreerd op het populatiegemiddelde.
+
+\begin{recall}
+Toevalsvariabelen, verwachting, variantie, onafhankelijkheid, de binomiale en
+normale verdelingen, de wet van de grote aantallen kwamen aan bod in de
+wiskundeboeken op school; de centrale limietstelling wordt bewezen in het
+derde universitaire deel. Het beschrijven van data staat in \cref{ch:b1:describing-data}.
+\end{recall}
+
+\section{Verwachting, variantie, covariantie}\label{sec:b1:random-variables-for-econometrics:moments}
+
+Voor toevalsvariabelen $X$, $Y$ en getallen $a$, $b$ geldt: $\E[aX + b] = a\E[X] + b$, $\E[X + Y] = \E[X] + \E[Y]$
+en $\Var(aX + b) = a^2\Var(X)$.
+
+\begin{notation}
+De covariantie van twee toevalsvariabelen is $\Cov(X, Y) = \E[(X - \E X)(Y - \E Y)]$, gedefinieerd in
+de wiskundeboeken (in het tweede universitaire deel). Dan geldt
+$\Var(X + Y) = \Var(X) + \Var(Y) + 2\Cov(X, Y)$, en voor onafhankelijke $X_1, \dots, X_n$ met variantie $\sigma^2$,
+$\Var(\bar X) = \sigma^2/n$.
+\end{notation}
+
+\section{Gezamenlijke en voorwaardelijke verdelingen}\label{sec:b1:random-variables-for-econometrics:joint}
+
+\begin{definition}[Gezamenlijke en voorwaardelijke verdelingen]\label{def:b1:random-variables-for-econometrics:joint}
+\index{gezamenlijke verdeling}\index{voorwaardelijke verdeling}
+De \emph{gezamenlijke verdeling} van twee discrete toevalsvariabelen geeft
+$P(X = x, Y = y)$ voor elk paar; de marginale verdelingen zijn de som per rij en
+per kolom. De \emph{voorwaardelijke verdeling} van $Y$ gegeven $X = x$ is
+$P(Y = y \mid X = x) = P(X = x, Y = y)/P(X = x)$.
+\end{definition}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/joint_table.py}{1}{14}{Een \omterm{def:b1:random-variables-for-econometrics:joint}{gezamenlijke
+verdeling} uit een steekproef, met de marges, en een \omterm{def:b1:random-variables-for-econometrics:joint}{voorwaardelijke verdeling}.}\label{lst:b1:random-variables-for-econometrics:joint}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/joint_table.txt}{Van de mannen met meer
+dan 12 jaar scholing verdiende $39.2\%$ meer dan 30\,000 dollar; van de mannen met
+minder dan 12, $10.3\%$.}\label{out:b1:random-variables-for-econometrics:joint}
+
+\section{Voorwaardelijke verwachting}\label{sec:b1:random-variables-for-econometrics:cef}
+
+\begin{definition}[Voorwaardelijke verwachting]\label{def:b1:random-variables-for-econometrics:conditional-expectation}
+\index{voorwaardelijke verwachting}
+De \emph{voorwaardelijke verwachting} van $Y$ gegeven $X = x$ is $\E[Y \mid X = x] = \sum_y y\,P(Y = y \mid X = x)$.
+Als functie van $x$ is dit de voorwaardelijkeverwachtingsfunctie; $\E[Y \mid X]$ is die functie
+toegepast op $X$, een toevalsvariabele.
+\end{definition}
+
+\begin{theorem}[Wet van de herhaalde verwachtingen]\label{thm:b1:random-variables-for-econometrics:lie}
+\index{wet van de herhaalde verwachtingen}
+$\E\big[\E[Y \mid X]\big] = \E[Y]$.
+\end{theorem}
+
+\begin{proof}
+In het discrete geval,
+$\sum_x P(X = x)\sum_y y\,P(Y = y \mid X = x) = \sum_x\sum_y y\,P(X = x, Y = y) = \sum_y y\,P(Y = y) = \E[Y]$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/iterated.py}{1}{9}{De \omterm{thm:b1:random-variables-for-econometrics:lie}{wet
+van de herhaalde verwachtingen}, gecontroleerd op een steekproef: het gemiddelde van de
+voorwaardelijke gemiddelden, gewogen met de groepsaandelen.}\label{lst:b1:random-variables-for-econometrics:iterated}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/iterated.txt}{Gelijk aan het laatste
+afgedrukte cijfer.}\label{out:b1:random-variables-for-econometrics:iterated}
+
+\begin{proposition}[De beste voorspeller]\label{prop:b1:random-variables-for-econometrics:best}
+Onder alle functies $g$ is $\E[(Y - g(X))^2]$ het kleinst voor $g(X) = \E[Y \mid X]$.
+\end{proposition}
+
+\begin{proof}
+Zij $m(X) = \E[Y \mid X]$. Dan geldt $\E[(Y - g)^2] = \E[(Y - m)^2] + \E[(m - g)^2] + 2\E[(Y - m)(m - g)]$. Voorwaardelijk op
+$X = x$ is $m - g$ een getal en $\E[Y - m \mid X = x] = 0$, dus is de laatste term nul door de wet van
+herhaalde verwachtingen. De middelste term is minstens nul en is nul voor $g = m$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/best_predictor.py}{1}{14}{Drie
+voorspellers van de verdiensten op basis van scholing.}\label{lst:b1:random-variables-for-econometrics:best}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt}{Het voorwaardelijke gemiddelde
+voorspelt het best in de steekproef; een rechte lijn komt dichtbij.}\label{out:b1:random-variables-for-econometrics:best}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Jaren scholing}, ylabel={Gemiddelde verdiensten (dollar van 1982)}, xmin=7.5, xmax=17.5,
+  ymin=10000, ymax=35000, width=0.56\linewidth, height=0.36\linewidth, xtick={8,...,17},
+  scaled y ticks=false]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=education, y=re78, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small De voorwaardelijke gemiddelden van de verdiensten naar scholing (stippen) en de
+kleinstekwadratenlijn (rood): de lijn benadert de voorwaardelijke
+verwachtingsfunctie, met een gemiddelde kwadratische fout die slechts $1.4\%$ groter is.
+% computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt
+}
+\end{omfigure}
+
+\begin{definition}[Gemiddelde onafhankelijkheid]\label{def:b1:random-variables-for-econometrics:mean-independence}
+\index{gemiddelde onafhankelijkheid}
+$Y$ is \emph{gemiddeld onafhankelijk} van $X$ wanneer $\E[Y \mid X = x]$ niet van $x$ afhangt. Onafhankelijkheid
+impliceert gemiddelde onafhankelijkheid, die $\Cov(X, Y) = 0$ impliceert; geen van beide omkeringen geldt
+(zie \cref{exo:b1:random-variables-for-econometrics:mean-indep}).
+\end{definition}
+
+\section{De instrumenten}\label{sec:b1:random-variables-for-econometrics:laws}
+
+\begin{definition}[Chi-kwadraat-, Student-$t$- en $F$-verdelingen]\label{def:b1:random-variables-for-econometrics:laws}
+\index{chi-kwadraatverdeling}\index{Student-t-verdeling}\index{F-verdeling}
+Laat $Z, Z_1, \dots, Z_k$ onafhankelijke standaardnormale variabelen zijn. $V = Z_1^2 + \dots + Z_k^2$ heeft de
+\emph{chi-kwadraatverdeling} met $k$ vrijheidsgraden, $\chi^2_k$. Als $V$ onafhankelijk is
+van $Z$, heeft $Z/\sqrt{V/k}$ de \emph{Student-$t$-verdeling} met $k$ vrijheidsgraden. Als
+$V_1 \sim \chi^2_k$ en $V_2 \sim \chi^2_m$ onafhankelijk zijn, heeft $(V_1/k)/(V_2/m)$ de \emph{$F$-verdeling} met $k$
+en $m$ vrijheidsgraden.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={Dichtheid}, xmin=-4, xmax=4, ymin=0, ymax=0.42,
+  width=0.6\linewidth, height=0.36\linewidth, samples=121, domain=-4:4,
+  legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \addplot[omThm, thick, dashed] {1/(2*sqrt(2))*(1 + x^2/2)^(-1.5)};
+  \addplot[omDef, thick] {0.37960669*(1 + x^2/5)^(-3)};
+  \addplot[gray, thick, dotted] {0.39563218*(1 + x^2/30)^(-15.5)};
+  \legend{normaal, $t_2$, $t_5$, $t_{30}$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Student-$t$ tegen de normale: bij 2 vrijheidsgraden zijn de staarten
+veel zwaarder; bij 30 zijn de twee krommen nauwelijks te onderscheiden.}
+\end{omfigure}
+
+De constanten zijn de exacte normaliseringsfactoren: $1/(2\sqrt2)$ voor $t_2$, en
+$\Gamma(\frac{k+1}2)/(\sqrt{k\pi}\,\Gamma(\frac k2))$, wat $0.3796$ is voor $k = 5$ en $0.3956$ voor $k = 30$.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/distributions.py}{1}{16}{De
+kritieke waarden van de volgende twee hoofdstukken.}\label{lst:b1:random-variables-for-econometrics:critical}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/distributions.txt}{\omterm{def:b1:describing-data:quantile}{Kwantielen} van de
+bovenstaart bij $5\%$ en $2.5\%$.}\label{out:b1:random-variables-for-econometrics:critical}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/build_t.py}{1}{14}{Student-$t$-verdeling opgebouwd
+uit zijn definitie.}\label{lst:b1:random-variables-for-econometrics:build-t}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/build_t.txt}{De gesimuleerde
+\omterm{def:b1:describing-data:quantile}{kwantielen} komen binnen $0.03$ overeen met de exacte.}\label{out:b1:random-variables-for-econometrics:build-t}
+
+\begin{measure}[Een steekproef trekken in een computer]
+Een computer trekt ``willekeurige'' getallen uit een deterministische reeks die
+begint bij een \emph{seed}. Dezelfde seed geeft dezelfde trekkingen, zodat een
+simulatie opnieuw kan worden uitgevoerd en dezelfde cijfers oplevert; daarom legt elke
+simulatie in dit boek de seed vast. Een andere seed geeft andere
+cijfers en, als de simulatie groot genoeg is, dezelfde conclusies.
+\end{measure}
+
+\section{De wet van de grote aantallen en de centrale limietstelling}\label{sec:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Steekproefverdeling]\label{def:b1:random-variables-for-econometrics:sampling-distribution}
+\index{steekproefverdeling}
+De \emph{steekproefverdeling} van een statistiek is haar verdeling over
+herhaalde steekproeven van dezelfde omvang uit dezelfde populatie.
+\end{definition}
+
+Volgens de wet van de grote aantallen convergeert het gemiddelde van $n$ onafhankelijke trekkingen naar
+het populatiegemiddelde naarmate $n$ groeit.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/lln.py}{1}{12}{Een lopend gemiddelde
+van willekeurige trekkingen.}\label{lst:b1:random-variables-for-econometrics:lln}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/lln.txt}{Na 100\,000 trekkingen ligt het
+gemiddelde binnen ongeveer 30 dollar van dat van de populatie.}\label{out:b1:random-variables-for-econometrics:lln}
+
+\begin{theorem}[Centrale limietstelling]\label{thm:b1:random-variables-for-econometrics:clt}
+Als $X_1, X_2, \dots$ onafhankelijk zijn met dezelfde verdeling, gemiddelde $\mu$ en eindige variantie
+$\sigma^2$, dan geldt voor elke $z$, $P\big(\sqrt n(\bar X_n - \mu)/\sigma \le z\big) \to \Phi(z)$ voor $n \to \infty$, waarbij $\Phi$ de standaard
+normale verdelingsfunctie is.
+\end{theorem}
+
+\admitted{Bewezen in de wiskundereeks, derde universitaire deel.}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/clt.py}{1}{17}{De getallen van de openingsgrafiek:
+de spreiding en de \omterm{def:b1:describing-data:skewness}{scheefheid} van de steekproefgemiddelden.}\label{lst:b1:random-variables-for-econometrics:clt}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/clt.txt}{De spreiding volgt
+$\sigma/\sqrt n$; de \omterm{def:b1:describing-data:skewness}{scheefheid} daalt van $1.24$ naar $0.12$.}\label{out:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Aselecte steekproef]\label{def:b1:random-variables-for-econometrics:random-sample}
+\index{aselecte steekproeftrekking}\index{aselecte steekproef}
+Een \emph{aselecte steekproef} van omvang $n$ is een verzameling van $n$ waarnemingen die
+onafhankelijk uit één populatie zijn getrokken, elk met de verdeling van die
+populatie; het trekken ervan is \emph{aselecte steekproeftrekking}.
+\end{definition}
+
+\begin{model}{Aselecte steekproeftrekking}
+\assumes Waarnemingen die onafhankelijk uit één populatie zijn getrokken, met een
+eindige variantie.
+\predicts Steekproefgemiddelden gecentreerd rond het populatiegemiddelde, met de standaardafwijking
+$\sigma/\sqrt n$, en bij grote $n$ bij benadering normaal.
+\tested Gecontroleerd, niet getest, met simulatie uit een echte, scheve
+populatie (openingsgrafiek): de standaardafwijkingen van de gemiddelden liggen
+binnen $1\%$ van $\sigma/\sqrt n$ voor 5, 30 en 200 mannen, % figdata: means_stats
+maar de trekkingen zijn onafhankelijk door de opzet. Of de waarnemingen van een echte enquête onafhankelijk zijn,
+is een kwestie van hoe die is getrokken; een toets
+vergelijkt de schattingen met een bekend totaal, of de spreiding van de schattingen
+met de spreiding die het ontwerp impliceert (zie \cref{ch:b1:sampling-and-inference}).
+\breaks Afhankelijke trekkingen --- maanden van één \omterm{def:b1:economic-data-python:shapes}{tijdreeks}, leden van één
+gezin, leerlingen uit één klas --- maken de spreiding groter dan $\sigma/\sqrt n$ (het
+tweede studiejaar behandelt ze); populaties met zulke zware staarten dat de
+variantie niet bestaat, laten de gemiddelden veel trager stabiliseren.
+\end{model}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/heavy_tails.py}{1}{10}{Twintig
+steekproefgemiddelden van een populatie zonder variantie.}\label{lst:b1:random-variables-for-econometrics:heavy}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt}{Tienduizend keer zoveel data
+verkleint de spreiding van de gemiddelden slechts met een factor van
+ongeveer 36.}\label{out:b1:random-variables-for-econometrics:heavy}
+
+Bij een eindige variantie zou tienduizend keer zoveel data de
+spreiding honderdvoud verkleinen. Hier, van steekproeven van 100 tot steekproeven van een miljoen, krimpt de
+spreiding van $10.12$ naar $0.28$, een factor 36. % computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt
+
+\section*{Oefeningen}\label{sec:b1:random-variables-for-econometrics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:linear}
+$\E[X] = 5$ en $\Var(X) = 2$. Bereken $\E[2X + 3]$ en $\Var(2X + 3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:cond}
+Bereken uit de afgeronde gezamenlijke tabel van \cref{out:b1:random-variables-for-econometrics:joint}
+$P(\text{over } 30\,000 \mid \text{meer dan 12 jaar})$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:read}
+Geef uit \cref{out:b1:random-variables-for-econometrics:clt} de standaardafwijking van de
+gemiddelden voor $n = 30$ en vergelijk die met $\sigma/\sqrt{30}$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:predict}
+Voorspel de standaardafwijking van de gemiddelden voor $n = 120$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:two-groups}
+$40\%$ van een populatie zit in groep A, met gemiddelde verdiensten 10, en $60\%$ in groep B,
+met gemiddelde 20. Bereken de gemiddelde verdiensten.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:var-sum}
+$\Var(X) = 4$, $\Var(Y) = 9$, $\Cov(X, Y) = 1.5$. Bereken $\Var(X + Y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:interval}
+Gebruik de centrale limietstelling en de populatiewaarden van
+\cref{out:b1:random-variables-for-econometrics:clt}, geef het interval dat $95\%$ van de
+gemiddelden van 200 mannen bevat.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:chi2}
+Bereken het gemiddelde en de variantie van $\chi^2_k$, met behulp van $\E[Z^2] = 1$ en $\E[Z^4] = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:brothers}
+Een enquête onder $n$ mannen trekt $n/2$ paren broers, van wie de verdiensten
+binnen elk paar een correlatie $\rho > 0$ hebben. Voorspel de variantie van het gemiddelde.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:best}
+Bewijs \cref{prop:b1:random-variables-for-econometrics:best} door $\E[(Y - c)^2 \mid X = x]$ te schrijven als
+functie van het getal $c$, voor elke $x$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:mean-indep}
+Toon aan dat gemiddeld onafhankelijk zijn nul covariantie impliceert, en geef een voorbeeld
+van nul covariantie zonder gemiddeld onafhankelijk te zijn.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:fail}
+Welk simulatieresultaat zou laten zien dat de normale benadering faalt voor
+gemiddelden van 30 trekkingen uit een gegeven populatie?
+\end{exercise}
+
+\section{Probleem: De Brenlandse loterij van enquêtes}\label{sec:b1:random-variables-for-econometrics:problem}
+
+\begin{problem}[{Weekendprobleem --- een populatie, en 10\,000 enquêtes ervan}]\label{pb:b1:random-variables-for-econometrics:lottery}
+Beschouw de 2\,000 huishoudens van de enquête van Brenland (verzonnen) als de hele
+populatie. Enquêtebureaus trekken 100 huishoudens met teruglegging; een script
+simuleert 10\,000 van zulke enquêtes met een vaste seed.
+
+\medskip\noindent\textbf{Deel I --- Een gezamenlijke verdeling.} Classificeer huishoudens naar
+grootte (1 tot 5) en naar \omterm{def:b1:national-accounts-in-depth:gni}{beschikbaar inkomen} (onder 20\,000, van 20\,000 tot 30\,000,
+of 30\,000 of meer dalen).
+\begin{enumerate}
+  \item Geef de marginale verdeling van de grootte.
+  \item Geef $P(\text{grootte } 1, \text{ inkomen } 30\,000 \text{ of meer})$.
+  \item Geef $P(\text{inkomen } 30\,000 \text{ of meer} \mid \text{grootte } 1)$ en $\mid \text{grootte } 4$.
+  \item Zijn grootte en inkomen onafhankelijk?
+  \item Waarom zouden grotere huishoudens een hoger inkomen kunnen hebben?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- Voorwaardelijke verwachtingen.}
+\begin{enumerate}[resume]
+  \item Geef het gemiddeld inkomen naar grootte van het huishouden.
+  \item Controleer de wet van de iteratieve verwachtingen.
+  \item Is het inkomen gemiddeld onafhankelijk van de grootte?
+  \item Welke voorspeller van inkomen op basis van grootte heeft de kleinste gemiddelde kwadratische fout?
+  \item Zou het gemiddeld inkomen per persoon zich op dezelfde manier gedragen?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- De steekproefverdeling.}
+\begin{enumerate}[resume]
+  \item Geef het populatiegemiddelde en de standaardafwijking.
+  \item Voorspel de standaardafwijking van de gemiddelden van de enquêtes.
+  \item Geef de gesimuleerde standaardafwijking.
+  \item Binnen welke afstand van het ware gemiddelde vallen $95\%$ van de gemiddelden van de enquêtes, volgens de simulatie?
+  \item En volgens de centrale limietstelling?
+  \item Hoe zou de afstand veranderen bij 400 huishoudens?
+  \item Waarom trekken met teruglegging?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- Een $t$-statistiek.} Bereken in elke enquête
+$t = (\bar y - \mu)/(s/\sqrt{100})$ met $s$ de standaardafwijking van de enquête.
+\begin{enumerate}[resume]
+  \item Welke verdeling zou $t$ hebben als de inkomens normaal waren?
+  \item Geef het bovenste $2.5\%$-kwantiel van $t_{99}$.
+  \item Welk aandeel van de enquêtes heeft $|t|$ boven die grens?
+  \item Geef de standaardafwijking van de 10\,000 waarden van $t$.
+  \item Waarom ligt het aandeel dicht bij $5\%$, hoewel de inkomens scheef zijn?
+  \item Wat zou ervoor zorgen dat het ver van $5\%$ af ligt?
+  \item Wat leert een enquêtebureau uit de $t$ van één enquête, wanneer $\mu$ onbekend is?
+  \item Formuleer het resultaat: binnen welke afstand van de waarheid ligt het gemiddelde inkomen van 100 huishoudens in $95\%$ van de enquêtes?
+\end{enumerate}
+\end{problem}

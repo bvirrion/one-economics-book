@@ -1,0 +1,453 @@
+\chapter{Spellen met onvolledige informatie}\label{ch:b2:bayesian-games}
+
+In een veiling met gesloten biedingen kent elke bieder de waarde van het object voor zichzelf, maar niet
+wat het voor de anderen waard is. De speltheorie voorspelt hoeveel onder haar waarde een bieder moet bieden in een eerste-prijsveiling,
+waarbij de winnaar haar eigen bod betaalt: met waarden die gelijkmatig tussen nul en een maximum verdeeld zijn, moet een bieder met twee concurrenten
+twee derde van haar waarde bieden, en een bieder met vijf concurrenten vijf zesde. De grafiek vergelijkt die voorspelling met
+de biedingen van achttien proefpersonen in een laboratoriumexperiment.
+
+\begin{openingchart}{Gefitte bieding per eenheid waarde van elk van achttien proefpersonen in laboratoriumveilingen met eerste prijs,
+  met waarden uniform verdeeld tussen 0 en 30 dollar, biedend tegen 2 concurrenten en tegen 5. De gestreepte
+  lijnen zijn de voorspellingen van het risiconeutrale evenwicht, 2/3 en 5/6.}{Bajari en Horta\c{c}su (2003), Tabel~1,
+  op de experimenten van Dyer, Kagel en Levin (1989)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.3, xmax=18.7, ymin=0.6, ymax=1.0, xlabel={Proefpersoon},
+    ylabel={Bieding per dollar waarde}, xtick={1,3,...,17}, width=0.85\linewidth, height=0.45\linewidth,
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2,
+    /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=subject, y=slope3]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[only marks, mark=square*, mark size=1.8pt, omThm] table[x=subject, y=slope6]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[omDef, dashed, domain=0.3:18.7, samples=2, forget plot] {2/3};
+  \addplot[omThm, dashed, domain=0.3:18.7, samples=2, forget plot] {5/6};
+  \legend{3 bieders, 6 bieders}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:bh2003-design, b2:bh2003-t1
+% figdata: bids_summary (above3 18, above6 14, at6 1, below6 3, mean3 0.811, mean6 0.867)
+Met twee concurrenten bood elk van de achttien proefpersonen meer dan de voorspelling: gemiddeld 81 cent per dollar
+waarde, tegen 67. Met vijf concurrenten stegen de biedingen, zoals voorspeld, en kwamen ze veel dichter bij de voorspelling:
+veertien proefpersonen boden boven 5/6, één precies daarop en drie eronder, met een gemiddelde van 87 cent.
+
+Tot nu toe kende elke speler de uitbetalingen van de anderen. Bieders kennen die niet; een onderneming kent de kosten van
+haar concurrent niet, en een werkgever de aanleg van een sollicitant niet. Dit hoofdstuk breidt het \omterm{def:b2:static-games:nash-equilibrium}{Nash-evenwicht} uit tot spellen waarin spelers
+private informatie hebben, past het toe op veilingen en laat zien waarom een bieder die niet nadenkt over de informatie die de winst onthult
+daar vaak spijt van krijgt.
+
+\begin{recall}
+Uit \cref{ch:b2:static-games,ch:b2:dynamic-games}: \omterm{def:b2:static-games:nash-equilibrium}{Nash-evenwicht}, dominantie en \omterm{def:b2:dynamic-games:spe}{deelspelperfect evenwicht}.
+Uit \cref{ch:b2:expected-utility}: verwachte nutswaarde en \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie}. Uit het boek van het eerste jaar:
+Cournot-concurrentie.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b2:bayesian-games:symbols}
+$\theta_i$ is het \omterm{def:b2:bayesian-games:type}{type} van speler $i$ en $p(\cdot)$ een kans. In veilingen is $n$ het aantal bieders, $v_i$ de waarde van bieder $i$, $b_i$
+haar bod en $r$ een \omterm{def:b2:expected-utility:rra}{coëfficiënt van relatieve risicoaversie}. In het model met gemeenschappelijke waarde is $V$ de gemeenschappelijke waarde, $s_i = V + \varepsilon_i$
+het signaal van bieder $i$ en $\bar\varepsilon$ de grootst mogelijke fout.
+\end{notation}
+
+\section{Typen en overtuigingen}\label{sec:b2:bayesian-games:types}
+
+\begin{definition}[Type]\label{def:b2:bayesian-games:type}
+Het \emph{type}\index{type (van een speler)} van een speler is de private informatie die zij heeft wanneer zij kiest: haar
+waarde voor een object, haar kosten, haar aanleg. Haar uitbetalingen kunnen afhangen van haar eigen type en van de typen van de anderen.
+\end{definition}
+
+\begin{definition}[Gemeenschappelijke a-priorikansverdeling]\label{def:b2:bayesian-games:common-prior}
+Spelers delen een \emph{gemeenschappelijke a-priorikansverdeling}\index{gemeenschappelijke a-priorikansverdeling} wanneer het profiel van \omterm{def:b2:bayesian-games:type}{typen}
+getrokken wordt uit één kansverdeling die elke speler kent. Elke speler vormt dan haar overtuigingen over de \omterm{def:b2:bayesian-games:type}{typen} van de anderen door
+die verdeling te conditioneren op haar eigen \omterm{def:b2:bayesian-games:type}{type}.
+\end{definition}
+
+\begin{definition}[Bayesiaans spel]\label{def:b2:bayesian-games:bayesian-game}
+Een \emph{bayesiaans spel}\index{bayesiaans spel} bestaat uit spelers, hun acties, hun mogelijke \omterm{def:b2:bayesian-games:type}{typen}, een \omterm{def:b2:bayesian-games:common-prior}{gemeenschappelijke
+a-priorikansverdeling} over profielen van \omterm{def:b2:bayesian-games:type}{typen}, en uitbetalingen die afhangen van de acties en de \omterm{def:b2:bayesian-games:type}{typen}. Een strategie is een functie die
+aan elk van de \omterm{def:b2:bayesian-games:type}{typen} van een speler een actie toekent.
+\end{definition}
+
+Conditioneren gebruikt de regel van Bayes: de kans op $A$ gegeven $B$ is $p(A \mid B) = p(B \mid A)\,p(A)/p(B)$. Als 30 procent van
+de visgronden rijk is, en een onderzoek meldt ``rijk'' voor 80 procent van de rijke gronden en 20 procent van de arme,
+dan verhoogt een melding van ``rijk'' de kans dat een grond rijk is tot $0.24/(0.24 + 0.14) = 0.63$
+(zie \cref{exo:b2:bayesian-games:7}). Wanneer \omterm{def:b2:bayesian-games:type}{typen} onafhankelijk zijn, zoals in het grootste deel van dit hoofdstuk, zegt
+het eigen \omterm{def:b2:bayesian-games:type}{type} van een speler niets over dat van de anderen, en haar overtuigingen zijn gelijk aan de a-priorikansverdeling zelf.
+
+\section{Bayesiaans Nash-evenwicht}\label{sec:b2:bayesian-games:bne}
+
+\begin{definition}[Bayesiaans Nash-evenwicht]\label{def:b2:bayesian-games:bne}
+Een \emph{bayesiaans Nash-evenwicht}\index{bayesiaans Nash-evenwicht} is een profiel van strategieën waarin elk
+\omterm{def:b2:bayesian-games:type}{type} van elke speler een actie kiest die haar verwachte uitbetaling maximaliseert, gegeven haar overtuigingen over de
+\omterm{def:b2:bayesian-games:type}{typen} van de anderen en de strategieën van de anderen.
+\end{definition}
+
+De cruciale stap is dat een speler moet voorspellen wat elk \omterm{def:b2:bayesian-games:type}{type} van haar concurrent zou doen, omdat zij niet weet met welk
+\omterm{def:b2:bayesian-games:type}{type} ze te maken heeft. Neem twee ondernemingen die concurreren in hoeveelheden met vraag $p = 12 - Q$. De eenheidskosten van onderneming 1 zijn 2 en
+bekend bij beide. De kosten van onderneming 2 zijn 4 of 2, elk met kans één half, en alleen onderneming 2 kent ze. Een onderneming 2 met hoge
+kosten reageert optimaal met $q_2^H = (12 - 4 - q_1)/2$, een met lage kosten met $q_2^L = (12 - 2 - q_1)/2$. Onderneming 1 reageert optimaal op de
+\emph{verwachte} output van onderneming 2, $q_1 = (12 - 2 - \tfrac12 q_2^H - \tfrac12 q_2^L)/2$. Met de drie vergelijkingen opgelost,
+\[
+q_1 = 3.667, \qquad q_2^H = 2.167, \qquad q_2^L = 3.167.
+\]
+Bij volledige informatie zou een onderneming 2 met hoge kosten, tegenover een onderneming 1 die 4 produceert, 2 produceren; hier produceert zij meer,
+omdat onderneming 1, onzeker, minder produceert dan tegenover een bekende concurrent met hoge kosten. Een onderneming 2 met lage kosten produceert minder
+dan de output van 3.333 bij volledige informatie, om de tegenovergestelde reden.
+
+\section{Veilingen met private waarden}\label{sec:b2:bayesian-games:auctions}
+
+\begin{definition}[Onafhankelijke private waarden]\label{def:b2:bayesian-games:private-values}
+In een veiling met \emph{onafhankelijke private waarden}\index{onafhankelijke private waarden} is de waarde van elke bieder voor
+het object haar \omterm{def:b2:bayesian-games:type}{type}, dat alleen zij kent, getrokken uit een verdeling die alle bieders kennen, en
+niet beïnvloed door wat de anderen weten.
+\end{definition}
+
+\begin{definition}[Eerste-prijsveiling met gesloten biedingen]\label{def:b2:bayesian-games:first-price}
+In een \emph{eerste-prijsveiling met gesloten biedingen}\index{eerste-prijsveiling met gesloten biedingen} doet elke bieder één bod
+zonder de biedingen van de anderen te zien; de hoogste bieder wint en betaalt haar eigen bod.
+\end{definition}
+
+\begin{definition}[Tweede-prijsveiling met gesloten biedingen]\label{def:b2:bayesian-games:second-price}
+In een \emph{tweede-prijsveiling met gesloten biedingen}\index{tweede-prijsveiling met gesloten biedingen} doet elke bieder één
+bod zonder de biedingen van de anderen te zien; de hoogste bieder wint en betaalt het op één na hoogste bod.
+\end{definition}
+
+\begin{proposition}[Bieden van de eigen waarde]\label{prop:b2:bayesian-games:truthful}
+In een \omterm{def:b2:bayesian-games:second-price}{tweede-prijsveiling met gesloten biedingen} en private waarden is het bieden van de eigen waarde een zwak dominante strategie.
+\end{proposition}
+
+\begin{proof}
+Veronderstel dat de biedingen van de anderen vaststaan en dat $m$ het hoogste daarvan is. Een bieder met waarde $v$ die $v$ biedt, wint wanneer $v > m$ en verdient $v
+- m > 0$; in het andere geval verliest zij en verdient zij 0. Bieden met $b > v$ verandert de uitkomst alleen wanneer $v < m < b$: zij wint dan en verdient
+$v - m < 0$. Bieden met $b < v$ verandert de uitkomst alleen wanneer $b < m < v$: zij verliest dan een winst van $v - m > 0$. Haar bod bepaalt of zij
+wint, nooit wat zij betaalt, dus geen ander bod is ooit beter dan $v$, en elk ander bod is voor sommige biedingen van de anderen slechter.
+\end{proof}
+
+In een eerste-prijsveiling levert het bieden van de eigen waarde een uitbetaling van nul op, dus schuiven bieders hun biedingen naar beneden. Met waarden
+uniform verdeeld over $[0, 1]$, veronderstel dat de anderen een vast aandeel $k$ van hun waarden bieden. Een bieder met waarde $v$ die $b$ biedt, verslaat één
+concurrent met kans $p(k v_j < b) = b/k$, en alle $n - 1$ met kans $(b/k)^{n-1}$. Zij maximaliseert $(v - b)(b/k)^{n-1}$. De
+eerste-orde-voorwaarde, $(n - 1)(v - b) = b$, geeft $b = (n - 1)v/n$, wat van de veronderstelde vorm is, met $k = (n - 1)/n$.
+
+\begin{proposition}[Eerste-prijsbiedingen met uniforme waarden]\label{prop:b2:bayesian-games:first-price-bids}
+In een eerste-prijsveiling met $n$ risiconeutrale bieders wier waarden onafhankelijk en uniform verdeeld zijn over $[0, 1]$, is elke
+bieder die $b(v) = (n - 1)v/n$ biedt een \omterm{def:b2:bayesian-games:bne}{bayesiaans Nash-evenwicht}.
+\end{proposition}
+
+\begin{proof}
+Gegeven de strategieën van de anderen laat de afleiding zien dat $(n - 1)v/n$ de verwachte uitbetaling van de bieder maximaliseert onder biedingen
+in $[0, k]$: de doelfunctie is nul bij $b = 0$ en bij $b = v$, en stijgt en daalt daartussen. Een bod boven $k$, het hoogste bod dat een
+concurrent doet, wint zeker, maar een bod onder $k$ wint ook zeker en kost minder. Geen \omterm{def:b2:bayesian-games:type}{type} heeft dus baat bij afwijken.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=1.05, ymin=0, ymax=1.05, width=0.5\linewidth,
+    height=0.5\linewidth, xlabel={Waarde $v$}, ylabel={Bod}, xtick={0,0.5,1}, ytick={0,0.5,1},
+    legend style={at={(1.05,0.5)}, anchor=west}]
+  \addplot[black, thick, domain=0:1, samples=2] {x};
+  \addplot[omDef, thick, domain=0:1, samples=2] {x/2};
+  \addplot[omThm, thick, dashed, domain=0:1, samples=2] {2*x/3};
+  \addplot[omMeth, thick, dashdotted, domain=0:1, samples=2] {5*x/6};
+  \legend{Tweede prijs (elke $n$), Eerste prijs $n = 2$, Eerste prijs $n = 3$, Eerste prijs $n = 6$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Evenwichtsbiedingen met waarden uniform verdeeld over $[0, 1]$. In de tweede-prijsveiling biedt elke bieder haar eigen waarde. In de
+eerste-prijsveiling biedt zij $(n - 1)/n$ daarvan: zij schuift haar bod minder ver naar beneden naarmate er meer concurrenten zijn, omdat het hoogste van hen
+waarschijnlijk dicht bij het hare ligt.}
+\end{omfigure}
+
+Een risicoavere bieder schuift haar bod minder ver naar beneden: een hoger bod verlaagt haar winst als zij wint, maar maakt winnen waarschijnlijker,
+en zij waardeert die zekerheid. Bij \omterm{def:b2:expected-utility:crra}{constante relatieve risicoaversie} $r$ wordt het evenwichtsbod $(n - 1)v/(n - r)$
+(Bajari en Horta\c{c}su 2003, naar Cox, Smith en Walker 1988), zodat een gemeten helling van biedingen op waarden $r$ onthult.
+Zo zijn de hellingen van de openingsgrafiek geschat.
+
+\section{Opbrengstequivalentie}\label{sec:b2:bayesian-games:revenue}
+
+Welke vorm moet een verkoper kiezen? In de eerste-prijsveiling betaalt de winnaar haar eigen, naar beneden geschoven bod; in de
+tweede-prijsveiling betaalt zij het bod van een concurrent, dat niet naar beneden is geschoven. De effecten heffen elkaar op.
+
+\begin{definition}[Opbrengstequivalentiestelling]\label{def:b2:bayesian-games:revenue-equivalence}
+De \emph{opbrengstequivalentiestelling}\index{opbrengstequivalentiestelling} is het resultaat dat, bij risiconeutrale
+bieders wier waarden onafhankelijke trekkingen uit één verdeling zijn, elke veilingvorm waarin de bieder met de hoogste waarde wint en een bieder
+met de laagste mogelijke waarde naar verwachting niets betaalt, de verkoper dezelfde
+verwachte opbrengst oplevert.
+\end{definition}
+
+\begin{theorem}[Opbrengstequivalentie]\label{thm:b2:bayesian-games:revenue}
+Onder de veronderstellingen van de definitie geven de eerste-prijsveiling en de \omterm{def:b2:bayesian-games:second-price}{tweede-prijsveiling met gesloten biedingen} dezelfde verwachte
+opbrengst, en dat geldt ook voor elke andere veilingvorm die eraan voldoet.
+\end{theorem}
+
+\admitted
+
+Het bewijs staat in Boek~3. Bij uniforme waarden kunnen de twee opbrengsten rechtstreeks worden berekend. De hoogste van
+$n$ waarden uniform verdeeld over $[0, 1]$ heeft verwachtingswaarde $n/(n + 1)$ en de op één na hoogste $(n - 1)/(n + 1)$. De eerste-prijsveiling levert de
+bod van de winnaar, $(n - 1)/n$ maal de hoogste waarde, waarvan de verwachtingswaarde $(n - 1)/(n + 1)$ is; de tweede-prijsveiling levert de
+op één na hoogste waarde, eveneens $(n - 1)/(n + 1)$ (uit \cref{exo:b2:bayesian-games:11}). De listing controleert dit met een simulatie en voegt
+bieders met \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} toe.
+
+\omcode{code/bachelor-2/14-bayesian-games/listings/auctions.py}{1}{19}{Opbrengst van eerste-prijs- en tweede-prijsveilingen, gesimuleerd
+met waarden uniform verdeeld tussen 0 en 1.}\label{lst:b2:bayesian-games:auctions}
+
+\omoutput{code/bachelor-2/14-bayesian-games/outputs/auctions.txt}{Gelijke verwachte opbrengsten; de opbrengst van de eerste-prijsveiling
+varieert minder en stijgt wanneer bieders risicoavers zijn.}\label{out:b2:bayesian-games:auctions}
+
+% code: listings/auctions.py
+De twee vormen leveren gemiddeld dezelfde opbrengst op, maar niet hetzelfde risico voor de verkoper: de opbrengst van de eerste-prijsveiling
+varieert ongeveer half zo sterk, omdat zij afhangt van één waarde en van een verlaging die daalt naarmate de waarde stijgt. \omterm{def:b2:expected-utility:risk-aversion}{Risicoaversie}
+doorbreekt de equivalentie: zij verhoogt de biedingen in de eerste-prijsveiling en laat het bieden van de eigen waarde optimaal in de
+tweede-prijsveiling, zodat de eerste-prijsveiling meer opbrengt.
+
+\begin{model}{Veiling met onafhankelijke private waarden}
+\assumes Risiconeutrale bieders, waarden die onafhankelijk worden getrokken uit een bekende verdeling, evenwichtsgedrag.
+\predicts Het bieden van de eigen waarde in de tweede-prijsveiling; biedingen van $(n - 1)v/n$ in de eerste-prijsveiling met uniforme
+waarden; gelijke verwachte opbrengst.
+\tested Laboratoriumveilingen met toegewezen waarden (Dyer, Kagel en Levin 1989, zoals geanalyseerd door Bajari en Horta\c{c}su
+2003).
+\breaks Biedingen boven de voorspelling in eerste-prijsveilingen, vooral bij weinig bieders, wat \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} kan verklaren;
+bij gemeenschappelijke waarden winnende biedingen boven de waarde van het object (het \omterm{def:b2:bayesian-games:winners-curse}{vervloekte-winnaar-effect}).
+\end{model}
+
+\begin{record}[Biedingen boven de voorspelling]
+% ledger: b2:bh2003-design, b2:bh2003-t1
+In de experimenten van Dyer, Kagel en Levin (1989) boden drie groepen van zes studenten bedrijfskunde op een object waarvan de
+waarde voor ieder van hen tussen 0 en 30 dollar was getrokken. Ieder deed twee biedingen, één voor een veiling met 3 bieders en
+één met 6; een munt bepaalde welke gold. De biedingen lagen boven de risiconeutrale voorspelling: gemiddeld met 2.55 dollar,
+in absolute waarde, bij 3 bieders en met 0.94 bij 6. Schattingen van de \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} die de biedingen bij 3
+bieders zouden verklaren, liggen rond 0.5, zoals in andere veilingexperimenten, maar de biedingen bij 6 impliceren veel minder \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} bij dezelfde
+mensen, wat \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} alleen niet kan verklaren (Bajari en Horta\c{c}su 2003).
+\end{record}
+
+\section{Gemeenschappelijke waarden en het vervloekte-winnaar-effect}\label{sec:b2:bayesian-games:common}
+
+\begin{definition}[Veiling met gemeenschappelijke waarde]\label{def:b2:bayesian-games:common-value}
+In een \emph{veiling met gemeenschappelijke waarde}\index{veiling met gemeenschappelijke waarde} heeft het object voor elke bieder dezelfde waarde $V$,
+maar geen bieder kent $V$; elk heeft een eigen signaal dat ermee gecorreleerd is, zoals een schatting van de olie onder een perceel.
+\end{definition}
+
+Stel dat het signaal van bieder $i$ gelijk is aan $s_i = V + \varepsilon_i$, met de fouten $\varepsilon_i$ onafhankelijk en uniform verdeeld op $[-\bar\varepsilon, \bar\varepsilon]$. Op zichzelf is een
+signaal zuiver: de verwachte waarde gegeven $s_i$ is $s_i$. Maar een bieder die met het hoogste bod wint, heeft, als iedereen op dezelfde manier biedt,
+het hoogste signaal, dat wil zeggen het signaal met de grootste fout. Het hoogste van $n$ zulke fouten heeft verwachting
+$\bar\varepsilon\,(n - 1)/(n + 1)$ (zie \cref{exo:b2:bayesian-games:12}), dus
+\[
+E[V \mid s_i = s \text{ en } s_i \text{ is het hoogste}] = s - \bar\varepsilon\,\frac{n - 1}{n + 1}.
+\]
+
+\begin{definition}[Vervloekte-winnaar-effect]\label{def:b2:bayesian-games:winners-curse}
+Het \emph{vervloekte-winnaar-effect}\index{vervloekte-winnaar-effect} is de neiging van de winnaar van een \omterm{def:b2:bayesian-games:common-value}{veiling met gemeenschappelijke waarde} om de waarde van het object te hebben overschat,
+waardoor zij meer betaalt dan het waard is, wanneer bieders er geen rekening mee houden met de informatie
+die het winnen onthult.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, xmin=0.5, xmax=12.5, ymin=0, ymax=1, width=0.6\linewidth, height=0.4\linewidth,
+    xlabel={Aantal bieders $n$}, ylabel={Correctie, aandeel van $\bar\varepsilon$}, xtick={1,2,4,6,8,10,12}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, samples at={1,...,12}] {(x - 1)/(x + 1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small Het bedrag waarmee de verwachte waarde van een object met gemeenschappelijke waarde achterblijft bij het signaal van de winnaar, als aandeel van
+de grootst mogelijke fout. Met één bieder onthult winnen niets; met meer bieders is de winnaar waarschijnlijker in het bezit van een signaal
+ver boven de werkelijke waarde ligt.}
+\end{omfigure}
+
+Een rationele bieder biedt alsof haar signaal het hoogste is, wat haar bod verlaagt, des te sterker naarmate er meer concurrenten zijn. In een
+veiling met private waarden betekent meer concurrenten dat er dichter bij de eigen waarde wordt geboden; in een \omterm{def:b2:bayesian-games:common-value}{veiling met gemeenschappelijke waarde} betekent het bovendien dat
+winnen slechter nieuws is.
+
+\begin{record}[Oliepachten en het vervloekte-winnaar-effect]
+% ledger: b2:thaler1988-oil, b2:thaler1988-jar
+Ingenieurs bij een oliemaatschappij stelden in 1971 dat winnaars van offshore-oliepachten slechte rendementen behaalden, omdat zij de
+bieders waren die de olie het sterkst hadden overschat (Capen, Clapp en Campbell 1971). De biedingen die zij rapporteerden, liepen sterk uiteen: bij
+de verkoop van de Alaska North Slope-percelen in 1969 bedroegen de winnende biedingen samen 900 miljoen dollar en de op één na hoogste 370
+miljoen, en het winnende bod was op 77 procent van de percelen minstens tweemaal het tweede bod. Een latere studie van pachten in de Golf
+van Mexico leerde dat van 18 bedrijven of consortia die vaak boden, er 12 meer zouden hebben verdiend door al hun biedingen te verlagen,
+met een mediane optimale schaalfactor van 0.68 (Hendricks, Porter en Boudreau 1987). In een klasexperiment werden potten met munten ter waarde van
+8 dollar, voor de bieders onbekend, 48 keer geveild: de gemiddelde schatting van de waarde door de bieders was 5.13 dollar, maar
+het gemiddelde winnende bod was 10.01, een verlies van 2.01 voor de winnaar (Bazerman en Samuelson 1983). Alle drie de studies zijn
+zoals samengevat door Thaler (1988).
+\end{record}
+
+\section{Een eerste blik op perfect bayesiaans evenwicht}\label{sec:b2:bayesian-games:pbe}
+
+Wanneer een speler met private informatie als eerste aan zet is, kunnen de anderen leren van wat zij doet. Neem een sollicitant die
+Goed of Slecht is, elk met kans één half, en weet welke van de twee het is. Zij kiest of zij een certificaat behaalt,
+wat een goede sollicitant 1 kost en een slechte 3. Een werkgever ziet of zij het certificaat heeft, maar niet haar \omterm{def:b2:bayesian-games:type}{type}, en
+neemt haar aan tegen een loon van 2 of wijst haar af. Een goede sollicitant aannemen is voor de werkgever 1 waard, een slechte $-1$, afwijzen
+0.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, draw, fill=white, inner sep=1.6pt] (N) at (0,0) {};
+  \node[anchor=east] at (-0.15,0) {Natuur};
+  \node[circle, fill=black, inner sep=1.4pt] (G) at (0,1.6) {};
+  \node[circle, fill=black, inner sep=1.4pt] (P) at (0,-1.6) {};
+  \draw[thick] (N) -- node[right] {Goed, $\tfrac12$} (G);
+  \draw[thick] (N) -- node[right] {Slecht, $\tfrac12$} (P);
+  \node[above] at (G.north) {sollicitant};
+  \node[below] at (P.south) {sollicitant};
+  \foreach \nm/\x/\y in {GC/-3.4/1.6, PC/-3.4/-1.6, GN/3.4/1.6, PN/3.4/-1.6}
+    \node[circle, fill=black, inner sep=1.4pt] (\nm) at (\x,\y) {};
+  \draw[thick] (G) -- node[pos=0.6, above] {Certificaat} (GC);
+  \draw[thick] (P) -- node[pos=0.6, below] {Certificaat} (PC);
+  \draw[thick] (G) -- node[pos=0.6, above] {Geen} (GN);
+  \draw[thick] (P) -- node[pos=0.6, below] {Geen} (PN);
+  \draw[densely dashed] (GC) -- (PC);
+  \draw[densely dashed] (GN) -- (PN);
+  \node[anchor=west] at (-3.3,0) {werkgever};
+  \node[anchor=east] at (3.3,0) {werkgever};
+  \node[anchor=north west] at (-3.3,1.5) {$[\mu]$};
+  \node[anchor=south west] at (-3.3,-1.5) {$[1 - \mu]$};
+  \node[anchor=north east] at (3.3,1.5) {$[\mu']$};
+  \node[anchor=south east] at (3.3,-1.5) {$[1 - \mu']$};
+  \foreach \nm/\dx/\hy/\ry/\hp/\rp/\side in {
+      GC/-1.5/2.4/0.8/{$(1, 1)$}/{$(-1, 0)$}/east, PC/-1.5/-0.8/-2.4/{$(-1, -1)$}/{$(-3, 0)$}/east,
+      GN/1.5/2.4/0.8/{$(2, 1)$}/{$(0, 0)$}/west, PN/1.5/-0.8/-2.4/{$(2, -1)$}/{$(0, 0)$}/west} {
+    \path (\nm) ++(\dx,0) coordinate (end);
+    \draw[thick] (\nm) -- node[above, sloped] {aannemen} (end |- 0,\hy) node[anchor=\side] {\hp};
+    \draw[thick] (\nm) -- node[below, sloped] {afwijzen} (end |- 0,\ry) node[anchor=\side] {\rp};
+  }
+\end{tikzpicture}
+
+{\small Het certificaatspel. De natuur trekt het \omterm{def:b2:bayesian-games:type}{type} van de sollicitant; zij kiest een certificaat of geen; de werkgever, die alleen
+die keuze ziet, neemt aan of wijst af. De gestippelde lijnen verbinden de knooppunten die de werkgever niet kan onderscheiden, met haar overtuigingen $\mu$
+en $\mu'$ dat de sollicitant Goed is. Uitbetalingen zijn eerst die van de sollicitant en daarna die van de werkgever.}
+\end{omfigure}
+
+\begin{definition}[Perfect bayesiaans evenwicht]\label{def:b2:bayesian-games:pbe}
+Een \emph{perfect bayesiaans evenwicht}\index{perfect bayesiaans evenwicht} van een spel waarin spelers sommige acties waarnemen
+maar niet de \omterm{def:b2:bayesian-games:type}{types} van anderen is een profiel van strategieën samen met overtuigingen op elk punt waar een speler aan zet is
+zonder de \omterm{def:b2:bayesian-games:type}{types} te kennen, zodanig dat de actie van elke speler optimaal is gegeven haar overtuigingen en de strategieën van de anderen,
+en dat overtuigingen uit de strategieën volgen via de regel van Bayes waar die regel van toepassing is.
+\end{definition}
+
+In één evenwicht verkrijgt de Goede sollicitant het certificaat en de Slechte niet. De regel van Bayes geeft de
+werkgever de overtuigingen $\mu = 1$ en $\mu' = 0$, zodat zij aanneemt met een certificaat (1 is beter dan 0) en wijst zonder certificaat af. Elk \omterm{def:b2:bayesian-games:type}{type} is
+tevreden: de Goede sollicitant verdient $2 - 1 = 1$ met een certificaat en 0 zonder, de Slechte sollicitant $2 - 3 = -1$ en 0. Het
+certificaat scheidt de \omterm{def:b2:bayesian-games:type}{types}, hoewel het niets leert.
+
+Er is nog een. Geen van beide \omterm{def:b2:bayesian-games:type}{types} verkrijgt het certificaat, en de werkgever, die $\mu' = \tfrac12$ gelooft, verwacht $\tfrac12 - \tfrac12 = 0$ van
+aannemen en wijst af. Een certificaat wordt nooit gezien, dus de regel van Bayes zegt niets over $\mu$; als de werkgever zou geloven dat een
+gecertificeerde sollicitant met kans boven één half Slecht is, zou zij ook haar afwijzen, en geen sollicitant heeft een
+reden om zich te certificeren. Overtuigingen over acties die nooit worden genomen, kunnen een evenwicht in stand houden, en de signaleringsmodellen
+van \cref{ch:b2:signalling-and-screening} keren terug naar de vraag welke overtuigingen redelijk zijn.
+
+\section{Oefeningen}\label{sec:b2:bayesian-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:1}
+Drie bieders met waarden 30, 50 en 80 nemen deel aan een \omterm{def:b2:bayesian-games:second-price}{tweede-prijsveiling met gesloten biedingen}. Wie wint, en hoeveel betaalt zij? Als hun
+waarden uniform getrokken werden uit $[0, 100]$, wat zou ieder bieden in het eerste-prijsevenwicht, en wie zou tegen welke
+prijs winnen?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:2}
+Lees de openingsgrafiek. Hoeveel van de achttien proefpersonen boden boven de risiconeutrale voorspelling met drie bieders? Met
+zes? Wat was het gemiddelde bod per dollar waarde in elk geval?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:3}
+Voorspel en bereken daarna: de verwachte opbrengst van een eerste-prijsveiling met waarden uniform op $[0, 1]$ en 2 bieders, en daarna 10.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:4}
+Welk laboratoriumresultaat zou de voorspelling weerleggen dat bieders hun waarde bieden in een tweede-prijsveiling? Welk
+resultaat zou de voorspelling overeind laten, ook al verschillen de biedingen van de waarden?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:5}
+Herhaal het Cournot-voorbeeld van \cref{sec:b2:bayesian-games:bne} met kans 0.25 dat de kosten van onderneming 2 hoog zijn.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:6}
+Toon aan met een voorbeeld dat het bieden van de eigen waarde geen dominante strategie is in een eerste-prijsveiling.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:7}
+Dertig procent van de visgronden is rijk. Een onderzoek meldt ``rijk'' voor 80 procent van de rijke gronden en voor 20 procent van de
+arme. Wat is de kans dat een grond die als rijk is gemeld, ook echt rijk is? En een grond die als arm is gemeld?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:8}
+Wat was in het potexperiment uit de recordbox het gemiddelde verlies van de winnaar? De schattingen van de bieders van de waarde
+waren gemiddeld te laag; waarom betaalden de winnaars toch te veel?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:9}
+Bij \omterm{def:b2:expected-utility:crra}{constante relatieve risicoaversie} $r$ is het eerste-prijsbod $(n - 1)v/(n - r)$. Bepaal het bod per eenheid waarde met drie
+bieders en $r = 0.5$. Welke $r$ zou een helling van 0.75 met drie bieders verklaren?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:10}
+Leid het eerste-prijsevenwicht af voor waarden uniform op $[0, \bar v]$ en $n$ bieders, uitgaande van een lineaire biedfunctie, en toon aan
+dat geen enkel \omterm{def:b2:bayesian-games:type}{type} voordeel haalt uit een afwijking.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:11}
+Toon aan dat de hoogste van $n$ onafhankelijke waarden uniform op $[0, 1]$ de verwachting $n/(n + 1)$ heeft, en de op een na hoogste $(n -
+1)/(n + 1)$, en leid daaruit af dat beide veilingvormen een verwachte opbrengst van $(n - 1)/(n + 1)$ opleveren.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:12}
+Toon aan dat de hoogste van $n$ onafhankelijke fouten uniform op $[-\bar\varepsilon, \bar\varepsilon]$ de verwachting $\bar\varepsilon(n - 1)/(n + 1)$ heeft.
+\end{exercise}
+
+\section{Probleem: Brenlands visvergunningsveiling}\label{sec:b2:bayesian-games:problem}
+
+\begin{problem}[{Weekendprobleem --- het visserijbureau van Brenland, een verzonnen economie, veilt een vergunning van één jaar
+uit aan vier visserijbedrijven: hoe moeten zij bieden, welke vorm levert meer op, en hoe moet een bedrijf bieden wanneer de
+vergunning voor alle bedrijven even veel waard is}]
+\label{pb:b2:bayesian-games:1}
+De waarde van de vergunning voor elk bedrijf is privé en wordt uniform getrokken tussen 0 en 800 duizend dalen. Bedrijven zijn
+risiconeutraal, tenzij anders vermeld. Bedragen zijn in duizenden dalen.
+
+\medskip
+\noindent\textbf{Deel I --- Waarden en typen.}
+\begin{enumerate}
+  \item Wat is het \omterm{def:b2:bayesian-games:type}{type} van een bedrijf in deze veiling?
+  \item Wat is de kans dat een bepaald bedrijf de hoogste waarde heeft?
+  \item Wat is de verwachte hoogste waarde van de vier?
+  \item Wat is de verwachte op een na hoogste waarde?
+  \item Wat is de kans dat een bedrijf met waarde 600 de hoogste waarde heeft?
+  \item Waarom is dit een veiling met private waarden?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Eerste prijs.}
+\begin{enumerate}[resume]
+  \item Bepaal de evenwichtsbiedfunctie.
+  \item Wat biedt een bedrijf met waarde 600?
+  \item Wat is zijn verwachte uitbetaling?
+  \item Wat is de verwachte opbrengst van het bureau?
+  \item Wat zou een bedrijf met waarde 600 bieden als alle bedrijven \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} $r = 0.5$ hadden?
+  \item Waarom biedt geen enkel bedrijf zijn waarde?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Tweede prijs.}
+\begin{enumerate}[resume]
+  \item Wat moet elk bedrijf bieden?
+  \item Wat is de verwachte opbrengst van het bureau?
+  \item Wat is de verwachte uitbetaling van een bedrijf met waarde 600?
+  \item De standaarddeviatie van de opbrengst is 98 in de eerste-prijsveiling. In de tweede-prijsveiling is zij 160.
+    Welke vorm zou een bureau dat risico vermijdt verkiezen?
+  \item Welke vorm levert meer op als de bedrijven risicoavers zijn?
+  \item Welke vorm is makkelijker voor een bedrijf om op te bieden, en waarom kan dat ertoe doen?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Een gemeenschappelijke waarde.} Nu geeft de vergunning toegang tot een visgrond waarvan de vangst voor elk bedrijf
+even veel waard is, $V$. Het onderzoek van elk bedrijf levert een signaal $s_i = V + \varepsilon_i$, met fouten die onafhankelijk en uniform tussen
+$-100$ en $100$ liggen.
+\begin{enumerate}[resume]
+  \item Het signaal van een bedrijf is 500. Wat is de verwachte waarde van de vergunning voor dat bedrijf?
+  \item Wat is de verwachte waarde als zijn signaal het hoogste van de vier blijkt te zijn?
+  \item Een bedrijf biedt in een tweede-prijsveiling alsof de waarde zijn signaal is. Wat verwacht het te verliezen, als het wint
+    met het hoogste signaal, ten opzichte van bieden met de correctie?
+  \item Hoeveel moet een bedrijf zijn schatting verlagen bij acht bieders?
+  \item Waarom neemt de correctie toe met het aantal bieders?
+  \item Formuleer het resultaat: de verwachte opbrengst van beide vormen bij private waarden, en de correctie op een naïef bod
+    bij een gemeenschappelijke waarde en vier bieders.
+\end{enumerate}
+\end{problem}

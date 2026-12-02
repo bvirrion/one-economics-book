@@ -1,0 +1,800 @@
+\chapter{Modellen en data}\label{ch:b1:models-and-data}
+
+Op een vrijdag was de prijs van kabeljauw op de vismarkt van Brenmoor hoger
+dan op donderdag, en er werd meer van verkocht. Wie een vraagcurve heeft getekend,
+weet dat een hogere prijs minder verkopen moet betekenen. Er zijn twee verklaringen:
+ofwel stijgt de vraag naar vis, ofwel liggen de twee dagen niet als twee punten op één
+vraagcurve. Dit hoofdstuk gaat over het onderscheiden van die twee antwoorden. Het
+legt uit wat een model in dit boek is --- een afbeelding van de variabelen die het
+als gegeven neemt naar de variabelen die het verklaart --- en de boekhouding die
+elk volgend hoofdstuk gebruikt: voorraden en stromen, groeipercentages, reële en nominale
+waarden, en de notatie van de reeks. Het eindigt met de oudste valkuil bij
+het lezen van economische data: een wolk van prijzen en hoeveelheden is geen
+kromme.
+
+\begin{openingchart}{De arbeidsmarkt als één prijs en één hoeveelheid: de jaarlijkse
+verandering in totaal gewerkte uren tegenover de jaarlijkse verandering in arbeidsbeloning
+per uur (gedeflateerd met de bbp-deflator), Verenigde Staten, 1981--2023, in procent.
+Elk stipje is een jaar.}{Penn World Table 11.0; uren = werkzame personen $\times$
+gemiddelde jaarlijkse uren; beloning per uur = arbeidsaandeel $\times$ reëel bbp tegen
+constante nationale prijzen $\div$ uren}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Verandering in reële beloning per uur (\%)},
+  ylabel={Verandering in gewerkte uren (\%)}, xmin=-3, xmax=8, ymin=-8, ymax=6,
+  height=0.55\linewidth]
+  \addplot table[x=dwage, y=dhours] {figdata/bachelor-1/01-models-and-data/out/labour_cloud.csv};
+  \node[font=\footnotesize, anchor=west] at (axis cs:1.5,-5.9) {2009};
+  \node[font=\footnotesize, anchor=east] at (axis cs:6.6,-6.7) {2020};
+  \node[font=\footnotesize, anchor=west] at (axis cs:-0.3,4.4) {2021};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De grafiek behandelt de Amerikaanse arbeidsmarkt als één markt met één prijs,
+het reële loon van een uur werk, en één hoeveelheid, de gewerkte uren. De
+43 stipjes liggen niet op een curve. Hun correlatie is $-0.42$ en de lijn
+die ze het best beschrijft, heeft een helling van $-0.53$: een jaar waarin het loon per uur
+met één procent meer steeg dan gebruikelijk, was gemiddeld een jaar waarin de uren
+met een half procent minder groeiden. % figdata: labour_cloud_stats
+Gelezen als vraagcurve voor arbeid is dat een zachte dalende helling. Gelezen als
+aanbodcurve zegt het dat mensen minder werken wanneer ze meer worden betaald. Beide
+lezingen zijn op dezelfde manier fout: elk stipje is het ontmoetingspunt van een
+vraagcurve en een aanbodcurve in één jaar, en beide curves verschoven elk
+jaar. Het stipje van 2020 maakt het punt scherp. De uren daalden met 6.7 procent en
+het loon per uur steeg met 6.8 procent, % figdata: labour_cloud
+de grootste stijging van de periode, in het jaar van de steilste daling van de uren.
+\Cref{sec:b1:models-and-data:identification} geeft het model dat zo'n wolk leest,
+zo'n wolk, en wat er nodig is om er een curve uit terug te halen.
+
+\begin{recall}
+Een model houdt de weinige oorzaken aan die voor één vraag ertoe doen en zegt wat
+het fout zou bewijzen; een feit is geen waardeoordeel, en een correlatie is
+geen oorzaak. Een groeipercentage is een relatieve verandering, en een grootheid die
+in een constant tempo groeit, groeit met gelijke verhoudingen. Een prijsindex vergelijkt de kosten van een
+mandje in twee perioden; een reële waarde is een nominale waarde gedeeld door een
+prijsindex. De logaritme maakt van producten sommen: $\ln(xy) = \ln x + \ln y$.
+\end{recall}
+
+\section{Gegeven en verklaarde variabelen}\label{sec:b1:models-and-data:variables}
+
+Een model heeft in dit boek het kader dat de reeks sinds de schoolboeken hanteert:
+wat het aanneemt, wat het voorspelt, waar het is getoetst en waar het breekt.
+Met differentiaalrekening bij de hand kunnen de eerste twee onderdelen exact worden gemaakt. Een
+model is een verzameling vergelijkingen. Een deel van zijn variabelen wordt erdoor verklaard,
+andere worden van buitenaf erin gevoerd, en enkele getallen leggen de vorm van de
+vergelijkingen vast.
+
+\begin{definition}[Endogene en exogene variabelen, parameters]\label{def:b1:models-and-data:variables}
+\index{endogene variabele}\index{exogene variabele}\index{parameter}
+Een model is een stelsel van vergelijkingen $F(y, x; \theta) = 0$ dat voor elke waarde
+van $x$ en $\theta$ een oplossing $y = g(x; \theta)$ heeft. De variabelen $y$
+die het model oplost, zijn de \emph{endogene variabelen}. De variabelen
+$x$ die het als gegeven neemt en die van de ene waarneming tot de
+volgende veranderen, zijn de \emph{exogene variabelen}. De getallen $\theta$ die de vorm van de
+vergelijkingen vastleggen en voor elke waarneming gelijk zijn, zijn de
+\emph{parameters}. De functie $g$ is de voorspelling van het model.
+\end{definition}
+
+Dezelfde variabele kan in het ene model endogeen zijn en in een ander exogeen.
+In een model van de vismarkt is het weer op zee exogeen: niets in de markt
+verandert het. De prijs van vis is endogeen. In een model van het
+boodschappenbudget van een huishouden is de prijs van vis exogeen, omdat één
+huishouden hem niet kan beïnvloeden. De keuze hoort bij de aannames van het model,
+en zij wordt net als elke andere getoetst: blijkt het weer van de markt af te hangen,
+dan zou het model fout zijn.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \node[draw, thick, rounded corners, minimum width=38mm, minimum height=14mm,
+        align=center] (m) at (0,0) {model\\[1pt] $F(y, x; \theta) = 0$};
+  \node[align=center] (x) at (-4.6,0) {exogene $x$\\(gegeven)};
+  \node[align=center] (y) at (4.6,0) {endogene $y$\\(verklaard)};
+  \node[align=center] (t) at (0,1.9) {parameters $\theta$\\(vast)};
+  \draw[->, thick] (x) -- (m);
+  \draw[->, thick] (m) -- (y);
+  \draw[->, thick] (t) -- (m);
+\end{tikzpicture}
+
+{\small Een model als afbeelding: de \omterm{def:b1:models-and-data:variables}{exogene variabelen} en de \omterm{def:b1:models-and-data:variables}{parameters} gaan erin,
+de \omterm{def:b1:models-and-data:variables}{endogene variabelen} komen eruit, $y = g(x; \theta)$.}
+\end{omfigure}
+
+Het marktmodel is het eerste voorbeeld. Vraag en aanbod zijn lineair, en
+elk wordt verschoven door een term die het model niet verklaart:
+\begin{equation}\label{eq:b1:models-and-data:market}
+Q^d = a - b\,p + u^d, \qquad Q^s = c + d\,p + u^s, \qquad Q^d = Q^s = q,
+\end{equation}
+met $b > 0$ en $d > 0$. De \omterm{def:b1:models-and-data:variables}{endogene variabelen} zijn $p$ en $q$. De
+\emph{schokken} $u^d$ en $u^s$ zijn exogeen: ze staan voor alles wat
+vraag of aanbod in een gegeven periode verschuift, zoals het weer, een festival,
+de prijs van veevoer of een verandering in voorkeuren. De \omterm{def:b1:models-and-data:variables}{parameters} zijn $a$, $b$, $c$
+en $d$.
+
+\begin{definition}[Evenwicht van een model]\label{def:b1:models-and-data:equilibrium}
+\index{evenwicht (van een model)}
+Een \emph{evenwicht} van een model is een waarde van zijn \omterm{def:b1:models-and-data:variables}{endogene variabelen} waarbij
+alle vergelijkingen tegelijk gelden, bij gegeven waarden van de \omterm{def:b1:models-and-data:variables}{exogene
+variabelen} en de \omterm{def:b1:models-and-data:variables}{parameters}. Beschrijft het model een proces dat zich
+herhaalt, $y_{t+1} = h(y_t; x, \theta)$, dan is een evenwicht een vast punt
+$y^* = h(y^*; x, \theta)$: eenmaal daar blijft het model daar.
+\end{definition}
+
+\begin{proposition}[Evenwicht van de lineaire markt]\label{prop:b1:models-and-data:linear}
+\index{marktmodel!lineair}
+Als $b + d > 0$, heeft het model \eqref{eq:b1:models-and-data:market} precies één
+\omterm{def:b1:models-and-data:equilibrium}{evenwicht},
+\[
+p^* = \frac{a - c + u^d - u^s}{b + d}, \qquad
+q^* = \frac{ad + bc + d\,u^d + b\,u^s}{b + d}.
+\]
+\end{proposition}
+
+\begin{proof}
+Door $Q^d = Q^s$ te stellen, volgt $a - bp + u^d = c + dp + u^s$, een lineaire vergelijking
+in $p$ met coëfficiënt $b + d \neq 0$, heeft ze dus de enige wortel
+$p^*$. Dan geldt $q^* = c + d p^* + u^s
+= \bigl[c(b + d) + d(a - c + u^d - u^s) + (b + d)u^s\bigr]/(b + d)$, wat
+herleidt tot de genoemde uitdrukking.
+\end{proof}
+
+De propositie is de voorspelling van het model, $g$ van
+\cref{def:b1:models-and-data:variables}. De afgeleiden ervan zijn de
+comparatieve statica van de markt, bekend uit de schoolreeks:
+$\partial p^*/\partial u^d = 1/(b + d) > 0$ en
+$\partial q^*/\partial u^d = d/(b + d) > 0$, dus een stijging van de vraag verhoogt beide
+de prijs en de hoeveelheid, terwijl $\partial p^*/\partial u^s < 0 <
+\partial q^*/\partial u^s$. \Cref{ch:b1:comparative-statics} doet dit voor
+elk model, lineair of niet.
+
+\begin{example}[De vismarkt in getallen]\label{ex:b1:models-and-data:fish}
+In Brenmoor, met $p$ in dalen per kilogram en $q$ in verkochte kratten per
+dag nemen we $Q^d = 180 - 10p + u^d$ en $Q^s = 20 + 10p + u^s$ (verzonnen
+getallen). Op een dag zonder schokken is $p^* = 160/20 = 8$ en
+$q^* = (180 \times 10 + 10 \times 20)/20 = 100$. Een storm die 30
+kratten aanbod in de haven vasthoudt, $u^s = -30$, verhoogt de prijs tot
+$p^* = 190/20 = 9.5$ en verlaagt de hoeveelheid tot
+$q^* = (2000 - 300)/20 = 85$. Een festival dat 30 kratten extra
+vraag oplevert, $u^d = 30$, geeft $p^* = 9.5$ en $q^* = 115$: een hogere prijs en
+meer verkochte vis. Dat is vrijdag op de markt.
+\end{example}
+
+\section{Voorraden, stromen, niveaus en groeipercentages}\label{sec:b1:models-and-data:stocks}
+
+\begin{definition}[Voorraad, stroom]\label{def:b1:models-and-data:stock-flow}
+\index{voorraad}\index{stroom}
+Een \emph{voorraad} is een hoeveelheid die op een datum wordt gemeten: ze heeft een eenheid
+zonder tijd erin (dalen, kratten, machines, mensen). Een \emph{stroom} is een hoeveelheid
+die over een periode wordt gemeten: haar eenheid is per tijdseenheid (dalen per jaar,
+kratten per dag). Een voorraad verandert alleen via stromen: over een periode is de
+verandering van een voorraad gelijk aan de instroom min de uitstroom.
+\end{definition}
+
+Vermogen, het kapitaal van een land, het geld in omloop, de overheidsschuld
+en het aantal mensen zonder werk zijn voorraden. Inkomen, investeringen, bbp,
+het overheidstekort en het aantal mensen dat elke maand zijn baan verliest
+zijn stromen. De klassieke fout is die twee met elkaar te vergelijken: een schuld van
+\dal{236818} miljoen is niet ``groter'' dan een bbp van \dal{393264} miljoen in
+dezelfde zin als het ene bbp groter is dan het andere, % (Brenland 2025, accounts.csv: debt, gdp; invented)
+omdat het eerste een bedrag is en het tweede een bedrag per jaar. Hun
+verhouding, 60 procent van het bbp van een jaar, is een getal met een tijdseenheid erin.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+  \fill[omDef!14] (0,0) rectangle (4,1.6);
+  \draw[very thick] (0,2.6) -- (0,0) -- (4,0) -- (4,2.6);
+  \draw[omDef, thick] (0,1.6) -- (4,1.6);
+  \node at (2,0.8) {voorraad $K_t$};
+  \draw[->, very thick, omThm] (-1.6,3.2) node[above, black] {instroom $I_t$}
+        to[out=0, in=100] (0.9,1.9);
+  \draw[->, very thick, omThm] (3.6,0.3) to[out=0, in=180] (5.6,-0.4)
+        node[right, black] {uitstroom $\delta K_t$};
+\end{tikzpicture}
+
+{\small \omterm{def:b1:models-and-data:stock-flow}{Voorraad} en \omterm{def:b1:models-and-data:stock-flow}{stroom}: de kapitaalvoorraad $K_t$ is het water in de badkuip;
+investeringen $I_t$ stromen binnen, afschrijving $\delta K_t$ stroomt weg, en
+$K_{t+1} = (1 - \delta)K_t + I_t$.}
+\end{omfigure}
+
+De kapitaalvorming is het voorbeeld dat in dit boek het vaakst wordt gebruikt:
+\begin{equation}\label{eq:b1:models-and-data:accumulation}
+K_{t+1} = (1 - \delta)K_t + I_t ,
+\end{equation}
+waarbij $\delta$ het aandeel is van de kapitaalvoorraad die in een jaar slijt.
+Als de investeringen voor altijd op $I$ blijven, stelt de \omterm{def:b1:models-and-data:stock-flow}{voorraad} zich in waar instroom gelijk is aan
+uitstroom, $\delta K^* = I$, dus $K^* = I/\delta$: een \omterm{def:b1:models-and-data:equilibrium}{evenwicht} in de zin
+van \cref{def:b1:models-and-data:equilibrium}, een vast punt van
+\eqref{eq:b1:models-and-data:accumulation}. Met $I = 30$ en
+$\delta = 0.05$, $K^* = 600$, twintig jaar aan investeringen. Het Solowmodel
+van \cref{ch:b1:solow-model} is deze vergelijking, waarin de investeringen
+endogeen zijn gemaakt.
+
+Een groeipercentage maakt van een niveau een percentage. De schoolreeks mat het als
+de relatieve verandering van het ene jaar naar het volgende, $(x_{t+1} - x_t)/x_t$. Met
+differentiaalrekening is het zuiverdere object het momentane groeipercentage.
+
+\begin{definition}[Continu groeitempo]\label{def:b1:models-and-data:growth-rate}
+\index{continu groeitempo}\index{groeipercentage!continu}
+Het \emph{continu groeitempo} van een positieve differentieerbare grootheid
+$x(t)$ is
+\[
+g_x = \frac{\dot x}{x} = \frac{\dd \ln x}{\dd t}, \qquad \dot x = \frac{\dd x}{\dd t}.
+\]
+Tussen twee tijdstippen $t_0 < t_1$ is het gemiddelde ervan
+$\bar g_x = \bigl[\ln x(t_1) - \ln x(t_0)\bigr]/(t_1 - t_0)$, en een grootheid
+met een constant continu groeitempo $g$ is $x(t) = x(t_0)\,\eu^{g(t - t_0)}$.
+\end{definition}
+
+\begin{proposition}[Groei van een product en van een quotiënt]\label{prop:b1:models-and-data:product}
+\index{groeipercentage!van een product}
+Voor positieve differentieerbare $x$ en $z$, en elke constante $\alpha$,
+\[
+g_{xz} = g_x + g_z, \qquad g_{x/z} = g_x - g_z, \qquad g_{x^\alpha} = \alpha\, g_x .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln(xz) = \ln x + \ln z$, $\ln(x/z) = \ln x - \ln z$ en
+$\ln x^\alpha = \alpha \ln x$; differentieer elk naar $t$.
+\end{proof}
+
+Zo groeit de productie per werknemer $Y/L$ met het groeipercentage van de productie min dat van de
+werkgelegenheid, en het nominale bbp groeit met het groeipercentage van het reële bbp plus dat van het
+prijsniveau. Deze regels gelden exact voor continue groeitempo's. Bij jaarlijkse
+groeipercentages zijn het benaderingen, en het is de moeite waard de omvang van de fout te kennen.
+
+\begin{proposition}[Jaarlijkse en continue groeipercentages]\label{prop:b1:models-and-data:log-approx}
+\index{groeipercentage!jaarlijks en continu}
+Een grootheid die groeit met het jaarlijkse groeipercentage $g$, $x_{t+1} = (1 + g)x_t$, heeft
+het continue groeitempo $\ln(1 + g)$, en voor $|g| < 1$
+\[
+\ln(1 + g) = g - \frac{g^2}{2} + \frac{g^3}{3} - \dotsb ,
+\qquad 0 \le g - \ln(1 + g) \le \frac{g^2}{2} \text{ voor } g \ge 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+$\ln x_{t+1} - \ln x_t = \ln(1 + g)$, dus het gemiddelde continue groeitempo over
+het jaar is $\ln(1 + g)$. De reeks is de Taylorontwikkeling van $\ln(1 + g)$
+rond $0$. Voor de afschatting geldt $h(g) = g - \ln(1 + g)$ met $h(0) = 0$ en
+$h'(g) = g/(1 + g) \in [0, g]$ voor $g \ge 0$; integreren vanaf $0$ geeft
+$0 \le h(g) \le g^2/2$.
+\end{proof}
+
+Bij $g = 1\%$ verschillen de twee groeipercentages met minder dan $0.005$ procentpunt
+($\ln 1.01 = 0.00995$); bij $5\%$ met $0.12$ procentpunt ($\ln 1.05 = 0.0488$); bij
+$40\%$ met meer dan zes procentpunt ($\ln 1.40 = 0.336$). Voor de groei van een
+rijke economie is het verschil ruis. Bij een inflatie van 40 procent is het
+niet zo, en \cref{sec:b1:models-and-data:real} gaat er nader op in.
+
+Een logaritmische as zet $\ln x$ tegen de tijd uit, terwijl de
+as zelf wordt benoemd met $x$. Een constant groeipercentage tekent dan een rechte lijn, en de
+helling van de lijn is het groeipercentage: de lijn stijgt met dezelfde afstand
+telkens wanneer $x$ met dezelfde factor wordt vermenigvuldigd.
+
+\begin{omchart}{BBP per persoon, Verenigd Koninkrijk en Japan, 1870--2022, in dollar van 2011
+tegen koopkrachtpariteit, op een logaritmische as. Elk streepje is tien keer het streepje eronder,
+dus een steilere lijn is een hoger groeipercentage.}{Maddison
+Project Database 2023; BBP per persoon}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Jaar}, ylabel={Dollar per persoon},
+  ymin=1000, ymax=60000, xmin=1870, xmax=2022, legend pos=north west]
+  \addplot table[x=year, y=GBR] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \addplot table[x=year, y=JPN] {figdata/bachelor-1/01-models-and-data/out/gbr_jpn.csv};
+  \legend{Verenigd Koninkrijk, Japan}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Lees de hellingen af. Van 1950 tot 1973 steeg het bbp per persoon van Japan van
+\usd{3062} naar \usd{18226}, een gemiddeld \omterm{def:b1:models-and-data:growth-rate}{continu groeitempo} van
+$\ln(18226/3062)/23 = 7.76\%$ per jaar, % figdata: gbr_jpn_growth
+de steilste periode van beide lijnen. In diezelfde jaren groeide het Verenigd
+Koninkrijk met $2.39\%$. % figdata: gbr_jpn_growth
+In 2022 lagen de twee niveaus binnen een half procent van elkaar, \usd{38406}
+en \usd{38269}. % figdata: gbr_jpn
+Op een gewone as zouden de eerste tachtig jaar van de grafiek
+tegen de onderkant worden samengedrukt, en de hellingen zouden helemaal niet vergeleken kunnen worden.
+
+\section{Reëel en nominaal}\label{sec:b1:models-and-data:real}
+
+Een waarde in geld, de nominale waarde, mengt twee dingen: een hoeveelheid en de
+prijs waartegen zij wordt gewaardeerd. De nationale rekeningen scheiden ze door elk
+jaar de goederen te waarderen tegen de prijzen van één basisjaar, wat het reële bbp oplevert. De
+verhouding van beide is de bbp-deflator, die uit de schoolboeken bekend is:
+\[
+\text{bbp-deflator}_t = 100 \times \frac{\text{nominaal bbp}_t}{\text{reëel bbp}_t},
+\qquad
+\text{reëel bbp}_t = \frac{\text{nominaal bbp}_t}{\text{bbp-deflator}_t/100}.
+\]
+
+\begin{omchart}{BBP per persoon in de Verenigde Staten, 1960--2024, in lopende
+dollar (nominaal) en in dollar van 2020 (reëel), op een logaritmische as. De
+lijnen kruisen elkaar in 2020, het basisjaar; de verticale afstand daartussen is het
+prijsniveau.}{Wereldbank, World Development Indicators; bbp per hoofd in
+lopende en in constante lokale valuta-eenheden}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, xlabel={Jaar}, ylabel={Dollar per persoon},
+  ymin=1000, ymax=100000, xmin=1960, xmax=2024, legend pos=south east]
+  \addplot table[x=year, y=nominal] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \addplot table[x=year, y=real] {figdata/bachelor-1/01-models-and-data/out/us_gdppc.csv};
+  \legend{Nominaal, Reëel (dollar van 2020)}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{omchart}
+
+Nominaal bbp per persoon in de Verenigde Staten was \usd{3000} in 1960 en
+\usd{86170} in 2024, 28.7 keer zoveel. % figdata: us_gdppc, us_gdppc_growth
+In dollar van 2020 steeg het van \usd{20565} naar \usd{72395}, 3.52 keer
+zoveel. % figdata: us_gdppc, us_gdppc_growth
+Over de 64 jaar waren de gemiddelde continue groeitempo's $5.25\%$ per jaar
+voor de nominale reeks, $1.97\%$ voor de reële reeks en $3.28\%$ voor de
+bbp-deflator, en $5.25 = 1.97 + 3.28$, % figdata: us_gdppc_growth
+zoals volgens \cref{prop:b1:models-and-data:product} moet: het nominale bbp is het
+product van het reële bbp en de bbp-deflator.
+
+\begin{proposition}[Reële groei]\label{prop:b1:models-and-data:real-growth}
+\index{reële groei}
+Als een nominale waarde groeit met het jaarlijkse groeipercentage $g_N$ en de prijsindex met
+het jaarlijkse groeipercentage $\pi$, dan groeit de reële waarde met het jaarlijkse groeipercentage
+\[
+g_R = \frac{1 + g_N}{1 + \pi} - 1 = \frac{g_N - \pi}{1 + \pi},
+\]
+en de continue groeitempo's tellen exact op: $\ln(1 + g_N) = \ln(1 + g_R) + \ln(1 + \pi)$.
+De regel $g_R \approx g_N - \pi$ overschat $g_R$ met $\pi\, g_R$, het
+product van de twee groeipercentages.
+\end{proposition}
+
+\begin{proof}
+De reële waarde is $R_t = N_t/P_t$, dus
+$R_{t+1}/R_t = (N_{t+1}/N_t)/(P_{t+1}/P_t) = (1 + g_N)/(1 + \pi)$.
+Neem de logaritme, dan volgt de tweede bewering. Voor de derde geldt $1 + g_N =
+(1 + g_R)(1 + \pi) = 1 + g_R + \pi + g_R\pi$, dus
+$g_N - \pi = g_R + \pi g_R$.
+\end{proof}
+
+\begin{measure}[Reële waarden en de deflator]
+Een statistisch bureau deelt het nominale bbp niet door een prijsindex die het vooraf heeft gekozen.
+Het waardeert de hoeveelheden van elk jaar, product voor product, tegen de
+prijzen van een basisjaar (of, in een geketende index, tegen de prijzen van het
+jaar ervoor, waarbij de jaren aan elkaar worden geschakeld), en de deflator is wat overblijft:
+het nominale bedrag gedeeld door het reële. Het basisjaar is een keuze. In de Wereldbanktabel
+die voor de grafiek is gebruikt, staat de reële reeks van de Verenigde Staten in dollars van 2020, dus
+zijn nominaal en reëel gelijk in 2020 en is de deflator daar 100; hij was
+14.59 in 1960 en 119.03 in 2024. % figdata: us_gdppc
+Een verandering van basisjaar verandert het niveau van elk reëel getal en laat
+reële groeipercentages nagenoeg onveranderd; het zijn de verhoudingen die informatie dragen.
+Reële waarden van verschillende landen vormen een tweede, afzonderlijk
+probleem: om ze in één valuta om te rekenen, zijn prijzen van dezelfde goederen op beide plaatsen nodig
+(\cref{ch:b1:national-accounts-in-depth}).
+\end{measure}
+
+\section{De reeksnotatie}\label{sec:b1:models-and-data:notation}
+
+De boeken van deze reeks die algebra gebruiken, gebruiken één notatie, uiteengezet in
+\cref{tab:b1:models-and-data:notation}. Een symbool behoudt zijn betekenis over
+hoofdstukken en over boeken heen. Waar een letter twee keer nodig is --- $M$ voor
+import en voor geld, $u$ voor nut, voor werkloosheid en voor een schok ---
+maakt de context het onderscheid, en wordt een index of exponent toegevoegd waar
+de twee in één vergelijking samenkomen.
+
+\begin{table}[ht]
+\centering\small
+\caption{De reeksnotatie.}\label{tab:b1:models-and-data:notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}
+                >{\raggedright\arraybackslash}p{0.48\linewidth}
+                >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\toprule
+Symbool & Betekenis & Gebruikt vanaf \\
+\midrule
+$p$, $q$ & prijs en hoeveelheid van één goed ($P$ is het prijsniveau) & dit hoofdstuk \\
+$Q^d$, $Q^s$ & gevraagde en aangeboden hoeveelheid ($D$, $S$ benoemen de curven) & dit hoofdstuk \\
+$x_1$, $x_2$, $u(x_1, x_2)$ & de hoeveelheden en het nut van de consument ($m$ inkomen; $\lambda$ een Lagrange-multiplicator) & \cref{ch:b1:preferences-and-utility} \\
+$\varepsilon$ & een elasticiteit ($\varepsilon_d$, $\varepsilon_s$); een foutterm is $u_i$ of $e_t$, nooit $\varepsilon$ & \cref{ch:b1:comparative-statics} \\
+$Y$ & productie ($y = Y/L$; $Y^*$ of $\bar Y$ potentiële productie) & \cref{ch:b1:national-accounts-in-depth} \\
+$C$, $I$, $G$, $X$, $M$, $NX$ & consumptie, investeringen, overheidsuitgaven, export, import, netto-export ($T$ netto belastingen, $S$ sparen) & \cref{ch:b1:national-accounts-in-depth} \\
+$K$, $L$, $A$, $H$ & kapitaal, arbeid, productiviteit, menselijk kapitaal ($k = K/L$; $\delta$ afschrijving, $s$ spaarquote, $n$ populatiegroei, $g$ productiviteitsgroei) & dit hoofdstuk \\
+$\alpha$ & aandeel van het kapitaal, in $Y = AK^\alpha L^{1-\alpha}$ & \cref{ch:b1:technology} \\
+$w$, $W$ & reëel loon, nominaal loon ($r$ is de huurprijs in het probleem van de onderneming) & \cref{ch:b1:cost-minimisation} \\
+$i$, $r$ & nominale en reële rentevoeten ($r \approx i - \pi^e$; $i^*$ de buitenlandse rente) & \cref{ch:b1:labour-supply-and-saving} \\
+$\pi$, $\pi^e$ & inflatie, verwachte inflatie (winst is $\Pi$) & dit hoofdstuk \\
+$u$, $u^n$ & werkloosheidspercentage, natuurlijk percentage & \cref{ch:b1:unemployment-flows} \\
+$M$ & geldaanbod ($M^s$ waar het zou botsen met import) & \cref{ch:b1:money-and-inflation} \\
+$e$, $\varepsilon_r$ & nominale wisselkoers (binnenlandse valuta per eenheid buitenlandse; een stijging is een depreciatie), reëel wisselkoers & \cref{ch:b1:open-economy} \\
+$\beta$ & de disconteringsfactor (Jaar 2--3); regressiecoëfficiënten zijn $\beta_0$, $\beta_1$, met hoedjes voor schattingen & \cref{ch:b1:simple-regression} \\
+$t$, $\tau$ & tijd, een belastingtarief & dit hoofdstuk \\
+$\mathrm{MC}$, $\mathrm{AC}$, $\mathrm{AVC}$, $\mathrm{MR}$, $\mathrm{TR}$, $\mathrm{TC}$, $\mathrm{FC}$ & kosten- en opbrengstmaten, rechtop gezet & \cref{ch:b1:cost-minimisation} \\
+$\mathrm{CS}$, $\mathrm{PS}$, $\mathrm{DWL}$ & consumentensurplus, producentensurplus, dode last & \cref{ch:b1:consumer-welfare} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Twee conventies in de tabel doen werk in latere hoofdstukken. De wisselkoers
+is de prijs van buitenlandse valuta, dus een stijging van $e$ is een daling van de waarde van de
+binnenlandse valuta (\cref{ch:b1:open-economy}). De relatie
+$r \approx i - \pi^e$, de reële rente als de nominale rente min de
+verwachte inflatie, is \cref{prop:b1:models-and-data:real-growth} toegepast
+op een lening: een uitlener die $1 + i$ dalen terugkrijgt wanneer de prijzen met
+$\pi$ zijn gestegen, krijgt $(1 + i)/(1 + \pi)$ in goederen terug (\cref{ch:b1:labour-supply-and-saving}).
+
+\section{Waargenomen prijzen en hoeveelheden}\label{sec:b1:models-and-data:identification}
+
+Keer terug naar de openingsgrafiek. Elk jaar levert het marktmodel
+\eqref{eq:b1:models-and-data:market} één punt $(p^*_t, q^*_t)$,
+het snijpunt van de vraag- en aanbodcurve van dat jaar. Als alleen de vraag bewoog,
+zou elk punt op de ene aanbodcurve liggen en zou de wolk die curve volgen.
+Als alleen het aanbod bewoog, zou de wolk de vraag volgen. Wanneer beide bewegen, volgt de
+wolk geen van beide.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Hoeveelheid $q$}, ylabel={Prijs $p$}, xmin=0, xmax=10,
+  ymin=0, ymax=10, width=0.62\linewidth, height=0.55\linewidth, grid=none,
+  clip=true]
+  \addplot[demand] table[x=qd1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[demand] table[x=qd3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs1, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs2, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[supply] table[x=qs3, y=p] {figdata/bachelor-1/01-models-and-data/out/curves.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, black] table[x=q, y=p]
+    {figdata/bachelor-1/01-models-and-data/out/cloud.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small Dertig trekkingen van het marktmodel met $a = 10$, $b = 1$, $c = 2$,
+$d = 1$ en schokken van gelijke spreiding (gesimuleerd). Drie van de dertig paren
+curven zijn getekend, vraag in blauw, aanbod in rood; de stippen zijn de dertig
+\omterm{def:b1:models-and-data:equilibrium}{evenwichten}. De wolk toont vrijwel geen verband tussen prijs en hoeveelheid:
+hij is geen van beide curven.}
+\end{omfigure}
+
+Hoe zwak is het verband? De lijn die een wolk punten het best past, in de zin van kleinste
+kwadraten, heeft de helling
+\[
+\hat\beta = \frac{\sum_t (p_t - \bar p)(q_t - \bar q)}{\sum_t (p_t - \bar p)^2},
+\]
+waarin de streepjes gemiddelden zijn over de waarnemingen
+(\cref{ch:b1:simple-regression} leidt die af). Schrijf
+$\tilde u^d_t = u^d_t - \bar u^d$ voor de afwijking van een schok van zijn
+gemiddelde, en
+\[
+S_d = \sum_t (\tilde u^d_t)^2, \qquad S_s = \sum_t (\tilde u^s_t)^2, \qquad
+S_{ds} = \sum_t \tilde u^d_t\, \tilde u^s_t .
+\]
+
+\begin{proposition}[De helling van de wolk]\label{prop:b1:models-and-data:cloud}
+\index{statistische vraagcurve}
+In het marktmodel \eqref{eq:b1:models-and-data:market}, als de twee schokken
+onverwant zijn in de zin dat $S_{ds} = 0$, dan is de kleinstekwadratenhelling van $q$
+op $p$ over de \omterm{def:b1:models-and-data:equilibrium}{evenwichten}
+\[
+\hat\beta = w\,d - (1 - w)\,b, \qquad w = \frac{S_d}{S_d + S_s} \in [0, 1].
+\]
+Het is een gewogen gemiddelde van de aanbodhelling $d$ en de vraaghelling $-b$,
+de gewichten zijn de aandelen van de twee schokken in de totale variatie.
+\end{proposition}
+
+\begin{proof}
+Volgens \cref{prop:b1:models-and-data:linear} geldt $p_t - \bar p = (\tilde u^d_t -
+\tilde u^s_t)/(b + d)$ en $q_t - \bar q = (d\,\tilde u^d_t + b\,\tilde
+u^s_t)/(b + d)$. Vermenigvuldig en tel op:
+$\sum_t (p_t - \bar p)(q_t - \bar q) = (d S_d - b S_s + (b - d)S_{ds})/(b +
+d)^2$, en $\sum_t (p_t - \bar p)^2 = (S_d + S_s - 2S_{ds})/(b + d)^2$. Met
+$S_{ds} = 0$ is de verhouding $(d S_d - b S_s)/(S_d + S_s) = w d - (1 - w) b$.
+\end{proof}
+
+In de gesimuleerde figuur geldt $b = d = 1$ en hebben de twee schokken bijna dezelfde
+spreiding, dus $w$ ligt dicht bij een half en de kleinstekwadratenhelling van $q$ op $p$
+is dicht bij nul: de
+formule geeft $-0.13$ en de geschatte lijn $-0.18$. % figdata: cloud_stats
+Het verschil zit in de term $S_{ds}$: in dertig trekkingen bewogen de twee schokken
+toevallig een beetje samen, en de volledige formule van
+\cref{exo:b1:models-and-data:cross} geeft precies $-0.18$. % figdata: cloud_stats
+De propositie beantwoordt de vraag uit de inleiding. De helling van een wolk
+van prijzen en hoeveelheden vertelt hoe groot de vraagschokken waren
+ten opzichte van de aanbodschokken. Het zegt niets over de helling van
+een van beide curves.
+
+\begin{definition}[Identificatieprobleem]\label{def:b1:models-and-data:identification}
+\index{identificatieprobleem}\index{geïdentificeerde parameter}
+Een \omterm{def:b1:models-and-data:variables}{parameter} van een model is \emph{geïdentificeerd} door een soort data als geen twee
+waarden ervan, gecombineerd met de aannames van het model, dezelfde data zouden kunnen hebben opgeleverd.
+Het \emph{identificatieprobleem} van een markt is dat
+waargenomen evenwichtsprijzen en -hoeveelheden alleen identificeren noch de helling
+van de vraag noch die van het aanbod.
+\end{definition}
+
+Wat de impasse doorbreekt, is een variabele die de ene curve verschuift en de
+andere niet.
+
+\begin{definition}[Verschuivingsvariabele]\label{def:b1:models-and-data:shifter}
+\index{verschuivingsvariabele}\index{vraagverschuivingsvariabele}\index{aanbodverschuivingsvariabele}
+Een \emph{aanbodverschuivingsvariabele} is een \omterm{def:b1:models-and-data:variables}{exogene variabele} die in de aanbodvergelijking
+voorkomt en niet in de vraagvergelijking. Een \emph{vraagverschuivingsvariabele} is een
+\omterm{def:b1:models-and-data:variables}{exogene variabele} die in de vraagvergelijking voorkomt en niet in de
+aanbodvergelijking.
+\end{definition}
+
+\begin{proposition}[Het traceren van een curve met een verschuivingsvariabele]\label{prop:b1:models-and-data:trace}
+\index{verschuivingsvariabele!een curve traceren}
+De waarnemingen van het marktmodel worden in twee groepen verdeeld met behulp van een
+\omterm{def:b1:models-and-data:shifter}{aanbodverschuivingsvariabele} $z \in \{0, 1\}$: het aanbod is $Q^s = c + dp - \gamma z + u^s$. Als de
+vraagschokken in beide groepen hetzelfde gemiddelde hebben, $\bar u^d_1 = \bar
+u^d_0$, en de gemiddelde prijzen verschillen, dan
+\[
+\frac{\bar q_1 - \bar q_0}{\bar p_1 - \bar p_0} = -b ,
+\]
+de helling van de vraag. Symmetrisch traceert een \omterm{def:b1:models-and-data:shifter}{vraagverschuivingsvariabele} het aanbod.
+\end{proposition}
+
+\begin{proof}
+Elk \omterm{def:b1:models-and-data:equilibrium}{evenwicht} ligt op de vraagcurve van die periode: $q_t = a - b p_t +
+u^d_t$, omdat $z$ niet in de vraag voorkomt. Neem het gemiddelde over elke groep: $\bar
+q_g = a - b \bar p_g + \bar u^d_g$ voor $g = 0, 1$. Trek de twee regels af en
+gebruik $\bar u^d_1 = \bar u^d_0$: $\bar q_1 - \bar q_0 = -b(\bar p_1 - \bar
+p_0)$. Deel door $\bar p_1 - \bar p_0 \neq 0$.
+\end{proof}
+
+Beide aannames zijn zwaarwegend. De \omterm{def:b1:models-and-data:shifter}{verschuivingsvariabele} moet buiten de
+vraagvergelijking blijven, en de vraagschokken mogen niet verschillen tussen de twee groepen:
+stormen mogen niet vaker voorkomen op de dagen waarop er minder kopers zijn. Geen van beide
+kan worden getoetst aan prijzen en hoeveelheden alleen. Het zijn beweringen over de
+wereld, onderbouwd met kennis van de markt. Het idee, een variabele van buiten die de markt
+langs één curve verplaatst, is het instrument van Boek~3,
+waar het zijn algemene vorm krijgt.
+
+\begin{model}{Het marktmodel met verschuivende curves}
+\assumes Lineaire vraag $Q^d = a - bp + u^d_t$ en aanbod $Q^s = c + dp +
+u^s_t$; de prijs vereffent de markt in elke periode; de schokken op de twee
+curves zijn onafhankelijk van elkaar.
+\predicts De kleinstekwadratenhelling van de wolk van \omterm{def:b1:models-and-data:equilibrium}{evenwichten} is een gewogen
+gemiddelde van de twee hellingen, gewogen naar de variatie van de schokken; een
+\omterm{def:b1:models-and-data:shifter}{aanbodverschuivingsvariabele} traceert de vraag, en een \omterm{def:b1:models-and-data:shifter}{vraagverschuivingsvariabele} traceert het aanbod.
+\tested De jaarlijkse wolk van de Amerikaanse arbeidsmarkt is consistent met het model (een
+correlatie van $-0.42$ en een helling van $-0.53$, % figdata: labour_cloud_stats
+geen van beide curves), maar een wolk alleen kan het niet toetsen. De Fultonvismarkt
+doet dat wel: de geschatte lijn heeft een helling van $-0.54$, terwijl stormachtige dagen op zee, een
+\omterm{def:b1:models-and-data:shifter}{aanbodverschuivingsvariabele}, traceren een vraaghelling van $-1.08$ (zie het recordkader
+hieronder). % ledger: b1:graddy-ols, b1:graddy-iv
+\breaks Wanneer de twee schokken samen bewegen ($S_{ds} \neq 0$), zoals wanneer één
+gebeurtenis beide curves verplaatst; wanneer de hoeveelheid vastligt voordat de prijs
+bekend is, zoals bij een gewas dat maanden vooraf is geplant; en wanneer de gemeten prijs
+een gemiddelde is over een wisselende samenstelling van goederen of werknemers.
+\end{model}
+
+Het laatste breekpunt geldt voor de openingsgrafiek. In april 2020 steeg het
+gemiddelde uurloon van Amerikaanse werknemers in de private sector met \usd{1.34},
+tot \usd{30.01}, % ledger: b1:bls2020-ahe
+en het statistisch bureau dat ze publiceert verklaarde dat de stijging
+grotendeels het banenverlies onder lager betaalde werknemers weerspiegelde. % ledger: b1:bls2020-ahe
+Het loon per uur steeg omdat de verdwenen uren goedkope uren waren, en niet
+omdat het uur van één werknemer duurder werd. De stip van 2020 is geen punt
+van één aanbod- of vraagcurve; het is een verandering in de samenstelling van de werknemers.
+
+\begin{record}[Een vismarkt twee keer gelezen]
+Van december 1991 tot en met mei 1992 werden de dagelijkse verkopen van wijting van één handelaar op de
+Fultonvismarkt in New York gedurende 111 marktdagen geregistreerd (Graddy
+1995). % ledger: b1:graddy-days
+De kleinstekwadratenlijn door de wolk van logaritmische hoeveelheden en prijzen
+heeft een helling van $-0.54$ (standaardfout 0.18): wat een vroege analyse van
+zulke geschatte lijnen (Working 1927) een ``\omterm{prop:b1:models-and-data:cloud}{statistische vraagcurve}'' noemde.
+% ledger: b1:graddy-ols, b1:working1927
+Slecht weer op zee is een \omterm{def:b1:models-and-data:shifter}{aanbodverschuivingsvariabele}: het houdt de boten in de haven en
+verandert niet hoeveel wijting een visboer die ochtend wil. Op stormachtige dagen
+lag de logaritme van de hoeveelheid 0.36 lager en de logaritme van de prijs 0.34 hoger, en
+was de verhouding, ongeveer $-0.36/0.34 = -1.06$ bij deze afgeronde effecten, en
+$-1.08$ (standaardfout 0.46) bij de niet-afgeronde effecten, is de helling van
+de vraag die volgens \cref{prop:b1:models-and-data:trace} wordt hersteld (Imbens 2014).
+% ledger: b1:graddy-iv
+De twee getallen verschillen een factor twee. Alleen het tweede heeft een reden om
+de vraagcurve te zijn, en zijn standaardfout laat zien hoeveel de data nog
+open laten.
+\end{record}
+
+\section*{Oefeningen}\label{sec:b1:models-and-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:read-cloud}
+In de openingsgrafiek heeft 2009 uren $-5.9\%$ en loon per uur $+1.3\%$;
+2021 heeft uren $+4.4\%$ en loon per uur $-0.4\%$. % figdata: labour_cloud
+\begin{enumerate}
+  \item Als tussen 2008 en 2009 slechts één curve verschoof, welke was dat, en in welke richting?
+  \item Beantwoord dezelfde vraag voor 2020 tot 2021.
+  \item Geef één reden uit het hoofdstuk om het antwoord voor 2009 niet zonder meer voor waar aan te nemen.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:per-worker}
+De productie groeit met $3\%$ per jaar en de werkgelegenheid met $1\%$.
+\begin{enumerate}
+  \item Met \omterm{def:b1:models-and-data:growth-rate}{continu groeitempo}: met welk groeitempo groeit de productie per werknemer?
+  \item Bereken met jaarlijkse groeipercentages het exacte groeipercentage $(1.03/1.01) - 1$ en vergelijk.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:brenland}
+Het nominale bbp van Brenland bedroeg \dal{248438} miljoen in 2015 en \dal{393264}
+miljoen in 2025; de bbp-deflator, 2015 = 100, bedroeg in 2025 134.5
+(verzonnen gegevens, \code{accounts.csv}).
+\begin{enumerate}
+  \item Bereken het reële bbp in 2025, in miljoenen dalen van 2015.
+  \item Bereken het gemiddelde \omterm{def:b1:models-and-data:growth-rate}{continu groeitempo} van het nominale bbp, het reële bbp en de deflator over 2015--2025.
+  \item Controleer dat het eerste de som van de andere twee is.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:models-and-data:stock-or-flow}
+Geef per geval aan of het een \omterm{def:b1:models-and-data:stock-flow}{voorraad} of een \omterm{def:b1:models-and-data:stock-flow}{stroom} is, en geef de eenheid: (a) de
+overheidsschuld van Brenland; (b) het overheidstekort; (c) het aantal mensen
+werkloos; (d) het aantal mensen dat in een maand werk vindt; (e) het saldo van de
+spaarrekening van een huishouden; (f) het sparen van een huishouden; (g) de
+kabeljauw in de koelcel van Brenmoor; (h) de vangst die in de haven wordt aangevoerd.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:high-inflation}
+In een jaar waarin de nominale lonen met $50\%$ stijgen en de prijzen met $40\%$:
+\begin{enumerate}
+  \item bereken de exacte \omterm{prop:b1:models-and-data:real-growth}{reële groei} van de lonen;
+  \item bereken de regel $g_N - \pi$ en de fout die hij maakt;
+  \item bereken het verschil van de continu groeitempi, $\ln 1.5 - \ln 1.4$, en geef aan welk van de drie getallen de jaarlijkse \omterm{prop:b1:models-and-data:real-growth}{reële groei} is.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:doubling}
+\begin{enumerate}
+  \item Hoe lang duurt het voordat een grootheid die met het constante \omterm{def:b1:models-and-data:growth-rate}{continu groeitempo} $2\%$ groeit, verdubbelt?
+  \item En een grootheid die elk jaar met $2\%$ groeit?
+  \item Vergelijk beide met de regel van 70, $70/2$, en leg uit waar de 70 vandaan komt.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:slope-numbers}
+Neem in het marktmodel $b = 2$ en $d = 1$, en veronderstel dat de aanbodschokken
+drie keer zoveel variëren als de vraagschokken: $S_s = 3S_d$, met $S_{ds} =
+0$.
+\begin{enumerate}
+  \item Bereken het gewicht $w$ en de kleinstekwadratenhelling van de wolk.
+  \item Ligt de wolk dichter bij de vraagcurve of bij de aanbodcurve? Waarom?
+  \item Voorspel hoe de helling verandert als de aanbodschokken kleiner worden.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:one-curve}
+Voorspel het teken en de grootte van de helling van de wolk, uit
+\cref{prop:b1:models-and-data:cloud}, wanneer (a) alleen de vraag verschuift en (b)
+alleen het aanbod verschuift. Geef per geval aan wat de wolk volgt, en welke
+waarneming in zo'n markt de voorspelling als onjuist zou aantonen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:models-and-data:log-chart}
+Op de logaritmische grafiek van het Verenigd Koninkrijk en Japan:
+\begin{enumerate}
+  \item Het Verenigd Koninkrijk steeg van \usd{11061} in 1950 naar \usd{19168} in 1973 en van \usd{19168} naar \usd{31946} in 2000. % figdata: gbr_jpn_growth
+    Bereken het gemiddelde groeipercentage van elke periode. Welke is op de grafiek steiler?
+  \item In 1913 stonden de twee landen op \usd{8212} en \usd{2431}. % figdata: gbr_jpn_growth
+    Met welke factor lag het Verenigd Koninkrijk voor, en hoe komt die factor op een logaritmische as tot uiting?
+  \item Waarom zou een gewone as de vergelijking van vraag 1 misleidend maken?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:cross}
+Laat de veronderstelling $S_{ds} = 0$ in \cref{prop:b1:models-and-data:cloud} los.
+\begin{enumerate}
+  \item Leid de kleinstekwadratenhelling van de wolk af in termen van $b$, $d$, $S_d$, $S_s$ en $S_{ds}$.
+  \item Neem $b = 2$, $d = 1$, $S_d = 1$, $S_s = 3$, $S_{ds} = 1$ en bereken die helling.
+  \item Noem een gebeurtenis die beide curven op dezelfde dag in dezelfde richting zou verschuiven, en zeg hoe zij $S_{ds}$ positief maakt.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:bad-shifter}
+In Brenmoor geldt $Q^d = 180 - 10p + u^d$ en $Q^s = 20 + 10p + u^s$. Een storm
+haalt 30 kisten uit het aanbod weg, en houdt ook kopers thuis, waardoor
+de vraag met 10 kisten daalt.
+\begin{enumerate}
+  \item Bereken de verandering in prijs en in hoeveelheid die de storm veroorzaakt.
+  \item Bereken de verhouding van de twee veranderingen, zoals \cref{prop:b1:models-and-data:trace} dat zou doen, en vergelijk die met de helling van de vraag.
+  \item Welke veronderstelling van de propositie is niet vervuld? Welke gegevens, naast prijzen en hoeveelheden, zouden die schending aan het licht brengen?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:models-and-data:falsify}
+Iemand beweert dat de Amerikaanse arbeidsmarkt uit de openingsgrafiek
+alleen door verschuivingen in de vraag naar arbeid is bewogen, zodat de wolk een
+vaste aanbodcurve volgt.
+\begin{enumerate}
+  \item Hoe zou de wolk eruitzien als die bewering waar was?
+  \item Noem het kenmerk van de grafiek dat de bewering tegenspreekt, en het
+    ene punt dat haar het duidelijkst tegenspreekt.
+  \item Neem nu de bewering dat alleen het aanbod bewoog. Hoe zou de wolk
+    eruitzien, en wat in de grafiek spreekt de bewering tegen?
+\end{enumerate}
+\end{exercise}
+
+\section{Probleem: De vismarkt van Brenmoor}\label{sec:b1:models-and-data:problem}
+
+\begin{problem}[{Weekendprobleem --- veertig dagen op de vismarkt}]\label{pb:b1:models-and-data:fish}
+De vismarkt van Brenmoor (verzonnen) verkoopt kabeljauw per krat, tegen een prijs
+in dalen per kilogram; een krat bevat 10~kilogram. Over veertig dagen van het seizoen
+2025 hield de markt een dagelijks register bij van de prijs en de
+verkochte kratten. Op tien dagen hield een storm een deel van de vloot in de haven. Op vier dagen,
+een festivalweekend in twee delen, stroomde de stad vol bezoekers. De grafiek
+toont de veertig dagen en de tabel de sommen per soort dag.
+
+\begin{omchart}{Veertig dagen op de vismarkt van Brenmoor: prijs en verkochte
+kratten, per soort dag (verzonnen gegevens).}{het script van het hoofdstuk met vaste seed; geen echte gegevens}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Prijs (dalen per kilogram)},
+  ylabel={Verkochte kratten}, xmin=7, xmax=10, ymin=75, ymax=120,
+  width=0.7\linewidth, height=0.48\linewidth, legend pos=south west]
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_calm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_storm.csv};
+  \addplot table[x=price, y=crates] {figdata/bachelor-1/01-models-and-data/out/fish_fest.csv};
+  \legend{Rustige gewone dagen, Stormdagen, Festivaldagen}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={kind,days,sum_price,sum_crates},
+  columns/kind/.style={column name={Soort dag}, column type={l}, string replace={Calm ordinary days}{Rustige gewone dagen}, string replace={Storm days}{Stormdagen}, string replace={Festival days}{Festivaldagen}},
+  columns/days/.style={column name={Dagen}, column type={r}},
+  columns/sum_price/.style={column name={Som van de prijzen}, column type={r}},
+  columns/sum_crates/.style={column name={Som van de kratten}, column type={r}},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule}]
+  {figdata/bachelor-1/01-models-and-data/out/fish_groups.csv}
+\end{center}
+
+Houd bij het berekenen van gemiddelden de prijzen op vier decimalen en de kratten op twee.
+
+\medskip\noindent\textbf{Deel I --- De koelcel.}
+Onverkochte kabeljauw gaat naar de koelcel van de markt, waar $2\%$ van de \omterm{def:b1:models-and-data:stock-flow}{voorraad}
+elke dag bederft. Zij $S_t$ het aantal kratten in de koelcel aan het begin van dag $t$, $C_t$
+de op dag $t$ aangevoerde kratten en $Q_t$ de verkochte kratten. De koelcel
+bevat aan het begin van dag 1 50 kratten. De boten brengen 110, 95 en 120 kratten
+aan land op de dagen 1 tot en met 3, en de markt verkoopt er 99, 99 en 80.
+\begin{enumerate}
+  \item Welke van $S_t$, $C_t$ en $Q_t$ zijn voorraden en welke stromen? Geef de eenheden.
+  \item Schrijf de vergelijking die $S_t$ omzet in $S_{t+1}$.
+  \item Bereken $S_2$, $S_3$ en $S_4$, op één decimaal nauwkeurig.
+  \item Als er elke dag twee kratten meer worden aangevoerd dan verkocht, op welk niveau stabiliseert de \omterm{def:b1:models-and-data:stock-flow}{voorraad}?
+  \item Toon aan dat dit niveau een \omterm{def:b1:models-and-data:equilibrium}{evenwicht} is in de zin van \cref{def:b1:models-and-data:equilibrium}.
+  \item Stijgt of daalt de \omterm{def:b1:models-and-data:stock-flow}{voorraad} naar dat niveau, uitgaande van $S_1 = 50$? Motiveer.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- Reëel en nominaal.}
+In dezelfde veertig dagen van 2024 was de gemiddelde prijs \dal{7.90} per
+kilogram (verzonnen). Over de veertig dagen van 2025 bedroeg hij \dal{8.50}, op twee
+decimalen. De consumentenprijsindex van Brenland was 140.0 in 2024 en 143.5 in
+2025 (\code{accounts.csv}).
+\begin{enumerate}[resume]
+  \item Bereken de nominale stijging van de prijs van kabeljauw, in procent, op één decimaal.
+  \item Bereken het inflatiepercentage van de consumentenprijsindex.
+  \item Bereken de reële stijging van de prijs van kabeljauw, exact en met de benaderingsregel.
+  \item Druk de prijs van 2025 uit in dalen van 2024.
+  \item Een visser zegt ``kabeljauw is 7.6~procent duurder dan vorig jaar.'' Klopt dat in reële termen? Geef aan wat de juiste uitspraak is.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- De wolk.}
+\begin{enumerate}[resume]
+  \item Bereken de gemiddelde prijs en het gemiddelde aantal kratten op rustige gewone dagen, op stormdagen en op festivaldagen.
+  \item De kleinstekwadratenhelling van kratten op prijs over alle veertig dagen is $-5.32$. % figdata: fish_stats
+    Verklaar met \cref{prop:b1:models-and-data:cloud} waarom dit niet de helling van de vraagcurve voor kabeljauw is.
+  \item Vergelijk de festivaldagen met de rustige gewone dagen. Welke curve verschoof door het festival, en in welke richting?
+  \item Bereken de verhouding van de verschillen $(\bar q_{\text{festival}} - \bar q_{\text{rustig}})/(\bar p_{\text{festival}} - \bar p_{\text{rustig}})$. De helling van welke curve schat die, en onder welke aanname?
+  \item Bereken de opbrengsten van de markt, in dalen, op een gemiddelde rustige dag en op een gemiddelde stormdag.
+  \item Verklaar waarom de twee opbrengsten dicht bij elkaar liggen, met gebruik van de resultaten uit Deel IV.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- Het gebruik van de stormen.}
+\begin{enumerate}[resume]
+  \item Verklaar waarom een storm in deze markt een \omterm{def:b1:models-and-data:shifter}{aanbodverschuivingsvariabele} is en geen \omterm{def:b1:models-and-data:shifter}{vraagverschuivingsvariabele}. Wat zou ervoor zorgen dat het beide is?
+  \item Bereken de verhouding van de verschillen tussen stormdagen en rustige gewone dagen. Waarom worden de festivaldagen weggelaten?
+  \item Over de veertig dagen bedraagt de gemiddelde prijs \dal{8.4998} per kilogram en de gemiddelde verkoop 98.25 kratten. % figdata: fish_stats
+    Bereken de prijselasticiteit van de vraag bij deze gemiddelden, zoals die volgt uit de helling van vraag 19.
+  \item Is de vraag elastisch of inelastisch bij de gemiddelden? Wat doet een storm dan met de totale opbrengsten van de vissers?
+  \item Het script dat de veertig dagen maakte, gebruikte een vraaghelling van precies $-10$ kratten per dalen. Bereken de elasticiteit bij de gemiddelden met die helling, en geef één reden waarom vraag 19 $-10$ niet precies terugvond.
+  \item De stormdagen zijn de 3e, 7e, 8e, 14e, 19e, 22e, 23e, 29e, 33e en 38e. Noem één manier waarop de aanname van \cref{prop:b1:models-and-data:trace} met zulke dagnummers toch nog kan falen.
+  \item Formuleer het resultaat van het hoofdstuk voor deze markt in één zin: de prijselasticiteit van de vraag naar kabeljauw bij het gemiddelde, teruggevonden uit stormdagen, en wat de gewone wolk in plaats daarvan zou hebben gezegd.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,574 @@
+\chapter{Regresi Diskontinuitas}\label{ch:b3:regression-discontinuity}
+
+Seorang kandidat yang menang pemilu dengan selisih seratus suara dan seorang yang kalah dengan
+selisih seratus, untuk sebagian besar tujuan, sama saja: daerah pemilihan yang sama, kampanye
+yang sama, partai yang sama. Salah satunya menjabat dan yang lain tidak. Jika
+partai yang nyaris menang memperoleh hasil lebih baik pada pemilu berikutnya daripada partai yang
+nyaris kalah, selisihnya adalah efek menduduki kursi itu, dan hampir
+tidak ada hal lain. Aturan yang menyalakan perlakuan pada \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} --- selisih suara
+nol, nilai kelulusan, usia, atau jumlah siswa yang memaksa sekolah untuk membuka
+kelas baru --- menciptakan, di sekitar \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, sesuatu yang mendekati
+eksperimen acak. Bab ini menunjukkan cara membacanya, cara menaksir lompatannya, dan
+bagaimana rancangan yang tampak sebersih ini masih bisa tertipu.
+
+\begin{openingchart}{Simulasi pemilu ketat: pangsa suara partai pada
+pemilu berikutnya terhadap selisih kemenangannya pada pemilu ini (6\,000 pemilu; titik
+adalah rata-rata per bin 0.02 pada selisih; garis adalah regresi linear lokal dalam
+0.25 dari ambang batas). Simulasi ini dikalibrasi pada taksiran yang dipublikasikan:
+lompatan sebesar 0.077 pada pangsa suara berikutnya bagi partai yang nyaris
+menang.}{data simulasi yang dikalibrasi pada Lee (2008), Tabel II; skrip
+bab dengan benih acak tetap}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={Selisih kemenangan pada pemilu ini},
+  ylabel={Pangsa suara pada pemilu berikutnya},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Titik-titik itu naik secara mulus seiring dengan selisih di kedua sisi: partai yang menang telak pada
+pemilu cenderung memperoleh hasil baik pada pemilu berikutnya. Pada nol, kurvanya patah. Kedua
+garis hasil estimasi bertemu di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} pada 0.4597 dan 0.5353, lompatan 0.0756 pada
+pangsa suara. % figdata: elections_fit_left, elections_fit_right
+Taksiran yang dipublikasikan sebagai dasar kalibrasi adalah 0.077, dengan galat baku
+0.011, dari pemilu ketat untuk Dewan Perwakilan Rakyat Amerika Serikat; studi yang sama
+menemukan bahwa pangsa suara partai pada pemilu sebelumnya
+\emph{tidak} melompat di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, dengan taksiran $-0.002$ (0.011). % ledger: b3rd:lee08.vote
+Angka kedua itu alasan untuk percaya pada angka pertama: tepat di atas dan tepat di
+bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, daerah pemilihan itu serupa sebelum pemilu.
+
+\begin{recall}
+\Cref{ch:b3:instrumental-variables} telah mendefinisikan \omterm{def:b3:instrumental-variables:wald}{estimator Wald}, yaitu rasio
+efek \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental} pada hasil terhadap efeknya pada perlakuan, dan
+menunjukkan bahwa estimator ini menaksir \omterm{def:b3:instrumental-variables:late}{efek perlakuan rata-rata lokal}: efek pada
+unit yang perlakuannya diubah oleh \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental} tersebut.
+\end{recall}
+
+\begin{notation}[Simbol pada bab ini]\label{not:b3:regression-discontinuity:symbols}
+\omterm{def:b3:regression-discontinuity:running-variable}{Variabel penentu} (running variable) adalah $x$, \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} $c$, dan $D_i = 1$ menandai perlakuan.
+Hasil potensial adalah $Y_i(1)$ dan $Y_i(0)$, dan $\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ adalah rata-rata mereka pada suatu nilai \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu}. Jendela adalah $h$.
+\end{notation}
+
+\section{Aturan yang melompat}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[Variabel penentu; ambang batas]\label{def:b3:regression-discontinuity:running-variable}
+\index{variabel penentu}\index{ambang batas}
+Dalam rancangan ketika aturan menetapkan perlakuan menurut apakah suatu variabel yang diamati
+melewati suatu ambang batas, variabelnya adalah \emph{variabel penentu} dan
+ambang batasnya disebut \emph{ambang batas}.
+\end{definition}
+
+Contohnya banyak karena institusi gemar memakai \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}. Beasiswa diberikan kepada
+mereka yang nilainya di atas nilai tertentu, tunjangan bagi mereka yang pendapatannya di bawah batas tertentu, izin minum bagi
+mereka yang berusia di atas batas tertentu, kelas tambahan bagi sekolah dengan jumlah siswa di atas batas. Dalam setiap kasus
+unit di kedua sisi \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} berbeda dalam \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentunya}, dan
+dalam segala yang berkorelasi dengannya, tetapi hanya secara bertahap; mereka berbeda dalam
+perlakuannya secara mendadak. Jika tidak ada hal lain yang melompat di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, lompatan pada hasil
+di situ adalah efek perlakuan.
+
+\section{Rancangan tajam}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[Regresi diskontinuitas tajam]\label{def:b3:regression-discontinuity:sharp}
+\index{regresi diskontinuitas tajam}
+Rancangan \emph{regresi diskontinuitas tajam} adalah rancangan ketika perlakuan adalah
+fungsi deterministik dari \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu}: $D_i = 1$ jika $x_i \ge c$ dan
+$D_i = 0$ selain itu. Estimand-nya adalah lompatan $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$.
+\end{definition}
+
+\begin{proposition}[Kontinuitas mengidentifikasi efek di ambang batas]\label{prop:b3:regression-discontinuity:continuity}
+Dalam rancangan tajam, jika $\mu_0(x)$ dan $\mu_1(x)$ kontinu di $x = c$, lompatan
+rata-rata hasil di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} sama dengan efek perlakuan rata-rata di
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$.
+\end{proposition}
+
+\begin{proof}
+Untuk $x \ge c$ setiap unit mendapat perlakuan, sehingga $\E[Y_i \mid x_i = x] = \mu_1(x)$; untuk $x <
+c$, $\E[Y_i \mid x_i = x] = \mu_0(x)$. Limit dari atas adalah $\mu_1(c)$ dan
+limit dari bawah adalah $\mu_0(c)$, keduanya karena kontinuitas. Selisihnya adalah
+$\mu_1(c) - \mu_0(c)$, yaitu $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ menurut
+definisi $\mu_d$.
+\end{proof}
+
+Pembuktian ini tidak memerlukan apa pun tentang bagaimana unit bisa berada di salah satu sisi: mereka
+dapat memilih \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentunya} sendiri, seperti kandidat memilih seberapa keras untuk
+berkampanye. Yang dibutuhkan hanyalah bahwa mereka tidak dapat memilihnya \emph{secara persis}. Seorang
+kandidat dapat menaikkan selisih yang diharapkan, tetapi penghitungan suara pada malam itu memuat
+unsur acak, sehingga di antara pemilihan yang selisihnya hanya beberapa suara, sisi mana
+yang menang sama saja dengan lemparan koin. Jika unit dapat memilah secara persis di sekitar \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas},
+kontinuitas $\mu_0$ dan $\mu_1$ gagal, dan rancangannya pun ikut gugur
+(lihat \cref{sec:b3:regression-discontinuity:manipulation}).
+
+Harga lainnya terletak pada estimand: efek di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, bagi unit
+di sana. Efek status petahana pada partai yang menang dengan selisih empat puluh poin, atau efek
+beasiswa bagi siswa yang nilainya dua puluh angka di atas garis ambang, tidak
+teridentifikasi.
+
+\section{Estimasi: regresi linear lokal dan jendela}\label{sec:b3:regression-discontinuity:estimation}
+
+Lompatan itu adalah selisih antara dua limit, dan data tidak pernah berada tepat di limit.
+Penduga harus memakai observasi yang berjarak tertentu dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, dan ia tidak boleh
+keliru menganggap kemiringan kurva sebagai lompatan.
+
+\begin{definition}[Jendela; regresi linear lokal]\label{def:b3:regression-discontinuity:local-linear}
+\index{jendela (diskontinuitas regresi)}\index{regresi linear lokal}
+Yang disebut \emph{jendela} (atau lebar pita) $h$ adalah jarak dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} tempat
+observasi digunakan. Sebuah \emph{regresi linear lokal} menaksir setiap limit dengan
+intersep, di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, dari garis kuadrat terkecil berbobot yang dicocokkan pada
+sisi \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} itu terhadap observasi dalam jendela. Dengan bobot segitiga,
+observasi yang berjarak $|x_i - c|$ memperoleh bobot $1 - |x_i -
+c|/h$.
+\end{definition}
+
+Penduga paling sederhana, \emph{konstanta lokal}, membandingkan rata-rata hasil pada
+kedua sisi dalam jendela. Jika kurva naik, rata-rata tepat di atas \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}
+berada di atas nilai kurva di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, dan rata-rata tepat di bawahnya
+berada di bawahnya: selisih rata-rata melebih-lebihkan lompatan sekitar kemiringan
+kali lebar jendela. Kecocokan linear lokal menghilangkan galat orde pertama itu,
+sehingga yang tersisa bergantung pada kelengkungan, yang berorde $h^2$.
+
+\admitted
+Pernyataan yang tepat --- bias penduga konstanta lokal adalah
+sebanding dengan $h$ dan bias penduga linear lokal sebanding dengan $h^2$, di bawah
+kemulusan $\mu_0$ dan $\mu_1$ --- merupakan ekspansi Taylor dari kedua limit;
+varians keduanya sebanding dengan $1/(nh)$, yaitu banyaknya observasi
+dalam jendela.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{Desain tajam pada pemilihan simulasi; \texttt{local\_linear} mencocokkan setiap sisi dengan bobot segitiga.}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{Lompatan sebenarnya 0.077; galat baku robust.}\label{out:b3:regression-discontinuity:sharp}
+
+Ketiga taksiran linear lokal adalah 0.078, 0.081 dan 0.076; selisih rata-rata
+dalam 0.05 adalah 0.102, sepertiga terlalu besar. % output: rd_sharp
+Baris terakhir adalah uji keseimbangan: pangsa suara pada pemilihan \emph{sebelumnya}
+yang ditentukan sebelum apa pun terjadi di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, tidak menunjukkan lompatan.
+
+\begin{definition}[Uji manipulasi; uji keseimbangan kovariat]\label{def:b3:regression-discontinuity:tests}
+\index{uji keseimbangan kovariat}\index{uji manipulasi}
+Sebuah \emph{uji keseimbangan kovariat} menaksir lompatan di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} pada variabel yang
+ditentukan sebelum perlakuan; di bawah asumsi rancangan, nilainya nol. Adapun
+\emph{uji manipulasi} (atau uji kepadatan) menaksir lompatan di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} pada
+kepadatan \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu}; rancangan yang unitnya tidak dapat memilah secara persis
+tidak memilikinya.
+\end{definition}
+
+Seberapa lebar jendela yang tepat? Jendela yang lebar memakai lebih banyak data dan lebih sedikit derau; jendela yang sempit
+lebih sedikit bias. Grafik berikut memperlihatkan pertukaran itu pada 300 sampel simulasi dari
+pemilihan pada grafik pembuka.
+
+\begin{omchart}{Taksiran lompatan sebesar 0.077 terhadap jendela, pada 300 sampel simulasi
+dari 6\,000 pemilihan: taksiran rata-rata (garis) dan satu simpangan baku
+di kedua sisinya (pita), untuk selisih rata-rata dan kecocokan linear
+lokal.}{data simulasi, skrip bab ini dengan benih tetap}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={Jendela $h$ (selisih suara)}, ylabel={Taksiran lompatan},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{selisih rata-rata, kecocokan linear lokal}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Selisih rata-rata menjauh dari kebenaran hampir secara linear seiring
+melebarnya jendela; kecocokan linear lokal tetap berada di sana hingga sekitar 0.2, lalu
+melengkung ke bawah ketika kelengkungan kubik menyusulnya. Pitanya, lebar pada jendela kecil,
+menyempit secara bertahap. \Cref{lst:b3:regression-discontinuity:bandwidth}
+memberi angka pada gambar itu.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{Bias, derau dan kombinasinya terhadap jendela.}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 sampel; lompatan sebenarnya 0.077.}\label{out:b3:regression-discontinuity:bandwidth}
+
+Kecocokan linear lokal memiliki akar kuadrat galat rata-rata terkecil, 0.006, pada
+jendela 0.25; selisih rata-rata memiliki nilainya sendiri pada jendela paling sempit,
+yaitu 0.02, dan bahkan di sana ia lebih buruk daripada kecocokan linear lokal pada kondisi terbaiknya.
+% output: rd_bandwidth
+
+\begin{measure}[Memilih jendela]
+Akar kuadrat galat rata-rata menukar bias yang tumbuh seiring $h$ dengan varians
+yang menyusut seiring dengannya, dan minimumnya bergantung pada kelengkungan $\mu_0$ dan
+$\mu_1$ dekat \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} serta pada derau --- keduanya dapat ditaksir. Imbens dan
+Kalyanaraman (2012) menurunkan jendela yang meminimumkan taksiran galat itu;
+Calonico, Cattaneo dan Titiunik (2014) menunjukkan bahwa interval yang dibangun
+di sekitar jendela peminimum galat berpusat pada taksiran yang bias dan
+terlalu jarang memuat kebenaran, lalu memperbaikinya dengan menaksir dan mengurangkan
+bias itu, dengan galat baku yang memperhitungkan koreksi tersebut. Dua kebiasaan mengikuti dari sini. Laporkan
+taksiran pada jendela yang dipilih serta pada setengah dan dua kali jendela itu:
+taksiran yang berubah banyak bukanlah taksiran yang layak dipercaya. Dan jangan pernah mencocokkan satu polinomial berderajat tinggi
+ke seluruh data di setiap sisi; kecocokan seperti itu memberi bobot besar pada
+observasi yang jauh dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} dan menghasilkan lompatan yang tidak menentu
+(\cref{exo:b3:regression-discontinuity:5}).
+\end{measure}
+
+\section{Desain kabur}\label{sec:b3:regression-discontinuity:fuzzy}
+
+Banyak aturan tidak mengikat secara persis. Beasiswa ditawarkan di atas nilai tertentu, tetapi
+tidak semua orang mengambilnya, dan sebagian siswa di bawah nilai itu mendapat pendanaan dari tempat lain. Perlakuan
+kemudian melompat di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} sebesar kurang dari satu.
+
+\begin{definition}[Regresi diskontinuitas kabur]\label{def:b3:regression-discontinuity:fuzzy}
+\index{regresi diskontinuitas kabur}
+Sebuah desain \emph{regresi diskontinuitas kabur} adalah desain ketika peluang
+perlakuan melompat di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} sebesar kurang dari satu: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$. Estimandnya
+adalah rasio lompatan rata-rata hasil terhadap lompatan
+peluang perlakuan.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {tajam};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {lompatan $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {kabur};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small Peluang perlakuan terhadap \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu} (running variable).
+Pada desain tajam peluang itu melompat dari 0 ke 1 di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}; pada desain kabur ia melompat
+lebih kecil.}
+\end{omfigure}
+
+\begin{proposition}[Regresi diskontinuitas kabur sebagai rasio Wald]\label{prop:b3:regression-discontinuity:fuzzy}
+Misalkan di dekat \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} lompatan perlakuan disebabkan oleh aturan itu, dan bahwa
+melewati \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} hanya memengaruhi hasil lewat perlakuan, dan bahwa tidak ada unit
+yang diperlakukan di bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} dan tidak diperlakukan di atasnya dalam arah yang
+sebaliknya (monotonisitas), dan bahwa rata-rata hasil potensial dan
+porsi perlakuan tiap tipe unit kontinu di $c$. Maka estimand kabur sama dengan
+efek perlakuan rata-rata di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} untuk \omterm{def:b3:instrumental-variables:compliance}{complier},
+yaitu unit yang diberi perlakuan jika dan hanya jika mereka berada di atas \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}.
+\end{proposition}
+
+\begin{proof}
+Misalkan $Z_i = 1$ jika $x_i \ge c$: $Z$ adalah \omterm{def:b3:instrumental-variables:instrument}{variabel instrumental} bagi $D$ untuk unit di
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}. Mengambil limit dari tiap sisi berperan sebagai membandingkan $Z = 1$ dengan
+$Z = 0$ di antara unit dengan $x = c$ yang sama. Pembuktian teorema LATE pada
+\cref{ch:b3:instrumental-variables} lalu berlaku suku demi suku dengan
+ekspektasi digantikan oleh limit-limit ini: lompatan $\E[Y]$ adalah porsi
+\omterm{def:b3:instrumental-variables:compliance}{complier} di $c$ dikali efek rata-rata mereka, lompatan $\Pr(D = 1)$ adalah porsi
+\omterm{def:b3:instrumental-variables:compliance}{complier}, dan rasionya adalah efek rata-rata mereka.
+\end{proof}
+
+Desain kabur yang klasik ada di sekolah. Angrist dan Lavy (1999) memperhatikan bahwa
+sekolah di Israel membagi satu tingkat ke dalam kelas berisi paling banyak 40 siswa, sehingga tingkat dengan 40
+siswa cukup satu kelas berisi 40 siswa, dan tingkat dengan 41 siswa di dua kelas berisi 20 atau 21 siswa.
+% ledger: b3rd:al.rule
+Ukuran kelas yang diprediksi aturan turun tajam ketika jumlah siswa terdaftar mencapai 41, 81 dan
+121, sementara ukuran kelas aktual mengikuti, meski tidak persis.
+
+\begin{omchart}{Ukuran kelas terhadap jumlah siswa terdaftar per tingkat. Garis: ukuran yang diprediksi oleh
+batas 40 per kelas, $r/(\lfloor (r-1)/40 \rfloor + 1)$. Titik-titik: rata-rata ukuran kelas pada
+setiap jumlah pendaftar di 4\,000 sekolah simulasi, tiga perempat di antaranya mengikuti
+aturan, dan sisanya memiliki target ukuran sendiri.}{aturan sebagaimana dinyatakan dalam
+Angrist, Lavy, Leder-Luis dan Shany (2019); sekolah simulasi, skrip bab ini yang
+berbenih tetap}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={Siswa terdaftar dalam tingkat}, ylabel={Siswa per kelas},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{aturan, sekolah simulasi}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{Desain kabur pada \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} pertama: \omterm{def:b3:instrumental-variables:tsls}{tahap pertama}, \omterm{def:b3:instrumental-variables:tsls}{bentuk tereduksi}, dan rasionya.}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{Efek sebenarnya $-0.25$ poin per siswa.}\label{out:b3:regression-discontinuity:fuzzy}
+
+Berpindah dari 40 ke 41 siswa memangkas ukuran kelas sebesar 14.0 siswa dan menaikkan rata-rata
+nilai sebesar 4.0 poin; rasionya adalah $-0.29$ poin per siswa tambahan, berbanding dengan
+$-0.25$ yang sebenarnya. % output: rd_fuzzy
+(Dari angka yang dicetak, $4.04/(-14.01) = -0.288$; skrip membagi
+lompatan yang belum dibulatkan.)
+
+\begin{record}[Ukuran kelas di Israel]
+Dalam data tes Israel tahun 1991, Angrist dan Lavy (1999) menemukan bahwa pola naik-turun
+ukuran kelas yang ditimbulkan aturan itu dicocokkan oleh pola turun-naik
+dalam nilai tes: kelas yang lebih kecil menaikkan nilai membaca dan matematika
+siswa kelas lima, dengan kenaikan lebih kecil bagi siswa kelas empat dan hampir tidak ada bagi
+siswa kelas tiga. % ledger: b3rd:al99.result
+Dua puluh tahun kemudian, penulis yang sama bersama dua rekan mengulang studi pada
+data Israel dari 2002--2011. Aturan itu masih menggerakkan ukuran kelas dengan kuat, tetapi
+efek ukuran kelas terhadap prestasi yang diestimasi kini nol. Mereka juga menemukan
+terlalu banyak sekolah dengan jumlah pendaftar tepat di atas \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} --- satu siswa tambahan
+membeli satu kelas tambahan utuh --- dan memeriksa bahwa pemilahan ini tidak menjelaskan
+baik efek lama maupun nol yang baru. % ledger: b3rd:alls.redux
+\end{record}
+
+\section{Dapatkah variabel penentu dimanipulasi?}\label{sec:b3:regression-discontinuity:manipulation}
+
+Titik lemah desain ini adalah pemilahan. Jika mereka yang tepat di atas \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} sampai di sana
+dengan sengaja --- seorang siswa yang memohon satu poin nilai tambahan, sekolah yang menerima satu
+anak lagi, rumah tangga yang sedikit mengurangi pendapatannya agar tetap di bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} tunjangan
+--- maka mereka yang tepat di atas berbeda dari yang tepat di bawah dalam keinginan dan
+kemampuan untuk memilah, dan kontinuitas gagal. Pemilahan meninggalkan jejak: terlalu banyak unit
+tepat di atas \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, terlalu sedikit tepat di bawahnya.
+
+\begin{omchart}{Nilai ujian (bilangan bulat) dari 20\,000 peserta simulasi, dengan
+nilai lulus 70, setelah seorang penilai memindahkan separuh lembar jawaban pada 66--69 ke
+70. Batang: nilai setelah dinilai ulang; garis: nilai sebelum dinilai ulang.}{data simulasi,
+seeded script bab ini}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={Nilai}, ylabel={Peserta}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{setelah dinilai ulang, sebelum}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Uji kepadatan McCrary (2008) menaksir kepadatan \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu}
+tepat di atas dan tepat di bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} dengan \omterm{def:b3:regression-discontinuity:local-linear}{regresi linear lokal} pada histogram, lalu
+menguji apakah logaritma rasionya sama dengan nol.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{Uji kepadatan pada nilai sebelum dan sesudah dinilai ulang.}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{Logaritma rasio kepadatan tepat di atas dan tepat di bawah 70.}\label{out:b3:regression-discontinuity:density}
+
+Pada nilai sebelum dinilai ulang, uji ini tidak menemukan apa-apa, $t = -1.1$; setelah 982 lembar
+dipindahkan, logaritma kepadatan melonjak sebesar 1.86, $t = 29.9$. % output: density_test
+Manipulasi sungguhan jarang sejelas ini, dan uji tersebut memiliki titik buta yang jelas:
+jika sebagian unit didorong naik dan jumlah yang sama didorong turun, kepadatannya mulus
+sementara komposisi di tiap sisinya tidak. Uji keseimbangan pada
+kovariat yang sudah ditentukan sebelumnya melengkapinya. Keduanya tidak dapat membuktikan desain ini valid; kegagalan
+salah satunya sulit disangkal. Ketika pemilahan hanya terbatas pada beberapa
+unit di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, desain \emph{donut} membuang pengamatan yang paling dekat dengannya
+dan menaksir dari sisanya (\cref{exo:b3:regression-discontinuity:8}).
+
+\section{Ambang batas dalam praktik}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[Usia minimum legal untuk minum alkohol]
+Di Amerika Serikat usia minimum legal untuk minum alkohol adalah 21 tahun, dan usia adalah \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu}
+yang tidak dapat dimanipulasi siapa pun. Carpenter dan Dobkin (2009) menemukan bahwa pada usia 21 jumlah
+hari saat orang dewasa muda minum melonjak sebesar 21~\%, dan tingkat kematian
+melonjak sebesar 9~\%. % ledger: b3rd:cd09.mortality
+Desain ini menjawab satu pertanyaan dengan jelas: apa yang terjadi pada orang yang berulang tahun ke-21
+di bawah undang-undang dengan usia 21. Apakah usia yang berbeda akan mengubah total kematian, atau
+hanya memindahkannya, adalah pertanyaan yang tidak dapat dijawab oleh \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}.
+\end{record}
+
+\begin{model}{Regresi diskontinuitas}
+\assumes Perlakuan, atau peluangnya, melonjak di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} yang diketahui dari
+\omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu} yang teramati; unit tidak dapat menempatkan diri secara tepat di salah satu sisi; rata-rata
+hasil potensial kontinu di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}; dalam desain kabur,
+melewati \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} hanya memengaruhi hasil melalui perlakuan.
+\predicts Lonjakan hasil di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} sama dengan efeknya di sana; tidak ada lonjakan
+pada kovariat yang sudah ditentukan sebelumnya; kepadatan \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu} yang mulus; tidak ada lonjakan di
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} plasebo tempat tidak ada yang berubah.
+\tested Dalam pemilihan yang sangat ketat, pangsa suara sebelum pemilihan tidak melonjak
+sementara pangsa suara setelah pemilihan melonjak; histogram \omterm{def:b3:regression-discontinuity:running-variable}{variabel penentu} telah menangkap
+pemilahan sungguhan, seperti pada \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} pendaftaran di sekolah-sekolah Israel.
+\breaks Ketika unit memilah dengan tepat (pendaftaran, ujian yang dinilai ulang, pendapatan tepat di bawah
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}); ketika kebijakan lain memakai \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} yang sama (usia 21 mungkin juga
+mengubah aturan lain); ketika kurva dicocokkan terlalu jauh dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}; dan
+untuk pertanyaan tentang unit yang jauh dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, tempat ia tidak berkata apa-apa.
+\end{model}
+
+\section{Latihan}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+Baca bagan pembuka: nilai kedua garis yang dicocokkan di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} dan
+lonjakannya. Mengapa titik-titik dekat $\pm 0.4$ lebih tersebar daripada yang dekat
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+Hitung ukuran kelas yang diprediksi oleh aturan Maimonides pada pendaftaran 40, 41, 80,
+81, dan 121. Pada pendaftaran berapa ukuran itu melonjak, dan seberapa besar lonjakan di tiap titik?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+Di antara pelamar yang memperoleh 68 atau 69 pada tes masuk, 40\,\% mendapat pekerjaan dalam
+setahun; di antara yang memperoleh 70 atau 71 dan diterima dalam skema pelatihan, 52\,\%.
+Taksir efek skema itu terhadap kesempatan kerja. Apa yang diasumsikan oleh taksiran itu, dan
+mengapa ia mungkin melebih-lebihkan efek jika tingkat kesempatan kerja naik seiring skor?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+Uji keseimbangan menemukan bahwa pendapatan orang tua melonjak sebesar 8~\% di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}
+beasiswa. Apa yang disarankan temuan itu, dan apa yang akan kamu periksa berikutnya?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+Pada 300 sampel dari 800 pemilihan simulasi, bandingkan polinomial global berorde
+1, 2, 4, dan 6 di tiap sisi, yang dicocokkan ke seluruh data, dengan \omterm{def:b3:regression-discontinuity:local-linear}{regresi linear lokal}
+dalam 0.25. Laporkan bias dan simpangan baku masing-masing, dan jelaskan
+mana yang akan kamu gunakan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+Pada \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} usia, pangsa orang yang memiliki asuransi kesehatan melonjak dari 0.60
+menjadi 0.85, dan pangsa yang mengunjungi dokter dalam setahun melonjak dari 0.70 menjadi 0.75.
+\begin{enumerate}
+\item Taksir efek asuransi terhadap kunjungan, dan jelaskan untuk siapa.
+\item Mengapa rasio tersebut bukan efek asuransi terhadap 60~\% yang sudah berasuransi
+di bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+Siswa yang memperoleh nilai tepat di bawah \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} beasiswa dapat meminta ujiannya
+dinilai ulang, dan yang paling gigih benar-benar melakukannya. Jika keteguhan itu menaikkan
+pendapatan di kemudian hari, ke arah mana taksiran tajam efek beasiswa
+menjadi bias?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+Berikan ujian yang dinilai ulang dari \cref{lst:b3:regression-discontinuity:density} sebuah
+variabel hasil: log pendapatan yang naik mengikuti skor sebenarnya sebesar 0.01 per poin dan melonjak sebesar
+0.10 bagi mereka yang lulus. Hitung taksiran lompatan dengan semua skor yang tercatat dan dengan
+donat yang membuang satu dan dua poin di setiap sisi \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}. Jelaskan
+hasilnya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+Sebuah kota mengumumkan bahwa rumah tangga di bawah garis pendapatan akan menerima subsidi,
+tetapi menetapkan garis itu hanya setelah pendapatan tahun tersebut dilaporkan. Pola apa
+dalam data yang menunjukkan garis itu dipilih untuk memasukkan rumah tangga
+tertentu, dan mengapa hal itu penting bagi studi regresi diskontinuitas?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+Tunjukkan bahwa dengan bobot seragam, taksiran \omterm{def:b3:regression-discontinuity:local-linear}{regresi linear lokal} untuk limit dari
+atas, $\hat a_1$, adalah rata-rata berbobot dari hasil dalam jendela di atas
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, $\hat a_1 = \sum_i \omega_i Y_i$, dengan bobot $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$, sementara $x_i$ diukur dari \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} dan $n_1$ adalah
+banyaknya observasi dan $S_k = \sum_i x_i^k$. Tunjukkan bahwa bobot-bobot tersebut berjumlah
+satu, bahwa sebagian bernilai negatif, dan yang mana.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+Pada 500 sampel simulasi pemilu di bagan pembuka, hitung seberapa sering
+interval kepercayaan 95~\% dari taksiran \omterm{def:b3:regression-discontinuity:local-linear}{regresi linear lokal} memuat lompatan sebenarnya, pada jendela
+0.02, 0.10, 0.25, dan 0.50. Jelaskan pola itu dengan \cref{out:b3:regression-discontinuity:bandwidth}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+Sebuah studi regresi diskontinuitas menemukan bahwa beasiswa yang ditawarkan mulai dari skor
+70 menaikkan pendapatan sebesar 12~\% bagi siswa di titik 70. Seorang menteri mengusulkan menurunkan
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} menjadi 50. Berikan dua alasan mengapa efek di titik 50 mungkin berbeda, dan
+jelaskan desain yang dapat menaksir efek itu.
+\end{exercise}
+
+\section{Soal: Beasiswa Brenmoor}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{Soal akhir pekan --- beasiswa Brenmoor}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor, ibu kota Brenland (fiktif), menawarkan beasiswa kepada setiap
+lulusan sekolah yang meraih 70 atau lebih dari 100 dalam ujian akhir. Nilai
+selalu berupa bilangan bulat. Sebuah studi mengikuti 6\,000 lulusan sekolah hingga usia 30 tahun dan mencatat
+log pendapatan mereka, apakah mereka menerima beasiswa atau penghargaan setara
+dari tempat lain, serta log pendapatan orang tua mereka pada saat ujian. Seorang
+statistisi mencocokkan \omterm{def:b3:regression-discontinuity:local-linear}{regresi linear lokal} dengan bobot segitiga, dengan
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} diletakkan pada 69.5, pertama untuk semua siswa dan kemudian untuk semua siswa kecuali
+siswa dari satu sekolah, tempat seorang guru, seperti terungkap, telah menilai ulang lembar jawaban
+dan menaikkan sebagian lembar yang semula bernilai 67--69 menjadi 70. Galat baku
+robust ditulis dalam kurung. % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={Lompatan dalam}, column type=l, string replace={award}{beasiswa}, string replace={earnings}{pendapatan kerja}, string replace={earnings at 60}{pendapatan kerja pada usia 60}, string replace={parents' income}{pendapatan orang tua}},
+  columns/window/.style={column name={Jendela}, column type=c},
+  columns/all/.style={column name={Semua siswa}, column type=l},
+  columns/without/.style={column name={Tanpa sekolah itu}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+``Pendapatan'' dan ``penghargaan'' berada di \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} 70; ``pendapatan pada 60'' menempatkan
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} di 59.5 sebagai gantinya, tempat tidak terjadi apa-apa. Uji kepadatan pada \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}
+(jendela 10) memberikan lompatan log dalam kepadatan skor sebesar 0.3036 (0.0798) untuk semua
+siswa dan 0.0623 (0.0841) tanpa sekolah itu. % figdata: scholarship_density
+
+\medskip\noindent\textbf{Bagian I --- tawaran.}
+\begin{enumerate}
+\item Apakah desainnya tajam atau kabur untuk tawaran? Untuk penghargaan?
+\item Tafsirkan lompatan pendapatan pada jendela 10, untuk semua siswa, sebagai
+efek ditawarkannya beasiswa.
+\item Berikan interval kepercayaan 95~\%-nya. Apakah efek tawaran itu
+dapat dibedakan dari nol?
+\item Bandingkan taksiran pada jendela 5, 10, dan 20. Apa arti kestabilannya,
+dan mengapa galat baku menurun?
+\item Tafsirkan lompatan pada pendapatan orang tua. Mengapa hal itu menenangkan?
+\item Mengapa efek tawaran lebih kecil daripada efek
+beasiswa itu sendiri?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- penerimaan.}
+\begin{enumerate}[resume]
+\item Tafsirkan lompatan penghargaan pada jendela 10.
+\item Hitung taksiran kabur efek penghargaan terhadap log pendapatan pada
+jendela 10, dan ubah ke dalam persentase.
+\item Hitung taksirannya pada jendela 5 dan 20.
+\item Hampiri galat baku taksiran kabur pada jendela 10 dengan
+membagi galat baku lompatan pendapatan dengan lompatan penghargaan, dan berikan
+interval kepercayaan 95~\%.
+\item Bagi siapa taksiran kabur itu merupakan efek? Jelaskan dua jenis siswa
+yang tidak tercakup olehnya.
+\item Nyatakan asumsi bahwa tawaran hanya memengaruhi pendapatan melalui
+penghargaan, dan berikan satu cara asumsi itu dapat gagal.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- pemeriksaan.}
+\begin{enumerate}[resume]
+\item Tafsirkan lompatan pendapatan pada 60.
+\item Plasebo hanya memakai skor dari 50 sampai 69. Mengapa jendela suatu
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} plasebo harus berhenti sebelum \omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} yang sebenarnya?
+\item Pada jendela berapa kamu akan melaporkan taksiran utama, dan apa lagi
+yang akan kamu laporkan di sampingnya?
+\item Para kritikus studi mengatakan efek beasiswa sebagian besar adalah efek lulus
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas} yang bergengsi, yang dilihat oleh pemberi kerja. Bukti apa
+yang dapat memisahkan keduanya?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- guru itu.}
+\begin{enumerate}[resume]
+\item Hitung statistik-$t$ uji kepadatan untuk semua siswa dan tanpa
+sekolah itu. Apa yang ditunjukkan keduanya?
+\item Ubah lompatan log untuk semua siswa menjadi rasio kepadatan.
+\item Siapa siswa yang dinilai ulang, dan bagaimana mereka berbeda dari siswa lain
+tepat di atas 70?
+\item Ke arah mana penilaian ulang seharusnya membuat lompatan pendapatan bias? Bandingkan
+taksiran dengan dan tanpa sekolah itu di setiap jendela.
+\item Mengapa lompatan pendapatan orang tua tidak mengungkap penilaian ulang tersebut?
+\item Membuang sekolah itu menghilangkan manipulasinya, tetapi juga sebagian siswa jujur.
+Kapan hal itu menjadi masalah?
+\item Usulkan desain donat untuk seluruh sampel dan sebutkan apa yang akan dibuangnya.
+\item Nyatakan hasilnya: efek beasiswa terhadap pendapatan pada
+\omterm{def:b3:regression-discontinuity:running-variable}{ambang batas}, beserta interval kepercayaannya dan bukti dari uji kepadatan.
+\end{enumerate}
+\end{problem}

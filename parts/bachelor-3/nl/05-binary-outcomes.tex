@@ -1,0 +1,602 @@
+\chapter{Binaire uitkomsten en maximum-aannemelijkheid}\label{ch:b3:binary-outcomes}
+
+Veel uitkomsten waar economen zich om bekommeren, zijn ja of nee. Een persoon werkt of
+werkt niet; een huishouden koopt een auto of niet; een forens neemt de bus of
+rijdt met de auto. De regressiemethoden uit de eerdere hoofdstukken kunnen worden toegepast op
+een variabele die de waarden 0 en 1 aanneemt, en dat is vaak ook de juiste werkwijze om
+te gebruiken. Maar een kans kan niet groter zijn dan één, en het effect van een variabele op
+een kans kan bij 2~\% niet hetzelfde zijn als bij 98~\%, en een keuze uit verschillende
+opties heeft een structuur die een regressie negeert. Dit hoofdstuk bouwt de modellen die
+met die feiten rekening houden, de methode die ze schat ---
+maximum-aannemelijkheid --- en het keuzemodel dat economen gebruiken om
+de vraag naar producten te voorspellen die nog niet bestaan.
+
+\begin{openingchart}{Aandeel mannen met enig inkomen in 1978 tegenover hun
+inkomen in 1975, in duizenden dollars (15\,992 mannen uit een bevolkingsonderzoek in de Verenigde
+Staten uit de jaren 1970, de vergelijkingssteekproef van de vakopleidingsstudie
+uit \cref{ch:b3:difference-in-differences}; de stippen zijn aandelen per klasse, de eerste
+de 1\,748 mannen zonder inkomen in 1975). Lijnen: drie modellen van de kans
+op het inkomen in 1975 alleen. Inkomens boven ongeveer \usd{25000} zijn
+bovengrens-gecodeerd.}{Dehejia en Wahba's NSW-bestanden (vergelijkingssteekproef bevolkingsonderzoek); onze
+berekening}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=26.5,
+  ymin=0.4, ymax=1.05, xlabel={Inkomen in 1975 (duizenden dollars)},
+  ylabel={Aandeel met inkomen in 1978}, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot+[mark size=2pt] table[x=earn75, y=share] {figdata/bachelor-3/05-binary-outcomes/out/work_bins.csv};
+  \addplot[omDef, thick, no marks, sharp plot] table[x=earn75, y=lpm] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=earn75, y=logit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \addplot[omMeth, thick, dashed, no marks, sharp plot] table[x=earn75, y=probit] {figdata/bachelor-3/05-binary-outcomes/out/work_fits.csv};
+  \draw[guide] (axis cs:-0.5,1) -- (axis cs:26.5,1);
+  \legend{aandeel per klasse, lineair, logit, probit}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Lees de grafiek van links. Van de mannen zonder inkomen in 1975 had 44~\% in 1978 wel
+enig inkomen; van wie enkele duizenden dollars verdiende, 85--87~\%; van wie in de buurt
+van de top zat, ongeveer 95~\%. % figdata: work_bins
+De rechte lijn stijgt overal even snel en raakt 1 aan de bovenkant
+van het bereik. De logit- en probitcurves buigen naar 1 toe en zijn moeilijk van elkaar te onderscheiden.
+En alle drie missen ze de eerste stip ruim: ze voorspellen 66--70~\% voor mannen
+zonder inkomen, % figdata: work_fits
+tegenover een waargenomen 44~\%. Mannen zonder enig inkomen zijn niet zomaar mannen met
+een laag inkomen, en geen enkele keuze van curve verhelpt een model dat ze behandelt alsof ze
+dat wel zijn (zie \cref{exo:b3:binary-outcomes:5}). De gereedschappen van dit hoofdstuk zijn het leren waard,
+maar de eerste les van de grafiek is dat de specificatie belangrijker is
+dan de curve.
+
+\begin{recall}
+Het boek voor jaar 2 schatte regressies met kleinste kwadraten, met
+heteroskedasticiteitsrobuuste standaardfouten. Logistische regressie als hulpmiddel voor
+classificatie wordt behandeld in de boeken over kunstmatige intelligentie; dit hoofdstuk
+leest hetzelfde model als een econoom, voor de marginale effecten, de inferentie
+en het keuzegedrag erachter.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b3:binary-outcomes:symbols}
+$y_i \in \{0, 1\}$ is de uitkomst en $x_i$ de vector van regressoren, met een
+constante; $y_i^*$ is een \omterm{def:b3:binary-outcomes:logit-probit}{latente variabele}. $\Lambda(z) = 1/(1 + \eu^{-z})$ is de
+logistische verdelingsfunctie en $\Phi$ de standaardnormale verdelingsfunctie; $p_i$ is een
+geschatte kans. In de keuzemodellen is $U_{ij}$ het nut van optie
+$j$ voor persoon $i$ (een getal, geen nutsfunctie van goederen), $V_{ij}$ het
+systematische deel en $\eta_{ij}$ een voorkeurschok. In de vraag is $\delta_j$ het
+gemiddelde nut van een product (geen afschrijving) en $\alpha$ de prijscoëfficiënt
+(geen kapitaalaandeel).
+\end{notation}
+
+\section{Het lineaire kansmodel}\label{sec:b3:binary-outcomes:lpm}
+
+\begin{definition}[Lineair kansmodel]\label{def:b3:binary-outcomes:lpm}
+\index{lineair kansmodel}
+Het \emph{lineair kansmodel} is de regressie van een binaire uitkomst op
+regressoren, $y_i = x_i'\beta + u_i$, geschat met OLS. Omdat $\E[y_i \mid x_i] =
+\Pr(y_i = 1 \mid x_i)$, zijn de coëfficiënten veranderingen in de kans.
+\end{definition}
+
+Het model heeft echte voordelen. De coëfficiënten worden direct gelezen als effecten op de
+kans; het is de regressie uit de eerdere hoofdstukken, dus instrumenten, vaste effecten
+en verschil-in-verschil-schattingen blijven ongewijzigd bruikbaar; en als lineaire
+benadering van de voorwaardelijke kans is het vaak goed waar de meeste
+gegevens liggen. De fouttermen zijn per constructie heteroskedastisch --- $\Var(u_i \mid
+x_i) = p_i(1 - p_i)$ --- dus robuuste standaardfouten zijn nodig. De zwakte zit aan de randen:
+geschatte waarden kunnen onder 0 uitkomen of boven 1, en een constante helling is
+onaannemelijk voor een kans die dicht bij een van beide ligt.
+
+\section{Logit en probit}\label{sec:b3:binary-outcomes:logit-probit}
+
+\begin{definition}[Latente variabele; probitmodel; logitmodel]\label{def:b3:binary-outcomes:logit-probit}
+\index{latente variabele}\index{probitmodel}\index{logitmodel}
+Stel dat $y_i = 1$ als een \emph{latente variabele} $y_i^* = x_i'\beta + \eta_i$
+positief is en $y_i = 0$ anders, met $\eta_i$ onafhankelijk van $x_i$ en
+symmetrisch rond nul met verdelingsfunctie $F$. Dan geldt $\Pr(y_i = 1 \mid x_i)
+= F(x_i'\beta)$. Het \emph{probitmodel} neemt $F = \Phi$, de standaardnormale verdeling; het
+\emph{logitmodel} neemt $F = \Lambda$, de logistische verdelingsfunctie.
+\end{definition}
+
+De \omterm{def:b3:binary-outcomes:logit-probit}{latente variabele} is een hulpmiddel en soms ook een interpretatie: de winst van
+werken, de nettowaarde van kopen. De schaal ervan is niet identificeerbaar --- vermenigvuldigt men
+$\beta$ en de spreiding van $\eta$ met hetzelfde getal, dan verandert er niets waarneembaars ---
+dus de variantie van $\eta$ wordt bij afspraak vastgelegd: 1 voor het \omterm{def:b3:binary-outcomes:logit-probit}{probitmodel}, $\pi^2/3$ voor
+het \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} (hier is $\pi$ de constante van de cirkel, niet inflatie). Daarom zijn de logit-coëfficiënten
+groter dan de probit-coëfficiënten bij dezelfde data --- met een factor
+tussen 1.80 en 1.95 in \cref{out:b3:binary-outcomes:three} hieronder --- en daarom
+is geen van beide reeksen vergelijkbaar met die van het lineaire model.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=1.1, yscale=2.2]
+  \draw[econ axes] (-3.2,0) -- (3.4,0) node[right] {$\eta$};
+  \draw[curve, domain=-3:3, samples=60, omDef] plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2});
+  \fill[omDef!20, domain=-0.8:3, samples=40] (-0.8,0) -- plot (\x, {exp(-\x*\x/2)/sqrt(2*pi)*2}) -- (3,0) -- cycle;
+  \draw[guide] (-0.8,0) node[below] {$-x_i'\beta$} -- (-0.8,0.95);
+  \node[font=\footnotesize, align=left, anchor=west] (lab) at (2.0,0.62) {$\Pr(y_i = 1)$\\$= \Pr(\eta_i > -x_i'\beta)$};
+  \draw[->, thin] (lab.south west) ++(0.1,0) -- (1.3,0.18);
+\end{tikzpicture}
+\par\smallskip{\small Het beeld van de \omterm{def:b3:binary-outcomes:logit-probit}{latente variabele}. De uitkomst is 1 wanneer de
+schok $\eta_i$ groter is dan $-x_i'\beta$; het gearceerde oppervlak is $F(x_i'\beta)$. Een grotere
+$x_i'\beta$ verschuift de drempel naar links en verhoogt de kans.}
+\end{omfigure}
+
+\section{De aannemelijkheid en het maximum ervan}\label{sec:b3:binary-outcomes:likelihood}
+
+\begin{definition}[Aannemelijkheidsfunctie; log-aannemelijkheid; maximum-aannemelijkheidsschatter]\label{def:b3:binary-outcomes:mle}
+\index{aannemelijkheidsfunctie}\index{log-aannemelijkheid}\index{maximum-aannemelijkheidsschatter}
+Voor onafhankelijke waarnemingen met dichtheden of kansen $f(y_i \mid x_i;
+\theta)$ is de \emph{aannemelijkheidsfunctie} $L(\theta) = \prod_i f(y_i \mid x_i;
+\theta)$, de kans op de waargenomen data als functie van de
+parameters; de \emph{log-aannemelijkheid} is $\ell(\theta) = \ln L(\theta)$; en de
+\emph{maximum-aannemelijkheidsschatter} $\hat\theta$ maximaliseert deze.
+\end{definition}
+
+Voor een binair model met $p_i = F(x_i'\beta)$ draagt elke waarneming $p_i$ bij
+als $y_i = 1$ en $1 - p_i$ als dat niet zo is:
+\begin{equation}\label{eq:b3:bo:loglik}
+  \ell(\beta) = \sum_i \bigl[\, y_i \ln p_i + (1 - y_i) \ln(1 - p_i) \bigr].
+\end{equation}
+
+\begin{proposition}[De log-aannemelijkheid van het logitmodel is concaaf; de scorevergelijkingen]\label{prop:b3:binary-outcomes:concave}
+Voor het \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} zijn de gradiënt (de score) en de Hessiaan van $\ell$
+\[
+  \nabla \ell(\beta) = \sum_i (y_i - p_i)\, x_i, \qquad
+  \nabla^2 \ell(\beta) = -\sum_i p_i (1 - p_i)\, x_i x_i'.
+\]
+De Hessiaan is negatief semidefiniet, dus $\ell$ is concaaf, en elke oplossing van
+de scorevergelijkingen $\sum_i (y_i - p_i) x_i = 0$ is een globaal maximum. Als $x_i$
+een constante bevat, dan komen de geschatte kansen gemiddeld uit op het waargenomen aandeel van
+enen; bevat het een dummy voor een groep, dan doen ze dat binnen die groep.
+\end{proposition}
+
+\begin{proof}
+Met $z_i = x_i'\beta$ en $p_i = \Lambda(z_i)$, $\Lambda'(z) = \Lambda(z)(1 -
+\Lambda(z))$, dus $\partial \ln p_i/\partial z_i = 1 - p_i$ en $\partial \ln(1 -
+p_i)/\partial z_i = -p_i$. De afgeleide van de term van waarneming $i$ naar
+$z_i$ is $y_i(1 - p_i) - (1 - y_i)p_i = y_i - p_i$; de kettingregel levert de
+score. Opnieuw differentiëren geeft $\partial (y_i - p_i)/\partial z_i = -p_i(1 - p_i)$,
+wat de Hessiaan geeft. Voor elke vector $v$, $v' \nabla^2\ell\, v = -\sum_i
+p_i(1 - p_i)(x_i'v)^2 \le 0$. De stationaire punten van een concave functie zijn globale
+maxima. Ten slotte luidt de scorevergelijking voor de coëfficiënt van een regressor die
+in een groep 1 is en elders 0: $\sum_{i \in \text{groep}} (y_i - p_i) =
+0$.
+\end{proof}
+
+\begin{proposition}[Eigenschappen van de maximum-aannemelijkheidsschatter]\label{prop:b3:binary-outcomes:mle}
+Als het model correct gespecificeerd is en aan de regulariteitsvoorwaarden is voldaan, is
+de \omterm{def:b3:binary-outcomes:mle}{maximum-aannemelijkheidsschatter} consistent en asymptotisch normaal, met variantie
+geschat met de inverse van de negatieve Hessiaan in $\hat\theta$ (de inverse van
+de waargenomen informatie).
+\end{proposition}
+
+\admitted
+Het bewijs ontwikkelt de score rond de ware parameter en past de wet van
+de grote getallen en de centrale limietstelling toe op de termen ervan; het staat in
+handboeken op masterniveau over econometrische theorie.
+
+Er bestaat geen formule voor het maximum, dus het wordt door iteratie gevonden. Newtons
+methode vervangt de \omterm{def:b3:binary-outcomes:mle}{log-aannemelijkheid} nabij de huidige schatting door haar Taylorontwikkeling van de tweede orde
+en springt naar het maximum van die kwadratische functie: $\beta_{k+1} = \beta_k -
+[\nabla^2\ell(\beta_k)]^{-1} \nabla\ell(\beta_k)$. De grafiek toont het eenvoudigste
+geval, een logit met alleen een constante $b$ op de gegevens van de openingsgrafiek, waarbij het
+maximum gelijk is aan het logaritme van de odds op werken, $\ln(13\,820/2\,172) = 1.8505$.
+% figdata: newton
+
+\begin{omchart}{De log-aannemelijkheid van een logit met alleen een constante $b$, voor de
+15\,992 mannen uit de openingsgrafiek, en de stappen van Newton vanuit $b = 0$.}{Dehejia en
+Wahba's NSW-bestanden (vergelijkingssteekproef uit de enquête); eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=3.5,
+  ymin=-16000, ymax=-5000, xtick={0,0.5,...,3}, xlabel={Constante $b$}, ylabel={Log-aannemelijkheid},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  scaled y ticks=false, y tick label style={/pgf/number format/.cd, fixed, 1000 sep={\,}}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/loglik.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt,
+    restrict expr to domain={\thisrow{step}}{0:1},
+    nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},
+    point meta=\thisrow{step}, every node near coord/.append style={font=\scriptsize, anchor=south east}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \addplot[omThm, only marks, mark=*, mark size=2pt, restrict expr to domain={\thisrow{step}}{2:9}]
+    table[x=b, y=ll] {figdata/bachelor-3/05-binary-outcomes/out/newton.csv};
+  \node[font=\scriptsize, anchor=south west, omThm] at (axis cs:1.9,-6400) {stappen 2--4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Vanuit $b = 0$ (elke kans is een half) komt de \omterm{def:b3:instrumental-variables:tsls}{eerste stap} uit op 1.46, de
+tweede op 1.80, de derde op 1.850, en de vierde stap komt overeen met het maximum tot op
+vier decimalen. % figdata: newton
+\Cref{lst:b3:binary-outcomes:newton} past dezelfde methode toe op het model met vijf parameters
+uit \cref{lst:b3:binary-outcomes:three}.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/lpm_logit_probit.py}{1}{25}{Drie modellen van dezelfde uitkomst, met gemiddelde marginale effecten.}\label{lst:b3:binary-outcomes:three}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/lpm_logit_probit.txt}{Coëfficiënten; daarna de gemiddelde marginale effecten van het logit- en het \omterm{def:b3:binary-outcomes:logit-probit}{probitmodel}.}\label{out:b3:binary-outcomes:three}
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/newton_logit.py}{1}{21}{Newton--Raphson handmatig uitgewerkt, met de bibliotheekfunctie \texttt{logit\_newton}.}\label{lst:b3:binary-outcomes:newton}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/newton_logit.txt}{De \omterm{def:b3:binary-outcomes:mle}{log-aannemelijkheid} stijgt en verandert daarna niet meer.}\label{out:b3:binary-outcomes:newton}
+
+De \omterm{def:b3:binary-outcomes:mle}{log-aannemelijkheid} stijgt van $-11\,084.8$ naar $-5\,147.84$ in vijf stappen; de
+laatste twee stappen veranderen niets wat wordt afgedrukt, de kwadratische convergentie van
+Newtons methode. De handmatig berekende schattingen en standaardfouten komen overeen met
+die van de bibliotheek tot op het laatste cijfer. % output: newton_logit
+
+\section{Marginale effecten en hoe ze te rapporteren}\label{sec:b3:binary-outcomes:marginal}
+
+Een logitcoëfficiënt is de verandering in de log-odds, $\ln[p/(1 - p)]$, bij een
+verandering van één eenheid in een regressor. Weinig lezers denken in log-odds. De verandering in de
+kans zelf hangt af van het beginpunt: $\partial p_i/\partial x_{ik} =
+F'(x_i'\beta)\,\beta_k$, wat het grootst is wanneer $p_i$ gelijk is aan een half en verdwijnt bij
+de randen.
+
+\begin{definition}[Gemiddeld marginaal effect]\label{def:b3:binary-outcomes:ame}
+\index{gemiddeld marginaal effect}
+Het \emph{gemiddeld marginaal effect} van een continue regressor $x_k$ in een binair
+model is het steekproefgemiddelde van $F'(x_i'\hat\beta)\,\hat\beta_k$; voor een dummy is
+het gemiddelde over de steekproef van de verandering in de geschatte kans wanneer
+de dummy van 0 naar 1 wordt geschakeld.
+\end{definition}
+
+In \cref{out:b3:binary-outcomes:three} verschillen de logit- en probitcoëfficiënten
+met een factor van ongeveer twee, zoals hun schalen vereisen, maar hun gemiddelde marginale
+effecten komen tot op 0.002 overeen: duizend dollar meer aan inkomen in 1975 gaat samen
+met een kans om in 1978 te werken die hoger is met 1.35 procentpunt (logit) of 1.31 procentpunt (probit).
+De coëfficiënt van het lineaire model, 1.60 procentpunt, is groter: het is één helling
+voor iedereen, en past zowel bij de steile stijging nabij nulinkomen als bij de vlakke top.
+En 15.7~\% van zijn geschatte kansen ligt boven één. % output: lpm_logit_probit
+
+\begin{measure}[Een logit rapporteren: odds-ratio's en marginale effecten]
+Voor een logitcoëfficiënt worden drie getallen gerapporteerd, en zij beantwoorden verschillende
+vragen. De coëfficiënt $\beta_k$ is de verandering in de log-odds. Zijn exponent
+$\eu^{\beta_k}$ is de odds-ratio: de factor waarmee de odds
+$p/(1 - p)$ worden vermenigvuldigd wanneer $x_k$ met één toeneemt, dezelfde voor iedereen in het
+model; in de geneeskunde is dit de standaard. Het \omterm{def:b3:binary-outcomes:ame}{gemiddeld marginaal effect} is de
+verandering in de kans, gemiddeld over de personen in de steekproef; in de economie is dit de
+standaard, omdat beleidsvragen gaan over hoeveel meer
+mensen zullen werken, kopen of verhuizen. Het effect bij het gemiddelde, berekend bij de gemiddelde
+waarden van de regressoren, is een vierde getal, vaak dicht bij het gemiddelde effect en soms
+ver ervan af, omdat de gemiddelde persoon op niemand kan lijken:
+het gemiddelde van een dummy voor getrouwd is een persoon die 0.7 getrouwd is.
+\end{measure}
+
+\section{Discrete keuze uit willekeurig nut}\label{sec:b3:binary-outcomes:choice}
+
+Bij meer dan twee opties --- auto, bus, trein, vliegtuig; vier merken van een goed ---
+wordt de \omterm{def:b3:binary-outcomes:logit-probit}{latente variabele} een nut voor elke optie.
+
+\begin{definition}[Random-utilitymodel; multinomiaal logitmodel]\label{def:b3:binary-outcomes:random-utility}
+\index{random-utilitymodel}\index{multinomiaal logitmodel}
+In een \emph{random-utilitymodel} heeft persoon $i$ die voor opties $j = 1, \dots, J$ staat,
+een nut $U_{ij} = V_{ij} + \eta_{ij}$ van optie $j$, waarbij $V_{ij}$
+afhangt van waarneembare kenmerken van de optie en de persoon en
+$\eta_{ij}$ is een smaakschok, en kiest de optie met het hoogste nut.
+Wanneer de $\eta_{ij}$ onafhankelijk zijn over opties en personen, met de
+extreme-waardeverdeling (Gumbel), $\Pr(\eta \le t) = \exp(-\eu^{-t})$, dan is
+het \emph{multinomiaal \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel}} (of conditioneel \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} wanneer $V_{ij}$
+afhangt van kenmerken van de opties).
+\end{definition}
+
+\begin{proposition}[Logitkeuzekansen]\label{prop:b3:binary-outcomes:gumbel}
+In het \omterm{def:b3:binary-outcomes:random-utility}{multinomiaal logitmodel} geldt $\Pr(i \text{ kiest } j) = \eu^{V_{ij}} / \sum_k
+\eu^{V_{ik}}$.
+\end{proposition}
+
+\begin{proof}
+We bewijzen dit voor twee opties; het algemene geval volgt door dezelfde
+integratie over alle opties. Optie 1 wordt gekozen wanneer $\eta_2 < V_1 - V_2 +
+\eta_1$. Gegeven $\eta_1 = t$ heeft dit de kans $\exp(-\eu^{-(V_1 - V_2
++ t)})$. De dichtheid van $\eta_1$ is $\eu^{-t}\exp(-\eu^{-t})$. Met $c = 1 +
+\eu^{-(V_1 - V_2)}$ is de kans
+\[
+  \int_{-\infty}^{\infty} \eu^{-t} \exp(-c\,\eu^{-t})\, dt
+  = \Bigl[\tfrac{1}{c}\exp(-c\,\eu^{-t})\Bigr]_{-\infty}^{\infty} = \frac1c
+  = \frac{\eu^{V_1}}{\eu^{V_1} + \eu^{V_2}},
+\]
+waarbij men desgewenst in de integraal $s = \eu^{-t}$ substitueert.
+\end{proof}
+
+\begin{definition}[Onafhankelijkheid van irrelevante alternatieven]\label{def:b3:binary-outcomes:iia}
+\index{onafhankelijkheid van irrelevante alternatieven}
+Een keuzemodel heeft de eigenschap van \emph{onafhankelijkheid van irrelevante
+alternatieven} (IIA) wanneer de verhouding van de kansen van twee willekeurige opties niet
+afhangt van welke andere opties beschikbaar zijn of van hun kenmerken.
+\end{definition}
+
+\begin{proposition}[Logit heeft IIA]\label{prop:b3:binary-outcomes:iia}
+In het \omterm{def:b3:binary-outcomes:random-utility}{multinomiaal logitmodel} geldt $\Pr(j)/\Pr(k) = \eu^{V_{ij} - V_{ik}}$. Het toevoegen of
+verwijderen van een optie, of het veranderen van haar kenmerken, laat de verhouding ongewijzigd;
+een nieuwe optie trekt haar gebruikers evenredig aan hun
+kansen uit de overige.
+\end{proposition}
+
+\begin{proof}
+De noemers van $\Pr(j)$ en $\Pr(k)$ zijn dezelfde som en vallen tegen elkaar weg. De
+verhouding hangt alleen af van $V_{ij}$ en $V_{ik}$. Als een nieuwe optie kans $q$ krijgt,
+wordt elke andere kans vermenigvuldigd met $1 - q$, omdat de verhoudingen onderling
+vaststaan en zij samen $1 - q$ optellen.
+\end{proof}
+
+De bekende waarschuwing uit de leerboeken is de rode bus en de blauwe bus. Als pendelaars gelijkmatig verdeeld zijn
+tussen een auto en een rode bus, en er wordt een identieke blauwe bus toegevoegd, dan zegt
+gezond verstand dat de bussen de busreizigers delen: de auto de helft, elke bus een kwart. Logit
+zegt dat elke optie een derde krijgt, omdat de nieuwe bus evenredig
+uit de auto moet putten. Wanneer opties voor sommige dichtere substituten zijn dan voor andere,
+misleidt IIA; geneste logit, die vergelijkbare opties groepeert, en modellen waarin de smaakcoëfficiënten
+per persoon verschillen, verzwakken deze aanname.
+
+\Cref{lst:b3:binary-outcomes:travel} schat een conditioneel \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} op echte
+data: 210 reizigers, die elk kiezen voor vliegtuig, trein, bus of auto voor één reis,
+met de kosten van elke optie, de reistijd in het voertuig en de wachttijd bij de terminal.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/travel_mode.py}{1}{22}{Een conditioneel \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} met Newtons methode (\texttt{clogit}), en de voorspelling zonder vliegverkeer.}\label{lst:b3:binary-outcomes:travel}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/travel_mode.txt}{Coëfficiënten met standaardfouten; auto is de referentiewijze.}\label{out:b3:binary-outcomes:travel}
+
+De verhouding van de tijds- en kostencoëfficiënten is een prijs van tijd: reizigers
+ruilen een uur in het voertuig in voor 17.2 dollar. % output: travel_mode
+Het model past de vier aandelen exact, een gevolg van de wijzeconstanten:
+het multinomiale analogon van de scorevergelijkingen in
+\cref{prop:b3:binary-outcomes:concave}. Zonder vliegverkeer stuurt het de vliegreizigers
+naar de overige vervoerswijzen, voor elke reiziger evenredig aan zijn of haar
+kansen. In deze data hebben de huishoudens van vliegreizigers inkomens
+zoals die van autoreizigers en ruim boven die van busreizigers; gezond verstand zou
+veel van hen naar de auto sturen en weinig naar de bus, en IIA kan dat niet.
+
+\begin{record}[Een nieuwe spoorlijn voorspellen met een logitmodel]
+Voordat het Bay Area Rapid Transit-systeem in San Francisco openging, ondernam de groep van McFadden
+in 1972 een enquête onder forensen, schatte een \omterm{def:b3:binary-outcomes:random-utility}{multinomiaal logitmodel} van hun reis
+naar het werk en gebruikte dat om de keuzes te voorspellen van 631 forensen die
+opnieuw werden ondervraagd, in 1975, nadat de nieuwe lijn was geopend. Het voorspelde aandeel woon-werkritten met
+de nieuwe lijn was 6.3~\% (standaardfout 2.5~\%); het gerealiseerde aandeel was
+6.2~\%. % ledger: b3bo:mcf.bart
+De voorspellingen voor alleen autorijden (55.8~\% tegen 59.9~\%) en voor de bus
+(14.9~\% tegen 12.2~\%) waren minder nauwkeurig, en McFadden merkt op dat het model
+overschatte de bereidheid van mensen om naar de nieuwe stations te lopen.
+\end{record}
+
+\subsection*{Logitvraag naar producten}
+
+Hetzelfde model, toegepast op de marktaandelen van gedifferentieerde producten, is
+het werkpaard van de empirische industriële organisatie. Elke consument koopt een van $J$
+producten of niets (optie 0, met $V_0 = 0$), en $V_j = \delta_j = x_j'\gamma
++ \alpha p_j + \xi_j$, waarbij $\xi_j$ de kwaliteit is die consumenten
+zien maar de econoom niet.
+
+\begin{definition}[Inversie van logaritmische aandelen]\label{def:b3:binary-outcomes:inversion}
+\index{inversie van logaritmische aandelen}
+In het logitvraagmodel herleidt de \emph{inversie van logaritmische aandelen} het gemiddelde nut van elk product
+uit zijn marktaandeel en het aandeel van de buitenwereld: $\ln s_j -
+\ln s_0 = \delta_j = x_j'\gamma + \alpha p_j + \xi_j$, een lineaire vergelijking die
+door regressie over producten en markten geschat kan worden (Berry 1994).
+\end{definition}
+
+De inversie volgt uit $s_j/s_0 = \eu^{\delta_j}/\eu^{0}$. Het voordeel is
+dat het een niet-lineair keuzemodel in een regressie omzet, zodat de hulpmiddelen uit
+\cref{ch:b3:instrumental-variables} toegepast kunnen worden: prijzen worden gezet door ondernemingen die
+$\xi_j$ kennen, dus $p_j$ is gecorreleerd met de fout, en OLS is naar nul vertekend
+(\cref{exo:b3:binary-outcomes:11}). Instrumenten zijn kosten of kenmerken van
+concurrerende producten.
+
+\omcode{code/bachelor-3/05-binary-outcomes/listings/logit_demand.py}{1}{27}{Logitvraag bij 300 gesimuleerde markten: de inversie en de elasticiteiten.}\label{lst:b3:binary-outcomes:demand}
+
+\omoutput{code/bachelor-3/05-binary-outcomes/outputs/logit_demand.txt}{Eigen- en kruiselingse prijselasticiteiten in één stad.}\label{out:b3:binary-outcomes:demand}
+
+De eigenprijselasticiteit is $\alpha p_j(1 - s_j)$ en de kruiselingse elasticiteit van het aandeel van $j$
+ten opzichte van de prijs van $k$ is $-\alpha p_k s_k$, dezelfde voor elke $j$:
+in elke kolom van \cref{out:b3:binary-outcomes:demand} leidt een stijging van de prijs van product
+$k$ tot een even grote procentuele stijging van het aandeel van elk concurrerend product. Dat is weer IIA,
+en daarom zegt logitvraag, gebruikt om een fusie te beoordelen, dat twee producten
+die nauwe substituten zijn, concurreren niet harder dan twee die dat niet zijn.
+
+\begin{model}{Willekeurig nut en logitvraag}
+\assumes Elke persoon kiest de optie met het hoogste nut, een gemiddeld nut dat afhangt van
+waarneembare kenmerken plus een smaakschok die onafhankelijk is over opties en personen,
+met een extreme-waardeverdeling.
+\predicts Keuzekansen $\eu^{V_j}/\sum_k \eu^{V_k}$; geschatte aandelen gelijk aan
+de waargenomen aandelen wanneer elke optie een constante heeft; substitutie evenredig aan
+de aandelen (IIA); een prijs van tijd gelijk aan de verhouding van de tijds- en kostencoëfficiënten.
+\tested Bij het voorspellen van het aandeel van een nieuwe spoorlijn in 1975 op basis van gegevens uit 1972 kwam het
+\omterm{def:b3:binary-outcomes:logit-probit}{logitmodel} binnen 0.1 procentpunt; de voorspellingen voor andere vervoerswijzen
+wezen tot vier procentpunten af.
+\breaks Wanneer opties nauwe substituten van elkaar zijn (twee bussen, twee
+vergelijkbare auto's), stuurt IIA te veel klanten naar ongelijksoortige opties; geneste logitmodellen en random-coëfficiëntmodellen
+versoepelen dit. Wanneer prijzen reageren op onwaargenomen kwaliteit, hebben schattingen van de prijscoëfficiënt
+instrumenten nodig.
+\end{model}
+
+\section{Oefeningen}\label{sec:b3:binary-outcomes:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:1}
+Bepaal in de openingsgrafiek waar de drie geschatte lijnen het meest verschillen, en waar
+alle drie falen. Leg uit welk kenmerk van de data het falen verklaart.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:2}
+Een logit heeft $x'\hat\beta = 0.8$ voor een persoon, en de coëfficiënt op een regressor
+is 0.5. Bereken de kans van de persoon en het marginale effect van de regressor
+daarop. Herhaal dit voor $x'\hat\beta = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:3}
+De logitcoëfficiënt op getrouwd zijn in \cref{out:b3:binary-outcomes:three}
+is $-0.2981$. Bereken de odds ratio en leg uit wat die betekent.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:binary-outcomes:4}
+Beschrijf data over de keuzes van forensen vóór en na de opening van een nieuwe tramlijn
+die IIA zouden tegenspreken.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:5}
+Voeg een dummy voor geen inkomen in 1975 toe aan de logit van de openingsgrafiek.
+\begin{enumerate}
+\item Vergelijk de log-aannemelijkheden en de gemiddelde geschatte kans voor mannen zonder
+inkomen in 1975 met het waargenomen aandeel.
+\item Geef, met controles voor leeftijd, opleiding en huwelijk, het gemiddelde marginale
+effect van de dummy en van het inkomen in 1975.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:6}
+Vijf waarnemingen hebben $y = (1, 0, 1, 1, 0)$ en geschatte logitkansen
+$p = (0.8, 0.3, 0.6, 0.9, 0.5)$. Bereken de \omterm{def:b3:binary-outcomes:mle}{log-aannemelijkheid}. Bepaal welke waarneming
+er het meest aan bijdraagt in absolute waarde, en leg uit waarom.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:7}
+Gebruik de elasticiteiten die zijn afgedrukt in \cref{out:b3:binary-outcomes:demand} en bepaal met hoeveel
+procent de aandelen van product 2 en 3 veranderen als de prijs van product 1 met
+1~\% stijgt? En als de prijs van product 4 met 1~\% stijgt? Verklaar waarom de antwoorden voor
+product 2 en 3 gelijk zijn.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:8}
+Een logit met alleen een constante wordt geschat op $n$ waarnemingen met $n_1$ enen.
+\begin{enumerate}
+\item Schrijf de \omterm{def:b3:binary-outcomes:mle}{log-aannemelijkheid} en de Newton-stap vanuit $b$ op.
+\item Bereken bij $n = 100$ en $n_1 = 80$ twee Newton-stappen vanuit $b = 0$ en vergelijk
+met het maximum, $\ln 4$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:binary-outcomes:9}
+Hoe zou men in het lineaire kansmodel van
+\cref{lst:b3:binary-outcomes:three} controleren dat de lineaire vorm onjuist is? Geef twee
+controles die alleen de geschatte waarden en de data gebruiken.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:10}
+Toon aan dat in een logit met een constante de geschatte kansen gemiddeld gelijk zijn aan het
+waargenomen aandeel, en dat in een logit waarvan de enige regressoren dummies zijn voor
+elkaar uitsluitende groepen (en zonder constante) de geschatte maximum-aannemelijkheidskans in
+elke groep gelijk is aan het waargenomen aandeel van die groep. Wat zegt dat over
+het eerste punt van de openingsgrafiek in \cref{exo:b3:binary-outcomes:5}?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:11}
+Herhaal de simulatie van \cref{lst:b3:binary-outcomes:demand}, maar laat ondernemingen de prijs
+verhogen van producten met hoge niet-waargenomen kwaliteit: $p_j = 1 + 0.3 x_j +
+c_j + 0.8\,\xi_j$, waarbij $c_j$ een kost is die niet in de vraag voorkomt.
+\begin{enumerate}
+\item Schat de prijscoëfficiënt met OLS op de \omterm{def:b3:binary-outcomes:inversion}{inversie van logaritmische aandelen}. In welke
+richting is die vertekend, en waarom?
+\item Schat die met \omterm{def:b3:instrumental-variables:tsls}{twee-staps kleinste kwadraten}, met $c_j$ als instrument.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:binary-outcomes:12}
+In een stad rijdt 60~\% van de forensen met de auto, 30~\% neemt de bus en 10~\% fietst. Een nieuw
+fietspad maakt fietsen aantrekkelijk genoeg om 10~\% van alle forensen uit de andere vervoerswijzen
+over te halen (een nieuwe keuze, ``fietspad'').
+\begin{enumerate}
+\item Wat zijn onder IIA de nieuwe aandelen?
+\item Waarom is die voorspelling twijfelachtig, en in welke richting is het waarschijnlijk dat
+zij voor elke vervoerswijze afwijkt?
+\end{enumerate}
+\end{exercise}
+
+\section{Probleem: Een nieuwe buslijn in Brenmoor}\label{sec:b3:binary-outcomes:problem}
+
+\begin{problem}[{Weekendprobleem --- een nieuwe buslijn in Brenmoor}]\label{pb:b3:binary-outcomes:bus}
+Brenmoor (verzonnen) onderzoekt 1\,500 forensen. Elke forens reist met de auto, de bus of de
+fiets; het onderzoek registreert voor elke forens en elke vervoerswijze de kosten van de
+reis in dalen (de busprijs is \dal{2.5}, fietsen kost niets) en de
+deur-tot-deur-reistijd in minuten. Van de 1\,500 kozen er 992 voor de auto of de bus.
+% figdata: commuters_meta
+Een statisticus schat twee modellen met maximum-aannemelijkheid. Het eerste is een binaire
+logit van het kiezen van de auto boven de bus, onder die 992, op de
+verschillen auto minus bus in kosten en in tijd. Het tweede is een driedelige
+conditionele logit met een constante voor de auto en voor de fiets (de bus is
+de referentie), een kostencoëfficiënt en een tijdcoëfficiënt. % figdata: commuters_binary, commuters_mnl
+
+\begin{center}\small
+\begin{minipage}[t]{0.47\linewidth}\centering
+Binaire logit, auto tegen bus\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Term}, string type, column type=l, string replace={constant (car)}{constante (auto)}, string replace={cost difference}{kostenverschil}, string replace={time difference}{tijdsverschil}},
+  columns/est/.style={column name={Schatting}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={s.e.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_binary.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+Driedelige logit\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/term/.style={column name={Term}, string type, column type=l, string replace={bicycle constant}{constante fiets}, string replace={car constant}{constante auto}, string replace={cost}{kosten}, string replace={time}{tijd}},
+  columns/est/.style={column name={Schatting}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={s.e.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_mnl.csv}
+\end{minipage}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/mode/.style={column name={Vervoerswijze}, string type, column type=l, string replace={bicycle}{fiets}, string replace={car}{auto}},
+  columns/actual/.style={column name={Waargenomen aandeel}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/fitted/.style={column name={Geschat, driedelige logit}, fixed, precision=3, zerofill, empty cells with={---}},
+  columns/forecast/.style={column name={Voorspelling met de express}, fixed, precision=3, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/05-binary-outcomes/out/commuters_shares.csv}
+\end{center}
+De voorspelling voegt aan het driedelige model een expressbus toe met de gewone busprijs,
+de constante van de bus en een deur-tot-deur-reistijd die 10 minuten korter is dan die van de bus
+voor elke forens.
+
+\medskip\noindent\textbf{Deel I --- auto of bus.}
+\begin{enumerate}
+\item Schrijf de kans op het kiezen van de auto in de binaire logit uit in termen van de
+kosten- en tijdverschillen.
+\item De autoreis van een forens kost \dal{4.5} en duurt 30 minuten; de bus kost
+\dal{2.5} en duurt 45 minuten. Bereken $x'\hat\beta$ en de kans dat zij
+met de auto rijdt.
+\item Interpreteer de constante. Waarom is het van belang dat de bus de referentie is?
+\item Is de kostencoëfficiënt significant verschillend van nul? Geef de
+$t$-waarde.
+\item Waarom heeft de logit geen aanname over de variantie van de smaakschokken nodig om
+te worden geschat, maar wordt zij toch vastgelegd?
+\item Waarom zouden schattingen op alleen de 992 auto- en busgebruikers, dus zonder de
+fietsers, in dit model toch consistent kunnen zijn?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- marginale effecten en de waarde van reistijd.}
+\begin{enumerate}[resume]
+\item Bereken voor de forens uit vraag 2 het marginale effect van de busprijs op
+haar kans om met de auto te rijden.
+\item Bereken het effect van een tijdswinst van 10 minuten voor de bus op dezelfde kans, met
+het marginale effect, en daarna exact. Waarom verschillen ze?
+\item Bereken de waarde van reistijd uit de binaire logit, in dalen per uur.
+\item Bereken die uit de driedelige logit.
+\item Geef één reden waarom de twee schattingen verschillen.
+\item Een wegenproject zou elke van de 20\,000 autoforensen 5 minuten per dag besparen
+gedurende 220 dagen per jaar. Waardeer de besparing met de driedelige schatting.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- drie vervoerswijzen.}
+\begin{enumerate}[resume]
+\item Schrijf de kans op fietsen in de driedelige logit uit.
+\item Controleer dat de geschatte aandelen gelijk zijn aan de waargenomen aandelen, en leg uit waarom.
+\item Interpreteer de fietsconstante.
+\item Voor een forens met $V_{\text{auto}} = -2.0$, $V_{\text{bus}} = -3.0$ en
+$V_{\text{fiets}} = -2.5$, bereken de drie kansen.
+\item Bereken voor dezelfde forens de verhouding van de kansen op de auto en de bus.
+Wat gebeurt ermee als de fiets niet beschikbaar wordt?
+\item Is de tijdscoëfficiënt voor de drie vervoerswijzen gelijk? Is dat een
+redelijke aanname voor fietsen?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- de expresslijn.}
+\begin{enumerate}[resume]
+\item Welk aandeel voorspelt het model voor de express?
+\item Van welke vervoerswijze neemt het model de meeste reizigers, in procentpunten, en in
+procent van het aandeel van elke vervoerswijze?
+\item Waarom haalt het model reizigers uit elke vervoerswijze in bijna gelijke verhoudingen?
+\item Van welke vervoerswijze zou de express in werkelijkheid de meeste reizigers trekken,
+en waarom?
+\item Hoe zou een genest \omterm{def:b3:binary-outcomes:logit-probit}{logitmodel}, met de twee bussen in één nest, de
+voorspelling veranderen?
+\item Welk onderzoek, uitgevoerd nadat de express open is, zou de voorspelling toetsen,
+zoals de groep van McFadden deed voor een nieuwe spoorlijn?
+\item Geef de resultaten: de waarde van reistijd van de forenzen, in dalen per uur,
+uit het driedelige model, en het voorspelde aandeel van de expresslijn, met het voorbehoud
+dat erop van toepassing is.
+\end{enumerate}
+\end{problem}

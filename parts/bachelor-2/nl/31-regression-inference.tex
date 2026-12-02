@@ -1,0 +1,377 @@
+\chapter{Inferentie in regressie}\label{ch:b2:regression-inference}
+
+Een regressiecoëfficiënt is een schatting; zijn standaardfout geeft aan hoe ver hij mogelijk van wat hij schat af ligt. De
+standaardfouten die standaard worden afgedrukt, rusten op veronderstellingen over de fouten die echte data vaak schenden: dat ze
+allemaal dezelfde variantie hebben en dat ze onderling onafhankelijk zijn. Dit hoofdstuk formuleert die veronderstellingen, laat zien waarom
+de kleinstekwadratenschatter de beste lineaire schatter is wanneer ze gelden, en bouwt de standaardfouten op die geldig blijven
+wanneer dat niet zo is. De grafiek laat zien hoeveel het antwoord kan veranderen.
+
+\begin{openingchart}{Heteroskedasticiteitsrobuuste standaardfout gedeeld door de klassieke standaardfout, voor elke
+  coëfficiënt van een regressie van bezoeken aan een arts op verzekeringsplan- en gezondheidsvariabelen; 20\,190
+  persoonsjaren.}{RAND Health Insurance Experiment, statsmodels randhie dataset; eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, ybar, bar width=10pt, xmin=-0.6, xmax=9.6,
+    ymin=0, ymax=1.8, xtick={0,...,9}, xticklabels={{constante},{log eigen bijdrage},{franchisecontract},{log prikkel},{log maximale uitgaven},{fysieke beperking},{chronische ziekten},{goede gezondheid},{gemiddelde gezondheid},{slechte gezondheid}},
+    xticklabel style={rotate=35, anchor=north east, font=\scriptsize}, ylabel={Robuust / klassiek},
+    nodes near coords, nodes near coords style={font=\scriptsize, fill=white, inner sep=1pt, yshift=1pt,
+    /pgf/number format/.cd, fixed, precision=2}]
+  \draw[guide] (axis cs:-0.6,1) -- (axis cs:9.6,1);
+  \addplot[fill=omDef!70, draw=omDef] table[x expr=\coordindex, y=ratio]
+    {figdata/bachelor-2/31-regression-inference/out/se.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: se (ratio hlthp 1.55, disea 1.29, physlm 1.25, hlthf 1.18, lncoins 0.93, hlthg 0.92)
+Voor de meeste coëfficiënten liggen de twee standaardfouten binnen 10 procent van elkaar. Voor vier liggen ze niet zo dicht bij
+elkaar: de robuuste standaardfout is 1.55 keer de klassieke voor een slechte zelfbeoordeelde gezondheid, 1.29 keer voor het
+aantal chronische ziekten, 1.25 keer voor een fysieke beperking en 1.18 keer voor een matige gezondheid. De klassieke formule
+veronderstelt dat de bezoeken van iedereen even onvoorspelbaar zijn; zieken zijn veel minder voorspelbaar dan gezonden.
+
+\begin{recall}
+Uit het boek van het eerste jaar: schatters, zuivere en consistente schatters, standaardfouten, betrouwbaarheidsintervallen, de $t$ en
+$F$-verdelingen, toetsen en $p$-waarden, en de centrale limietstelling. Uit \cref{ch:b2:multiple-regression}: de
+matrixvorm, de \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen} en de \omterm{def:b2:multiple-regression:fwl}{stelling van Frisch-Waugh-Lovell}.
+\end{recall}
+
+\section{De stelling van Gauss-Markov}\label{sec:b2:regression-inference:gm}
+
+\begin{definition}[Gauss-Markov-veronderstellingen]\label{def:b2:regression-inference:gm-assumptions}
+De \emph{Gauss-Markov-veronderstellingen}\index{Gauss-Markov-veronderstellingen} voor $y = X\beta + u$ luiden: $X$ heeft volledige kolomrang;
+$E[u \mid X] = 0$; en $\operatorname{Var}(u \mid X) = \sigma^2I$, zodat de fouten onderling ongecorreleerd zijn en
+allemaal dezelfde variantie hebben.
+\end{definition}
+
+\begin{definition}[Homoskedasticiteit]\label{def:b2:regression-inference:homoskedasticity}
+Fouten zijn \emph{homoskedastisch}\index{homoskedastisch} als hun variantie gegeven de regressoren voor elke waarneming
+dezelfde is, $\operatorname{Var}(u_i \mid X) = \sigma^2$; ze zijn \emph{heteroskedastisch}\index{heteroskedastisch} als die
+varieert over de waarnemingen.
+\end{definition}
+
+Onder de eerste twee veronderstellingen is $\hat\beta = (X'X)^{-1}X'y = \beta + (X'X)^{-1}X'u$ zuiver. Onder de derde
+geldt $\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}$, en $\sigma^2$ wordt geschat
+door $s^2 = e'e/(n - k)$. Dit zijn de klassieke standaardfouten.
+
+\begin{definition}[Beste lineaire zuivere schatter]\label{def:b2:regression-inference:blue}
+Een schatter van $\beta$ is de \emph{beste lineaire zuivere schatter}\index{beste lineaire zuivere schatter} als hij lineair is
+in $y$, zuiver is, en een variantiematrix heeft die, in de zin van positief semidefiniete matrices, niet groter is dan die van elke
+andere lineaire zuivere schatter.
+\end{definition}
+
+\begin{theorem}[Gauss-Markov]\label{thm:b2:regression-inference:gauss-markov}
+Onder de \omterm{def:b2:regression-inference:gm-assumptions}{Gauss-Markov-veronderstellingen} is de kleinstekwadratenschatter de \omterm{def:b2:regression-inference:blue}{beste lineaire zuivere schatter} van $\beta$.
+\end{theorem}
+
+\begin{proof}
+Laat $\tilde\beta = Cy$ lineair zijn, en schrijf $C = (X'X)^{-1}X' + D$. Dan geldt $E[\tilde\beta \mid X] = \beta + DX\beta$, dus
+zuiverheid voor elke $\beta$ vereist $DX = 0$. Dan is $\tilde\beta - \beta = Cu$, en
+$\operatorname{Var}(\tilde\beta \mid X) = \sigma^2CC' = \sigma^2\bigl((X'X)^{-1} + (X'X)^{-1}X'D' + DX(X'X)^{-1} +
+DD'\bigr) = \sigma^2(X'X)^{-1} + \sigma^2DD'$, omdat $DX = 0$. Het verschil met de variantie van de kleinstekwadratenschatter is
+$\sigma^2DD'$, wat positief semidefiniet is.
+\end{proof}
+
+Het listing vergelijkt kleinste kwadraten met een andere lineaire zuivere schatter van een helling: het verschil tussen de
+gemiddelde uitkomsten van de bovenste en de onderste helft van de regressor, gedeeld door het verschil van hun gemiddelde regressorwaarden.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/gauss_markov_sim.py}{1}{29}{Kleinste kwadraten en de
+groeperingsschatter van een helling, over 20\,000 gesimuleerde steekproeven.}\label{lst:b2:regression-inference:gm}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/gauss_markov_sim.txt}{Beide zijn gecentreerd op de ware helling 0.5;
+kleinste kwadraten heeft de kleinere variantie, zoals de stelling zegt.}\label{out:b2:regression-inference:gm}
+
+% code: listings/gauss_markov_sim.py
+De varianties zijn in de simulatie 0.01145 en 0.01508, tegenover 0.01141 en 0.01521 volgens de formules. De stelling zegt
+niets over schatters die onzuiver of niet-lineair zijn, en helemaal niets zodra de fouten \omterm{def:b2:regression-inference:homoskedasticity}{heteroskedastisch} zijn.
+
+\section{Normale fouten: $t$ en $F$}\label{sec:b2:regression-inference:tf}
+
+Als de fouten bovendien normaal verdeeld zijn gegeven $X$, dan heeft $(\hat\beta_j - \beta_j)/\operatorname{se}(\hat\beta_j)$ een
+$t$-verdeling met $n - k$ vrijheidsgraden, en betrouwbaarheidsintervallen en toetsen voor één coëfficiënt volgen zoals in het
+boek van het eerste jaar. Meerdere beperkingen tegelijk vragen om een andere toetsingsgrootheid.
+
+\begin{definition}[Gezamenlijke hypothese]\label{def:b2:regression-inference:joint-hypothesis}
+Een \emph{gezamenlijke hypothese}\index{gezamenlijke hypothese} is een verzameling van $q \geq 2$ beperkingen op de
+coëfficiënten die samen worden getoetst, zoals $\beta_2 = \beta_3 = \beta_4 = 0$.
+\end{definition}
+
+\begin{definition}[F-statistiek]\label{def:b2:regression-inference:f-statistic}
+De \emph{F-statistiek}\index{F-statistiek} voor $q$ lineaire beperkingen is $F = \dfrac{(\mathit{SSR}_r -
+\mathit{SSR}_u)/q}{\mathit{SSR}_u/(n - k)}$, waarbij $\mathit{SSR}_r$ en $\mathit{SSR}_u$ de sommen van de gekwadrateerde residuen zijn van de
+regressies met en zonder de beperkingen. Onder de klassieke veronderstellingen met normale fouten heeft hij een $F(q, n - k)$-verdeling
+wanneer de beperkingen gelden.
+\end{definition}
+
+De $F$-statistiek vraagt of het opleggen van de beperkingen de som van de gekwadrateerde residuen meer doet stijgen dan toeval zou doen. Het
+listing past hem toe op het RAND Health Insurance Experiment, waarin gezinnen willekeurig aan verzekeringsplannen werden toegewezen
+die hen verschillende aandelen in hun medische rekeningen lieten betalen.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/t_and_f.py}{1}{25}{Bezoeken aan een arts op plan- en gezondheidsvariabelen;
+de gezamenlijke toets van de drie gezondheidsdummy's, met de hand en met statsmodels.}\label{lst:b2:regression-inference:tf}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/t_and_f.txt}{Coëfficiënt, klassieke standaardfout en $t$
+statistiek per term; de $F$-statistiek van de gezamenlijke toets.}\label{out:b2:regression-inference:tf}
+
+% code: listings/t_and_f.py; ledger: b2:randhie-data, b2:randhie2006
+Elke eenheid van het logaritme van de coïnsurance gaat gepaard met 0.17 minder bezoeken, waarbij de overige plan-variabelen en de gezondheid constant worden gehouden ($t = -8.41$).
+De gezondheidsdummy's, gemeten ten opzichte van uitstekende gezondheid, hebben $t$-statistieken van $-0.73$, $1.81$ en $5.53$; samen
+verhogen ze de som van de gekwadrateerde residuen met 667.9 en geven $F = 11.78$, ruim boven de kritieke waarde van 2.605 bij 5 procent. Beide
+berekeningen gebruikten de klassieke variantie. De volgende paragraaf vraagt of dat juist was.
+
+\section{Ongelijke variantie van de fouten}\label{sec:b2:regression-inference:robust}
+
+\begin{omchart}{Standaardafwijking van de residuen in twintig gelijke groepen persoonsjaren, gesorteerd naar het geschatte aantal
+  bezoeken, uitgezet tegen de gemiddelde geschatte waarde van elke groep.}{RAND Health Insurance Experiment, statsmodels randhie dataset; onze
+  berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.38\linewidth, xmin=0.5, xmax=6.5, ymin=0, ymax=9,
+    xlabel={Gemiddeld geschat aantal bezoeken}, ylabel={S.d. van de residuen}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt] table[x=fitted, y=sd]
+    {figdata/bachelor-2/31-regression-inference/out/spread.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: spread (first bin sd 2.443 at fitted 0.95; last bin 8.197 at fitted 6.135)
+Bij de persoonsjaren met de minste voorspelde bezoeken hebben de residuen een standaardafwijking van 2.44; bij die met
+de meeste bezoeken is die 8.20. De fouten zijn \omterm{def:b2:regression-inference:homoskedasticity}{heteroskedastisch} en de klassieke variantieformule geldt niet. De kleinste-kwadratenschatter blijft
+zuiver, maar zijn variantie is nu
+\begin{equation}\label{eq:b2:regression-inference:sandwich}
+\operatorname{Var}(\hat\beta \mid X) = (X'X)^{-1}\Bigl(\sum_i\sigma_i^2x_ix_i'\Bigr)(X'X)^{-1},
+\end{equation}
+met $x_i'$ de $i$-de rij van $X$ en $\sigma_i^2 = \operatorname{Var}(u_i \mid X)$ (Oefening 11). Zijn vorm geeft er de
+naam sandwich aan.
+
+\begin{definition}[Heteroskedasticiteitsrobuuste standaardfout]\label{def:b2:regression-inference:robust-se}
+Een \emph{heteroskedasticiteitsrobuuste standaardfout}\index{heteroskedasticiteitsrobuuste standaardfout} is de wortel uit een
+diagonaalelement van \eqref{eq:b2:regression-inference:sandwich}, waarin elke $\sigma_i^2$ is vervangen door het gekwadrateerde
+residu $e_i^2$ (HC0), vaak vermenigvuldigd met $n/(n - k)$ (HC1).
+\end{definition}
+
+Elke $e_i^2$ is een slechte schatting van zijn $\sigma_i^2$, maar de som in het midden middelt over veel waarnemingen, en in
+grote steekproeven is de robuuste variantie consistent, welke vorm de heteroskedasticiteit ook heeft.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/robust_se.py}{1}{27}{De sandwich met de hand, tegenover
+statsmodels.}\label{lst:b2:regression-inference:robust}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/robust_se.txt}{Klassieke, HC0- en HC1-standaardfouten; met
+20\,190 waarnemingen verschillen HC0 en HC1 alleen in de vierde decimaal.}\label{out:b2:regression-inference:robust}
+
+Wat gebeurt er met een toets als de verkeerde standaardfout wordt gebruikt? Het volgende listing trekt steekproeven waarin de ware helling
+nul is en de spreiding van de fouten meegroeit met de verklarende variabele, en telt hoe vaak een nominale toets op 5 procent verwerpt.
+
+\omcode{code/bachelor-2/31-regression-inference/listings/size_sim.py}{1}{18}{De verwerpingsfrequentie van een ware nulhypothese, met
+klassieke en robuuste standaardfouten.}\label{lst:b2:regression-inference:size}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/size_sim.txt}{De klassieke toets verwerpt een ware nulhypothese in een kwart
+van de gevallen; de robuuste toets ligt dicht bij het nominale 5 procent.}\label{out:b2:regression-inference:size}
+
+% code: listings/size_sim.py
+De klassieke toets verwerpt in 25.4 procent van de steekproeven, vijf keer zo vaak als zij beweert; de robuuste toets in 5.7 procent.
+Bij een \omterm{def:b2:regression-inference:joint-hypothesis}{gezamenlijke hypothese} gebruikt de robuuste versie van de $F$-statistiek de robuuste variantiematrix; op de RAND-data de
+toets van de gezondheidsdummy's daalt van 11.78 naar 5.40, nog altijd boven de kritieke waarde (Oefening 6).
+
+\section{Geclusterde fouten}\label{sec:b2:regression-inference:cluster}
+
+Waarnemingen komen vaak in groepen voor: leerlingen in een klas, werknemers in een onderneming, gezinnen in een stad, dezelfde persoon in verschillende
+jaren. Alles wat de groep gemeen heeft (een leraar, een manager, een lokale schok) brengt een gemeenschappelijke component in de fouten van zijn
+leden. Als de regressor ook binnen de groep gedeeld wordt, bevat de steekproef veel minder onafhankelijke informatie dan zijn
+omvang doet vermoeden.
+
+Stel dat er $G$ groepen van $m$ leden zijn, dat de regressor $x$ voor elk lid van een groep dezelfde is, en dat de fouten
+een variantie $\sigma^2$ hebben en een correlatie $\rho$ tussen leden van dezelfde groep. Dan geldt (Oefening 12)
+\begin{equation}\label{eq:b2:regression-inference:moulton}
+\operatorname{Var}(\hat\beta_1 \mid X) = \frac{\sigma^2}{\sum_i(x_i - \bar x)^2}\,\bigl(1 + (m - 1)\rho\bigr).
+\end{equation}
+
+\begin{definition}[Moulton-factor]\label{def:b2:regression-inference:moulton}
+De \emph{Moulton-factor}\index{Moulton-factor} is de verhouding van de ware standaardfout van een coëfficiënt tot de klassieke
+wanneer fouten binnen groepen gecorreleerd zijn; voor groepen van gelijke omvang $m$, een regressor die binnen groepen constant is en een
+foutcorrelatie $\rho$, is zij $\sqrt{1 + (m - 1)\rho}$.
+\end{definition}
+
+Bij groepen van 20 en een correlatie van slechts 0.2 is de factor 2.19: klassieke standaardfouten zijn minder dan de helft van wat
+zij zouden moeten zijn.
+
+\begin{definition}[Clusterrobuuste standaardfout]\label{def:b2:regression-inference:cluster-se}
+Een \emph{clusterrobuuste standaardfout}\index{clusterrobuuste standaardfout} vervangt het midden van de sandwich door
+$\sum_g\bigl(\sum_{i \in g}e_ix_i\bigr)\bigl(\sum_{i \in g}e_ix_i\bigr)'$, waarbij eerst binnen elke groep wordt gesommeerd, zodat de
+fouten op willekeurige wijze binnen groepen gecorreleerd mogen zijn, maar tussen groepen onafhankelijk zijn.
+\end{definition}
+
+\omcode{code/bachelor-2/31-regression-inference/listings/cluster_sim.py}{1}{26}{Vijftig groepen van twintig: klassieke,
+robuuste en \omterm{def:b2:regression-inference:cluster-se}{clusterrobuuste standaardfouten} tegenover de ware spreiding van de schatter.}\label{lst:b2:regression-inference:cluster}
+
+\omoutput{code/bachelor-2/31-regression-inference/outputs/cluster_sim.txt}{Alleen de \omterm{def:b2:regression-inference:cluster-se}{clusterrobuuste standaardfout} ligt dicht
+bij de ware standaarddeviatie van de schatter.}\label{out:b2:regression-inference:cluster}
+
+% code: listings/cluster_sim.py
+In 500 steekproeven heeft de helling een standaarddeviatie van 0.0696. De klassieke standaardfouten bedragen gemiddeld 0.0323, en de
+robuuste 0.0322: robuustheid tegen ongelijke varianties doet niets aan correlatie binnen groepen. De
+\omterm{def:b2:regression-inference:cluster-se}{clusterrobuuste standaardfout} bedraagt gemiddeld 0.0684, 2.115 keer de klassieke, dicht bij de \omterm{def:b2:regression-inference:moulton}{Moulton-factor} van 2.191.
+\omterm{def:b2:regression-inference:cluster-se}{Clusterrobuuste standaardfouten} hebben veel clusters nodig: hun middenterm is een gemiddelde over groepen, en bij weinig groepen is die
+zelf erg ruisig en vaak te klein (het weekendprobleem heeft er drie).
+
+De RAND-data van dit hoofdstuk zijn zo'n geval. Het experiment wees verzekeringsplannen toe aan gezinnen, niet aan personen, en
+hield elk gezin enkele jaren op hetzelfde plan, zodat de plan-variabelen voor elk lid en elk jaar binnen een
+gezin gelijk zijn, en de fouten van één persoon zijn over de jaren gecorreleerd. De standaardfouten van de coëfficiënten van het plan zouden dan
+per gezin geclusterd moeten worden; de klassieke en de robuuste, hierboven afgedrukt, zijn waarschijnlijk beide te klein. Het bestand dat hier gebruikt wordt, heeft
+geen gezins- of persoonsidentificatievariabele, zodat de clustering hiermee niet kan worden uitgevoerd.
+
+\section{Resultaten bij grote steekproeven}\label{sec:b2:regression-inference:asymptotic}
+
+Zonder normale fouttermen zijn de $t$- en $F$-verdelingen niet exact. Grote steekproeven leveren benaderingen op die
+noch normaliteit noch homoskedasticiteit nodig hebben.
+
+\begin{definition}[Asymptotische normaliteit]\label{def:b2:regression-inference:asymptotic-normality}
+Een schatter $\hat\theta$ is \emph{asymptotisch normaal}\index{asymptotisch normaal} als $\sqrt n(\hat\theta - \theta)$
+in verdeling convergeert naar een normale verdeling met gemiddelde nul voor $n \to \infty$.
+\end{definition}
+
+\begin{theorem}[Verdeling van de kleinstekwadratenschatter bij grote steekproeven]\label{thm:b2:regression-inference:asymptotic}
+Als de waarnemingen $(y_i, x_i)$ onafhankelijk en identiek verdeeld zijn, $E[x_iu_i] = 0$, $Q = E[x_ix_i']$ is
+inverteerbaar en de relevante momenten eindig zijn, dan is $\hat\beta$ consistent en convergeert $\sqrt n(\hat\beta - \beta)$
+in verdeling naar $N\bigl(0, Q^{-1}E[u_i^2x_ix_i']Q^{-1}\bigr)$.
+\end{theorem}
+\admitted
+
+De variantie in de stelling is opnieuw de sandwich; haar steekproefversie is de robuuste variantiematrix. Daarom zijn $t$-statistieken
+met robuuste standaardfouten bij grote steekproeven ongeveer standaardnormaal, en dat verklaart waarom de robuuste toets van de
+listing in bijna 5 procent van de gevallen verwierp.
+
+\section{De bootstrap}\label{sec:b2:regression-inference:bootstrap}
+
+\begin{definition}[Bootstrap]\label{def:b2:regression-inference:bootstrap}
+De \emph{bootstrap}\index{bootstrap} schat de steekproevenverdeling van een statistiek door deze opnieuw te berekenen op vele steekproeven
+die met teruglegging uit de data worden getrokken, waarbij de steekproef wordt behandeld alsof het de populatie is.
+\end{definition}
+
+Om een regressiecoëfficiënt te bootstrappen, trekt men $n$ waarnemingen (rijen) met teruglegging, voert de regressie uit, bewaart de
+coëfficiënt en herhaalt dit duizend keer of vaker; de standaardafwijking van de bewaarde coëfficiënten is een standaardfout.
+Door rijen te trekken blijven de regressoren en de fout van elke waarneming samen, zodat het resultaat robuust is voor heteroskedasticiteit; bij
+gegroepeerde data moeten hele groepen worden getrokken. De \omterm{def:b2:regression-inference:bootstrap}{bootstrap} is nuttig voor statistieken zonder eenvoudige variantieformule. Hij
+herstelt een slecht design niet: uit een steekproef met drie clusters trekken levert nog steeds drie clusters op.
+
+\begin{model}{Het klassieke lineaire model}
+\assumes De \omterm{def:b2:regression-inference:gm-assumptions}{Gauss-Markov-veronderstellingen} en, voor exacte $t$- en $F$-verdelingen, normale fouttermen.
+\predicts De kleinstekwadratenschatter is de beste lineaire onzuivere schatter; klassieke standaardfouten en $t$- en $F$-toetsen hebben hun
+vermelde eigenschappen bij elke steekproefgrootte.
+\tested De spreiding van de residuen tegen de geschatte waarden, en de vergelijking van klassieke met robuuste en \omterm{def:b2:regression-inference:cluster-se}{clusterrobuuste
+standaardfouten}: bij de RAND-data stijgt de spreiding van de residuen meer dan drievoudig over de geschatte waarden.
+\breaks Heteroskedasticiteit maakt klassieke standaardfouten in beide richtingen fout (25.4 procent verwerpingen in de
+simulatie); correlatie binnen groepen maakt ze te klein met de \omterm{def:b2:regression-inference:moulton}{Moulton-factor}; robuuste en \omterm{def:b2:regression-inference:cluster-se}{clusterrobuuste
+standaardfouten} herstellen dit bij grote steekproeven en met veel clusters, niet met weinig.
+\end{model}
+
+\section{Oefeningen}\label{sec:b2:regression-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:1}
+Lees de openingsgrafiek. Voor welke coëfficiënten is de robuuste standaardfout meer dan 20
+procent groter dan de klassieke? Voor welke is hij kleiner?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:2}
+Interpreteer in de regressie van de listing \texttt{t\_and\_f.py} de coëfficiënt op \texttt{physlm} en de bijbehorende $t$-
+statistiek, met klassieke en met robuuste standaardfouten.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:3}
+Een toets op het niveau van 5 procent verwerpt een ware nulhypothese in 25.4 procent van de gesimuleerde steekproeven. Wat betekent dat voor
+een onderzoeker die in zulke data een ``significante'' coëfficiënt met klassieke standaardfouten rapporteert?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:regression-inference:4}
+Leerlingen worden onderwezen in klassen van 25, en de foutcorrelatie binnen een klas is 0.1. Een regressor is voor elke
+leerling in een klas gelijk. Bereken de \omterm{def:b2:regression-inference:moulton}{Moulton-factor} en geef aan hoeveel onafhankelijke leerlingen de steekproef per klas waard is.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:5}
+Bereken uit de uitvoer van de listing met de hand de $F$-statistiek van de gezondheidsdummy's uit de twee sommen van kwadraten van de residuen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:6}
+\textbf{(D)} Toets met de RAND-data gezamenlijk of de drie gezondheidsdummy's nul zijn en afzonderlijk of de vier
+planvariabelen nul zijn, met klassieke en met robuuste variantiematrices.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:7}
+Gebruik in de Gauss-Markov-listing de onderste en bovenste kwartielen van $x$ in plaats van de helften. Voorspel en bereken daarna de
+variantie van de groepsschatter. Verslaat hij de kleinstekwadratenschatter?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:8}
+Pas de listing over de omvang zo aan dat de fouttermen \omterm{def:b2:regression-inference:homoskedasticity}{homoskedastisch} zijn. Voorspel en bereken daarna de twee verwerpingspercentages.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:regression-inference:9}
+Wat zou in de clusterlisting de \omterm{def:b2:regression-inference:moulton}{Moulton-factor} zijn als de fouttermen binnen groepen ongecorreleerd waren? Als de regressor
+binnen groepen varieerde en ongecorreleerd was tussen leden van een groep?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:10}
+Toon aan dat de kleinstekwadratenschatter van $\beta_1$ in $y_i = \beta_0 + \beta_1x_i + u_i$ een lineaire functie van de $y_i$ is
+met gewichten die optellen tot nul en voldoen aan $\sum_iw_ix_i = 1$, en toon rechtstreeks aan dat elke andere set van zulke gewichten
+onder homoskedasticiteit een grotere variantie geeft.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:11}
+Leid \eqref{eq:b2:regression-inference:sandwich} af uit $\hat\beta - \beta = (X'X)^{-1}X'u$, en toon aan dat die onder homoskedasticiteit
+terugvalt op $\sigma^2(X'X)^{-1}$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:regression-inference:12}
+Leid \eqref{eq:b2:regression-inference:moulton} af.
+\end{exercise}
+
+\section{Probleem: Brenlands telling van bedrijven}\label{sec:b2:regression-inference:problem}
+
+\begin{problem}[{Weekendprobleem --- Brenlands telling van bedrijven: een log-productiefunctie, robuuste en geclusterde
+intervallen, de toets op constante schaalopbrengsten en drie clusters}]
+\label{pb:b2:regression-inference:1}
+Brenlands telling van 2025 omvat 500 bedrijven in drie sectoren: 51 in de landbouw, 123 in de industrie en 326 in de diensten. Laat
+$y$ de log-output zijn, $l$ de log-werknemers en $k$ het log-kapitaal, en schat $y = \beta_0 + \beta_ll + \beta_kk + u$.
+
+\medskip
+\noindent\textbf{Deel I --- Een log-productiefunctie.}
+\begin{enumerate}
+  \item Welke productiefunctie correspondeert met de regressie?
+  \item Wat meten $\beta_l$ en $\beta_k$?
+  \item Geef de schattingen en $R^2$.
+  \item Wat meet $\beta_l + \beta_k$?
+  \item Waarom zouden bedrijven met een hoge fout $u$ ook meer werknemers kiezen, en wat zou dat doen met $\hat\beta_l$?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Robuuste en geclusterde intervallen.}
+\begin{enumerate}[resume]
+  \item Geef de klassieke standaardfout van $\hat\beta_k$.
+  \item Geef de \omterm{def:b2:regression-inference:robust-se}{heteroskedasticiteitsrobuuste standaardfout} en een 95 procent-interval.
+  \item Geef de standaardfout geclusterd naar sector.
+  \item Welke kritieke waarde moet het interval gebruiken bij drie clusters?
+  \item Geef het geclusterde 95 procent-interval.
+  \item Vergelijk de drie standaardfouten. Welke is het kleinst, en zou dat geruststellen?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- De toets op constante schaalopbrengsten.}
+\begin{enumerate}[resume]
+  \item Schrijf de hypothese van constante schaalopbrengsten als een restrictie.
+  \item Schrijf de gerestricteerde regressie op.
+  \item Geef de twee sommen van gekwadrateerde residuen.
+  \item Bereken de $F$-statistiek.
+  \item Vergelijk die met de kritieke waarde van $F(1, 497)$ op 5 procent, 3.86.
+  \item Geef de robuuste versie van de toets.
+  \item Formuleer het oordeel.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Wat verandert er bij drie clusters?}
+\begin{enumerate}[resume]
+  \item Waarom is een clusterrobuuste variantie op basis van drie clusters onbetrouwbaar?
+  \item Hoeveel vrijheidsgraden heeft een $t$-toets met drie clusters?
+  \item Waarom kan de geclusterde standaardfout hier kleiner zijn dan de robuuste?
+  \item Wat zou sectorclustering kunnen vervangen als er zo weinig sectoren zijn?
+  \item Als de telling 300 dorpen had, elk met een paar bedrijven, zou clusteren naar dorp dan helpen?
+  \item Lost de \omterm{def:b2:regression-inference:bootstrap}{bootstrap} het probleem van drie clusters op?
+  \item Formuleer het resultaat: de kapitaalelasticiteit met robuuste en geclusterde intervallen, en het oordeel over constante schaalopbrengsten.
+\end{enumerate}
+\end{problem}

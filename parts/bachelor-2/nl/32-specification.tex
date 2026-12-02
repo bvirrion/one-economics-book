@@ -1,0 +1,324 @@
+\chapter{Specificatie}\label{ch:b2:specification}
+
+Een regressie beantwoordt de vraag die haar specificatie stelt. Welke variabelen worden opgenomen, in welke vorm, op welke manier gemeten en hoeveel
+specificaties er zijn geprobeerd voordat er één is gerapporteerd: elke keuze verandert het antwoord, soms op een voorspelbare manier. Dit
+hoofdstuk loopt de gangbare keuzes langs. De figuur toont het meest voorspelbare van de effecten: een regressor die met
+ruis is gemeten, geeft een helling die naar nul krimpt met een factor die door de ruis wordt bepaald.
+
+\begin{openingchart}{Geschatte helling tegen de variantie van de meetfout in de regressor, één gesimuleerde steekproef
+  van 1\,000 per punt; ware helling 2, variantie van de ware regressor 1. Kromme: de limiet $2/(1 + \sigma_e^2)$.}{Gesimuleerd
+  (met vaste seed); onze berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.4\linewidth, xmin=0, xmax=3, ymin=0, ymax=2.2,
+    xlabel={Variantie van de meetfout, $\sigma_e^2$}, ylabel={Geschatte helling},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, only marks, mark=*, mark size=1.3pt] table[x=s2, y=slope]
+    {figdata/bachelor-2/32-specification/out/attenuation.csv};
+  \addlegendentry{schatting}
+  \addplot[omThm, thick, domain=0:3, samples=100] {2/(1 + x)};
+  \addlegendentry{$\lambda\beta$}
+  \addplot[black!50, dashed, domain=0:3, samples=2] {2};
+  \addlegendentry{ware helling}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: attenuation (s2 = 0: 1.994; 1: 0.990; 3: 0.507)
+Zonder meetfout is de schatting 1.99; met een fout die even variabel is als de regressor zelf, is zij 0.99, de helft van de
+ware helling; met drie keer zoveel, 0.51. Meer data zouden niet helpen: de punten liggen op de kromme, niet rond de ware
+waarde.
+
+\begin{recall}
+Uit het deel van jaar 1: logaritmen en procentuele veranderingen, elasticiteiten, $R^2$, toetsen en $p$-waarden. Uit
+\cref{ch:b2:multiple-regression}: de formule voor de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele} en perfecte collineariteit. Uit
+\cref{ch:b2:regression-inference}: robuuste standaardfouten.
+\end{recall}
+
+\section{Logaritmen en elasticiteiten}\label{sec:b2:specification:logs}
+
+\begin{definition}[Regressie met constante elasticiteit]\label{def:b2:specification:log-log}
+Een \emph{regressie met constante elasticiteit}\index{regressie met constante elasticiteit} (log-log-model) regresseert $\ln y$ op $\ln
+x$; haar helling is de elasticiteit van $y$ ten opzichte van $x$, dezelfde bij elke waarde van $x$.
+\end{definition}
+
+\begin{definition}[Semi-elasticiteit]\label{def:b2:specification:semi-elasticity}
+In een regressie van $\ln y$ op $x$ is de helling $\beta$ een \emph{semi-elasticiteit}\index{semi-elasticiteit}: een eenheidsverandering in
+$x$ verandert $y$ met ongeveer $100\beta$ procent, precies met $100(e^\beta - 1)$ procent.
+\end{definition}
+
+Het listing past een Engelcurve toe, voedselbestedingen tegen inkomen, op 235 huishoudbudgetten op drie manieren.
+
+\omcode{code/bachelor-2/32-specification/listings/engel.py}{1}{24}{Een Engelcurve voor voedsel in niveaus, in logaritmen en als
+budgetaandeel.}\label{lst:b2:specification:engel}
+
+\omoutput{code/bachelor-2/32-specification/outputs/engel.txt}{De log-log-elasticiteit, de elasticiteit die volgt uit de
+lineaire fit in het gemiddelde, en de helling van het budgetaandeel.}\label{out:b2:specification:engel}
+
+% code: listings/engel.py; ledger: b2:engel-source
+In logaritmen gaat een stijging van het inkomen met 1 procent samen met 0.856 procent meer voedselbesteding: voedsel is een noodzakelijk goed, met een
+inkomenselasticiteit onder één. De lineaire fit geeft 0.485 frank aan voedsel per extra frank, een elasticiteit van 0.764 in het gemiddelde: de
+twee vormen beantwoorden dezelfde vraag verschillend, omdat de lineaire vorm afdwingt dat de elasticiteit langs de kromme verandert.
+Het budgetaandeel, gemiddeld 0.656, daalt met 0.086 voor elke eenheid log-inkomen. Welke vorm de juiste is, is een empirische
+vraag (Oefening 7 laat de elasticiteit variëren).
+
+\section{Dummyvariabelen en interacties}\label{sec:b2:specification:dummies}
+
+\begin{definition}[Dummyvariabele]\label{def:b2:specification:dummy}
+Een \emph{dummyvariabele}\index{dummyvariabele} neemt de waarde 1 aan als een waarneming tot een categorie behoort en 0 anders;
+haar coëfficiënt is het verschil in het gemiddelde resultaat tussen de categorie en de weggelaten categorie, met de andere regressoren constant.
+\end{definition}
+
+\begin{definition}[Dummyvariabelenval]\label{def:b2:specification:dummy-trap}
+De \emph{dummyvariabelenval}\index{dummyvariabelenval} is de perfecte collineariteit die ontstaat door het opnemen van een constante en
+een dummy voor elke categorie van een variabele; één categorie moet worden weggelaten (of de constante moet worden geschrapt).
+\end{definition}
+
+\begin{definition}[Interactieterm]\label{def:b2:specification:interaction}
+Een \emph{interactieterm}\index{interactieterm} is het product van twee regressoren; daarmee hangt het effect van de ene regressor
+af van de waarde van de andere.
+\end{definition}
+
+Met $\ln\mathit{food} = \beta_0 + \beta_1\ln\mathit{inc} + \beta_2\mathit{owner} + \beta_3\,\mathit{owner}\times\ln\mathit{inc} + u$,
+de inkomenselasticiteit is $\beta_1$ voor huurders en $\beta_1 + \beta_3$ voor eigenaars. Het listing past dit toe op de
+huishoudenquête van Brenland, met een dummy voor elke huishoudensgrootte behalve de eerste.
+
+\omcode{code/bachelor-2/32-specification/listings/dummies.py}{1}{23}{Dummies voor de huishoudensgrootte, een eigenaarsdummy en een \omterm{def:b2:specification:interaction}{interactieterm} in
+de voedselregressie van Brenland.}\label{lst:b2:specification:dummies}
+
+\omoutput{code/bachelor-2/32-specification/outputs/dummies.txt}{Huishoudensgrootte neemt een derde van de ruwe elasticiteit voor haar rekening;
+de elasticiteit van eigenaars is iets hoger.}\label{out:b2:specification:dummies}
+
+% code: listings/dummies.py
+Zonder controles is de elasticiteit 0.288; met dummies voor de grootte is zij 0.196, omdat grotere huishoudens zowel meer inkomen
+als meer monden te voeden hebben. Een huishouden van vijf geeft 0.738 logpunten, $e^{0.738} - 1 = 109$ procent, meer uit aan voedsel dan een
+alleenstaande met hetzelfde inkomen. Eigenaar zijn verschuift op zichzelf niets, maar de elasticiteit van eigenaars ligt 0.024 hoger dan
+die van huurders.
+
+\section{Meetfouten}\label{sec:b2:specification:me}
+
+\begin{definition}[Klassieke meetfout]\label{def:b2:specification:classical-me}
+Een regressor heeft een \emph{klassieke meetfout}\index{klassieke meetfout} als hij wordt waargenomen als $x = x^* + e$,
+waarbij de fout $e$ verwachtingswaarde nul heeft en onafhankelijk is van de ware waarde $x^*$ en van de regressiefout.
+\end{definition}
+
+\begin{definition}[Betrouwbaarheidsratio]\label{def:b2:specification:reliability}
+De \emph{betrouwbaarheidsratio}\index{betrouwbaarheidsratio} van een gemeten variabele is het aandeel van haar variantie dat aan de
+ware waarde is toe te schrijven: $\lambda = \operatorname{Var}(x^*)/(\operatorname{Var}(x^*) + \operatorname{Var}(e))$.
+\end{definition}
+
+\begin{proposition}[Attenuatie]\label{prop:b2:specification:attenuation}
+Als $y = \beta_0 + \beta x^* + u$ en $x = x^* + e$ met klassieke fout, convergeert de kleinstekwadratenhelling van $y$ op $x$ in
+kans naar $\lambda\beta$.
+\end{proposition}
+
+\begin{proof}
+De helling is $\widehat{\operatorname{Cov}}(x, y)/\widehat{\operatorname{Var}}(x)$, die convergeert naar $\operatorname{Cov}(x^* + e, \beta x^* + u)/\operatorname{Var}(x^* + e)$. Door onafhankelijkheid is de
+teller $\beta\operatorname{Var}(x^*)$ en de noemer $\operatorname{Var}(x^*) + \operatorname{Var}(e)$.
+\end{proof}
+
+\begin{definition}[Attenuatiebias]\label{def:b2:specification:attenuation}
+\emph{Attenuatiebias}\index{attenuatiebias} is het naar nul toe krimpen van een coëfficiënt, veroorzaakt door \omterm{def:b2:specification:classical-me}{klassieke
+meetfout} in de verklarende variabele ervan.
+\end{definition}
+
+Fout in de uitkomst is iets anders: zij komt bij $u$ terecht, zodat de standaardfouten stijgen maar de helling zuiver blijft.
+
+\omcode{code/bachelor-2/32-specification/listings/attenuation.py}{1}{21}{Dezelfde ruis, eerst aan de regressor en daarna
+aan de uitkomst toegevoegd.}\label{lst:b2:specification:attenuation}
+
+\omoutput{code/bachelor-2/32-specification/outputs/attenuation.txt}{Ruis in $x$ krimpt de helling naar $\lambda\beta$; ruis
+in $y$ laat haar op 2.}\label{out:b2:specification:attenuation}
+
+Bij meerdere verklarende variabelen is de attenuatie sterker: wat telt is de betrouwbaarheid van het deel van $x$ dat niet wordt voorspeld
+door de andere verklarende variabelen; controlevariabelen verwijderen echte variatie terwijl de ruis blijft staan. Fouten die niet klassiek zijn (mensen die hoge inkomens te laag opgeven,
+bijvoorbeeld) kunnen in beide richtingen bias veroorzaken.
+
+\section{Proxy's en slechte controlevariabelen}\label{sec:b2:specification:controls}
+
+\begin{definition}[Proxyvariabele]\label{def:b2:specification:proxy}
+Een \emph{proxyvariabele}\index{proxyvariabele} is een waargenomen variabele die in de plaats van een niet-waargenomen variabele wordt opgenomen, omdat zij
+ermee gecorreleerd is.
+\end{definition}
+
+Een testscore vervangt in een loonregressie de aanleg. Als de score een perfecte maat was, zou controleren voor die score
+de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele} wegnemen; een ruisrijke score neemt een deel ervan weg. De listing simuleert dit.
+
+\omcode{code/bachelor-2/32-specification/listings/proxy.py}{1}{22}{Aanleg, een ruisrijke testscore en de opbrengst van
+onderwijs.}\label{lst:b2:specification:proxy}
+
+\omoutput{code/bachelor-2/32-specification/outputs/proxy.txt}{De proxy verwijdert meer dan de helft van de bias, maar niet
+alles ervan.}\label{out:b2:specification:proxy}
+
+% code: listings/proxy.py
+De echte opbrengst is 0.080; het weglaten van aanleg geeft 0.105; de score brengt die naar 0.091. Een proxy is een goede controlevariabele: zij
+wordt bepaald vóór de regressor van belang en wordt er niet door veranderd. Een controlevariabele die de regressor zelf verandert, is
+dat niet.
+
+\begin{definition}[Slechte controlevariabele]\label{def:b2:specification:bad-control}
+Een \emph{slechte controlevariabele}\index{slechte controlevariabele} is een variabele die zelf een uitkomst is van de regressor van belang; haar constant houden
+verwijdert een deel van het effect dat gemeten wordt, en kan bias creëren waar die eerst niet was.
+\end{definition}
+
+Beroep in een regressie van lonen op opleidingsduur is het standaardvoorbeeld: opleiding verandert het beroep, dus wie mensen met verschillende opleiding in hetzelfde beroep vergelijkt,
+vergelijkt een kantoorbediende die lang heeft gestudeerd, en die daardoor ongewoon is onder kantoorbedienden,
+misschien pech heeft gehad of minder begaafd is, met een kantoorbediende die niet heeft gestudeerd. De verdiensten in 1975 van \cref{ch:b2:multiple-regression} waren een \omterm{def:b2:specification:bad-control}{slechte controlevariabele} van dezelfde soort.
+
+\section{Zoeken naar specificaties}\label{sec:b2:specification:search}
+
+\begin{definition}[Specificatiezoektocht]\label{def:b2:specification:spec-search}
+Een \emph{specificatiezoektocht}\index{specificatiezoektocht} is de praktijk van het schatten van veel specificaties (andere
+verklarende variabelen, vormen, steekproeven) en het rapporteren van die waarvan de resultaten het best eruitzien; de gerapporteerde toetsen hebben dan niet langer hun
+gestelde omvang.
+\end{definition}
+
+Een toets met een omvang van 5 procent verwerpt een ware nulhypothese één keer op twintig. Probeer twintig onverwante verklarende variabelen en houd de beste, dan is de kans
+dat minstens één ``significant'' is $1 - 0.95^{20} = 0.642$.
+
+\omcode{code/bachelor-2/32-specification/listings/search.py}{1}{20}{De beste van twintig onverwante verklarende variabelen, 5\,000 keer.}\label{lst:b2:specification:search}
+
+\omoutput{code/bachelor-2/32-specification/outputs/search.txt}{De beste van twintig is in 64 procent van de gevallen significant;
+de Bonferroni-drempel brengt die onder 5 procent.}\label{out:b2:specification:search}
+
+% code: listings/search.py
+De simulatie geeft 0.640. De Bonferroni-correctie deelt het significantieniveau door het aantal toetsen, hier
+$0.05/20 = 0.0025$, een $|t|$ boven ongeveer 3.1 bij de 98 vrijheidsgraden van de listing (3.02 bij grote steekproeven); volgens de unieongelijkheid is de kans dat een van de twintig doorgaat dan hoogstens
+5 procent (0.045 in de simulatie). De correctie werkt alleen als elke geprobeerde toets wordt meegeteld, wat een lezer niet kan
+controleren; de specificatie vastleggen voordat men de data ziet, is het middel dat wél controleerbaar is.
+
+\section{Functionele vorm en uitschieters}\label{sec:b2:specification:form}
+
+Een regressie die lineair is in de verkeerde variabelen mist kromming. Eén controle voegt de kwadraten en kubussen van de geschatte
+waarden toe aan de regressie en toetst ze gezamenlijk met een $F$-statistiek: helpen zij $y$ te voorspellen, dan is de vorm ergens fout (dit is de RESET-toets).
+Die toets zegt dat er iets ontbreekt, niet wat. Uitschieters zijn een ander verhaal: een
+waarneming die ver van de andere ligt in haar regressoren, heeft een hoge hefboomwerking en kan de geschatte lijn op eigen kracht verschuiven. Haar weglaten omdat
+zij lastig is, is een \omterm{def:b2:specification:spec-search}{specificatiezoektocht}; het eerlijke alternatief is het resultaat met en zonder haar te rapporteren en
+na te gaan of zij geen registratiefout is.
+
+\begin{model}{Klassieke meetfout}
+\assumes De waargenomen regressor is de ware waarde plus een fout met gemiddelde nul, onafhankelijk van de ware waarde en van de
+regressiefout.
+\predicts De helling convergeert naar $\lambda\beta$, naar nul toe gekrompen door de \omterm{def:b2:specification:reliability}{betrouwbaarheidsratio}; fout in de uitkomst laat
+de helling zuiver.
+\tested Waar een variabele tweemaal is gemeten, via enquête en via een register, kunnen de twee worden vergeleken: de \omterm{def:b2:specification:reliability}{betrouwbaarheidsratio}
+van opgegeven opleidingsduur of verdiensten kan worden geschat, en gecorrigeerde hellingen kunnen met ongecorrigeerde worden vergeleken.
+\breaks Fouten zijn vaak niet klassiek: mensen die meer verdienen, geven misschien meer te laag op, zodat de fout negatief
+gecorreleerd is met de ware waarde; binaire variabelen kunnen helemaal geen \omterm{def:b2:specification:classical-me}{klassieke meetfout} hebben, want een verkeerd opgegeven 0 of 1 is
+altijd fout, in een richting die van de ware waarde afhangt.
+\end{model}
+
+\section{Oefeningen}\label{sec:b2:specification:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:1}
+Lees de openingsgrafiek en bereken de geschatte helling wanneer de foutvariantie gelijk is aan de variantie van de ware regressor.
+Geef daarna de \omterm{def:b2:specification:reliability}{betrouwbaarheidsratio}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:2}
+Interpreteer de Engelelasticiteit van 0.856. Als het inkomen met 10 procent stijgt, bereken dan met hoeveel de uitgaven aan voedsel stijgen, en
+beschrijf wat er met het budgetaandeel gebeurt.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:3}
+Verklaar waarom de regressie voor Brenland vier \omterm{def:b2:specification:dummy}{dummyvariabelen} heeft voor vijf huishoudensgroottes.
+Bereken met hoeveel procent een huishouden van drie meer aan voedsel uitgeeft dan één persoon met hetzelfde inkomen.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:4}
+Een studie meldt dat één van twintig dieetvariabelen een ziekte significant voorspelt op het 5 procent niveau, en zegt
+niets over de overige negentien. Wat moet een lezer hieruit concluderen?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:5}
+In een regressie van log lonen op een dummy voor lidmaatschap van een vakbond is de coëfficiënt 0.15. Geef het benaderde en het exacte
+procentuele verschil.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:6}
+Voorspel eerst en bereken daarna: welke foutenvariantie maakt de verzwakte helling in de listing gelijk aan 1.6? En aan 1?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:7}
+\textbf{(D)} Regresseer met de Engeldata de log van de uitgaven aan voedsel op de gecentreerde log van het inkomen en diens kwadraat. Verandert de elasticiteit
+met het inkomen? Geef de elasticiteit bij het 10e en het 90e percentiel van het inkomen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:8}
+Pas de proxylisting zo aan dat de toetsscore ruis 0.3 heeft in plaats van 0.7. Voorspel eerst en bereken daarna de coëfficiënt op
+onderwijs.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:9}
+Om een scholingsprogramma voor lonen te evalueren, controleert een onderzoeker na het programma voor het beroep van de werknemer. Waarom is
+dat een \omterm{def:b2:specification:bad-control}{slechte controlevariabele}? Welke controlevariabelen zouden goed zijn?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:10}
+Neem $y = \beta_0 + \beta_1x_1^* + \beta_2x_2 + u$ en $x_1 = x_1^* + e$ met \omterm{def:b2:specification:classical-me}{klassieke meetfout}. Toon met de \omterm{def:b2:multiple-regression:fwl}{stelling van Frisch-Waugh-Lovell} aan
+dat de helling op $x_1$ convergeert naar $\lambda_1\beta_1$, waarbij $\lambda_1$ de betrouwbaarheid van $x_1$ is na
+uitzuivering van $x_2$, en dat $\lambda_1 \leq \lambda$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:11}
+Toon aan dat \omterm{def:b2:specification:classical-me}{klassieke meetfout} in de uitkomst de helling consistent laat, en geef het effect op de variantie van de helling.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:12}
+Toon aan dat als $k$ toetsen elk omvang $\alpha$ hebben, de kans dat er minstens één verwerpt ten hoogste $k\alpha$ is, en gelijk aan
+$1 - (1 - \alpha)^k$ als ze onafhankelijk zijn. Bereken beide voor $k = 20$, $\alpha = 0.05$ en voor $\alpha = 0.0025$.
+\end{exercise}
+
+\section{Probleem: Brenland's voedselonderzoek}\label{sec:b2:specification:problem}
+
+\begin{problem}[{Weekendprobleem --- Brenland's voedselonderzoek: logs, dummy's en interacties, gerapporteerd inkomen met een bekende
+betrouwbaarheid, en een specificatiezoektocht}]
+\label{pb:b2:specification:1}
+Het huishoudelijke onderzoek van Brenland registreert de uitgaven aan voedsel, het beschikbaar inkomen, de omvang van elk huishouden en of het de eigen
+woning bezit. Een validatiestudie, waarin gerapporteerde inkomens werden vergeleken met belastingaangiften, vond dat de \omterm{def:b2:specification:reliability}{betrouwbaarheidsratio} van het gerapporteerde
+log van het beschikbaar inkomen, na uitzuivering van de omvang van het huishouden, is 0.8.
+
+\medskip
+\noindent\textbf{Deel I --- Logs.}
+\begin{enumerate}
+  \item Regresseer log voedsel op log beschikbaar inkomen. Geef de elasticiteit en $R^2$.
+  \item Is voedsel in Brenland een noodzakelijk goed of een luxegoed?
+  \item Als het inkomen met 10 procent stijgt, met hoeveel procent stijgen dan de uitgaven aan voedsel?
+  \item Wat doet het budgetaandeel van voedsel als het inkomen stijgt?
+  \item Waarom gebruikt men hier logs in plaats van niveaus?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Dummy's en interacties.}
+\begin{enumerate}[resume]
+  \item Voeg een dummy toe voor elke huishoudensomvang van 2 tot en met 5 en een eigenarendummy. Geef de elasticiteit en $R^2$.
+  \item Waarom is de elasticiteit gedaald?
+  \item Geef de coëfficiënten van de omvang en het procentuele verschil voor een huishouden van vijf.
+  \item Waarom is er geen dummy voor omvang 1?
+  \item Interpreteer de coëfficiënt van de eigenaar.
+  \item Voeg de interactie van eigenaar en log inkomen toe. Geef de elasticiteiten van eigenaars en huurders.
+  \item Is het verschil significant op 5 procent?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Gerapporteerd inkomen met een bekende betrouwbaarheid.}
+\begin{enumerate}[resume]
+  \item Als het gerapporteerde inkomen \omterm{def:b2:specification:classical-me}{klassieke meetfout} heeft, in welke richting is de elasticiteit van Deel II dan vertekend?
+  \item Corrigeer die met de \omterm{def:b2:specification:reliability}{betrouwbaarheidsratio}.
+  \item Waarom is de betrouwbaarheid na uitzuivering van de omvang de juiste?
+  \item Zou de correctie hetzelfde zijn zonder de dummy's voor omvang?
+  \item Zou meetfout in de gerapporteerde uitgaven aan voedsel een correctie vereisen?
+  \item Wat als de hoogste inkomens het meest te laag opgeven?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Een specificatiezoektocht en een eerlijke drempel.}
+\begin{enumerate}[resume]
+  \item Een analist probeert twintig andere huishoudenskenmerken, één tegelijk, als extra regressoren. Als er geen enkele toe doet, wat
+  is dan de kans dat er minstens één significant is op 5 procent?
+  \item Geef de Bonferroni-drempel voor de $p$-waarde en de bijbehorende $|t|$.
+  \item Zou de interactie van Deel II hieraan voldoen?
+  \item Wat moet de analist opschrijven voordat hij naar de data kijkt?
+  \item Waarom maakt de omvang van het huishouden geen deel uit van de zoektocht?
+  \item Zou de analist de twintig kenmerken kunnen kiezen nadat hij heeft gezien welke er veelbelovend lijken?
+  \item Formuleer het resultaat: de gecorrigeerde elasticiteit van voedsel op inkomen en de Bonferroni-drempel voor twintig pogingen.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,369 @@
+\chapter{Regresi Berganda}\label{ch:b2:multiple-regression}
+
+Regresi dengan satu regresor membandingkan orang-orang yang berbeda pada regresor itu dan, biasanya, pada banyak hal lainnya. Dengan menambah
+regresor, perbandingan dilakukan antara orang-orang yang berbeda pada regresor pertama tetapi sama pada regresor lainnya. Bab ini menuliskan model dalam
+bentuk matriks, menurunkan penduga kuadrat terkecil, menjelaskan secara tepat makna ``menjaga yang lain tetap konstan'', dan mengukur apa yang terjadi
+pada koefisien ketika sebuah variabel dikeluarkan. Grafik menunjukkan pertanyaan ini pada data nyata: taksiran imbal hasil satu tahun
+pendidikan ketika perbandingan dibuat semakin setara.
+
+\begin{openingchart}{Taksiran pengaruh satu tahun pendidikan terhadap log pendapatan pada 1978, dalam persen, ketika kontrol ditambahkan satu per satu,
+  dengan interval kepercayaan 95 persen; laki-laki Amerika dengan pendapatan positif pada 1975 dan 1978 (13\,055 laki-laki).}{Sampel pembanding CPS
+  dari LaLonde (1986), sebagaimana didistribusikan oleh Dehejia dan Wahba; perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=6.5, ymin=0, ymax=6.5,
+    xtick={0,...,6}, xticklabels={{tidak ada},{+ usia},{+ usia kuadrat},{+ kulit hitam},{+ hispanik},{+ menikah},{+ log pendapatan 1975}},
+    xticklabel style={rotate=30, anchor=north east, font=\scriptsize}, ylabel={Persen per tahun}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
+    table[x=step, y=b, y error plus expr=\thisrow{hi}-\thisrow{b}, y error minus expr=\thisrow{b}-\thisrow{lo}]
+    {figdata/bachelor-2/30-multiple-regression/out/steps.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: steps (4.10, 5.22, 3.99, 3.82, 3.71, 3.83, 2.04)
+Tanpa kontrol, satu tahun pendidikan berkaitan dengan log pendapatan yang 4.10 persen lebih tinggi. Penambahan usia menaikkan taksiran menjadi 5.22;
+penambahan usia kuadrat membawanya ke 3.99; ras dan status perkawinan hanya menggeser sedikit; penambahan pendapatan 1975 memangkasnya separuh, menjadi 2.04. Setiap
+angka merupakan jawaban yang benar untuk pertanyaan yang berbeda. Pertanyaan mana yang tepat bukanlah soal statistik, dan langkah terakhir merupakan peringatan
+yang dibahas pada \cref{ch:b2:specification}.
+
+\begin{recall}
+Dari buku tahun pertama: penduga kuadrat terkecil biasa dengan satu regresor, nilai hasil estimasi dan residual, suku
+galat, asumsi rata-rata bersyarat nol, $R^2$, variabel yang dihilangkan, penduga, galat baku, dan interval
+kepercayaan. Dari matematika: matriks, transpos, invers, rank, dan proyeksi ortogonal.
+\end{recall}
+
+\section{Model dalam bentuk matriks}\label{sec:b2:multiple-regression:model}
+
+\begin{definition}[Model regresi berganda]\label{def:b2:multiple-regression:model}
+Yang disebut \emph{model regresi berganda}\index{model regresi berganda} menuliskan variabel hasil sebagai fungsi linear dari beberapa regresor
+ditambah galat: $y_i = \beta_0 + \beta_1x_{i1} + \dots + \beta_{k-1}x_{i,k-1} + u_i$, $i = 1, \dots, n$.
+\end{definition}
+
+\begin{definition}[Matriks regresor]\label{def:b2:multiple-regression:regressor-matrix}
+Yang disebut \emph{matriks regresor}\index{matriks regresor} $X$ adalah matriks $n \times k$ yang baris ke-$i$-nya adalah $(1, x_{i1}, \dots,
+x_{i,k-1})$: satu baris untuk setiap pengamatan, satu kolom untuk setiap regresor, dan kolom pertama berisi angka satu seluruhnya.
+\end{definition}
+
+Dengan $y$ dan $u$ sebagai vektor-$n$ hasil dan galat, serta $\beta$ sebagai vektor-$k$ koefisien, modelnya adalah
+$y = X\beta + u$. Tiga asumsi menjadikan $\beta$ objek yang ditaksir kuadrat terkecil: modelnya linear dalam $\beta$; $X$
+memiliki rank kolom penuh $k$, sehingga tidak ada kolom yang merupakan kombinasi linear dari kolom lainnya; dan $E[u \mid X] = 0$, sehingga
+galat memiliki rata-rata nol apa pun nilai regresornya. Koefisien $\beta_j$ kemudian adalah perubahan rata-rata bersyarat dari
+$y$ ketika $x_j$ naik satu satuan dan regresor lainnya dijaga tetap.
+
+\section{Penduga kuadrat terkecil}\label{sec:b2:multiple-regression:ols}
+
+Kuadrat terkecil memilih $b$ untuk meminimumkan jumlah kuadrat residual $(y - Xb)'(y - Xb) = y'y - 2b'X'y + b'X'Xb$. Dengan menyamakan
+gradiennya $-2X'y + 2X'Xb$ sama dengan nol, dan diperoleh persamaan berikut.
+
+\begin{definition}[Persamaan normal]\label{def:b2:multiple-regression:normal-equations}
+Yang disebut \emph{persamaan normal}\index{persamaan normal} dari kuadrat terkecil adalah $X'Xb = X'y$; jika $X$ memiliki rank kolom penuh,
+$X'X$ dapat dibalik dan persamaan tersebut memiliki satu-satunya solusi $\hat\beta = (X'X)^{-1}X'y$.
+\end{definition}
+
+\omterm{def:b2:multiple-regression:normal-equations}{Persamaan normal} menyatakan $X'(y - X\hat\beta) = X'e = 0$: vektor residual $e$ ortogonal terhadap setiap kolom $X$. Dengan demikian
+vektor hasil estimasi $\hat y = X\hat\beta$ adalah proyeksi ortogonal $y$ pada ruang yang dibentangkan oleh kolom-kolom $X$, dan
+$e$ adalah sisa, yang tegak lurus terhadap ruang itu. Jika $X$ memuat kolom berisi angka satu, residualnya berjumlah nol.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \fill[omDef!10] (0,0) -- (6,0) -- (7.5,1.8) -- (1.5,1.8) -- cycle;
+  \node at (6.2,1.45) {kolom $X$};
+  \draw[->, thick] (2,0.6) -- (4.6,1.1) node[midway, below] {$\hat y = X\hat\beta$};
+  \draw[->, thick, omDef] (2,0.6) -- (4.6,3.6) node[midway, above left] {$y$};
+  \draw[->, thick, omThm] (4.6,1.1) -- (4.6,3.6) node[midway, right] {$e = y - \hat y$};
+  \draw (4.6,1.35) -- (4.38,1.31) -- (4.38,1.06);
+\end{tikzpicture}
+
+{\small Kuadrat terkecil sebagai proyeksi. Vektor hasil estimasi adalah titik pada ruang kolom yang paling dekat dengan $y$; residualnya
+ortogonal terhadap ruang kolom, sebagaimana dinyatakan oleh \omterm{def:b2:multiple-regression:normal-equations}{persamaan normal}.}
+\end{omfigure}
+
+Listing menggunakan sampel pembanding CPS yang dijelaskan dalam kotak. Yang pertama memuat sampel tersebut; yang kedua menyelesaikan \omterm{def:b2:multiple-regression:normal-equations}{persamaan normal}
+dengan numpy dan membandingkan hasilnya dengan statsmodels.
+
+\begin{measure}[Sampel pembanding]
+% ledger: b2:nsw-cps, b1:lalonde1986, b1:dehejia1999; figdata: sample (share capped 0.259)
+LaLonde (1986) menanyakan apakah metode ekonometrika yang diterapkan pada data survei dapat mereproduksi temuan eksperimen lapangan
+tentang program pelatihan. Untuk itu, ia membangun sampel pembanding laki-laki dari dua survei Amerika, yakni Current Population
+Survey dan Panel Study of Income Dynamics. Dehejia dan Wahba (1999) menguji ulang sampel yang sama dan mendistribusikannya;
+sampel CPS memuat 15\,992 laki-laki, dengan usia, pendidikan, ras, status perkawinan, apakah mereka memiliki ijazah sekolah menengah atas, serta
+pendapatan mereka pada 1974, 1975, dan 1978. Dalam berkas tersebut, 25.9 persen laki-laki memiliki pendapatan 1978 sama dengan nilai terbesar,
+25\,564.7: pendapatan di atas suatu batas dicatat pada batas itu, sehingga bagian atas distribusi terpotong. Bab ini
+menggunakan 13\,055 laki-laki dengan pendapatan positif pada 1975 dan 1978. Membuang laki-laki tanpa pendapatan pada 1978 memilih berdasarkan
+hasil itu sendiri, sehingga koefisiennya menggambarkan laki-laki yang bekerja, bukan semua laki-laki; eksperimen itu sendiri kembali dibahas pada \cref{ch:b2:causality-and-experiments}.
+\end{measure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/load_cps.py}{1}{18}{Memuat sampel pembanding dan
+sampel regresi.}\label{lst:b2:multiple-regression:load}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/load_cps.txt}{Seperempat laki-laki berada pada batas pendapatan; sampel
+regresi memuat 13\,055 laki-laki.}\label{out:b2:multiple-regression:load}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ols_by_hand.py}{1}{25}{\omterm{def:b2:multiple-regression:normal-equations}{Persamaan normal} diselesaikan dengan numpy,
+dibandingkan dengan statsmodels.}\label{lst:b2:multiple-regression:ols}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ols_by_hand.txt}{Koefisiennya sama dengan kedua cara; residualnya
+ortogonal terhadap setiap kolom.}\label{out:b2:multiple-regression:ols}
+
+% code: listings/ols_by_hand.py
+Dengan menjaga usia, ras, dan status perkawinan tetap, satu tahun pendidikan berkaitan dengan pendapatan yang 3.83 persen lebih tinggi; laki-laki yang menikah
+memperoleh 26.3 poin log lebih banyak daripada laki-laki yang tidak menikah dengan usia, pendidikan, dan ras yang sama. Usia masuk dengan koefisien positif dan
+koefisien negatif pada kuadratnya: pendapatan naik seiring usia dengan laju yang semakin menurun.
+
+\section{Pengeluaran secara parsial}\label{sec:b2:multiple-regression:fwl}
+
+Apa yang dilakukan ``menjaga yang lain tetap'' terhadap data? Pisahkan regresor menjadi $x$, variabel yang diminati, dan $W$,
+yaitu variabel lainnya (dengan kolom satu-satuan), sehingga $y = x\beta_1 + W\gamma + u$.
+
+\begin{definition}[Teorema Frisch--Waugh--Lovell]\label{def:b2:multiple-regression:fwl}
+Yang disebut \emph{teorema Frisch--Waugh--Lovell}\index{teorema Frisch--Waugh--Lovell} menyatakan bahwa koefisien kuadrat terkecil
+pada $x$ dalam regresi $y$ terhadap $x$ dan $W$ sama dengan koefisien dalam regresi $\tilde y$ terhadap $\tilde x$, dengan
+$\tilde y$ dan $\tilde x$ adalah residual dari regresi $y$ dan $x$ terhadap $W$.
+\end{definition}
+
+\begin{proposition}[Frisch--Waugh--Lovell]\label{prop:b2:multiple-regression:fwl}
+Misalkan $M = I - W(W'W)^{-1}W'$, $\tilde x = Mx$ dan $\tilde y = My$. Maka koefisien pada $x$ dalam regresi $y$ terhadap
+$(x, W)$ adalah $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x = \tilde x'y/\tilde x'\tilde x$.
+\end{proposition}
+
+\begin{proof}
+$M$ simetris, $MM = M$, dan $MW = 0$. Tulis $y = x\hat\beta_1 + W\hat\gamma + e$, dengan $e$ ortogonal terhadap $x$ dan terhadap
+setiap kolom $W$. Maka $Me = e$, karena $e$ sudah ortogonal terhadap $W$. Kalikan dengan $M$: $My = Mx\hat\beta_1 + e$.
+Kalikan dengan $x'$: $x'My = x'Mx\,\hat\beta_1 + x'e = x'Mx\,\hat\beta_1$. Karena $x'My = (Mx)'(My) = \tilde x'\tilde y$ dan
+$x'Mx = \tilde x'\tilde x$, maka $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x$; dan $\tilde x'\tilde y = \tilde x'My =
+(M\tilde x)'y = \tilde x'y$.
+\end{proof}
+
+Koefisien pada pendidikan hanya memakai variasi pendidikan yang tidak dapat diprediksi oleh usia, ras, dan status perkawinan. Sisa
+variasinya dibuang.
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/fwl.py}{1}{29}{Pengeluaran kontrol secara parsial memberikan koefisien yang sama
+dengan regresi panjang.}\label{lst:b2:multiple-regression:fwl}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/fwl.txt}{Tiga jalur, satu koefisien; kontrol menghilangkan
+seperdelapan varians pendidikan.}\label{out:b2:multiple-regression:fwl}
+
+\section{Rumus bias variabel dihilangkan}\label{sec:b2:multiple-regression:ovb}
+
+\begin{definition}[Bias variabel dihilangkan]\label{def:b2:multiple-regression:ovb}
+Yang disebut \emph{bias variabel dihilangkan}\index{bias variabel dihilangkan} adalah selisih antara koefisien pada suatu regresor dalam
+regresi yang tidak memuat suatu variabel dan koefisien dalam regresi yang memuatnya.
+\end{definition}
+
+Misalkan regresi panjang adalah $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ dan regresi pendek tidak memuat $z$. Misalkan
+$\hat\delta$ adalah koefisien pada $x$ ketika $z$ itu sendiri diregresikan terhadap $x$ dan $W$. Maka, tepat dalam setiap sampel,
+\begin{equation}\label{eq:b2:multiple-regression:ovb}
+\hat\beta_1^{\text{pendek}} = \hat\beta_1^{\text{panjang}} + \hat\gamma\,\hat\delta.
+\end{equation}
+Bukti: regresikan kedua ruas $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ terhadap $x$ dan $W$. Kuadrat terkecil bersifat linear
+terhadap luaran, regresi $x$ dan $W$ terhadap dirinya sendiri memberikan koefisien satu pada dirinya sendiri, $e$ ortogonal terhadap
+$x$ dan $W$ sehingga koefisiennya nol, dan $z$ memberikan $\hat\delta$ pada $x$ (Latihan 11).
+
+Rumus ini hanya memerlukan dua tanda: pengaruh variabel yang dihilangkan terhadap luaran dan keterkaitannya dengan
+regresor.
+
+\begin{omfigure}
+\begin{tabular}{lcc}
+\toprule
+ & $z$ dan $x$ berkorelasi positif ($\delta > 0$) & berkorelasi negatif ($\delta < 0$) \\
+\midrule
+$z$ menaikkan $y$ ($\gamma > 0$) & koefisien pendek terlalu tinggi & koefisien pendek terlalu rendah \\
+$z$ menurunkan $y$ ($\gamma < 0$) & koefisien pendek terlalu rendah & koefisien pendek terlalu tinggi \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Tanda \omterm{def:b2:multiple-regression:ovb}{bias variabel dihilangkan} $\gamma\delta$. Menambahkan usia pada bagan pembuka menaikkan taksiran: pendapatan
+naik seiring usia, dan laki-laki yang lebih tua dalam sampel memiliki pendidikan lebih sedikit.}
+\end{omfigure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ovb.py}{1}{28}{Rumus \omterm{def:b2:multiple-regression:ovb}{bias variabel dihilangkan} diperiksa pada
+sampel.}\label{lst:b2:multiple-regression:ovb}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ovb.txt}{Menambahkan pendapatan 1975: $0.020429 + 0.399801 \times 0.044806
+= 0.038343$.}\label{out:b2:multiple-regression:ovb}
+
+% code: listings/ovb.py
+Laki-laki dengan pendapatan 1 persen lebih tinggi pada 1975, dengan pendidikan, usia, ras, dan status perkawinan yang sama, memperoleh 0.40 persen lebih banyak pada
+1978; dan satu tahun pendidikan berkaitan dengan pendapatan 1975 yang 4.5 persen lebih tinggi. Hasil kalinya, 1.8 poin, adalah bagian dari
+koefisien pendidikan yang diambil alih oleh pendapatan 1975. Apakah bagian itu seharusnya diambil alih adalah persoalan lain: pendapatan 1975 sendiri
+sebagian merupakan hasil pendidikan, sehingga mengontrolnya menghilangkan sebagian efek yang sedang diukur.
+
+\section{Regresor yang hampir kolinear}\label{sec:b2:multiple-regression:collinearity}
+
+\begin{definition}[Kolinearitas sempurna]\label{def:b2:multiple-regression:collinearity}
+Regresor disebut \emph{kolinear sempurna}\index{kolinear sempurna} ketika satu kolom $X$ merupakan kombinasi linear eksak
+dari kolom-kolom lainnya; $X$ kemudian memiliki rank di bawah $k$, $X'X$ singular, dan koefisiennya tidak teridentifikasi.
+\end{definition}
+
+Kasus umum adalah himpunan lengkap variabel indikator bersama konstanta: indikator untuk laki-laki menikah, indikator untuk laki-laki tidak menikah,
+dan kolom satu-satuan, yang merupakan jumlah keduanya. Hampir kolinear bukan kegagalan asumsi, tetapi mengurangi presisi.
+Di bawah asumsi-asumsi pada \cref{ch:b2:regression-inference}, dengan $R_j^2$ adalah $R^2$ dari regresi $x_j$ terhadap
+regresor lainnya dan $s_j^2$ adalah varians sampel $x_j$,
+\begin{equation}\label{eq:b2:multiple-regression:var}
+\operatorname{Var}(\hat\beta_j \mid X) = \frac{\sigma^2}{ns_j^2(1 - R_j^2)}.
+\end{equation}
+Rumus ini mengikuti dari \omterm{def:b2:multiple-regression:fwl}{teorema Frisch--Waugh--Lovell}: $\hat\beta_j$ adalah regresi terhadap $\tilde x_j$, yang jumlah
+kuadratnya adalah $ns_j^2(1 - R_j^2)$ (Latihan 12).
+
+\begin{definition}[Faktor inflasi varians]\label{def:b2:multiple-regression:vif}
+Yang disebut \emph{faktor inflasi varians}\index{faktor inflasi varians} dari regresor $j$ adalah $1/(1 - R_j^2)$: faktor
+yang menunjukkan berapa kali varians $\hat\beta_j$ melebihi nilainya jika $x_j$ tidak berkorelasi dengan regresor lainnya.
+\end{definition}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/collinearity.py}{1}{20}{Regresor simulasi dengan korelasi yang meningkat,
+dan desain yang kolinear secara eksak.}\label{lst:b2:multiple-regression:collinearity}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/collinearity.txt}{Galat baku meningkat seiring korelasi
+kira-kira sebanding dengan akar kuadrat VIF; dengan kelipatan eksak, matriks kehilangan satu rank.}\label{out:b2:multiple-regression:collinearity}
+
+% code: listings/collinearity.py
+Pada korelasi 0.99 \omterm{def:b2:multiple-regression:vif}{faktor inflasi varians} adalah 48.5 dan galat baku $\hat\beta_1$ adalah 0.311, sekitar
+tujuh kali lipat dari 0.045 pada regresor yang tidak berkorelasi; taksiran itu sendiri tetap tak bias. Hampir kolinear adalah kekurangan
+informasi tentang efek-efek terpisah, bukan kesalahan yang harus dikoreksi; obatnya adalah data yang lebih banyak atau pertanyaan yang
+tidak memerlukan efek-efek terpisah.
+
+\section{Kecocokan}\label{sec:b2:multiple-regression:fit}
+
+$R^2$ dari regresi berganda adalah $1 - e'e/\sum_i(y_i - \bar y)^2$, seperti pada kasus satu regresor. Menambahkan regresor
+tidak pernah menurunkannya, karena kuadrat terkecil selalu dapat menetapkan koefisien baru sama dengan nol.
+
+\begin{definition}[R-kuadrat terkoreksi]\label{def:b2:multiple-regression:adjusted-r2}
+\emph{$R^2$ terkoreksi}\index{R-kuadrat terkoreksi} adalah $\bar R^2 = 1 - \frac{e'e/(n - k)}{\sum_i(y_i - \bar y)^2/(n -
+1)} = 1 - (1 - R^2)\frac{n - 1}{n - k}$; nilainya dapat turun ketika sebuah regresor ditambahkan.
+\end{definition}
+
+% code: listings/ols_by_hand.py; figdata: steps
+Dalam listing, $R^2$ bernilai 0.1181 dan $\bar R^2$ bernilai 0.1177: dengan 13\,055 observasi dan tujuh koefisien, koreksinya
+sangat kecil. Kedua angka ini tidak menunjukkan apakah koefisien pada pendidikan merupakan efek dari pendidikan. Menambahkan pendapatan 1975 menaikkan
+$R^2$ dari 0.118 menjadi 0.254 dan menggeser koefisien pendidikan dari 3.83 menjadi 2.04; kecocokan yang lebih baik bukan jawaban yang lebih baik untuk
+pertanyaan kausal.
+
+\begin{model}{Model regresi linear}
+\assumes Rata-rata bersyarat dari variabel hasil linear dalam regresor; \omterm{def:b2:multiple-regression:regressor-matrix}{matriks regresor} memiliki rank kolom penuh; galat
+memiliki rata-rata nol jika diberikan regresor.
+\predicts Kuadrat terkecil menaksir setiap koefisien tanpa bias: perubahan rata-rata variabel hasil ketika satu regresor naik
+sebesar satu dan regresor lainnya ditahan tetap.
+\tested Linearitas dapat diuji terhadap bentuk yang lebih fleksibel (lihat \cref{ch:b2:specification}); asumsi rata-rata bersyarat nol
+tidak dapat diuji dari residual, yang ortogonal terhadap regresor menurut konstruksinya, tetapi dapat
+diuji dengan eksperimen, seperti yang dilakukan LaLonde (lihat \cref{ch:b2:causality-and-experiments}).
+\breaks Ketika sebuah variabel yang memengaruhi hasil dan berkorelasi dengan regresor dihilangkan, koefisien menyerap
+pengaruhnya sebesar $\gamma\delta$; dan ketika sebuah kontrol merupakan hasil dari regresor itu sendiri, menahannya tetap
+menghilangkan sebagian efek.
+\end{model}
+
+\section{Latihan}\label{sec:b2:multiple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:1}
+Baca grafik pembuka. Berikan taksiran tanpa kontrol, setelah menambahkan umur, dan dengan semua kontrol. Langkah tunggal mana
+yang paling banyak menggeser taksiran?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:2}
+Seperempat laki-laki memiliki pendapatan 1978 pada batas atas. Apa yang dilakukan batas itu terhadap selisih terukur dalam log pendapatan
+antara laki-laki yang berpendidikan tinggi dan yang berpendidikan rendah?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:3}
+Hitung $\bar R^2$ dari $R^2 = 0.1181$, $n = 13\,055$ dan $k = 7$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:4}
+Pendapatan 1975 diukur setelah sebagian besar laki-laki menyelesaikan sekolah. Mengapa mengontrolnya bisa menjadi kekeliruan? Apa
+yang akan menunjukkan bahwa suatu kontrol adalah kontrol buruk?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:5}
+Secara manual: dengan lima observasi, $x = (1, 2, 3, 4, 5)$, $d = (0, 0, 1, 1, 1)$ dan $y = (4, 4, 9, 13, 14)$, regresikan $y$ pada
+konstanta, $x$ dan $d$. Tulis $X'X$ dan $X'y$, selesaikan \omterm{def:b2:multiple-regression:normal-equations}{persamaan normal}, lalu hitung $R^2$ dan $\bar R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:6}
+Prediksikan dulu, lalu hitung: menambahkan umur menaikkan koefisien pendidikan dari 4.10 menjadi 5.22. Korelasi antara umur dan
+pendidikan dalam sampel adalah $-0.15$; umur memiliki koefisien 0.0192 dalam regresi panjang, dan regresi umur pada
+pendidikan memiliki kemiringan $-0.585$. Periksa rumus bias variabel yang dihilangkan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:7}
+\textbf{(D)} (a) Dengan survei rumah tangga Brenland, regresikan log pendapatan bruto kepala rumah tangga yang berpendapatannya positif pada
+lama pendidikan dalam tahun, lalu tambahkan umur dan umur kuadrat. (b) Dengan sampel CPS, tambahkan \texttt{nodegree} pada regresi
+dalam listing \texttt{ols\_by\_hand.py}. Apa yang terjadi pada koefisien pendidikan, galat bakunya, dan
+faktor inflasi variansinya?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:8}
+Ubah $n$ menjadi 2000 dalam listing kolinearitas. Dengan faktor berapa galat baku seharusnya turun? Bandingkan dengan keluarannya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:9}
+Suatu regresi memuat konstanta, indikator untuk laki-laki yang menikah dan indikator untuk laki-laki yang tidak menikah. Tunjukkan bahwa $X$ tidak
+memiliki rank kolom penuh. Berikan dua cara untuk memperbaikinya, dan jelaskan apa arti koefisiennya kemudian.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:10}
+Tunjukkan bahwa $M = I - W(W'W)^{-1}W'$ simetris dan idempoten, bahwa $MW = 0$, dan bahwa $My$ adalah vektor residual dari
+regresi $y$ pada $W$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:11}
+Buktikan \eqref{eq:b2:multiple-regression:ovb} secara lengkap.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:12}
+Dengan menggunakan teorema Frisch–Waugh–Lovell dan $\operatorname{Var}(u \mid X) = \sigma^2I$, turunkan
+\eqref{eq:b2:multiple-regression:var}.
+\end{exercise}
+
+\section{Soal: Survei rumah tangga Brenland}\label{sec:b2:multiple-regression:problem}
+
+\begin{problem}[{Soal akhir pekan --- Survei rumah tangga Brenland: matriks, imbal hasil pendidikan dengan kontrol,
+pemisahan parsial dan bias variabel yang dihilangkan, serta kolinearitas umur dan pengalaman}]
+\label{pb:b2:multiple-regression:1}
+Survei rumah tangga Brenland tahun 2025 memiliki 2\,000 rumah tangga; 1\,922 kepala rumah tangga memiliki pendapatan bruto positif. Misalkan $y_i$ adalah log
+pendapatan bruto kepala rumah tangga $i$, $s_i$ lama pendidikannya dalam tahun dan $a_i$ umurnya.
+
+\medskip
+\noindent\textbf{Bagian I --- Matriks.}
+\begin{enumerate}
+  \item Tulis \omterm{def:b2:multiple-regression:regressor-matrix}{matriks regresor} dari regresi $y$ pada konstanta, $s$, $a$ dan $a^2$: ukuran dan satu baris tipikalnya.
+  \item Berapa ukuran $X'X$? Berapa ukuran $X'y$?
+  \item Apa yang dihitung elemen pertama dari $X'X$? Elemen pertama dari $X'y$?
+  \item Mengapa $X'X$ harus dapat dibalik agar penaksir ada?
+  \item Apa yang dikatakan \omterm{def:b2:multiple-regression:normal-equations}{persamaan normal} pertama tentang residual?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Imbal hasil pendidikan dengan kontrol.}
+\begin{enumerate}[resume]
+  \item Regresikan $y$ pada konstanta dan $s$. Berikan koefisien pada $s$ dan $R^2$.
+  \item Tambahkan $a$ dan $a^2$. Berikan koefisien pada $s$, interval kepercayaan 95 persennya, $R^2$ dan $\bar R^2$.
+  \item Interpretasikan koefisien pada $s$ dalam regresi panjang.
+  \item Pada umur berapa pendapatan prediksi paling tinggi, dengan pendidikan ditahan tetap?
+  \item Mengapa koefisien pada $s$ hampir tidak bergeser?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Pemisahan parsial dan bias variabel yang dihilangkan.}
+\begin{enumerate}[resume]
+  \item Regresikan $s$ pada konstanta, $a$ dan $a^2$, lalu simpan residual $\tilde s$. Bandingkan variansi $s$ dan $\tilde s$.
+  \item Regresikan $y$ pada $\tilde s$. Koefisien apa yang kamu peroleh?
+  \item Berikan $\delta_a$ dan $\delta_{a^2}$, koefisien pada $s$ ketika $a$ dan $a^2$ diregresikan pada konstanta dan $s$.
+  \item Tuliskan koefisien pendek sebagai koefisien panjang ditambah bias, dengan dua variabel yang dihilangkan.
+  \item Hitung bias dan periksa identitasnya.
+  \item Mengapa $\delta_a$ dan $\delta_{a^2}$ berbeda besar sekali, namun memberikan bias yang mendekati nol?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Kolinearitas umur dan pengalaman.}
+\begin{enumerate}[resume]
+  \item Definisikan pengalaman sebagai $a - s - 6$. Regresikan $y$ pada konstanta, $s$, $a$ dan pengalaman. Apa yang salah?
+  \item Berikan rank \omterm{def:b2:multiple-regression:regressor-matrix}{matriks regresor}.
+  \item Kombinasi koefisien mana yang masih dapat ditaksir?
+  \item Berikan \omterm{def:b2:multiple-regression:vif}{faktor inflasi varians} dari $s$, $a$ dan $a^2$ dalam regresi Bagian II.
+  \item Mengapa VIF yang tinggi pada $a$ dan $a^2$ tidak menjadi masalah bagi koefisien pada $s$?
+  \item Dengan setengah sampel, galat baku koefisien pendidikan akan membesar dengan faktor berapa?
+  \item Jika kemampuan meningkatkan pendapatan dan berkorelasi positif dengan pendidikan, ke arah mana taksirannya bias?
+  \item Dapatkah mengontrol jam kerja memperbaiki bias itu? Dapatkah itu menimbulkan bias lain?
+  \item Nyatakan hasilnya: imbal hasil pendidikan dengan intervalnya, dan besar bias variabel yang dihilangkan dari umur.
+\end{enumerate}
+\end{problem}

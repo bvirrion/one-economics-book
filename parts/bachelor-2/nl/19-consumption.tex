@@ -1,0 +1,394 @@
+\chapter{Consumptie}\label{ch:b2:consumption}
+
+De huishoudelijke consumptie bedraagt in de Verenigde Staten ongeveer twee derde van het bbp (zie de tweede grafiek), en hoe die op het inkomen reageert, is een van de oudste
+vragen van de macro-economie. De grafiek toont, kwartaal na kwartaal over vijftig jaar, de groei van
+de reële bestedingen van Amerikaanse huishoudens en van hun reële inkomen na belastingen.
+
+\begin{openingchart}{Kwartaalgroei van de reële particuliere consumptieuitgaven en van het reële beschikbare persoonlijke inkomen,
+  Verenigde Staten, 1959K2--2009K3, procent (logaritmische veranderingen).}{statsmodels-gebundelde gegevens (publiek domein), macrodata; eigen
+  berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.86\linewidth, height=0.42\linewidth, xmin=1959, xmax=2010, ymin=-4, ymax=6,
+    xlabel={Jaar}, ylabel={Procent per kwartaal}, xtick={1960,1970,1980,1990,2000,2010},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[omThm!70, thin] table[x=t, y=dy] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \addplot[omDef, thick] table[x=t, y=dc] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \legend{Beschikbaar inkomen, Consumptie}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: growth_summary (n 202, sd_dc 0.69, sd_dy 0.9, corr 0.44, mean_dc 0.84, mean_dy 0.83)
+Beide groeiden gemiddeld met ongeveer 0.8 procent per kwartaal. Maar de groei van het inkomen varieerde meer, met een standaardafwijking van 0.90
+procentpunt tegenover 0.69 voor consumptie, en de twee hingen slechts losjes samen, met een correlatie van 0.44.
+Huishoudens gaven niet elk kwartaal uit wat ze in dat kwartaal verdienden; ze vlakten hun consumptie af.
+
+De eenvoudigste consumptiefunctie, waarin de consumptie een vast deel van het huidige inkomen plus een constante is, kan
+dit niet verklaren. Dit hoofdstuk bouwt de modellen die dat wel kunnen, op basis van de intertemporele keuze van het huishouden uit \cref{ch:b2:intertemporal-choice},
+leidt af wat ze voorspellen voor het verloop van de consumptie, en toetst ze. Waar ze tekortschieten, is de tekortkoming zelf leerzaam: veel
+huishoudens geven een groot deel van een eenmalige betaling vrijwel meteen uit zodra die binnenkomt.
+
+\begin{recall}
+Uit de schoolboeken: de consumptiefunctie en de marginale consumptiequote. Uit
+\cref{ch:b2:intertemporal-choice}: de intertemporele budgetrestrictie, de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} en \omterm{def:b2:intertemporal-choice:smoothing}{consumptieafvlakking}.
+Uit \cref{ch:b2:expected-utility}: verwachte nutswaarde en de convexiteit van de marginale nutswaarde.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b2:consumption:symbols}
+$c_t$ is de consumptie en $y_t$ het inkomen in periode $t$; $A_t$ het financiële vermogen aan het begin van $t$; $r$ de reële rentevoet; $\beta$ de
+\omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor}; $y^P$ het \omterm{def:b2:consumption:permanent-income}{permanent inkomen}; $\lambda$ het aandeel van het inkomen dat naar huishoudens gaat die hun huidige inkomen uitgeven.
+\end{notation}
+
+\section{De eenvoudige consumptiefunctie tegenover de data}\label{sec:b2:consumption:keynesian}
+
+\begin{definition}[Gemiddelde consumptieneiging]\label{def:b2:consumption:apc}
+De \emph{gemiddelde consumptieneiging}\index{gemiddelde consumptieneiging} is de verhouding van consumptie tot inkomen,
+$c/y$.
+\end{definition}
+
+Een consumptiefunctie $c = a + by$ met $a > 0$ en $0 < b < 1$ heeft een \omterm{def:b2:consumption:apc}{gemiddelde consumptieneiging} $a/y + b$ die daalt naarmate het inkomen stijgt richting $b$. Naarmate
+de inkomens stijgen, zou de consumptie van een land dan een dalend aandeel van het inkomen moeten beslaan. De grafiek toont de huishoudelijke consumptie als een
+aandeel van het bbp in vier landen over een halve eeuw waarin het reëel bbp per persoon in de Verenigde Staten
+en Japan respectievelijk 2.6 en 2.7 keer en in Korea 18.7 keer toenam (Duitsland, alleen vanaf 1991 getoond, sindsdien 1.4 keer).
+
+\begin{omchart}{Eindconsumptieuitgaven van huishoudens als aandeel van het bbp, procent, 1970 tot het laatste jaar; Duitsland vanaf
+  1991, omdat eerdere cijfers geen gegevens zijn voor het Duitsland van die tijd.}{Wereldbank,
+  World Development Indicators (NE.CON.PRVT.ZS)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.8\linewidth, height=0.42\linewidth, xmin=1970, xmax=2025, ymin=40, ymax=80,
+    xlabel={Jaar}, ylabel={Procent van het bbp}, xtick={1970,1980,1990,2000,2010,2020},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=4, /tikz/every even column/.append style={column sep=8pt}}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omThm, thick, dashed] table[x=year, y=JPN] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omMeth, thick, dotted] table[x=year, y=KOR] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[black!60, thick, dashdotted] table[x=year, y=DEU] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \legend{Verenigde Staten, Japan, Korea, Duitsland}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: share_summary (USA 60.3 to 67.9, JPN 44.6 to 53.1, KOR 73.5 to 48, DEU 55.5 (1991) to 53.2; gdp_ratio 2.6, 2.7, 18.7, 1.4)
+In Korea daalde het aandeel van 73.5 naar 48 procent; in de Verenigde Staten steeg het van
+60.3 naar 67.9; in Duitsland bewoog het sinds 1991 nauwelijks. Het aandeel is geen stabiele functie van het inkomensniveau. Wat huishoudens uitgeven
+hangt af van meer dan het inkomen van dit jaar.
+
+\section{Het levenscyclus- en permanent-inkomenmodel}\label{sec:b2:consumption:pih}
+
+\begin{definition}[Levenscyclushypothese]\label{def:b2:consumption:life-cycle}
+De \emph{levenscyclushypothese}\index{levenscyclushypothese} stelt dat huishoudens de consumptie over hun hele leven plannen,
+sparen terwijl ze werken en putten uit hun spaargeld tijdens hun pensioen, zodat de consumptie de levenslange
+middelen volgt in plaats van het huidige inkomen.
+\end{definition}
+
+\begin{definition}[Permanent inkomen]\label{def:b2:consumption:permanent-income}
+Het \emph{permanent inkomen}\index{permanent inkomen} van een huishouden is het constante inkomen waarvan de contante waarde over de
+resterende levensduur gelijk is aan het vermogen plus de contante waarde van het verwachte inkomen.
+\end{definition}
+
+\begin{definition}[Hypothese van het permanent inkomen]\label{def:b2:consumption:pih}
+De \emph{hypothese van het permanent inkomen}\index{hypothese van het permanent inkomen} stelt dat huishoudens hun \omterm{def:b2:consumption:permanent-income}{permanent
+inkomen} consumeren, zodat de consumptie volledig reageert op veranderingen in het \omterm{def:b2:consumption:permanent-income}{permanent inkomen} en nauwelijks op veranderingen in het inkomen dat
+naar verwachting tijdelijk is.
+\end{definition}
+
+Beide volgen uit het probleem van het huishouden in \cref{ch:b2:intertemporal-choice}. Als $\beta(1 + r) = 1$, volgt uit de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} $u'(c_t) =
+\beta(1 + r)u'(c_{t+1})$ geeft $c_t = c_{t+1}$: de consumptie is vlak, en de budgetrestrictie bepaalt het niveau. Met $r = 0$ voor de eenvoud en
+$T$ jaar te gaan, geldt $c = (A_0 + \sum_t y_t)/T$.
+
+Neem een werknemer die 40 jaar lang 30 duizend dalen per jaar verdient en daarna 20 jaar met pensioen leeft, zonder vermogen om
+mee te beginnen. Zij consumeert $40 \times 30/60 = 20$ per jaar, spaart 10 per jaar tijdens het werken, bouwt 400 op tegen het pensioen en put het uit tot
+nul.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=62, ymin=0, ymax=36, width=0.62\linewidth,
+    height=0.4\linewidth, xlabel={Jaren vanaf het begin van het werkzame leven}, ylabel={Duizenden dalen per jaar},
+    xtick={0,40,60}, ytick={20,30}, legend style={at={(1.03,0.5)}, anchor=west}]
+  \addplot[omThm, very thick, const plot] coordinates {(0,30) (40,0) (60,0)};
+  \addplot[omDef, very thick, dashed, domain=0:60, samples=2] {20};
+  \addplot[fill=omDef!12, draw=none, forget plot] coordinates {(0,20) (40,20) (40,30) (0,30)} -- cycle;
+  \addplot[fill=omThm!12, draw=none, forget plot] coordinates {(40,0) (60,0) (60,20) (40,20)} -- cycle;
+  \node[font=\footnotesize] at (axis cs:20,25) {sparen};
+  \node[font=\footnotesize] at (axis cs:50,10) {ontsparen};
+  \legend{Inkomen, Consumptie}
+\end{axis}
+\end{tikzpicture}
+
+{\small De levenscyclus. Het inkomen is veertig jaar 30 en bij pensionering nul; de consumptie blijft vlak op 20. Het huishouden spaart
+10 per jaar terwijl het werkt en put zijn spaargeld uit, 400 bij pensionering, over de laatste twintig jaar.}
+\end{omfigure}
+
+De modellen impliceren dat de marginale consumptiequote afhangt van hoe lang een verandering in het inkomen duurt. Een eenmalige betaling
+van $W$ verhoogt de consumptie met $W/T$ per jaar: bij nog vijftig levensjaren met 2 procent van de betaling. Een verhoging die de rest van het
+werkzame leven duurt, verhoogt de consumptie met het aandeel van de resterende levensjaren dat wordt gewerkt (in de grafiek hieronder de helft, twee derde in het
+voorbeeld hierboven), en een levenslange verhoging met het volle bedrag.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, ybar, bar width=18pt, width=0.55\linewidth, height=0.4\linewidth, ymin=0, ymax=1.15,
+    xmin=0.4, xmax=3.6, xtick={1,2,3}, xticklabels={Eenmalig, Werkzaam leven, Levenslang},
+    ylabel={Stijging van de consumptie per dalen inkomen}, xmajorgrids=false, nodes near coords,
+    nodes near coords style={font=\footnotesize, /pgf/number format/fixed, /pgf/number format/precision=2}]
+  \addplot[fill=omDef!50, draw=omDef] coordinates {(1,0.02) (2,0.5) (3,1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small De marginale consumptiequote bij een verandering in het inkomen, voor een huishouden met nog vijftig levensjaren waarvan
+vijfentwintig werkzame jaren zijn, $r = 0$: een eenmalige betaling, een verhoging voor de rest van het werkzame leven, en een levenslange verhoging
+(inclusief het pensioen).}
+\end{omfigure}
+
+\begin{model}{Levenscyclus en permanent inkomen}
+\assumes Huishoudens die over hun resterende levensduur plannen, tegen één rentevoet lenen en uitlenen, en het inkomen kennen
+dat ze kunnen verwachten.
+\predicts Consumptie is gelijkmatiger dan inkomen; sparen in het werkzame leven en ontsparen bij pensionering; een kleine reactie op
+tijdelijk inkomen en een volledige reactie op \omterm{def:b2:consumption:permanent-income}{permanent inkomen}; geen reactie wanneer een verwachte betaling binnenkomt.
+\tested De groei van de consumptie is gelijkmatiger dan de groei van het inkomen (de openingsgrafiek); vertraagd inkomen voorspelt
+de consumptiegroei niet in de Amerikaanse naoorlogse gegevens (Hall 1978).
+\breaks Wanneer eenmalige betalingen binnenkomen: huishoudens besteden binnen enkele maanden een groot deel van belastingteruggaven (Johnson, Parker en
+Souleles 2006).
+\end{model}
+
+\section{De Euler-vergelijking en de random walk}\label{sec:b2:consumption:random-walk}
+
+Bij onzeker inkomen geldt de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} in verwachting: $u'(c_t) = \beta(1 + r)E_t u'(c_{t+1})$. Als $\beta(1 + r) = 1$ en het nut kwadratisch is, zodat
+het marginaal nut lineair is in de consumptie, geldt $c_t = E_t c_{t+1}$.
+
+\begin{definition}[Random-walkhypothese van de consumptie]\label{def:b2:consumption:random-walk-hypothesis}
+De \emph{random-walkhypothese}\index{random-walkhypothese} van de consumptie stelt dat de beste voorspelling van de consumptie in de volgende
+periode de consumptie van deze periode is, zodat veranderingen in de consumptie niet voorspeld kunnen worden uit iets
+wat vandaag bekend is.
+\end{definition}
+
+\begin{proposition}[Consumptie volgt een random walk]\label{prop:b2:consumption:random-walk}
+Als het nut kwadratisch is, $\beta(1 + r) = 1$ en het huishouden tegen $r$ vrijelijk kan lenen en uitlenen, dan geldt $c_{t+1} = c_t + \varepsilon_{t+1}$, waarbij $\varepsilon_{t+1}$ gegeven
+alle informatie op $t$ een verwachting van nul heeft. In het bijzonder voorspellen voorspelbare veranderingen van het inkomen geen veranderingen in de consumptie.
+\end{proposition}
+
+\begin{proof}
+Met $u(c) = c - \tfrac{a}{2}c^2$, $u'(c) = 1 - ac$, en de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} met $\beta(1 + r) = 1$ volgt $1 - ac_t = 1 - aE_t c_{t+1}$, dus $E_t c_{t+1} = c_t$. Stel $\varepsilon_{t+1} = c_{t+1} - E_t c_{t+1}$;
+de verwachtingswaarde op $t$ is per constructie nul, zodat hij ongecorreleerd is met alles wat op $t$ bekend is, inclusief de verwachte verandering in
+inkomen. Een voorspelbare stijging van het inkomen zat al in het \omterm{def:b2:consumption:permanent-income}{permanent inkomen} van het huishouden, en dus al in $c_t$.
+\end{proof}
+
+\begin{definition}[Excessieve gevoeligheid]\label{def:b2:consumption:excess-sensitivity}
+\emph{Excessieve gevoeligheid}\index{excessieve gevoeligheid} van de consumptie is een reactie van de consumptie op veranderingen in het inkomen
+die van tevoren voorspelbaar waren, wat de \omterm{def:b2:consumption:random-walk-hypothesis}{random-walkhypothese} uitsluit.
+\end{definition}
+
+De toets regresseert de groei van de consumptie op de groei van het inkomen dat voorspelbaar was: als sommige huishoudens hun
+huidige inkomen uitgeven, gaat een aandeel $\lambda$ van de inkomensgroei over in de consumptiegroei, $\Delta c_t = \mu + \lambda\Delta y_t + \varepsilon_t$. Omdat de inkomensgroei
+gecorreleerd is met het nieuws in $\varepsilon_t$, is de kleinste kwadratenmethode vertekend; de toets gebruikt alleen het deel van de inkomensgroei dat
+voorspeld kon worden uit variabelen die twee of meer kwartalen eerder bekend waren, een schatting met instrumentele variabelen. De listing voert de schatting
+uit op de gegevens van de openingsgrafiek.
+
+\omcode{code/bachelor-2/19-consumption/listings/lambda_iv.py}{1}{33}{Schatting van het aandeel vuistregelconsumenten
+met instrumentele variabelen op kwartaalgegevens van de Verenigde Staten.}\label{lst:b2:consumption:lambda}
+
+\omoutput{code/bachelor-2/19-consumption/outputs/lambda_iv.txt}{Het met instrumenten geschatte aandeel is ongeveer 0.6, maar de
+instrumenten voorspellen de inkomensgroei slecht: de $F$-waarde van de eerste trap is 2.5.}\label{out:b2:consumption:lambda}
+
+% code: listings/lambda_iv.py
+% ledger: b2:cm1989, b2:hall1978
+De schatting, 0.62 met een standaardfout van 0.20, verwerpt $\lambda = 0$, de \omterm{def:b2:consumption:random-walk-hypothesis}{random-walkhypothese}. Maar de zes instrumenten verklaren maar 7
+procent van de inkomensgroei, met een $F$-statistiek van 2.5, ver onder het niveau waarop schattingen met instrumentele variabelen
+betrouwbaar zijn; zulke zwakke instrumenten trekken de schatting naar de helling van de kleinste kwadratenmethode en maken de standaardfout
+misleidend. Campbell en Mankiw (1989) lezen het Amerikaanse bewijs als dat ongeveer de helft
+van de consumenten het huidige inkomen uitgeeft. Hall (1978) vond dat vertraagd inkomen de consumptie niet voorspelde, maar
+wel aandelenkoersen met één kwartaal vertraging.
+
+\section{Voorzorgsspaarquote en leengrenzen}\label{sec:b2:consumption:precautionary}
+
+Kwadratisch nut is handig, maar impliceert dat onzekerheid het sparen niet verandert. Met marginaal nut dat
+convex is, zoals bij elk nut met \omterm{def:b2:expected-utility:crra}{constante relatieve risicoaversie}, verandert onzekerheid het sparen wel.
+
+\begin{definition}[Voorzichtigheid]\label{def:b2:consumption:prudence}
+Een huishouden is \emph{voorzichtig}\index{voorzichtig} als zijn marginaal nut convex is, $u''' > 0$, zodat een spreiding in de toekomstige
+consumptie het verwachte marginaal nut verhoogt.
+\end{definition}
+
+\begin{definition}[Voorzorgsspaarquote]\label{def:b2:consumption:precautionary}
+\emph{Voorzorgsspaarquote}\index{voorzorgsspaarquote} is het extra sparen dat wordt veroorzaakt door onzekerheid over toekomstig inkomen,
+ten opzichte van wat een huishouden zou sparen als hetzelfde verwachte inkomen zeker zou zijn.
+\end{definition}
+
+Neem twee perioden, $r = 0$, $\beta = 1$ en $u = \ln c$. Het inkomen is nu 100 en volgende periode 100. Bij zekerheid spaart het huishouden niets. Als het inkomen in de volgende periode
+is 50 of 150, beide even waarschijnlijk, herleidt de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} $1/(100 - s) = \tfrac12/(50 + s) + \tfrac12/(150 + s)$ zich tot $s^2 + 100s - 1\,250 = 0$, zodat $s = 11.24$. Het huishouden spaart
+11 procent van zijn inkomen, hoewel het verwachte toekomstige inkomen niet is veranderd, omdat een slechte uitkomst het marginaal nut
+meer verhoogt dan een goede uitkomst het verlaagt: $\tfrac12(1/50 + 1/150) = 0.0133$, tegenover $1/100 = 0.01$.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=30, xmax=170, ymin=0, ymax=0.026, width=0.6\linewidth,
+    height=0.4\linewidth, xlabel={Consumptie}, ylabel={Marginaal nut $1/c$}, xtick={50,100,150},
+    ytick={0.0067,0.01,0.0133,0.02}, yticklabels={0.0067,0.0100,0.0133,0.0200},
+    scaled y ticks=false]
+  \addplot[omDef, very thick, domain=40:170, samples=80] {1/x};
+  \draw[black!60] (axis cs:50,0.02) -- (axis cs:150,0.006667);
+  \node[eqpoint] at (axis cs:100,0.01) {};
+  \node[eqpoint] at (axis cs:100,0.013333) {};
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,0.013333);
+  \node[anchor=west, font=\footnotesize] at (axis cs:102,0.0138) {verwacht marginaal nut};
+  \node[anchor=north east, font=\footnotesize] at (axis cs:99,0.0098) {bij het gemiddelde};
+\end{axis}
+\end{tikzpicture}
+
+{\small Waarom onzekerheid het sparen verhoogt. Bij convex marginaal nut ligt het gemiddelde van het marginaal nut bij 50 en 150 (op de
+koorde) boven het marginaal nut bij hun gemiddelde, 100. Om de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} te herstellen verschuift het huishouden middelen naar de
+toekomst: het spaart.}
+\end{omfigure}
+
+Een leengrens heeft een verwant effect. Een huishouden waarvan het inkomen zal stijgen maar dat er niet op kan lenen, consumeert
+zijn huidige inkomen en besteedt elk extra contant geld zodra het binnenkomt, totdat het de consumptie bereikt die het zou kiezen als het kon
+lenen. Samen zorgen voorzichtigheid en leengrenzen ervoor dat huishoudens een kleine voorraad spaargeld aanhouden als buffer tegen
+slechte tijden, en dat huishoudens met weinig spaargeld meevallers snel uitgeven.
+
+\section{Waar het breekt: eenmalige betalingen}\label{sec:b2:consumption:rebates}
+
+\begin{definition}[Hand-to-mouth-huishouden]\label{def:b2:consumption:hand-to-mouth}
+Een \emph{hand-to-mouth-huishouden}\index{hand-to-mouth-huishouden} is een huishouden dat in elke periode al of vrijwel al zijn
+beschikbaar inkomen consumeert, omdat het weinig liquide vermogen heeft of niet kan lenen.
+\end{definition}
+
+\begin{record}[De belastingteruggaven van 2001 en 2008]
+% ledger: b2:jps2006, b2:psjm2013
+In 2001 en opnieuw in 2008 stuurde de Amerikaanse overheid eenmalige betalingen naar huishoudens, en de datum waarop elk huishouden
+zijn betaling ontving, werd vastgesteld op een manier die los stond van hun omstandigheden, zodat huishoudens die eerder betaald werden, vergeleken kunnen worden
+met huishoudens die later betaald werden. In 2001 gaven huishoudens 20 tot 40 procent van hun teruggaven uit aan niet-duurzame goederen in de drie
+maanden waarin ze binnenkwamen, en ongeveer tweederde na zes maanden; de reacties waren groter voor huishoudens met weinig
+liquide vermogen of een laag inkomen (Johnson, Parker en Souleles 2006). In 2008 gaven huishoudens 12 tot 30 procent van hun betalingen uit aan
+niet-duurzame goederen in de drie maanden na ontvangst, en met duurzame goederen, vooral voertuigen, 50 tot 90 procent in totaal
+(Parker, Souleles, Johnson en McClelland 2013). In het model van het \omterm{def:b2:consumption:permanent-income}{permanent inkomen} moet een eenmalige betaling worden uitgesmeerd over
+de rest van het leven van een huishouden, zodat hooguit enkele procenten in het eerste kwartaal worden uitgegeven.
+\end{record}
+
+Als een aandeel $h$ van de huishoudens hand-to-mouth leeft en een eenmalige betaling volledig uitgeeft, en de rest het
+model van het \omterm{def:b2:consumption:permanent-income}{permanent inkomen} volgt, is de geaggregeerde consumptieneiging om een betaling binnen een kwartaal uit te geven $h + (1 - h)m$, waarbij $m$ de kwartaalneiging van de vooruitkijkende
+huishoudens is. Met vijftig jaar te leven en $r = 0$ geldt $m = 1/200 = 0.005$; een reactie van 20 tot 40 procent betekent dan dat 20 tot 40 procent van de
+huishoudens hand-to-mouth leeft.
+
+\begin{measure}[De spaarquote van huishoudens]
+De spaarquote van huishoudens is het beschikbaar inkomen min de consumptie, gedeeld door het beschikbaar inkomen. Beide termen worden gemeten in
+de nationale rekeningen, die ze schatten op basis van enquêtes naar uitgaven, belastingdossiers en bedrijfsgegevens, zodat de spaarquote
+een klein verschil is tussen twee grote schattingen: een fout van één procent in de consumptie verschuift een spaarquote van 5 procent
+bijna één procentpunt. De rekeningen tellen ook de aankoop van duurzame goederen, zoals auto's, die
+jaren meegaan, als consumptie, hoewel een auto kopen deels een manier is om middelen naar de toekomst over te brengen.
+\end{measure}
+
+\section{Oefeningen}\label{sec:b2:consumption:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:1}
+Bekijk de openingsgrafiek en de samenvatting ervan. Welke reeks is gladder, en hoeveel? Wat zou een consumptiefunctie
+$c = 0.9y$ voorspellen voor de twee standaarddeviaties en hun correlatie?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:2}
+Een werknemer verdient 36 duizend dalen per jaar gedurende 30 jaar en leeft daarna 15 jaar met pensioen; zij heeft een vermogen van 90; $r = 0$. Bereken
+haar consumptie, haar spaargeld tijdens het werken en haar vermogen bij pensionering.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:3}
+Lees het kader over de teruggaven. Waarom was het essentieel voor de studies dat de datum van ontvangst los stond van de omstandigheden?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:4}
+Voorspel en bereken vervolgens: als de kwartaalreactie op een betaling 0.12 is en vooruitkijkende huishoudens $m = 0.005$ hebben, welk aandeel van
+de huishoudens hand-to-mouth leeft?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:5}
+Neem in het voorzorgsvoorbeeld het inkomen van de volgende periode gelijk aan 25 of 175. Bereken het spaargeld en vergelijk het met het voorbeeld.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:6}
+Een huishouden leeft twee periodes met inkomens van 20 en 40, $r = 0$, en kan niet lenen. Bereken zijn consumptie nu en zijn reactie op een
+eenmalige betaling nu van 6, van 10 en van 30.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:7}
+Verklaar waarom de kleinste kwadratenmethode $\lambda$ overschat of onderschat in de regressie van consumptiegroei op inkomensgroei,
+en waarom zwakke instrumenten een probleem zijn. Wat zegt de $F$-waarde van de eerste trap in de listing?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:8}
+Pas de listing aan zodat alleen de vertraagde inkomensgroei als instrument wordt gebruikt. Rapporteer $\lambda$ en de $F$-waarde van de eerste trap, en verklaar de verandering.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:9}
+Bekijk de grafiek van de consumptieaandelen. Geef twee redenen, naast het inkomensniveau, waarom het aandeel in het ene land kan dalen
+en in een ander land stijgen.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:10}
+Toon, met $r > 0$, $\beta(1 + r) = 1$ en een oneindige horizon, aan dat de consumptie gelijk is aan $rA_t/(1 + r)$ plus de annuïteitswaarde van het verwachte inkomen, en
+dat een eenmalige betaling $W$ de consumptie met $rW/(1 + r)$ per jaar verhoogt.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:11}
+Toon aan dat met $u = \ln c$, $r = 0$ en $\beta = 1$ het spaargeld van het tweeperiodevoorbeeld de vergelijking $s^2 + 100s - 1\,250 = 0$ oplost als het inkomen in de volgende periode 50 of 150 is, en dat
+het spaargeld stijgt met de spreiding wanneer het inkomen $100 - \delta$ of $100 + \delta$ is.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:12}
+Toon aan dat als een aandeel $\lambda$ van het inkomen naar huishoudens gaat die hun huidige inkomen consumeren en de rest naar huishoudens wier
+consumptie een random-walkproces volgt, dan geldt $\Delta c_t = \lambda\Delta y_t + (1 - \lambda)\varepsilon_t$, en dat $\lambda$ de coëfficiënt is van de voorspelbare inkomensgroei.
+\end{exercise}
+
+\section{Probleem: Een huishouden in Brenland krijgt een bonus}\label{sec:b2:consumption:problem}
+
+\begin{problem}[{Weekendprobleem --- een huishouden in Brenland ontvangt een bonus: hoeveel geeft het uit volgens het model van het
+permanent inkomen, met een leengrens, en over een populatie waarin sommige huishoudens hand-to-mouth leven}]
+\label{pb:b2:consumption:1}
+Bedragen zijn in duizenden dalen; de rentevoet is nul en het huishouden disconteert niet.
+
+\medskip
+\noindent\textbf{Deel I --- Permanent inkomen.} Een huishouden heeft 50 jaar te leven, waarvan 25 werkjaren met een inkomen van 30
+per jaar; het heeft een vermogen van 250.
+\begin{enumerate}
+  \item Wat zijn de levenslange middelen van het huishouden?
+  \item Wat consumeert het elk jaar?
+  \item Hoeveel spaart het in elk werkjaar?
+  \item Hoeveel vermogen heeft het bij pensionering?
+  \item Hoe evolueert zijn vermogen tijdens het pensioen?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Tijdelijke en permanente veranderingen.}
+\begin{enumerate}[resume]
+  \item Het krijgt een eenmalige bonus van 10. Hoeveel stijgt de consumptie, en wat is de consumptieneiging?
+  \item In plaats daarvan krijgt het een loonsverhoging van 2 per jaar gedurende zijn 25 werkjaren. Hoeveel stijgt de consumptie?
+  \item In plaats daarvan verhoogt de loonsverhoging ook het pensioeninkomen met 2 per jaar. Hoeveel stijgt de consumptie?
+  \item De bonus van 10 wordt een jaar voor de uitbetaling aangekondigd. Wanneer stijgt de consumptie?
+  \item Hoe zou \omterm{def:b2:consumption:excess-sensitivity}{excessieve gevoeligheid} hier eruitzien?
+  \item Waarom overschat de neiging in vraag 6 de reactie binnen een kwartaal?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Een leengrens.} Een jong huishouden leeft twee perioden met inkomens van 20 en 40 en kan
+niet lenen.
+\begin{enumerate}[resume]
+  \item Wat zou het in elke periode consumeren als het kon lenen?
+  \item Wat consumeert het nu?
+  \item Hoeveel besteedt het van een bonus van 6 die nu wordt ontvangen?
+  \item En van een bonus van 10?
+  \item En van een bonus van 30?
+  \item Waarom daalt zijn bestedingsneiging naarmate de bonus groter wordt?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Een populatie.} Brenland stuurt een eenmalige uitkering van 0.6 (600~dalen) naar elk van 2\,000 huishoudens. Huishoudens met
+vooruitziende blik zijn als het huishouden uit Deel I; een aandeel $h$ leeft van hand tot mond.
+\begin{enumerate}[resume]
+  \item Wat is de bestedingsneiging van de huishoudens met vooruitziende blik voor de uitkering binnen een kwartaal?
+  \item Als de totale bestedingen in het kwartaal 30 procent van de uitkeringen bedragen, hoeveel wordt er dan besteed?
+  \item Welk aandeel $h$ impliceert dat?
+  \item Welk bereik van $h$ impliceert een kwartaalreactie van 20 tot 40 procent?
+  \item Als $h$ gelijk zou zijn aan één half, wat zou de geaggregeerde consumptieneiging dan zijn?
+  \item Waarom kunnen huishoudens met grote maar illiquide vermogens zich gedragen als hand-tot-mondhuishoudens?
+  \item Waarom is $h$ van belang voor een overheid die moet beslissen of zij in een recessie zulke uitkeringen moet sturen?
+  \item Geef het resultaat: de geaggregeerde consumptieneiging voor een eenmalige uitkering en het aandeel hand-tot-mondhuishoudens
+    dat daaruit volgt.
+\end{enumerate}
+\end{problem}

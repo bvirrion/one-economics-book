@@ -1,0 +1,443 @@
+\chapter{Enchères et conception des marchés}\label{ch:b3:auctions-and-market-design}
+
+Certains marchés sont conçus~: un gouvernement vend des licences de radio, une ville affecte des élèves
+à des écoles, des chirurgiens associent des donneurs de reins à des patients. Le concepteur choisit les
+règles, et ce sont les règles qui décident de qui obtient quoi et de qui paie combien. Ce chapitre
+démontre le résultat central de la théorie des enchères, montre quand il échoue, et le suit jusqu'aux
+enchères qui ont rapporté des milliards et à celles qui n'ont presque rien rapporté. Il se tourne ensuite
+vers les marchés sans prix --- l'appariement des élèves et des écoles, et des patients et des
+donneurs --- où les algorithmes de ce chapitre sont utilisés au quotidien.
+
+\begin{openingchart}{Recettes des enchères de licences de téléphonie mobile de troisième génération en Europe,
+2000 et 2001, en euros par habitant.}{Klemperer (2002),
+European Economic Review 46, Tableau 1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, bar width=6pt, width=0.6\linewidth,
+  height=0.44\linewidth, xmin=0, xmax=720, ymin=-0.6, ymax=8.6,
+  ytick={0,...,8}, yticklabels={{Grèce},{Belgique},{Danemark},{Suisse},{Autriche},{Pays-Bas},{Italie},{Allemagne},{Royaume-Uni}},
+  y tick label style={font=\scriptsize}, xlabel={Euros par habitant},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={anchor=west}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=euros, y=pos] {figdata/bachelor-3/28-auctions-and-market-design/out/spectrum.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b3am:kl.t1
+% ledger: b3am:kl
+Les licences vendues se ressemblaient beaucoup, et les analystes attendaient des valeurs à peu près égales par
+habitant dans toute l'Europe de l'Ouest. Les enchères de 2000 ont rapporté 650 euros par habitant au
+Royaume-Uni et 615 en Allemagne, mais 170 aux Pays-Bas et 20 en Suisse, où les analystes avaient
+attendu entre 400 et 600 euros par semaine avant le début de l'enchère. Les enchères postérieures de 2001 ont
+rapporté moins, les valorisations ayant baissé partout. Les écarts observés en 2000 viennent des
+règles~: combien d'enchérisseurs sont entrés, et s'ils pouvaient se coordonner.
+
+\begin{recall}
+L'équilibre de Nash bayésien, les enchères au premier et au second prix sous pli scellé, l'énoncé de
+l'équivalence des recettes et la malédiction du vainqueur relèvent du livre~2~; le
+théorème de l'enveloppe relève du livre~1.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b3:auctions-and-market-design:symbols}
+$n$ enchérisseurs ont des valeurs $v_i$ tirées indépendamment d'une loi $F$ de densité $f$
+sur $[0, \bar v]$~; $b(v)$ est une fonction d'enchère, $r$ un \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} et $v_0$ la valeur que l'objet a
+pour le vendeur.
+\end{notation}
+
+\section{Formats d'enchères}\label{sec:b3:auctions-and-market-design:formats}
+
+\begin{definition}[Enchère anglaise~; enchère hollandaise]\label{def:b3:auctions-and-market-design:formats}
+\index{enchère anglaise}\index{enchère hollandaise}
+Dans une \emph{enchère anglaise}, le prix monte jusqu'à ce qu'il ne reste qu'un enchérisseur, qui paie le
+prix auquel le dernier concurrent s'est retiré. Dans une \emph{enchère hollandaise}, le prix baisse
+jusqu'à ce que le premier enchérisseur l'accepte, et c'est lui qui le paie.
+\end{definition}
+
+L'\omterm{def:b3:auctions-and-market-design:formats}{enchère hollandaise} est stratégiquement identique à l'enchère au premier prix sous pli scellé~: la seule
+décision d'un enchérisseur est le prix auquel accepter, et il n'apprend rien
+d'utile avant de le prendre. Avec des valeurs privées indépendantes, l'\omterm{def:b3:auctions-and-market-design:formats}{enchère anglaise}
+est équivalente à l'enchère au second prix~: rester en lice jusqu'à sa propre valeur est une stratégie
+dominante, et le gagnant paie la deuxième valeur la plus élevée.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=5cm, y=5cm]
+  \draw[econ axes] (0,0) -- (1.08,0) node[right, font=\scriptsize] {$v$};
+  \draw[econ axes] (0,0) -- (0,1.05) node[above, font=\scriptsize] {enchère};
+  \draw[guide] (0,0) -- (1,1) node[right, font=\scriptsize] {$b = v$ (second prix)};
+  \draw[curve, omThm] (0,0) -- (1,0.75) node[right, font=\scriptsize] {$n = 4$};
+  \draw[curve, omDef] (0,0) -- (1,0.5) node[right, font=\scriptsize] {$n = 2$};
+  \node[below, font=\scriptsize] at (1,0) {1};
+\end{tikzpicture}
+\par\smallskip{\small Enchères d'équilibre dans une enchère au premier prix avec des valeurs uniformes sur
+$[0, 1]$~: $b(v) = (n - 1)v/n$. Les enchérisseurs minorent leurs enchères sous leurs valeurs, et les minorent moins à mesure que
+les concurrents se multiplient.}
+\end{omfigure}
+
+\section{Équivalence des recettes}\label{sec:b3:auctions-and-market-design:equivalence}
+
+\begin{proposition}[Équivalence des recettes]\label{prop:b3:auctions-and-market-design:revenue-equivalence}
+Soient $n$ enchérisseurs neutres au risque, ayant des valeurs privées indépendantes tirées de $F$ sur $[0, \bar v]$. Toute enchère dans
+laquelle l'enchérisseur de plus haute valeur gagne, et où un enchérisseur de valeur 0 ne paie rien en
+espérance, donne à chaque enchérisseur le même paiement espéré, et au vendeur la même
+recette espérée, $E[\text{deuxième valeur la plus élevée}]$.
+\end{proposition}
+
+\begin{proof}
+À l'équilibre, notons $Q(v) = F(v)^{n-1}$ la probabilité qu'un enchérisseur de valeur $v$ gagne et $P(v)$ son
+paiement espéré, de sorte que son gain est $U(v) = vQ(v) - P(v)$. Il peut agir comme si sa valeur était un $w$ quelconque, donc
+$U(v) = \max_w\,[vQ(w) - P(w)]$, et par le théorème de l'enveloppe $U'(v) = Q(v)$. Avec $U(0) = 0$, $U(v) = \int_0^v Q(x)\,dx$, et
+$P(v) = vQ(v) - \int_0^v Q(x)\,dx$, qui ne dépend que de $F$ et de $n$, et non du format. La recette espérée est $n\,E[P(v)]$,
+la même dans toutes ces enchères~; dans l'enchère au second prix, elle vaut l'espérance de la
+deuxième valeur la plus élevée.
+\end{proof}
+
+\begin{model}{Valeurs privées indépendantes}
+\assumes Chaque enchérisseur connaît sa propre valeur~; les valeurs sont des tirages indépendants d'une même
+loi~; les enchérisseurs sont neutres au risque.
+\predicts Tous les formats standards rapportent la même recette espérée~; les \omterm{def:b3:auctions-and-market-design:formats}{enchères hollandaise} et au premier
+prix sont équivalentes, de même que les \omterm{def:b3:auctions-and-market-design:formats}{enchères anglaise} et au second
+prix.
+\tested Dans des expériences de terrain consistant à vendre des cartes à collectionner sur
+l'Internet, les formats anglais et au second prix ont rapporté à peu près la même recette, mais
+l'\omterm{def:b3:auctions-and-market-design:formats}{enchère hollandaise} a rapporté 30~\% de plus que l'enchère au premier prix, ce qui contredit la
+prédiction. % ledger: b3am:lr
+\breaks Avec des enchérisseurs averses au risque, l'enchère au premier prix rapporte davantage~; avec des enchérisseurs
+asymétriques ou des valeurs communes, les formats diffèrent.
+\end{model}
+
+L'aversion au risque est la rupture la plus simple. Dans une enchère au second prix, enchérir sa propre valeur
+reste une stratégie dominante. Dans une enchère au premier prix, un enchérisseur averse au risque minore moins,
+en renonçant à une partie du profit qu'il réaliserait s'il gagnait pour une probabilité plus élevée de gagner, et la recette augmente. L'exercice 11
+mesure l'écart.
+
+\section{Prix de réserve}\label{sec:b3:auctions-and-market-design:reserve}
+
+\begin{definition}[Prix de réserve optimal]\label{def:b3:auctions-and-market-design:reserve}
+\index{prix de réserve optimal}
+Un \emph{prix de réserve} est le prix le plus bas auquel le vendeur accepte de vendre. Le
+\emph{prix de réserve optimal} maximise l'espérance de la recette du vendeur, augmentée de
+la valeur que celui-ci attache à l'objet lorsqu'il reste invendu.
+\end{definition}
+
+\begin{proposition}[Le prix de réserve optimal]\label{prop:b3:auctions-and-market-design:reserve}
+Dans une enchère au second prix à valeurs privées indépendantes, si $v - (1 - F(v))/f(v)$ est croissante, le
+\omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve optimal} $r$ vérifie $r - (1 - F(r))/f(r) = v_0$~; il ne dépend pas de $n$. Lorsque les valeurs sont uniformes sur $[0, 1]$, $r = (1 + v_0)/2$.
+\end{proposition}
+
+\begin{proof}
+Posons $\psi(v) = v - (1 - F(v))/f(v)$. En intégrant par
+parties le paiement espéré $P(v)$ de la preuve de l'équivalence des recettes, un enchérisseur paie $\int_r^{\bar v}\psi(v)Q(v)f(v)\,dv$ en espérance lorsque seules les valeurs supérieures à $r$ gagnent, de sorte que le gain du vendeur vaut
+\[
+n\int_r^{\bar v}\psi(v)F(v)^{n-1}f(v)\,dv + v_0 F(r)^n .
+\]
+Sa dérivée en $r$ vaut $-nF(r)^{n-1}f(r)(\psi(r) - v_0)$~: elle s'annule en $\psi(r) = v_0$, est positive en dessous et négative au-dessus. Pour la loi uniforme, $\psi(r) = 2r - 1$.
+\end{proof}
+
+\begin{omchart}{Recette espérée d'une enchère au second prix selon le prix de réserve,
+valeurs uniformes sur $[0, 1]$, valeur du vendeur nulle.}{La formule de la preuve de
+cette section}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.36\linewidth, xmin=0, xmax=1,
+  xtick={0,0.25,0.5,0.75,1},
+  x tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  ymin=0, ymax=0.75, xlabel={Prix de réserve $r$}, ylabel={Recette espérée},
+  legend pos=south west, legend style={font=\footnotesize}]
+  \addplot[omDef, thick] table[x=r, y=n2] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \addplot[omThm, thick] table[x=r, y=n5] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \draw[guide] (axis cs:0.5,0) -- (axis cs:0.5,0.70);
+  \legend{2 enchérisseurs, 5 enchérisseurs}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+% figdata: reserve
+
+Avec deux enchérisseurs, un \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} égal à la moitié fait passer la recette espérée de $1/3$ à $5/12$, soit un quart de plus~;
+avec cinq, le gain est faible, car la deuxième valeur la plus élevée tombe rarement sous le
+\omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve}. Le \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} est le plus utile lorsque la concurrence est faible, ce qui est aussi le cas où il
+risque de laisser l'objet invendu.
+
+\section{Valeurs communes et malédiction du vainqueur}\label{sec:b3:auctions-and-market-design:common}
+
+Lorsque l'objet a une valeur commune que chaque enchérisseur estime avec erreur --- le pétrole
+d'une parcelle, les profits futurs d'une licence --- gagner indique au vainqueur que son
+estimation était la plus optimiste. Un enchérisseur qui enchérit sur son estimation sans conditionnement
+perd de l'argent en moyenne~: c'est la malédiction du vainqueur évoquée dans le volume de deuxième année. Les enchérisseurs
+qui le comprennent minorent davantage leurs offres à mesure que les rivaux se multiplient. Lorsque les valeurs sont
+affiliées (le signal élevé d'un enchérisseur rend les signaux élevés des autres plus probables), l'\omterm{def:b3:auctions-and-market-design:formats}{enchère
+anglaise} permet à chaque enchérisseur d'apprendre des prix auxquels les autres se retirent~;
+le \emph{principe de liaison} énonce que la divulgation d'une information liée à la valeur
+augmente la recette espérée, et dans ce cadre l'\omterm{def:b3:auctions-and-market-design:formats}{enchère anglaise} rapporte davantage que
+l'enchère au second prix, qui rapporte elle-même davantage que l'enchère au premier prix.
+
+\section{Enchères multi-unitaires et bilan des ventes de spectre}\label{sec:b3:auctions-and-market-design:spectrum}
+
+\begin{definition}[Enchère ascendante simultanée~; enchère à l'horloge]\label{def:b3:auctions-and-market-design:multi-unit}
+\index{enchère ascendante simultanée}\index{enchère à l'horloge}
+Dans une \emph{enchère ascendante simultanée}, plusieurs licences sont vendues en même temps, par tours~;
+les prix montent séparément sur chacune et aucune n'est attribuée tant que plus personne n'enchérit sur aucune. Dans une
+\emph{enchère à l'horloge}, le commissaire-priseur annonce des prix et les enchérisseurs déclarent les quantités
+qu'ils demandent, et les prix montent là où la demande dépasse l'offre.
+\end{definition}
+
+Lorsque les licences sont complémentaires, un enchérisseur qui veut une paire risque de remporter l'une à un
+prix qui ne se justifie que par la paire~: c'est le problème d'exposition. Lorsqu'elles sont substituts,
+les enchérisseurs peuvent se les répartir en envoyant des signaux dès les premiers tours.
+
+\begin{record}[Enchères sur le spectre~: Royaume-Uni et Pays-Bas, 2000]
+Le Royaume-Uni a vendu cinq licences en mars et avril 2000, sans qu'un enchérisseur puisse en obtenir plus
+d'une, et une licence était réservée à un nouvel entrant. Neuf nouveaux entrants ont enchéri contre les quatre
+opérateurs en place, et l'enchère a rapporté 39~milliards d'euros. Quatre mois plus tard, les
+Pays-Bas ont utilisé un dispositif presque identique, avec cinq opérateurs en place et cinq licences. Les
+entrants potentiels les plus forts ont rejoint les opérateurs en place au lieu d'enchérir~; un entrant faible
+a enchéri, puis s'est arrêté après qu'un opérateur en place a menacé d'engager une action en justice. L'enchère a rapporté moins
+de 3~milliards d'euros, contre près de 10~milliards prévus. % ledger: b3am:kl
+\end{record}
+
+Le même dispositif a donné des résultats opposés parce que l'entrée différait. Une enchère ascendante
+permet à un enchérisseur fort de surenchérir sur toute offre, ce qui décourage les plus faibles~; une étape
+sous pli scellé leur donne une chance, et les fait donc entrer.
+
+\begin{record}[L'enchère incitative des États-Unis, 2016--2017]
+Les États-Unis ont racheté du spectre aux chaînes de télévision et l'ont revendu aux opérateurs
+mobiles dans un seul dispositif~: une enchère descendante à l'horloge, dans laquelle les diffuseurs
+proposent d'abandonner ou de déplacer leurs canaux, puis une enchère ascendante à l'horloge pour les
+licences. Elle a débuté le 29~mars 2016 et s'est close le 13~avril 2017. Cinquante enchérisseurs retenus ont versé
+19.8~milliards de dollars pour 70~MHz de spectre sous licence, auxquels s'ajoutent 14~MHz destinés à un usage sans licence~; plus de 10
+milliards de dollars ont été versés à 175 diffuseurs, dont 133 ont renoncé à leur licence et 30 ont déménagé vers un
+canal inférieur. % ledger: b3am:fcc
+\end{record}
+
+\section{Appariement~: écoles et reins}\label{sec:b3:auctions-and-market-design:matching}
+
+\begin{definition}[Appariement stable~; algorithme d'acceptation différée~; non-manipulabilité]\label{def:b3:auctions-and-market-design:matching}
+\index{appariement stable}\index{algorithme d'acceptation différée}\index{non-manipulabilité}
+Un appariement d'élèves à des écoles est \emph{stable} si aucun élève ne préfère une école qui
+dispose soit d'une place libre, soit d'un élève de moindre priorité. Dans l'\emph{algorithme d'acceptation
+différée}, chaque élève non affecté postule à son école préférée
+qui ne l'a pas encore rejeté~; chaque école retient ses meilleurs candidats jusqu'à sa
+capacité et rejette les autres~; l'algorithme s'arrête lorsqu'aucun élève n'est rejeté. Un
+mécanisme est \emph{non manipulable} si déclarer ses préférences véritables est
+une stratégie dominante.
+\end{definition}
+
+\begin{proposition}[Acceptation différée]\label{prop:b3:auctions-and-market-design:da}
+L'\omterm{def:b3:auctions-and-market-design:matching}{algorithme d'acceptation différée} aboutit à un \omterm{def:b3:auctions-and-market-design:matching}{appariement stable}, et chaque
+proposant le préfère faiblement à tout autre \omterm{def:b3:auctions-and-market-design:matching}{appariement stable}.
+\end{proposition}
+
+\begin{proof}
+L'algorithme s'arrête, car chaque élève ne postule qu'au plus une fois à chaque école. On suppose que l'élève $i$ préfère
+l'école $s$ à son affectation. Alors $i$ avait postulé plus tôt à $s$ et avait été rejeté, alors que $s$ retenait des élèves
+de priorité plus élevée~; l'ensemble retenu par une école ne fait que s'améliorer, de sorte qu'à la fin $s$ est plein
+d'élèves de priorité supérieure à $i$~: il n'existe aucune paire bloquante. Pour l'optimalité, on dit qu'une école
+est \emph{possible} pour $i$ si un \omterm{def:b3:auctions-and-market-design:matching}{appariement stable} la lui attribue, et supposons qu'un élève soit rejeté par une école possible~;
+on prend le premier rejet de ce type, celui de $i$ par $s$, et un
+\omterm{def:b3:auctions-and-market-design:matching}{appariement stable} $M$ qui attribue $s$ à $i$. À cet instant, $s$ est plein d'élèves de priorité supérieure
+à $i$, et au moins l'un d'eux, $j$, n'est pas affecté à $s$ dans $M$, puisque $i$ y occupe une de ses places. L'élève $j$
+a postulé à $s$, donc chaque école qu'elle place au-dessus de $s$ l'a rejetée~; aucune d'elles n'est
+possible pour $j$, car aucune école possible n'a rejeté quiconque auparavant. Son école dans $M$ est
+possible pour elle, donc elle la classe derrière $s$. Alors $j$ préfère $s$ à son affectation dans $M$ et a
+une priorité supérieure à celle de $i$ à cette place~: $(j, s)$ forme une paire bloquante pour $M$, une contradiction. Aucun élève n'est jamais rejeté par
+une école possible, donc chaque élève finit à la meilleure d'entre elles.
+\end{proof}
+
+\begin{proposition}[Incitations]\label{prop:b3:auctions-and-market-design:incentives}
+L'acceptation différée est non manipulable pour le côté proposant.
+\end{proposition}
+\admitted
+
+\begin{record}[Le choix d'école à Boston, 2005]
+Boston affectait les élèves par un mécanisme de priorité qui acceptait définitivement
+les demandes de chaque tour~: un élève qui plaçait une école très demandée en premier et la manquait pouvait
+trouver son deuxième choix déjà complet. Les relevés de choix montraient que certains parents
+élaboraient une stratégie avec soin, et d'autres non~; de nombreux élèves restés sans affectation auraient pu obtenir
+l'un de leurs choix déclarés avec un classement différent. En juillet 2005, la ville a remplacé
+le mécanisme par l'acceptation différée, où classer les écoles en toute sincérité
+ne présente aucun risque~; elle a préféré l'acceptation différée aux \omterm{def:b3:auctions-and-market-design:ttc}{cycles d'échange optimaux}, eux aussi
+non manipulables. % ledger: b3am:aprs
+\end{record}
+
+\begin{definition}[Cycles d'échange optimaux~; don croisé de reins]\label{def:b3:auctions-and-market-design:ttc}
+\index{cycles d'échange optimaux}\index{don croisé de reins}
+Dans les \emph{cycles d'échange optimaux}, chaque agent possède un objet et désigne le propriétaire de
+son objet préféré parmi ceux qui restent~; chaque cycle qui se forme échange en son sein et
+sort~; les autres désignent de nouveau. Un \emph{don croisé de reins} apparie des patients qui ont un
+donneur consentant mais incompatible, de sorte que chaque donneur donne au patient d'une autre paire.
+\end{definition}
+
+\begin{proposition}[Cycles d'échange optimaux]\label{prop:b3:auctions-and-market-design:ttc}
+Les \omterm{def:b3:auctions-and-market-design:ttc}{cycles d'échange optimaux} donnent une allocation Pareto-optimale et sont non manipulables.
+\end{proposition}
+\admitted
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \node[draw, rounded corners, font=\scriptsize, align=center] (a) at (0,1.6) {paire 1\\patient A, donneur $a$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (b) at (3.4,0) {paire 2\\patient B, donneur $b$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (c) at (-3.4,0) {paire 3\\patient C, donneur $c$};
+  \draw[->, thick, omThm] (a) -- node[above right, font=\scriptsize] {$a$ donne à B} (b);
+  \draw[->, thick, omThm] (b) -- node[below, font=\scriptsize] {$b$ donne à C} (c);
+  \draw[->, thick, omThm] (c) -- node[above left, font=\scriptsize] {$c$ donne à A} (a);
+\end{tikzpicture}
+\par\smallskip{\small Un \omterm{def:b3:auctions-and-market-design:ttc}{don croisé de reins} à trois maillons. Aucun donneur ne peut donner à son propre
+patient, mais chacun peut donner au patient d'un autre~; les trois opérations ont lieu en même temps, de sorte que
+aucun donneur ne se retire après que son patient a été opéré.}
+\end{omfigure}
+
+% ledger: b3am:rsu
+Le \omterm{def:b3:auctions-and-market-design:ttc}{don croisé de reins} a commencé avec des regroupements de paires et avec des échanges dans lesquels une paire donne à
+quelqu'un de la liste d'attente en échange d'une priorité pour son propre patient. Organisé comme
+une chambre de compensation regroupant de nombreuses paires, avec les contraintes qu'imposent le droit et la médecine,
+la conception est efficace et ne donne à aucune paire de raison de cacher des informations~; les simulations
+suggèrent des gains substantiels, tant en nombre de greffes que dans la qualité des appariements.
+
+\begin{record}[Le don croisé de reins aux États-Unis]
+Agarwal et ses coauteurs ont constaté que le marché américain était fragmenté~: la plupart des greffes
+d'échange étaient organisées par des hôpitaux isolés, et non sur les plateformes nationales. Un
+hôpital qui soumet ses paires à une plateforme ne compte qu'une partie du gain, dont une part revient
+aux patients d'autres hôpitaux, et les plateformes récompensaient les hôpitaux pour avoir soumis
+des patients et des donneurs d'une façon qui ne corrigeait pas cela.
+De nombreux hôpitaux organisaient des échanges à une échelle inférieure à celle où les réservoirs s'apparient bien. Supprimer
+ces défaillances pourraient augmenter de 30 à 63~\% le nombre de greffes issues d'un échange.
+% ledger: b3am:aaafk.kidney
+La théorie de la chambre de compensation avait raison sur ce qu'un réservoir dense permet d'obtenir~; elle a laissé
+de côté les incitations des hôpitaux qui décident quelles paires y entrent.
+\end{record}
+
+\begin{measure}[Mesurer la stabilité d'un marché d'appariement]
+La stabilité se vérifie à partir de données~: pour chaque participant, on établit la liste des
+partenaires qu'il place au-dessus de son appariement, et l'on demande si l'un d'eux aurait préféré
+le participant à son propre appariement ou disposait d'une place libre. Chaque telle paire est une paire bloquante. Un mécanisme dont
+les sorties contiennent souvent des paires bloquantes incite les participants à conclure des appariements en dehors
+de lui. La comparaison de Roth portant sur sept marchés régionaux britanniques de médecins débutants, qui avaient
+adopté des mécanismes centralisés différents, a constaté que ceux qui produisaient des appariements instables
+ne faisaient pas mieux que les marchés décentralisés qu'ils avaient remplacés~: la stabilité comptait encore
+dans ces marchés plus complexes. % ledger: b3am:roth91
+\end{measure}
+
+\section{Exercices}\label{sec:b3:auctions-and-market-design:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:1}
+Dans le graphique d'ouverture, quel est le rapport entre la recette par habitant la plus élevée et la plus faible
+en 2000~? Et entre le Royaume-Uni et les Pays-Bas~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:2}
+Trois enchérisseurs ont des valeurs uniformes sur $[0, 1]$. Calculer la recette espérée d'une
+enchère au second prix.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:3}
+Dans une enchère au premier prix à quatre enchérisseurs, dont les valeurs sont uniformes sur $[0, 1]$, quelle
+offre formule un enchérisseur de valeur 0.6~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:4}
+Quel résultat d'une expérience de laboratoire ou de terrain contredirait
+l'équivalence des recettes~? Citer un tel résultat vu dans le chapitre.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:5}
+Les valeurs sont uniformes sur $[0, 1]$ et le vendeur valorise l'objet 0.2. Trouver le \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve optimal}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:6}
+Quatre élèves et quatre établissements, avec une place chacun, ont des préférences et des
+priorités inventées. Exécuter l'\omterm{def:b3:auctions-and-market-design:matching}{algorithme d'acceptation différée} avec les élèves qui proposent, puis avec les établissements qui proposent,
+et comparer les résultats.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:7}
+La valeur d'une licence pour l'opérateur en place est connue pour être supérieure à celle d'un entrant. Pourquoi
+l'entrant pourrait-il ne pas enchérir dans une \omterm{def:b3:auctions-and-market-design:formats}{enchère anglaise}, et comment une
+dernière étape d'enchère sous pli scellé modifie-t-elle cela~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:8}
+La valeur d'un lot est $V$~; chacun des deux enchérisseurs observe $V$ plus une erreur de $+10$ ou de $-10$, avec
+la même probabilité, indépendante de celle de l'autre. Un enchérisseur observe 100. Quelle est son espérance de $V$, et quelle est-elle
+sachant que son signal est le plus élevé des deux (égalités départagées au hasard)~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:9}
+Que montreraient les stratégies des candidats si un mécanisme n'était pas non manipulable~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:10}
+Démontrer l'équivalence des recettes par l'argument de l'enveloppe, et calculer le paiement espéré
+$P(v)$ pour des valeurs uniformes et $n$ enchérisseurs.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:11}
+Quatre enchérisseurs dont les valeurs sont uniformes sur $[0, 1]$ ont pour utilité $x^{0.5}$ de leur gain $x$. Simuler
+la recette espérée des quatre formats, en utilisant l'offre d'équilibre de l'enchère au premier prix $(n - 1)v/(n - 1 + 0.5)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:12}
+Quatre couples patient-donneur~: le donneur $a$ est compatible avec B et C, $b$ avec A, $c$ avec D, $d$ avec A et C.
+Chaque patient préfère les donneurs compatibles dans l'ordre indiqué dans sa ligne~: A préfère $b$ puis $d$~;
+B préfère $a$~; C préfère $d$ puis $a$~; D préfère $c$. Exécuter l'algorithme des \omterm{def:b3:auctions-and-market-design:ttc}{cycles d'échange optimaux}.
+\end{exercise}
+
+\section{Problème~: Brenland vend son spectre radio}\label{sec:b3:auctions-and-market-design:problem}
+
+\begin{problem}[{Problème du week-end --- Brenland vend son spectre radio}]\label{pb:b3:auctions-and-market-design:spectrum}
+Le Brenland met en vente une licence nationale de téléphonie mobile. Quatre opérateurs enchérissent~; la valeur de chacun est
+uniforme sur $[0, 400]$ millions de dalens, indépendante de celle des autres. Par ailleurs, le Brenmoor affecte
+les élèves aux établissements. % figdata: reserve, schools
+
+\medskip\noindent\textbf{Partie I --- choisir le format.}
+\begin{enumerate}
+\item Trouver la recette espérée d'une \omterm{def:b3:auctions-and-market-design:formats}{enchère anglaise}.
+\item Trouver l'offre d'équilibre dans une enchère au premier prix, ainsi que sa recette espérée.
+\item Trouver le gain espéré du vainqueur.
+\item Si les opérateurs sont averses au risque, quel format rapporte le plus~?
+\item Si l'un des opérateurs est en place, avec une valeur connue pour être élevée, quel format
+les trois autres redouteraient-ils, et pourquoi~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- le prix de réserve.}
+\begin{enumerate}[resume]
+\item Trouver le \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} qui maximise la recette lorsqu'une licence invendue ne vaut rien
+pour l'État.
+\item Trouver la recette espérée avec ce \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve}.
+\item Trouver la probabilité que la licence reste invendue.
+\item Le \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} changerait-il avec huit opérateurs~?
+\item Si une licence invendue peut être utilisée par un opérateur public valant 100 millions, quel est le
+\omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve optimal}~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- deux licences.} Le Brenland met désormais en vente une licence nord et une
+licence sud. Un opérateur valorise chacune isolément 50 millions et les deux ensemble 150.
+\begin{enumerate}[resume]
+\item Les licences sont-elles substituts ou compléments pour cet opérateur~?
+\item Dans des \omterm{def:b3:auctions-and-market-design:multi-unit}{enchères ascendantes simultanées} séparées, les prix atteignent 70 sur chacune. Doit-il
+rester~?
+\item Il reste et remporte le nord à 70, mais le sud monte à 90 et il se retire. Quel est
+son gain~?
+\item Nommer ce problème, et une conception qui le supprime.
+\item Avec des opérateurs qui valorisent les licences comme des substituts, que pourraient-ils faire dans les
+premiers tours~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- les établissements du Brenmoor.} Ana, Ben et Dee classent le nord
+en premier, Cai classe le sud en premier. Ana~: nord, sud, ouest. Ben~: nord, ouest, sud. Cai~: sud,
+nord, ouest. Dee~: nord, sud, ouest. Le nord a une place et les priorités Cai, Dee, Ana, Ben~;
+le sud une place, avec les priorités Ana, Dee, Ben, Cai~; l'ouest deux places, avec les priorités Ben, Ana, Cai,
+Dee.
+\begin{enumerate}[resume]
+\item Exécuter l'\omterm{def:b3:auctions-and-market-design:matching}{algorithme d'acceptation différée} avec les élèves qui proposent, tour par tour.
+\item Vérifier que l'appariement est stable.
+\item Exécuter l'ancien mécanisme, dans lequel les candidatures de chaque tour sont acceptées
+définitivement, avec des classements sincères.
+\item Trouver une paire bloquante dans ce résultat.
+\item Montrer qu'Ana gagne avec l'ancien mécanisme en classant le sud en premier.
+\item Dans l'appariement de l'\omterm{def:b3:auctions-and-market-design:matching}{algorithme d'acceptation différée}, quels deux élèves gagneraient tous deux à
+échanger leurs établissements~? Pourquoi l'algorithme ne le leur permet-il pas~?
+\item Quel mécanisme permettrait cet échange, et à quel coût~?
+\item Quels éléments tirés de Boston soutiennent ce changement~?
+\item Pourquoi une ville préférerait-elle la stabilité à cet échange~?
+\item Énoncer le résultat~: le \omterm{def:b3:auctions-and-market-design:reserve}{prix de réserve} qui maximise la recette et la recette espérée obtenue avec
+celui-ci, et l'appariement produit par l'\omterm{def:b3:auctions-and-market-design:matching}{algorithme d'acceptation différée}.
+\end{enumerate}
+\end{problem}

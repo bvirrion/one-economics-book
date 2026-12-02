@@ -1,0 +1,369 @@
+\chapter{多元回归}\label{ch:b2:multiple-regression}
+
+只含一个回归元的回归，比较的是在该回归元上存在差异、但通常在许多其他方面也不同的人。加入
+更多回归元后，比较的是在前者上有差异、在其他方面相同的人。本章以矩阵形式写出模型，
+推导最小二乘估计量，精确说明“保持其他变量不变”的含义，并度量
+遗漏一个变量会使系数如何变化。下图用真实数据展示这一问题：随着比较越来越在同等条件下进行，对一年教育的估计
+教育收益率如何变化。
+
+\begin{openingchart}{一年教育对 1978 年对数收入的估计效应（单位：\%），控制变量逐一加入，
+  并给出 95\% 置信区间；样本为 1975 年和 1978 年收入均为正的美国男性（13\,055 人）。}{LaLonde（1986）的 CPS 对照样本，
+  由 Dehejia 与 Wahba 发布；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=6.5, ymin=0, ymax=6.5,
+    xtick={0,...,6}, xticklabels={{无},{+ 年龄},{+ 年龄平方},{+ 黑人},{+ 西班牙裔},{+ 已婚},{+ 1975年收入对数}},
+    xticklabel style={rotate=30, anchor=north east, font=\scriptsize}, ylabel={每年百分比}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
+    table[x=step, y=b, y error plus expr=\thisrow{hi}-\thisrow{b}, y error minus expr=\thisrow{b}-\thisrow{lo}]
+    {figdata/bachelor-2/30-multiple-regression/out/steps.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: steps (4.10, 5.22, 3.99, 3.82, 3.71, 3.83, 2.04)
+不加控制变量时，每多接受一年教育，对数收入高出 4.10\%。加入年龄后，估计值升至 5.22；
+加入年龄平方后降至 3.99；加入种族与婚姻状况后变化很小；加入 1975 年收入后估计值减半，降至 2.04。每个
+数字都是对不同问题的正确回答。哪个问题才是正确的问题，并非统计学本身所能决定，而
+最后一步是一个警示，将在\cref{ch:b2:specification}中展开讨论。
+
+\begin{recall}
+来自第~1~册：只含一个回归元的普通最小二乘估计量、拟合值与残差、误差
+项、零条件均值假设、$R^2$、遗漏变量、估计量、标准误和
+置信区间。来自数学：矩阵、转置、逆矩阵、秩和正交投影。
+\end{recall}
+
+\section{矩阵形式的模型}\label{sec:b2:multiple-regression:model}
+
+\begin{definition}[多元回归模型]\label{def:b2:multiple-regression:model}
+\emph{多元回归模型}\index{多元回归模型}将被解释变量写成若干
+回归元的线性函数与一个误差项之和：$y_i = \beta_0 + \beta_1x_{i1} + \dots + \beta_{k-1}x_{i,k-1} + u_i$，$i = 1, \dots, n$。
+\end{definition}
+
+\begin{definition}[回归元矩阵]\label{def:b2:multiple-regression:regressor-matrix}
+\emph{回归元矩阵}\index{回归元矩阵} $X$ 为 $n \times k$ 矩阵，其第 $i$ 行为 $(1, x_{i1}, \dots,
+x_{i,k-1})$：每行对应一个观测，每列对应一个回归元，第一列为全 1 的列。
+\end{definition}
+
+记 $y$ 与 $u$ 分别为被解释变量与误差组成的 $n$ 维向量，$\beta$ 为系数组成的 $k$ 维向量，则模型为
+$y = X\beta + u$。三个假设使 $\beta$ 成为最小二乘法所估计的对象：模型关于 $\beta$ 是线性的；$X$
+具有满列秩 $k$，即没有任何一列是其他列的线性组合；并且 $E[u \mid X] = 0$，即
+误差的均值不论回归元取何值都为零。系数 $\beta_j$ 表示
+$y$ 的条件均值在 $x_j$ 增加一单位、其他回归元保持不变时的变化量。
+
+\section{最小二乘估计量}\label{sec:b2:multiple-regression:ols}
+
+最小二乘法选取 $b$，使残差平方和 $(y - Xb)'(y - Xb) = y'y - 2b'X'y + b'X'Xb$ 最小。令
+梯度 $-2X'y + 2X'Xb$ 等于零，便得到下面的方程。
+
+\begin{definition}[正规方程]\label{def:b2:multiple-regression:normal-equations}
+最小二乘法的\emph{正规方程}\index{正规方程}为 $X'Xb = X'y$；当 $X$ 列满秩时，
+$X'X$ 可逆，且方程组有唯一解 $\hat\beta = (X'X)^{-1}X'y$。
+\end{definition}
+
+\omterm{def:b2:multiple-regression:normal-equations}{正规方程}表明 $X'(y - X\hat\beta) = X'e = 0$，即残差向量 $e$ 与 $X$ 的每一列都正交。因此
+拟合向量 $\hat y = X\hat\beta$ 是 $y$ 在由 $X$ 各列张成的空间上的正交投影，而
+$e$ 即余下的部分，与该空间成直角。若 $X$ 中含全为 1 的列，则残差之和为零。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \fill[omDef!10] (0,0) -- (6,0) -- (7.5,1.8) -- (1.5,1.8) -- cycle;
+  \node at (6.2,1.45) {$X$ 的各列};
+  \draw[->, thick] (2,0.6) -- (4.6,1.1) node[midway, below] {$\hat y = X\hat\beta$};
+  \draw[->, thick, omDef] (2,0.6) -- (4.6,3.6) node[midway, above left] {$y$};
+  \draw[->, thick, omThm] (4.6,1.1) -- (4.6,3.6) node[midway, right] {$e = y - \hat y$};
+  \draw (4.6,1.35) -- (4.38,1.31) -- (4.38,1.06);
+\end{tikzpicture}
+
+{\small 最小二乘即投影。拟合向量是列空间中距离 $y$ 最近的点；残差
+与列空间正交，这正是\omterm{def:b2:multiple-regression:normal-equations}{正规方程}所表述的内容。}
+\end{omfigure}
+
+下面的代码清单使用方框中介绍的 CPS 对照样本。第一段读入样本，第二段
+借助 numpy 求解\omterm{def:b2:multiple-regression:normal-equations}{正规方程}，并与 statsmodels 的结果比较。
+
+\begin{measure}[对照样本]
+% ledger: b2:nsw-cps, b1:lalonde1986, b1:dehejia1999; figdata: sample (share capped 0.259)
+LaLonde（1986）提出一个问题：将计量经济学方法应用于调查数据，能否重现现场实验
+就某项培训计划所发现的结果。为此，他从两项美国调查中取男性构建对照样本，这两项调查是 Current Population
+Survey 与 Panel Study of Income Dynamics。Dehejia 与 Wahba（1999）重新考察了同样的样本，并予以发布；
+CPS 样本含 15\,992 名男性，记录了他们的年龄、受教育年限、种族、婚姻状况、是否持有高中文凭，以及
+1974、1975 与 1978 年的收入。文件中，有 25.9\% 的男性 1978 年收入等于最大值，
+25\,564.7：超过某一水平的收入都记录为该水平，因此分布的顶端被截断。本章
+只使用 1975 年与 1978 年收入均为正的 13\,055 名男性。剔除 1978 年无收入的男性，相当于直接按
+被解释变量本身进行\omterm{def:b2:signalling-and-screening:screening}{筛选}，因此系数描述的是在业男性，而非全部男性；实验本身将在\cref{ch:b2:causality-and-experiments}中再次讨论。
+\end{measure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/load_cps.py}{1}{18}{读入对照样本与
+回归样本。}\label{lst:b2:multiple-regression:load}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/load_cps.txt}{四分之一的男性收入处于上限；
+回归样本保留 13\,055 名男性。}\label{out:b2:multiple-regression:load}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ols_by_hand.py}{1}{25}{用 numpy 求解\omterm{def:b2:multiple-regression:normal-equations}{正规方程}，
+并与 statsmodels 对照。}\label{lst:b2:multiple-regression:ols}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ols_by_hand.txt}{两种方法得到的系数相同；残差
+与每一列都正交。}\label{out:b2:multiple-regression:ols}
+
+% code: listings/ols_by_hand.py
+在年龄、种族和婚姻状况保持不变时，每多接受一年教育，收入高出 3.83\%；已婚男性收入高出 26.3
+个对数点，高于年龄、受教育年限和种族都相同的未婚男性。年龄的系数为正，平方项的系数为
+负：收入随年龄增长，但增速递减。
+
+\section{剔除控制变量}\label{sec:b2:multiple-regression:fwl}
+
+“保持其他变量不变”对数据有何作用？将回归元分为 $x$（感兴趣的变量）与 $W$（其余变量，
+包括全为一的列），使得 $y = x\beta_1 + W\gamma + u$。
+
+\begin{definition}[Frisch--Waugh--Lovell定理]\label{def:b2:multiple-regression:fwl}
+\emph{Frisch--Waugh--Lovell定理}\index{Frisch--Waugh--Lovell定理}指出：
+$x$ 的最小二乘系数（在以 $y$ 对 $x$ 与 $W$ 的回归中）等于以 $\tilde y$ 对 $\tilde x$ 回归的系数，
+其中 $\tilde y$ 与 $\tilde x$ 分别是将 $y$ 与 $x$ 对 $W$ 回归所得的残差。
+\end{definition}
+
+\begin{proposition}[Frisch--Waugh--Lovell命题]\label{prop:b2:multiple-regression:fwl}
+设 $M = I - W(W'W)^{-1}W'$，$\tilde x = Mx$，$\tilde y = My$，则 $x$ 的系数（在以 $y$ 对
+$(x, W)$ 的回归中）为 $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x = \tilde x'y/\tilde x'\tilde x$。
+\end{proposition}
+
+\begin{proof}
+$M$ 对称，$MM = M$，且 $MW = 0$。记 $y = x\hat\beta_1 + W\hat\gamma + e$，其中 $e$ 与 $x$ 正交，并与
+$W$ 的每一列正交。于是 $Me = e$，因为 $e$ 已与 $W$ 正交。乘以 $M$ 得 $My = Mx\hat\beta_1 + e$。
+再以 $x'$ 左乘：$x'My = x'Mx\,\hat\beta_1 + x'e = x'Mx\,\hat\beta_1$。由于 $x'My = (Mx)'(My) = \tilde x'\tilde y$，且
+$x'Mx = \tilde x'\tilde x$，$\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x$；并且 $\tilde x'\tilde y = \tilde x'My =
+(M\tilde x)'y = \tilde x'y$。
+\end{proof}
+
+受教育年限的系数只利用了年龄、种族和婚姻状况无法预测的那部分变异，其余的
+变异被舍弃。
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/fwl.py}{1}{29}{剔除控制变量后得到的系数
+与长回归相同。}\label{lst:b2:multiple-regression:fwl}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/fwl.txt}{三种途径，同一个系数；控制变量去除了
+教育年限八分之一的方差。}\label{out:b2:multiple-regression:fwl}
+
+\section{遗漏变量偏误公式}\label{sec:b2:multiple-regression:ovb}
+
+\begin{definition}[遗漏变量偏误]\label{def:b2:multiple-regression:ovb}
+\emph{遗漏变量偏误}\index{遗漏变量偏误}是指：在遗漏某一变量的回归中，某回归元的系数
+与包含该变量的回归中该系数之差。
+\end{definition}
+
+记长回归为 $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$，短回归则去掉 $z$。令
+$\hat\delta$ 为 $x$ 的系数（来自以 $z$ 对 $x$ 与 $W$ 的回归）。于是，在任一样本中精确成立，
+\begin{equation}\label{eq:b2:multiple-regression:ovb}
+\hat\beta_1^{\text{短}} = \hat\beta_1^{\text{长}} + \hat\gamma\,\hat\delta.
+\end{equation}
+证明：将 $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ 的两边对 $x$ 与 $W$ 回归。最小二乘法
+对被解释变量是线性的；$x$ 与 $W$ 对其自身回归的系数为一，$e$ 与
+$x$、$W$ 正交，因此其系数为零，而 $z$ 给出 $\hat\delta$ 作为 $x$ 的系数（练习 11）。
+
+该公式只需要两个正负号：遗漏变量对被解释变量的影响，以及它
+与回归元的相关关系。
+
+\begin{omfigure}
+\begin{tabular}{lcc}
+\toprule
+ & $z$ 与 $x$ 正相关（$\delta > 0$） & 负相关（$\delta < 0$） \\
+\midrule
+$z$ 提高 $y$（$\gamma > 0$） & 短回归系数偏高 & 短回归系数偏低 \\
+$z$ 降低 $y$（$\gamma < 0$） & 短回归系数偏低 & 短回归系数偏高 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small \omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}的符号为 $\gamma\delta$。在开篇图表中加入年龄使估计值升高：收入
+随年龄上升，而样本中年长男性的受教育年限较少。}
+\end{omfigure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ovb.py}{1}{28}{在样本上检验
+\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}公式。}\label{lst:b2:multiple-regression:ovb}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ovb.txt}{加入 1975 年收入：$0.020429 + 0.399801 \times 0.044806
+= 0.038343$。}\label{out:b2:multiple-regression:ovb}
+
+% code: listings/ovb.py
+在受教育年限、年龄、种族和婚姻状况都相同时，1975 年收入高 1\% 的男性，1978 年
+的收入便高出 0.40\%；受教育年限每多一年，对应 1975 年收入高 4.5\%。乘积 1.8 个百分点，
+即受教育年限系数中被 1975 年收入吸收的那一部分。是否应当吸收，又是另一回事：1975 年收入
+本身部分地是受教育年限的结果，因此控制它会去掉所要度量效应的一部分。
+
+\section{近共线回归元}\label{sec:b2:multiple-regression:collinearity}
+
+\begin{definition}[完全共线]\label{def:b2:multiple-regression:collinearity}
+回归元称为\emph{完全共线}\index{完全共线}，当 $X$ 的某一列
+是其余各列的精确线性组合；此时 $X$ 的秩小于 $k$，$X'X$ 奇异，系数不可识别。
+\end{definition}
+
+一种常见情形是一组完整的虚拟变量加常数项：已婚男性的虚拟变量、未婚男性的虚拟变量，
+以及全为一的一列，它恰为两者之和。近共线性并非假设的失效，但会损失精度。
+在\cref{ch:b2:regression-inference}的假设下，记 $R_j^2$ 为 $R^2$（在以其余回归元对 $x_j$ 的回归中），
+$s_j^2$ 为 $x_j$ 的样本方差，有
+\begin{equation}\label{eq:b2:multiple-regression:var}
+\operatorname{Var}(\hat\beta_j \mid X) = \frac{\sigma^2}{ns_j^2(1 - R_j^2)}.
+\end{equation}
+由 \omterm{def:b2:multiple-regression:fwl}{Frisch--Waugh--Lovell定理}可知：$\hat\beta_j$ 是对 $\tilde x_j$ 的回归，其
+平方和为 $ns_j^2(1 - R_j^2)$（练习 12）。
+
+\begin{definition}[方差膨胀因子]\label{def:b2:multiple-regression:vif}
+回归元 $j$ 的\emph{方差膨胀因子}\index{方差膨胀因子}为 $1/(1 - R_j^2)$，表示
+$\hat\beta_j$ 的方差超出 $x_j$ 与其余回归元不相关时方差的倍数。
+\end{definition}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/collinearity.py}{1}{20}{模拟相关性递增的回归元，
+以及一个精确共线的设计。}\label{lst:b2:multiple-regression:collinearity}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/collinearity.txt}{标准误随相关性增大而增大，大致按\omterm{def:b2:multiple-regression:vif}{方差膨胀因子}的平方根增长；
+若出现精确的倍数关系，矩阵失去一个秩。}\label{out:b2:multiple-regression:collinearity}
+
+% code: listings/collinearity.py
+当相关系数为 0.99 时，\omterm{def:b2:multiple-regression:vif}{方差膨胀因子}为 48.5，$\hat\beta_1$ 的标准误为 0.311，约
+为不相关回归元 0.045 的七倍；估计量本身仍然无偏。近共线性实质上是
+关于各单独效应的信息不足，而非需要纠正的错误；补救办法是更多数据，或
+提出一个不需要各单独效应的问题。
+
+\section{拟合}\label{sec:b2:multiple-regression:fit}
+
+多元回归的 $R^2$ 与一元回归时相同，为 $1 - e'e/\sum_i(y_i - \bar y)^2$。增加一个回归元
+绝不会使其降低，因为最小二乘法总可以把新系数设为零。
+
+\begin{definition}[调整后的 R 方]\label{def:b2:multiple-regression:adjusted-r2}
+称\emph{调整后的 $R^2$}\index{调整后的 R 方}为 $\bar R^2 = 1 - \frac{e'e/(n - k)}{\sum_i(y_i - \bar y)^2/(n -
+1)} = 1 - (1 - R^2)\frac{n - 1}{n - k}$，增加回归元时它可能下降。
+\end{definition}
+
+% code: listings/ols_by_hand.py; figdata: steps
+在程序清单中，$R^2$ 为 0.1181，$\bar R^2$ 为 0.1177；样本含 13\,055 个观测、七个系数，修正量
+很小。这两个数都不能说明教育的系数是否就是教育的效应。加入 1975 年收入后，
+$R^2$ 由 0.118 升至 0.254，教育系数由 3.83 变为 2.04；拟合更好，并不等于
+对因果问题给出了更好的答案。
+
+\begin{model}{线性回归模型}
+\assumes 结果变量的条件均值关于回归元是线性的；\omterm{def:b2:multiple-regression:regressor-matrix}{回归元矩阵}满列秩；
+给定回归元，误差的均值为零。
+\predicts 最小二乘法对每个系数的估计都是无偏的，即一个回归元增加一个单位时，
+在其他回归元保持不变的情况下，结果变量均值的变化。
+\tested 线性可与更灵活的设定相比较加以检验（见\cref{ch:b2:specification}）；零条件均值
+假设无法由残差检验，残差按构造与回归元正交，但可以
+用实验来检验，如拉隆德所做的（见\cref{ch:b2:causality-and-experiments}）。
+\breaks 若遗漏一个既影响结果、又与某回归元相关的变量，则该系数会吸收
+它的效应，大小为 $\gamma\delta$；若一个控制变量本身是回归元的结果，将其固定
+会消去部分效应。
+\end{model}
+
+\section{练习}\label{sec:b2:multiple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:1}
+阅读开篇的图表。分别给出不加控制变量、加入年龄后，以及加入全部控制变量时的估计值。哪一个单独的步骤
+使估计值变动最大？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:2}
+四分之一的男性 1978 年收入处于上限。上限会对受教育多与受教育少的男性之间所测得的
+对数收入差异产生什么影响？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:3}
+求 $\bar R^2$，已知 $R^2 = 0.1181$、$n = 13\,055$ 和 $k = 7$。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:4}
+1975 年收入是在大多数男性完成学业之后才测得的。为什么控制它可能是一个错误？
+什么结果会表明某个控制变量属于不良控制变量？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:5}
+手算：五个观测值，$x = (1, 2, 3, 4, 5)$，$d = (0, 0, 1, 1, 1)$，$y = (4, 4, 9, 13, 14)$，将 $y$ 对
+常数项、$x$ 与 $d$ 回归。写出 $X'X$ 与 $X'y$，解\omterm{def:b2:multiple-regression:normal-equations}{正规方程}，并计算 $R^2$ 与 $\bar R^2$。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:6}
+先预测，后计算：加入年龄后，教育系数由 4.10 升至 5.22。年龄与
+教育在样本中的相关系数为 $-0.15$；年龄在长回归中的系数为 0.0192，年龄对教育的回归
+斜率为 $-0.585$。检验\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}的公式。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:7}
+\textbf{(D)} (a) 利用 Brenland 家庭调查，将收入为正的户主的对数毛收入对
+受教育年限回归，然后加入年龄及年龄的平方。(b) 利用 CPS 样本，将 \texttt{nodegree} 加入
+\texttt{ols\_by\_hand.py} 清单中的回归。教育系数、其标准误与\omterm{def:b2:multiple-regression:vif}{方差
+膨胀因子}会如何变化？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:8}
+将共线性清单中的 $n$ 改为 2000。标准误应按多大倍数下降？与输出结果进行比较。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:9}
+回归中包含常数项、已婚男性的指示变量和未婚男性的指示变量。证明 $X$ 不满
+列秩。给出两种修正办法，并说明此时各系数的含义。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:10}
+证明 $M = I - W(W'W)^{-1}W'$ 对称且幂等，$MW = 0$，并且 $My$ 是
+将 $y$ 对 $W$ 回归的残差向量。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:11}
+完整证明 \eqref{eq:b2:multiple-regression:ovb}。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:12}
+利用 Frisch-Waugh-Lovell 定理及 $\operatorname{Var}(u \mid X) = \sigma^2I$，推导
+\eqref{eq:b2:multiple-regression:var}。
+\end{exercise}
+
+\section{问题：Brenland 家庭调查}\label{sec:b2:multiple-regression:problem}
+
+\begin{problem}[{周末问题——Brenland 家庭调查：矩阵、含控制变量的教育收益率、
+偏回归与遗漏变量偏误，以及年龄与经验的共线性}]
+\label{pb:b2:multiple-regression:1}
+2025 年的 Brenland 家庭调查共有 2\,000 户，其中 1\,922 位户主的毛收入为正。设 $y_i$ 为
+户主 $i$ 的对数毛收入，$s_i$ 为其受教育年限，$a_i$ 为其年龄。
+
+\medskip
+\noindent\textbf{第一部分——矩阵。}
+\begin{enumerate}
+  \item 写出将 $y$ 对常数项、$s$、$a$ 与 $a^2$ 回归所用的\omterm{def:b2:multiple-regression:regressor-matrix}{回归元矩阵}，给出其大小及一个典型行。
+  \item $X'X$ 的大小是多少？$X'y$ 的大小呢？
+  \item $X'X$ 的第一个元素表示什么？$X'y$ 的第一个元素呢？
+  \item 为使估计量存在，为什么 $X'X$ 必须可逆？
+  \item 第一个\omterm{def:b2:multiple-regression:normal-equations}{正规方程}关于残差说明了什么？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——加入控制变量后的教育收益率。}
+\begin{enumerate}[resume]
+  \item 将 $y$ 对常数项与 $s$ 回归。给出 $s$ 的系数及 $R^2$。
+  \item 加入 $a$ 与 $a^2$。给出 $s$ 的系数、其 95\% 置信区间、$R^2$ 及 $\bar R^2$。
+  \item 解释长回归中 $s$ 的系数。
+  \item 在保持受教育年限不变时，预测收入在哪个年龄最高？
+  \item 为什么 $s$ 的系数几乎不变？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——偏回归与\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}。}
+\begin{enumerate}[resume]
+  \item 将 $s$ 对常数项、$a$ 与 $a^2$ 回归，并保留残差 $\tilde s$。比较 $s$ 与 $\tilde s$ 的方差。
+  \item 将 $y$ 对 $\tilde s$ 回归，得到的系数是多少？
+  \item 给出 $\delta_a$ 与 $\delta_{a^2}$，即 $s$ 的系数，其中 $a$ 与 $a^2$ 分别对常数项和 $s$ 回归。
+  \item 在遗漏两个变量的情形下，将短回归系数写成长回归系数加偏误的形式。
+  \item 计算偏误，并检验该恒等式。
+  \item 为什么 $\delta_a$ 与 $\delta_{a^2}$ 的大小相差如此之大，而偏误却接近于零？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——年龄与经验的共线性。}
+\begin{enumerate}[resume]
+  \item 将经验定义为 $a - s - 6$。将 $y$ 对常数项、$s$、$a$ 与经验回归。会出现什么问题？
+  \item 给出\omterm{def:b2:multiple-regression:regressor-matrix}{回归元矩阵}的秩。
+  \item 哪些系数的组合仍然可以估计？
+  \item 给出第二部分回归中 $s$、$a$ 与 $a^2$ 的\omterm{def:b2:multiple-regression:vif}{方差膨胀因子}。
+  \item 为什么 $a$ 与 $a^2$ 较高的\omterm{def:b2:multiple-regression:vif}{方差膨胀因子}不影响 $s$ 的系数？
+  \item 若样本减半，教育系数的标准误将按多大倍数增长？
+  \item 若能力提高收入，且与受教育年限正相关，估计将向哪个方向产生偏误？
+  \item 控制工作时数能否消除该偏误？它是否会产生另一种偏误？
+  \item 陈述结论：教育收益率及其置信区间，以及年龄所引起的\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}的大小。
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,693 @@
+\chapter{双重差分法}\label{ch:b3:difference-in-differences}
+
+1992 年 4 月 1 日，新泽西州将最低工资从每小时 \usd{4.25} 提高到
+每小时 \usd{5.05}。其邻州宾夕法尼亚州没有这样做。当年 2 月和
+11 月，两位经济学家致电了 410 家快餐店，
+分别位于州界两侧，询问它们雇用了多少
+人。% ledger: b3did:ck94.design
+每家餐厅的就业人数在宾夕法尼亚州下降，在新泽西州
+略有上升。% ledger: b3did:ck94.t3
+单独看任何一个变化，都说明不了最低工资的作用：季节、
+区域经济以及其他上百种因素在 2 月至
+11 月之间都在变动。但这些因素在州界两侧同时变动。
+宾夕法尼亚州的变化估计了新泽西州在没有
+提高工资时会发生的变化，两个变化之差则估计了
+提高工资的效应。本章讨论的就是这一做差的方法：它何时有效，如何找出
+它不适用的情形，以及当政策在不同地点、
+不同时间生效，或只在一个地点生效时，该如何处理。
+
+\begin{openingchart}{快餐店每家餐厅的平均全职当量就业人数，
+1992 年 2 月和 11 月，兼职员工按半人计算。
+虚线：新泽西州 2 月的水平按宾夕法尼亚州的变化移动，
+即在平行趋势下新泽西州将遵循的路径。}{Card 与 Krueger
+（1994），表 3；虚线为我们依据所印均值的计算结果}
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth, height=0.42\linewidth, xmin=-0.3, xmax=1.7,
+  xtick={0,1}, xticklabels={1992 年 2 月, 1992 年 11 月}, ymin=17, ymax=25,
+  ylabel={每家餐厅就业人数}, ymajorgrids, clip=false]
+  \addplot[omDef, very thick, mark=*] table[x=x, y=pa] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=south west, font=\footnotesize] {宾夕法尼亚州};
+  \addplot[omThm, very thick, mark=square*] table[x=x, y=nj] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=north west, font=\footnotesize] {新泽西州};
+  \addplot[omThm, thick, dashed, mark=o] table[x=x, y=cf] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, right, font=\footnotesize, align=left] {新泽西州，\\ 平行趋势路径};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+从右侧读图。11 月，新泽西州餐厅平均雇用
+21.03 人。若新泽西州沿着宾夕法尼亚州的路径，该路径下降了
+2.16，则其雇用人数应为 $20.44 - 2.16 = 18.28$。二者之差为每家餐厅
+2.75 名工人，这就是估计值：提高工资之后，
+就业增加，而非减少。% figdata: ck_stats
+（论文印出的数值为 2.76，标准误为 1.36，由未经四舍五入的
+均值计算得出。）% ledger: b3did:ck94.t3
+整个估计依赖于虚线，而这条虚线从未被观察到。本章的
+工具，正是为了让这条线可信，或证明它并不可信。
+最低工资如何影响就业，
+是劳动力市场一章的问题；
+这里仅把该研究作为这一设计最清晰的图景，不作展开。
+
+\begin{recall}
+第~2~册以潜在结果刻画因果问题：$Y_i(1)$ 和
+$Y_i(0)$ 分别为个体 $i$ 在接受与未接受处理时的结果，二者中仅有一个
+被观察到，处理组平均处理效应（ATT）为 $\E[Y_i(1) -
+Y_i(0) \mid D_i = 1]$。\Cref{ch:b3:panel-data}引入了个体与时期固定效应，
+并说明当误差与处理在同一个体内都具有持续性时，
+必须使用聚类稳健标准误。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:difference-in-differences:symbols}
+$D_i = 1$ 表示处理组，$D_i = 0$ 表示对照组；$t = 0$ 表示
+处理之前，$t = 1$ 表示处理之后。$Y_{it}(1)$ 和 $Y_{it}(0)$ 为
+第 $t$ 期的潜在结果，$\tau$ 是第 1 期的 ATT（并非税率）。事件时间，即
+自某单位首次受处理以来经过的期数，记为 $k$。
+\end{notation}
+
+\section{两组两期}\label{sec:b3:difference-in-differences:two-by-two}
+
+\begin{definition}[双重差分估计量]\label{def:b3:difference-in-differences:did}
+\index{双重差分估计量}
+若处理组在处理前后均被观察到，对照组
+在相同日期被观察，则\emph{双重差分
+估计量}为：
+\[
+  \hat\tau_{\mathrm{DiD}} = \bigl(\bar Y_{1,\mathrm{after}} - \bar Y_{1,\mathrm{before}}\bigr)
+  - \bigl(\bar Y_{0,\mathrm{after}} - \bar Y_{0,\mathrm{before}}\bigr),
+\]
+其中 $\bar Y_{g,s}$ 为组 $g$ 在时期 $s$ 的平均结果。
+\end{definition}
+
+\begin{definition}[平行趋势假设]\label{def:b3:difference-in-differences:parallel-trends}
+\index{平行趋势假设}
+\emph{平行趋势假设}是指：若不施加处理，处理组
+的平均结果变化量
+将与对照组的变化量相同：
+$\E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1] = \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0]$。
+\end{definition}
+
+该假设允许两组在水平上存在差异——例如，2 月时宾夕法尼亚州的
+餐厅规模比新泽西州的大——但不允许两组在
+将会发生的变化上存在差异。它比随机分配的要求更弱，且
+对于真正重要的、处理之后的时期无法检验。
+
+\begin{proposition}[双重差分法识别 ATT]\label{prop:b3:difference-in-differences:att}
+设处理组在第 0 期未受处理、第 1 期受处理，
+对照组两期均未受处理，且平行趋势成立。则
+总体双重差分等于 $\tau = \E[Y_{i1}(1) - Y_{i1}(0) \mid
+D_i = 1]$。
+\end{proposition}
+
+\begin{proof}
+观测结果为：处理组第 1 期为 $Y_{i1}(1)$，其余各格为 $Y_{it}(0)$。
+因此，总体双重差分为：
+\[
+  \E[Y_{i1}(1) - Y_{i0}(0) \mid D_i = 1] - \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0].
+\]
+在第一项中加上并减去 $\E[Y_{i1}(0) \mid D_i = 1]$：
+于是它变为 $\tau + \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1]$。由平行趋势，
+第二部分等于对照组的变化，二者相消。
+\end{proof}
+
+证明表明，假设不成立时，估计量给出的是 $\tau$
+加上两组未处理趋势之差。双重差分设计面临的每种威胁，
+都是使这一差值不为
+零的一个原因。
+
+\Cref{lst:b3:difference-in-differences:nsw}将该估计量应用于 20 世纪 70 年代的一项职业培训项目，
+即国家支持工作示范，其受训人员与
+人口调查中的一个大样本进行比较。
+该项目实施于 1976--1977 年，因此 1975 年为处理前，1978 年为
+处理后。
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/did_nsw.py}{1}{27}{平均收入的双重差分，以及用 OLS 交互项得到的同一结果。}\label{lst:b3:difference-in-differences:nsw}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/did_nsw.txt}{当年平均收入，单位为美元。}\label{out:b3:difference-in-differences:nsw}
+
+受训人员的收入上升了 \usd{4817}，调查样本的上升了 \usd{1196}，而
+估计值为 \usd{3621}。 % output: did_nsw
+1975 年，调查样本的收入是受训人员的九倍；平行趋势
+允许这种情况存在，但它已经暗示两组
+处于不同的路径上。调查收入还存在顶编码：高于某一上限（这些年份约为
+\usd{25000}）的收入都按上限记录，这压低了
+调查中测得的收入增幅，从而抬高了估计值。
+% data: nsw('cps_controls') maxima 25,244 (1975) and 25,565 (1978), held by 3,007 and 4,145 people; psid_controls maxima above 120,000 That is part of why it is
+这也是它为实验结果两倍的部分原因；\cref{lst:b3:difference-in-differences:lalonde}
+重复了与第二个调查的比较，其收入数据未做顶编码。
+
+\section{平行趋势及其考察方法}\label{sec:b3:difference-in-differences:parallel}
+
+有两类证据可用于检验该假设。第一类是处理之前
+的时期：若两组在此前数年中变动平行，
+则它们在此后也更可能如此变动。第二类是
+一种已知答案为零的比较。
+
+\begin{definition}[安慰剂检验]\label{def:b3:difference-in-differences:placebo}
+\index{安慰剂检验}
+称\emph{安慰剂检验}为将估计量应用于某一时期、某一组别或某一结果的检验，
+而这些时期、组别或结果本不可能受处理影响；若估计值远离零，
+则表明设计的假设失效。
+\end{definition}
+
+NSW 数据允许对该估计量进行直接检验，因为该项目是一项
+随机实验：申请者通过抽签被分配到项目组或
+对照组，两组之间 1978 年收入的差异
+即可估计效应，无需对趋势作任何假设。
+
+\begin{record}[拉隆德对非实验估计量的检验]
+拉隆德（1986）弃用了实验的对照组，改用
+两个大型调查的样本，正如没有实验的评估者会做的那样。
+随后，他检验当时的估计量——带控制变量的回归、
+双重差分、选择模型——能否复现实验
+结果。多数并非如此，估计值随比较样本和
+设定的不同而大幅波动。德赫贾和瓦巴（1999）表明，在他的样本子集上，
+若使用此前两年的收入，仔细的匹配可以接近
+基准结果；史密斯和托德（2005）表明，这一成功依赖于
+该子集。这一教训始终成立：在一个数据集中有效的估计量，
+在下一个数据集中可能失效，而唯有实验基准才能得知。
+\end{record}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/lalonde_benchmark.py}{1}{25}{以实验为基准，比较四种估计量，每个调查分别作为对照组。}\label{lst:b3:difference-in-differences:lalonde}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/lalonde_benchmark.txt}{1978 年收入的效应，单位为美元；括号内为稳健标准误。}\label{out:b3:difference-in-differences:lalonde}
+
+实验给出的结果为 \usd{1794}。 % output: lalonde_benchmark
+与任一调查直接比较，结论是该项目使受训人员
+损失八千至一万五千美元：调查样本本身要富裕得多。
+双重差分消去了这一水平差距，并
+落在零的正确一侧，但以人口调查为对照时，其值为基准的两倍。加入控制变量后
+估计值更接近基准，降至 \usd{2264}；以此前两年收入为控制的回归
+结果低于基准，为 \usd{794}。 % output: lalonde_benchmark
+若无实验，没有人能在这些数字中作出选择。
+
+原因之一是阿申费尔特（1978）在培训数据中发现的一种模式：
+进入项目的人，在进入前的一两年
+收入下降，而这往往正是他们进入项目的原因。以这一低谷为起点计算，
+他们的收入本会自行回升，这一回升却被算作
+项目的效应。受训人员的收入从 1974 年到 1975 年下降，
+略多于调查样本的下降（见\cref{exo:b3:difference-in-differences:6}）。该检验
+只能看到这一下降的一部分，因为该项目挑选的是
+申请时处于失业状态的人。
+
+\begin{model}{双重差分}
+\assumes 若无处理，两组本会以相同幅度变化（平行趋势）；
+处理不影响对照组；
+在同一日期，没有其他改变结果的因素只影响某一组；
+各组的构成保持稳定。
+\predicts 处理组的结果在处理时点开始偏离对照组的路径，
+而此前不偏离；安慰剂时点、组别和结果
+均不显示任何效应。
+\tested 与实验对照：在 NSW 数据中，以调查为对照组的估计值
+为实验估计值的两倍；加入控制变量后更接近。其
+处理前的预测，在每一项审慎的应用中都通过\omterm{def:b3:difference-in-differences:event-study}{事件研究法}
+加以检验。
+\breaks 当单位因暂时性冲击而被选入处理时，
+（阿申费尔特低谷），当处理组原本就处于不同的趋势时，
+当处理溢出到对照组时，以及在
+双向回归中，当处理在不同日期开始且其
+效应随时间变化时（见\cref{sec:b3:difference-in-differences:staggered}）。
+\end{model}
+
+\section{回归形式及其误差}\label{sec:b3:difference-in-differences:regression}
+
+\begin{proposition}[作为回归的双重差分]\label{prop:b3:difference-in-differences:regression}
+在回归 $Y_{it} = \kappa + \gamma D_i + \phi\, t + \tau D_i t + u_{it}$
+在四个格上，取 $t \in \{0, 1\}$，$\tau$ 的 OLS 估计值
+等于\omterm{def:b3:difference-in-differences:did}{双重差分估计量}。
+\end{proposition}
+
+\begin{proof}
+回归有四个参数，数据有四个格，因此 OLS 恰好拟合每个
+格的均值：$\bar Y_{0,0} = \kappa$，$\bar Y_{1,0} = \kappa + \gamma$，
+$\bar Y_{0,1} = \kappa + \phi$，且 $\bar Y_{1,1} = \kappa + \gamma +
+\phi + \tau$。于是 $(\bar Y_{1,1} - \bar Y_{1,0}) - (\bar Y_{0,1} - \bar
+Y_{0,0}) = \tau$。
+\end{proof}
+
+回归形式之所以有其价值，
+在于它增加了：控制变量、更多期数与组别，以及标准误。
+最后一点需要留意。在 NSW 数据清单中，每人出现两次，因此
+标准误应按个人聚类。在政策应用中，处理通常被
+分配到少数几组——例如两个州或少数几个省——而
+同一组内所有单位的误差共享该组的冲击。按组聚类
+便是规则（见\cref{sec:b3:panel-data:clustering}），而若只有两组，
+则这一做法行不通：一个州与另一州相比，归根结底，对组冲击只有
+一个自由度，不论调查了多少家餐馆。
+
+\section{事件研究法}\label{sec:b3:difference-in-differences:event-study}
+
+\begin{definition}[事件研究法]\label{def:b3:difference-in-differences:event-study}
+\index{事件研究法}
+\emph{事件研究法}回归针对首次接受处理时点各不相同的单位，
+用每个事件时点 $k$ 各自的虚拟变量，取代单一的处理虚拟变量，
+即单位首次接受处理以来的期数，并与个体效应和时期效应一同纳入，
+并剔除一个参照期，通常取 $k = -1$。$k < 0$ 所对应的系数
+（前导项）度量处理前的差异；$k \ge 0$ 所对应的
+系数（滞后项）度量 $k$ 期之后的效应。
+\end{definition}
+
+\omterm{def:b3:difference-in-differences:event-study}{事件研究法}通常把前导项与滞后项及其置信区间画成图。
+前导项在可以检验的时期内，是对平行趋势的\omterm{def:b3:difference-in-differences:placebo}{安慰剂检验}，
+而滞后项显示效应是逐步积累还是逐渐消退。图中给出的是
+一组模拟数据上的结果，其中一半的处理组单位于第 6 期采用，
+另一半于第 11 期采用，第三组单位从不采用。
+
+\begin{omchart}{模拟交错推广下的事件研究：各期相对于采用时点的估计系数，
+附 95~\% 置信区间，
+按单位聚类（参照期 $k = -1$）。虚线：真实效应，
+自采用起的效应为 $0.5 + 0.1k$。300 个单位，16 期。}{模拟数据，
+本章固定随机种子的脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=-5.5, xmax=5.5,
+  xtick={-5,...,5}, ymin=-0.3, ymax=1.2, xlabel={距采用的期数，$k$},
+  ylabel={结果变量的效应}, legend pos=north west,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[guide, domain=-5.5:5.5, samples=2, forget plot] {0};
+  \draw[guide] (axis cs:-0.5,-0.3) -- (axis cs:-0.5,1.2);
+  \addplot[omDef, only marks, mark=*, mark size=1.6pt,
+    error bars/.cd, y dir=both, y explicit]
+    table[x=k, y=est, y error plus expr=\thisrow{hi}-\thisrow{est},
+      y error minus expr=\thisrow{est}-\thisrow{lo}]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \addplot[omThm, only marks, mark=diamond*, mark size=2pt] table[x=k, y=true]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \legend{估计值, 真实效应}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+四个前导项均与零相差不超过几个百分之一，每个区间都
+包含零；滞后项随真实效应上升。 % figdata: event_study
+平坦的前导项并不能证明处理后仍满足平行趋势，而
+功效低的检验会在趋势确实不同的数据中找到平坦的前导项；但
+上升或下降的前导项则是对该设计的有力反证。需注意两点。若单位
+处理前即已有反应——例如商店在一项加税宣布之前便
+提前囤货（该加税随后生效）——则参照期 $k = -1$ 本身也受到处理，
+每个系数都会发生偏移（见\cref{exo:b3:difference-in-differences:10}）。另外，
+产生此图的回归之所以可靠，只因为两组队列的效应
+相同；下一节将说明效应不同时会发生什么。
+
+\section{交错实施}\label{sec:b3:difference-in-differences:staggered}
+
+\begin{definition}[交错实施]\label{def:b3:difference-in-differences:staggered}
+\index{交错实施}
+称一项处理具有\emph{交错实施}，若单位在不同时点开始接受它，
+且一经处理便保持处理状态。同一时点开始的单位构成
+一个队列。
+\end{definition}
+
+多年来，交错设计的标准估计量是\omterm{def:b3:panel-data:twfe}{双向固定
+效应}回归（见\cref{ch:b3:panel-data}）：$Y_{it} = a_i + \mu_t + \beta
+D_{it} + u_{it}$，其中 $D_{it} = 1$ 指单位 $i$ 已受处理。其系数
+看起来像双重差分，只有一个采用时点时它就是双重差分。
+采用时点有多个时，它便是一种混合。
+
+\begin{proposition}[双向固定效应作为加权平均]\label{prop:b3:difference-in-differences:bacon}
+在\omterm{def:b3:difference-in-differences:staggered}{交错实施}的平衡面板中，\omterm{def:b3:panel-data:twfe}{双向固定效应}
+系数 $\hat\beta$ 是一个加权平均，权重非负且和为
+一，加权对象为数据中能构造出的全部两组两期\omterm{def:b3:difference-in-differences:did}{双重差分估计量}：
+每个队列与从未受处理者相比；每个
+较早队列与较晚队列相比（在较晚队列受处理之前）；以及每个
+较晚队列与较早队列相比（在较早队列受处理之后）。权重
+随各组规模增大，也随每次比较中
+处理虚拟变量的方差增大（Goodman-Bacon 2021）。
+\end{proposition}
+
+\admitted
+证明将\omterm{def:b3:panel-data:twfe}{双向固定效应}系数，借助
+Frisch-Waugh-Lovell定理，改写为对队列对求和之比；
+其证明见 Goodman-Bacon 的论文。
+
+最后一类比较是问题所在。当较晚队列受处理时，
+较早队列充当其对照，但较早队列自身仍在受处理，
+且其效应可能仍在增长。它在该期间的变化
+包含其自身的处理效应，这部分被减掉了。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=0.75, yscale=0.6]
+  \foreach \t in {1,...,12} \node[font=\scriptsize] at (\t,-0.6) {\t};
+  \node[font=\footnotesize, anchor=east] at (0.4,2) {较早队列};
+  \node[font=\footnotesize, anchor=east] at (0.4,1) {较晚队列};
+  \node[font=\footnotesize, anchor=east] at (0.4,0) {从未受处理};
+  \fill[omDef!15] (0.5,1.7) rectangle (3.5,2.3);
+  \fill[omDef] (3.5,1.7) rectangle (12.5,2.3);
+  \fill[omThm!15] (0.5,0.7) rectangle (7.5,1.3);
+  \fill[omThm] (7.5,0.7) rectangle (12.5,1.3);
+  \fill[black!12] (0.5,-0.3) rectangle (12.5,0.3);
+  \draw[very thick, dashed] (7.5,0.5) rectangle (12.5,2.5);
+  \node[font=\footnotesize, align=center, anchor=south] at (10,2.55)
+    {禁止的比较：较晚队列的变化 \\ 减去较早队列的变化，
+     其效应仍在增长};
+  \node[font=\scriptsize, white] at (8,2) {受处理};
+  \node[font=\scriptsize, white] at (10,1) {受处理};
+\end{tikzpicture}
+\par\smallskip{\small 在\cref{lst:b3:difference-in-differences:bacon}中的\omterm{def:b3:difference-in-differences:staggered}{交错实施}：
+较早队列自第 4 期起受处理，较晚队列自第 8 期起受处理（深色
+条）。第 8--12 期内，\omterm{def:b3:panel-data:twfe}{双向固定效应}以已经受处理的较早队列
+作为较晚队列的对照。}
+\end{omfigure}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/bacon.py}{1}{33}{\omterm{def:b3:panel-data:twfe}{双向固定效应}与干净比较的对比，适用于效应随暴露程度增长的情形。}\label{lst:b3:difference-in-differences:bacon}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/bacon.txt}{真实效应：每个暴露期为 1。}\label{out:b3:difference-in-differences:bacon}
+
+处理组的真实平均处理效应为 4.29；\omterm{def:b3:panel-data:twfe}{双向固定效应}给出
+2.55，% output: bacon
+误差约为 40~\%，且并非抽样噪声所致。这里每个单位的效应都是正的，
+估计值只是偏小；在其他设计中，
+不良比较可能使估计值降到零以下（见\cref{exo:b3:difference-in-differences:8}）。
+修正办法是只使用干净的比较：将每个队列与尚未受处理的单位相比，
+比较的时段取该队列最后一个未处理期。代码清单的最后一行使用最简单的干净比较，
+即将每个队列与从未受处理的单位相比，
+结果为 4.24。 % output: bacon
+若干估计量将这一思路形式化——Callaway 与 Sant'Anna（2021）对各队列逐期比较取平均；
+de Chaisemartin 与 D'Haultf{\oe}uille（2020）则使用处理状态在相邻各期之间发生变化的单位——
+两者的主要区别在于允许哪些比较，
+以及如何对这些比较加权。
+带有从未处理组并对每个队列分别设置系数的事件研究，
+是另一条干净的途径。
+
+\section{合成控制法}\label{sec:b3:difference-in-differences:synthetic}
+
+有时只有一个单位受到处理：一个国家实现统一，一个州
+通过烟草法律。未处理单位中的任何一组都不必与处理单位平行变动，
+而人为挑选单一比较对象，则可能选中
+得出自己所期望结论的那一个。
+
+\begin{definition}[合成控制法；捐赠池]\label{def:b3:difference-in-differences:synthetic-control}
+\index{合成控制法}\index{捐赠池}
+对于一个处理单位及一组未处理单位，称后者为\emph{捐赠池}，
+\emph{合成控制法}是捐赠池单位的加权平均，权重非负且和为一，
+其权重的选取使其在处理前的结果
+尽可能贴近处理单位的结果。
+在每个后续时期，估计效应即处理单位与其
+合成控制法之间的差距。
+\end{definition}
+
+\begin{proposition}[合成权重]\label{prop:b3:difference-in-differences:synth}
+给定处理单位处理前的结果 $y_1 \in \mathbb R^{T_0}$ 与
+捐赠单位的 $Y_0 \in \mathbb R^{T_0 \times J}$，合成权重是下述问题的解
+$\min_w \lVert y_1 - Y_0 w \rVert^2$，约束条件为 $w_j \ge 0$ 且 $\sum_j w_j = 1$：
+这是单纯形上的最小二乘问题，其解存在，是
+捐赠单位路径凸包中与处理单位路径最接近的点。
+\end{proposition}
+
+\admitted
+存在性由单纯形紧致、目标函数连续得出；
+当捐赠单位的路径仿射无关时，解唯一。实际中，
+路径常被替换为处理前各期结果与预测变量的平均值，
+再由外层的第二个优化对其加权；内层问题
+的形式与上述相同。
+
+约束是该方法的纪律：不对捐赠单位之外进行外推，
+且权重可供读者逐一检验。若允许无约束的权重，回归
+在处理前至少同样好地拟合，但部分
+国家的权重为负，另一些国家的权重超过一。
+
+\begin{record}[统一与西德收入]
+Abadie、Diamond 与 Hainmueller（2015）用十六个其他富裕国家构造了一个合成西德，
+匹配依据为人均收入及其预测变量，
+均取 1990 年前的数据。五个国家获得了权重：奥地利 0.42、美国 0.22、
+日本 0.16、瑞士 0.11 与荷兰 0.09。 % ledger: b3did:adh15.weights
+1990 年后两条路径分离。1990--2003 年间，西德的人均国内生产总值
+平均每年比其\omterm{def:b3:difference-in-differences:synthetic-control}{合成控制法}低约 \usd{1600}，
+约为其 1990 年水平的 8~\%，到 2003 年，合成西德
+比真实西德约富裕 12~\%。 % ledger: b3did:adh15.effect
+（作者于 2025 年发布的勘误指出，美元数字应以当期购买力平价
+美元而非不变价美元表示；百分比不变。）\omterm{def:b3:difference-in-differences:placebo}{安慰剂检验}假设每个
+捐赠国都在 1990 年实现统一，计算得到的
+1990 年后与 1990 年前差距之比均低于西德，西德的该比值约为 16；
+若仅凭运气在 17 个中排名第一，其概率为 $1/17 = 0.059$。 % ledger: b3did:adh15.placebo
+\end{record}
+
+\Cref{lst:b3:difference-in-differences:synth} 对一个模拟地区及二十个捐赠单位运行该方法，
+所有捐赠单位都受两个共同因子驱动，但载荷各不相同，
+因此没有任何单个捐赠单位与处理地区相匹配。
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/synth_demo.py}{1}{30}{权重、处理前拟合、效应与安慰剂排名。}\label{lst:b3:difference-in-differences:synth}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/synth_demo.txt}{真实效应为 $-2$，自第 21 期起。}\label{out:b3:difference-in-differences:synth}
+
+\begin{omchart}{模拟地区及其合成控制法（四个捐赠单位承载了大部分权重）。
+政策自第 21 期开始，真实效应为 $-2$。
+二十个捐赠单位受两个共同因子驱动。}{模拟数据，本章的
+固定随机种子脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=1, xmax=30,
+  xlabel={期数}, ylabel={结果}, ymin=7, ymax=16, legend pos=north west]
+  \draw[guide] (axis cs:20.5,7) -- (axis cs:20.5,16);
+  \addplot[omDef, very thick, no marks] table[x=t, y=treated] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \addplot[omThm, thick, dashed, no marks] table[x=t, y=synthetic] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \legend{处理地区, 合成控制法}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+第 21 期之前两条路径难以区分：均方根差距
+为 0.26。之后，平均差距为 $-1.68$，真实值为 $-2$。 % output: synth_demo
+推断依赖\omterm{def:b3:difference-in-differences:placebo}{安慰剂检验}。依次将每个捐赠单位视为已受处理，
+以其余单位为其构造\omterm{def:b3:difference-in-differences:synthetic-control}{合成控制法}，并计算该单位的
+处理后差距与处理前差距之比。处理地区的比值
+6.8，在 21 个单位中最大；% output: synth_demo
+若政策确实无效，真实单位凭运气排名第一的概率为
+$1/21$，约为 0.05。捐赠单位较少时，任何结果都无法在该水平上显著，
+无论差距多大。
+
+\section{练习}\label{sec:b3:difference-in-differences:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:1}
+阅读开篇图表。
+\begin{enumerate}
+\item 计算各州从二月到十一月的变化，以及
+由图中所列均值计算的双重差分。
+\item 计算新泽西州的变化，以其二月水平的百分比表示。
+\item 用一句话说明虚线所作的假设。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:2}
+Brenland 两个地区在 2023 年的平均小时工资（以 dalen 计）分别为 20 和 24，
+2025 年分别为 21 和 26.5。只有第二个地区在
+2024 年削减了工资税。
+\begin{enumerate}
+\item 计算减税对
+工资效应的双重差分估计值。
+\item 该估计需要什么假设？为检验该假设，应考察什么？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:3}
+在\cref{sec:b3:difference-in-differences:event-study}的\omterm{def:b3:difference-in-differences:event-study}{事件研究法}图中，
+读出 $k = 2$ 处的系数及其置信区间。若前置期系数分别为
+$-0.4$、$-0.3$、$-0.2$ 和 $-0.1$，对应 $k = -5, \dots, -2$，则应得出什么结论？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:4}
+描述两种与平行趋势相矛盾的处理前数据模式，
+以及一种虽两组不同却不与之矛盾的模式。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:5}
+两组商店的平均销售额：A 组（处理组）从 100 增至 120，
+B 组（对照组）从 50 增至 60。
+\begin{enumerate}
+\item 分别计算水平值和对数值的双重差分。
+\item 证明在此处，平行趋势不可能同时在水平值和对数值下成立，
+并说明应如何在两者之间进行选择。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:6}
+利用 NSW 数据计算 1974 年至
+1975 年的安慰剂双重差分，两次时点均在项目实施之前，每次调查都作为对照组。
+\begin{enumerate}
+\item 报告受训者的变化、每次调查的变化，以及两个安慰剂
+估计值及其标准误。
+\item 结果对平行趋势说明了什么，又不能说明什么？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:7}
+工人在收入因暂时性原因下降的一年之后
+进入培训项目。评估者衡量其收入从该年
+到项目结束两年后的变化，并与没有此次下降的对照组相比。
+\omterm{def:b3:difference-in-differences:did}{双重差分估计量}在哪个方向上有偏？
+若改选更早的“处理前”年份，会有何帮助？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:8}
+两个规模相同的组在第 1、2、3 期被观测。E 组
+从第 2 期起受处理，L 组从第 3 期起受处理；不存在从未受处理的组。
+E 组的效应在第 2 期为 $\tau$，第 3 期为 $\tau + \gamma$（此处 $\gamma$ 为
+效应的增长）；L 组的效应在第 3 期为 $\tau$。
+\begin{enumerate}
+\item 计算六个单元格中各自的双重去均值处理虚拟变量。
+\item 证明\omterm{def:b3:panel-data:twfe}{双向固定效应}系数等于 $\tau - \gamma/2$。
+\item 给出两者均为正的 $\tau$ 与 $\gamma$ 的取值，使
+该系数为负。哪一个单元格获得负权重？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:9}
+Kestria 仅在其两个西部省份提高燃油的销售税。提出
+一个安慰剂组、一个安慰剂结果变量与一个安慰剂时点，用于
+对燃油销售影响的双重差分研究，并说明
+各自能排除什么。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:10}
+模拟\omterm{def:b3:difference-in-differences:event-study}{事件研究法}图的设计，但令各单位在政策实施前一期作出反应，
+且在 $k = -1$ 处效应为 0.3。
+\begin{enumerate}
+\item 以 $k = -1$ 为基期估计事件研究，并报告
+$k = -3, -2, 0, 1, 2$ 处的系数。
+\item 以 $k = -2$ 为基期重新估计，并解释两者的差异。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:11}
+一个处理地区在两个处理前期的结果分别为 4 和 6。三个捐赠地区
+的数据为 $(2, 4)$、$(6, 6)$ 和 $(4, 10)$。
+\begin{enumerate}
+\item 求\omterm{def:b3:difference-in-differences:synthetic-control}{合成控制法}的权重，并验证其恰好复现
+处理前的路径。
+\item 处理后，该地区的结果为 5，三个捐赠地区的结果分别为 3、7
+和 9。估计该效应。
+\item 该方法为何禁止负权重？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:12}
+某州为 65 岁及以上人群引入医疗保险。该州老年人
+相对其他州老年人的双重差分，
+可能因全州性冲击以不同方式影响老年人而产生偏误。
+\begin{enumerate}
+\item 写出三重差分估计量，它同时利用两类州中
+65 岁以下的人群。
+\item 说明它所需的假设，并证明该假设弱于
+仅针对老年人的\omterm{def:b3:difference-in-differences:parallel-trends}{平行趋势假设}。
+\end{enumerate}
+\end{exercise}
+
+\section{问题：Kestria 边境税}\label{sec:b3:difference-in-differences:problem}
+
+\begin{problem}[{周末问题——Kestria 边境税}]\label{pb:b3:difference-in-differences:border}
+Kestria（虚构）有十二个省。2019 年，它提高了
+西部三个省 W1--W3 的销售税，这些省与 Brenland 接壤，在那里购物
+相对变得更便宜；2021 年，它提高了东部三个省 E1--E3 的销售税；
+北部六个省 N1--N6 仍维持原税率。一位统计学家掌握了
+2014--2024 年每省 50 家商店年销售额的对数，并计算
+下列表格。标准误按省聚类。 % figdata: kestria_*
+
+\smallskip
+\noindent\begin{minipage}[t]{0.4\linewidth}
+\centering\small 对数销售额均值\par\smallskip
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/group/.style={column name={组别}, column type=l, string replace={north}{北}, string replace={west}{西}},
+  columns/y2018/.style={column name={2018}, string type=false, numeric type, fixed, precision=4, zerofill},
+  columns/y2020/.style={column name={2020}, string type=false, numeric type, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_means.csv}
+
+\medskip
+W1 的合成控制\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/donor/.style={column name={捐赠省}, string type, column type=l},
+  columns/weight/.style={column name={权重}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small 西部与北部对比\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/k/.style={column name={$k$}, int detect},
+  columns/est/.style={column name={系数}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_event.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small 差距：W1 减去合成\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/year/.style={column name={年份}, int detect, /pgf/number format/set thousands separator={}},
+  columns/gap/.style={column name={差距}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth_gap.csv}
+\end{minipage}
+
+\smallskip
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/estimator/.style={column name={税收效应的估计量}, string type, column type=l, string replace={clean comparisons with the north}{与北方的清晰比较}, string replace={true average effect}{真实平均效应}, string replace={two by two (2018 and 2020)}{两两比较（2018年和2020年）}, string replace={two-way fixed effects (all provinces)}{\omterm{def:b3:panel-data:twfe}{双向固定效应}（全部省份）}},
+  columns/est/.style={column name={估计值}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=4, zerofill, empty cells with={——}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_estimates.csv}
+\end{center}
+\omterm{def:b3:difference-in-differences:event-study}{事件研究法}只用西部和北部的商店，并控制商店效应与年份
+效应，以 $k = -1$（2018 年）为参照。“干净”估计量对所有处理省份和年份取平均，
+即每个处理省份自上一个未处理年份以来的变化，减去北部的变化。
+数据为虚构，因此处理组商店年份上的真实平均效应已知，
+即最后一行。
+
+\medskip\noindent\textbf{第一部分——两组，两年。}
+\begin{enumerate}
+\item 由均值表计算每组从 2018 年到 2020 年的变化，
+并计算双重差分。
+\item 将其换算为销售额的百分比变化。
+\item 利用聚类标准误，给出 95~\% 的置信区间。
+\item 标准误基于多少个聚类？为什么这是一个值得担心的问题？
+\item 西部的均值在 2018 年就已低于北部。这是否威胁到
+该估计？
+\item 指出 2019--2020 年间除税收之外的一个事件，它会使该估计产生偏误，
+并说明偏误的方向。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——\omterm{def:b3:difference-in-differences:event-study}{事件研究法}。}
+\begin{enumerate}[resume]
+\item 计算每个前置期的 $t$ 统计量。前置期的结果说明了什么？
+\item $k = 1$ 处的系数等于第一部分中的双重差分。
+请解释其原因。
+\item 描述滞后期从 $k = 0$ 到 $k = 5$ 的路径，并给出一个经济学理由，
+解释跨境购物的效应为何可能
+在两到三年间逐渐增大。
+\item $k = 4$ 处的滞后期的标准误比其他各期都大。为什么
+距事件较远的估计会更不精确？
+\item 假设消费者在 2018 年年中就得知了这项税收，并在其实施前
+囤了货。那么，考虑到参照年份，系数会如何变化？
+\item 为什么本事件研究不包括东部省份？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——向东部推广。}
+\begin{enumerate}[resume]
+\item 对全部十二个
+省份做\omterm{def:b3:panel-data:twfe}{双向固定效应}回归时，进行了哪些比较？请指出三种类型。
+\item 其中哪一种是被禁止的比较，它为何在
+本例中使估计偏向零？
+\item 计算\omterm{def:b3:panel-data:twfe}{双向固定效应}的偏误占真实效应的百分比。
+\item “干净”估计量与真值的差距在 0.001 之内。它
+避开了哪些比较？
+\item 比较两组两期估计量与\omterm{def:b3:panel-data:twfe}{双向固定效应}估计量的标准误。
+较小的那个是否构成偏好\omterm{def:b3:panel-data:twfe}{双向固定效应}的理由？
+\item 若效应从第一年起便恒定不变，\omterm{def:b3:panel-data:twfe}{双向
+固定效应}会有偏误吗？请解释。
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——单个省份。}
+\begin{enumerate}[resume]
+\item 验证 W1 的合成权重之和为一，并说明有
+多少个捐赠省被分配了权重。
+\item 计算 2014--2018 年差距的均方根。
+\item 计算 2021--2024 年差距的均值，并将其与西部
+同期的事件研究滞后期进行比较。
+\item 给出一个理由，说明 W1 的效应为何可能
+大于西部省份的平均水平。
+\item 计算 2019--2024 年差距的均方根，以及
+事后期与事前期数值之比。
+\item 若有六个捐赠省，安慰剂秩检验能给出的最小 $p$值
+是多少？排名第 1、共 7 个，是否是强证据？
+\item 为什么\omterm{def:b3:difference-in-differences:synthetic-control}{捐赠池}应排除东部省份？
+\item 陈述本题结果：四种估计量各自给出的税收对
+西部商店销售额的效应，并说明你会报告哪一个。
+\end{enumerate}
+\end{problem}

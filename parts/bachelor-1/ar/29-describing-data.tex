@@ -1,0 +1,385 @@
+\chapter{وصف البيانات}\label{ch:b1:describing-data}
+
+في عام 1978 كان متوسط دخل 2\,490 رجلًا أمريكيًّا من لوحة أسر معيشية 21\,554
+دولارًا بأسعار عام 1982، وكان $51.4\%$ منهم يكسبون أقل من ذلك المتوسط.
+(تقيس عينات هذا الفصل والفصول الثلاثة التالية الأجور بدولارات
+عام 1982.) % ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+في الولايات المتحدة عام 2022 كان لأغنى واحد في المئة من السكان متوسط دخل
+يساوي 9.37 مرة الوسيط. % figdata: pip_stats
+المتوسط ملخّص جيد للتوزيع المتماثل، وملخّص رديء لتوزيع
+ملتوٍ، والدخول ملتوية. يصف هذا الفصل البيانات قبل أي
+نموذج: التوزيعات ومركزها وانتشارها، وكيف يتحرك متغيّران
+معًا، وكيف تختلف المتوسطات عبر الفئات --- والمزالق في كلٍّ منها.
+
+\begin{openingchart}{متوسط الدخل للفرد في كل واحد في المئة من السكان،
+الولايات المتحدة، 2022، بالدولار في اليوم بقوة شرائية عام 2021، على محور عادي (يسار)
+ومحور لوغاريتمي (يمين).}{البنك الدولي، منصة الفقر
+وعدم المساواة (المئينات)}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={واحد في المئة من السكان}]
+  \nextgroupplot[ylabel={دولار في اليوم}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+على المحور العادي تتزاحم أربعة أخماس السكان الدنيا معًا، وينفرد
+الواحد في المئة الأعلى وحده عند 629 دولارًا في اليوم. على المحور اللوغاريتمي،
+تتساوى المسافات المتساوية في نسب متساوية: الوسيط، 67 دولارًا، يعادل 2.7 مرة
+المئة العاشر و0.4 مرة المئة التسعين. % figdata: pip_stats
+
+\begin{recall}
+تعرّفنا في سلسلة الرياضيات إلى المتوسط والوسيط والأرباع والتباين والانحراف المعياري،
+منحنى لورنز ومعامل جيني والحصص العليا
+في المدرسة. وتُعرض بايثون وباندس في \cref{ch:b1:economic-data-python}.
+\end{recall}
+
+\begin{measure}[الدخل في مسح]
+تأتي دخول الشكل الافتتاحي من مسح للأسر المعيشية. يُقسَم دخل الأسرة المعيشية
+على عدد أفرادها، وهذا يفترض أن كل فرد في الأسرة المعيشية
+يتقاسم أفرادها الدخل بالتساوي؛ والأسر الثرية أقل ميلًا إلى الإجابة،
+فقد يكون ذيل التوزيع عند الأعلى أنحف من اللازم. % ledger: b1:pip-methods
+تعطي السجلات الضريبية، التي تبلغ الأعلى بصورة أفضل، حصصًا عليا أكبر.
+\end{measure}
+
+\section{المدرجات التكرارية والكميات}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[المدرج التكراري]\label{def:b1:describing-data:histogram}
+\index{المدرج التكراري}
+\emph{المدرج التكراري} يقسّم مدى المتغيّر إلى فئات، ويرسم فوق
+عمودًا فوق كل فئة مساحته حصة المشاهدات فيها، فيكون ارتفاعه
+يساوي الحصة مقسومة على عرض الفئة، وهو \emph{الكثافة}، بحيث تساوي المساحات
+مجموعها 1 أيًّا كانت العروض.
+\end{definition}
+
+\begin{definition}[دالة التوزيع التجريبية]\label{def:b1:describing-data:edf}
+\index{دالة التوزيع التجريبية}
+\emph{دالة التوزيع التجريبية} لعينة $x_1, \dots, x_n$ هي
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$، وهي حصة المشاهدات عند $t$ أو دونها.
+\end{definition}
+
+\begin{definition}[الكمية، المئين]\label{def:b1:describing-data:quantile}
+\index{الكمية}\index{المئين}
+\emph{الكمية} من الرتبة $p$ هي أصغر قيمة $t$ بحيث $\hat F(t) \ge p$ (أو
+استيفاء بين مشاهدتين، كما يفعل باندس افتراضيًّا)،
+و\emph{المئين} رقم $p$ هو الكمية من الرتبة $p/100$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{مدرج تكراري في صورة جدول للكثافات،
+وخمس كميات.}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{ذيل طويل نحو اليمين: عدد قليل من الرجال
+يزيد دخلهم على 100\,000 دولار، وعُشرهم عند الصفر.}\label{out:b1:describing-data:histogram}
+
+\section{المتوسط والتباين والالتواء}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[الالتواء]\label{def:b1:describing-data:skewness}
+\index{الالتواء}
+\emph{الالتواء} لعينة هو $\frac1n\sum_i (x_i - \bar x)^3/s^3$، حيث $s^2 = \frac1n\sum_i (x_i - \bar x)^2$:
+موجب عندما يكون الذيل الأيمن أطول، وسالب عندما يكون الأيسر أطول،
+وصفر لتوزيع متماثل.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{العزوم الثلاث الأولى للأجور،
+ولوغاريتمها.}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{أجور موجبة ملتوية نحو اليمين
+($1.645$)؛ ولوغاريتمها ملتوٍ نحو اليسار ($-1.913$).}\label{out:b1:describing-data:moments}
+
+يقلّص اللوغاريتم الذيل الأيمن الطويل، لكنه يمدّ الذيل الأيسر:
+فرجلٌ ذو أجر موجب منخفض جدًّا يقع بعيدًا تحت الآخرين على
+مقياس لوغاريتمي. وفي مسح Brenland، حيث لا يقترب دخل أي أسرة من الصفر،
+يبلغ التواء لوغاريتم \omterm{def:b1:national-accounts-in-depth:gni}{الدخل المتاح} $-0.123$، مقابل $1.436$ للدخل
+نفسه (مسألة نهاية الأسبوع). % computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+يتوقف ما إذا كان اللوغاريتم يجعل التوزيع متماثلًا على ذيله الأيسر
+بقدر ما يتوقف على ذيله الأيمن.
+
+\section{التباين المشترك ومعامل الارتباط}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[التباين المشترك للعينة، معامل الارتباط]\label{def:b1:describing-data:correlation}
+\index{التباين المشترك للعينة}\index{معامل الارتباط}
+\emph{التباين المشترك للعينة} بين $x$ و$y$ هو $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$؛
+و\emph{معامل الارتباط} هو $r = s_{xy}/(s_x s_y)$.
+\end{definition}
+
+\begin{proposition}[مدى معامل الارتباط]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$، ويكون $|r| = 1$ إذا وفقط إذا وقعت النقاط على خط مستقيم
+ليس أفقيًّا ولا رأسيًّا.
+\end{proposition}
+
+\begin{proof}
+لتكن $a_i = x_i - \bar x$ و$b_i = y_i - \bar y$. بمتراجحة كوشي–شوارتز،
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$، ومنه $s_{xy}^2 \le s_x^2 s_y^2$ و$r^2 \le 1$. تتحقق المساواة عندما
+$b = \lambda a$ لبعض $\lambda \ne 0$، أي $y_i - \bar y = \lambda(x_i - \bar x)$ لكل $i$.
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{التباين المشترك \omterm{def:b1:describing-data:correlation}{ومعامل الارتباط}
+يدويًّا وباستخدام pandas، وارتباط لا يرصد القطع المكافئ.}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{الأجور في 1975 و1978:
+$r = 0.73$. قطع مكافئ: $r$ قريب من 0.}\label{out:b1:describing-data:covariance}
+
+يقيس الارتباط مدى قرب النقاط من خط مستقيم. ولا
+يقول شيئًا عن علاقة غير خطية: على مدًى متماثل، $v = u^2$
+يتحدّد بالكامل من $u$، ويكون الارتباط قريبًا من الصفر.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small ثلاث عينات من 200 نقطة، مُولَّدة ببذرة عشوائية ثابتة: قريبة من خط مستقيم، وسحابة،
+وقطع مكافئ ارتباطه قريب من الصفر، مع أنّ $y$ دالة في $x$.
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{المتوسطات الشرطية}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[المتوسط الشرطي (في البيانات)]\label{def:b1:describing-data:conditional-mean}
+\index{المتوسط الشرطي}
+\emph{المتوسط الشرطي} للمتغيّر $y$ بشرط $x = a$ في عينة هو متوسط $y$ على
+المشاهدات التي فيها $x = a$؛ وبوصفه دالة في $a$، يصف كيف يتغيّر متوسط
+$y$ مع $x$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{متوسط الأجر والوسيط
+حسب سنوات التعليم.}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{يرتفع الأجر مع
+التعليم، مع انخفاض عند 11 سنة وقفزة عند 12 سنة.}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{متوسط الأجر في 1978 حسب سنوات التعليم، عينة المقارنة PSID
+عينة: 2\,307 من الرجال الذين تتراوح سنوات تعليمهم بين 8 و17 سنة (الأعداد فوق
+الأعمدة).}{لالوند (1986) وديهيجا
+ووهبة (1999)، من عينات بيانات National Supported Work}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={سنوات التعليم}, ylabel={متوسط الأجر (بدولارات 1982)},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+جُمعت العينات لاختبار ما إذا كانت الطرق غير التجريبية قادرة
+على إعادة نتيجة التجربة (لالوند 1986؛ ديهيجا ووهبة
+1999). % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+المتوسطات الشرطية تصف فقط؛ أمّا ما إذا كانت سنة التعليم تُحدث
+القفزة من $16\,153$ إلى $20\,564$ دولارًا بين 11 و12 سنة فهو موضوع
+\cref{ch:b1:simple-regression}.
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{المزالق}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[أثر التكوين، مفارقة سيمبسون]\label{def:b1:describing-data:simpson}
+\index{أثر التكوين}\index{مفارقة سيمبسون}
+\emph{أثر التكوين} هو تغيّر أو فرق في متوسط إجمالي
+ينشأ من حصص المجموعات لا من المتوسطات داخلها.
+\emph{مفارقة سيمبسون} حالتُها المتطرفة: مقارنة تسير في اتجاه واحد داخل كل
+مجموعة وفي الاتجاه المعاكس على المستوى الإجمالي.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{الأسر الأكبر سنًّا والأسر الأصغر سنًّا
+في مسح Brenland، على المستوى الإجمالي وداخل الأسر العاملة وغير العاملة.}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{للأسر الأكبر سنًّا دخل أعلى
+داخل كل مجموعة، وأقل على المستوى الإجمالي.}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={غير عاملة, عاملة, الكل}, ylabel={متوسط الدخل المتاح \babelsublr{(dalen)}}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{{\foreignlanguage{arabic}{رب الأسرة دون 50}}, {\foreignlanguage{arabic}{رب الأسرة 50 أو أكثر}}}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:simpson}{مفارقة سيمبسون} في مسح Brenland: داخل الأسر غير العاملة وداخل
+الأسر العاملة، والأسر التي رؤوسها أكبر سنًّا لديها دخل أعلى؛ أما على المستوى
+الإجمالي فلديها دخل أقل، لأنّ $51.7\%$ منها لا تعمل، مقابل $5.6\%$ من غيرها.}
+\end{omfigure}
+
+\begin{record}[القبول حسب الأقسام]
+في 1973 قبلت الأقسام الستة الأكبر في كلية للدراسات العليا $44.5\%$ من
+2\,691 من المتقدّمين الذكور و$30.4\%$ من 1\,835 من المتقدّمات الإناث. % ledger: b1:bickel1975
+قسمًا قسمًا تلاشت الفجوة إلى حدٍّ كبير: فقد كانت النساء قد تقدّمن
+بنسبة أكبر إلى الأقسام التي قبلت حصة صغيرة من مجموع
+المتقدّمين. أظهرت الأرقام المجمّعة نمطًا لم تُظهره قرارات الأقسام
+نفسها (بيكل وهامل وأوكونيل 1975).
+\end{record}
+
+\begin{definition}[المقيد من الأعلى، المحجوب]\label{def:b1:describing-data:top-coding}
+\index{المقيد من الأعلى}\index{المحجوب}
+يكون المتغيّر \emph{المقيد من الأعلى} حين تُسجَّل القيم التي تتجاوز سقفًا عند هذا السقف.
+وبوجه أعمّ، يكون المتغيّر \emph{المحجوب} حين تكون القيم التي تتجاوز حدًّا معلومةً فقط
+بأنها تقع وراء ذلك الحدّ.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{ربع العيّنة عند
+السقف.}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{سُجِّل 4\,145 رجلًا عند 25\,564.70
+دولارًا: المتوسط المسجَّل حدٌّ أدنى.}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{الأجور عام 1978 بدولارات 1982، الكثافة لكل 100\,000
+دولار، فئاتٌ بعرض 2\,000 دولار: عيّنة المقارنة من PSID (باللون الأزرق) وعيّنة المقارنة من CPS (باللون الأحمر)،
+والقيم التي تتجاوز 60\,000 تُوضع في الفئة الأخيرة.}{عينات مقارنة من
+\babelsublr{National Supported Work}}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={الأجور عام 1978 (بدولارات 1982)}, ylabel={الكثافة}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+تحتوي قمّة عينة CPS عند سقفها على ربع الرجال. وكلُّ متوسط،
+أو تباين أو انحدار يُحسب عليها يعامل 25\,564.70 دولارًا بوصفها
+أجورَهم.
+
+\begin{definition}[القيمة الشاذة، المتوسط المقتطع]\label{def:b1:describing-data:outlier}
+\index{القيمة الشاذة}\index{المتوسط المقتطع}
+\emph{القيمة الشاذة} هي مشاهدة بعيدة عن معظم البيانات. أمّا
+\emph{المتوسط المقتطع عند $\alpha$} يُسقط نسبةً $\alpha$ من المشاهدات عند كل طرف
+ويُحسب متوسط الباقي.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{يتحرّك المتوسط بمشاهدة واحدة؛
+أمّا الوسيط \omterm{def:b1:describing-data:outlier}{والمتوسط المقتطع} فبالكاد.}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{حذفُ رجلٍ واحدٍ من 445 يُنقص
+المتوسطَ بمقدار 124 دولارًا والوسيطَ بمقدار 29.}\label{out:b1:describing-data:trimmed}
+
+\section*{تمارين}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+من جدول المخطط الافتتاحي، بلغ دخل \omterm{def:b1:describing-data:quantile}{المئين} الخمسين للأمريكيين 67.15
+دولارًا يوميًّا عام 2022، \omterm{def:b1:describing-data:quantile}{والمئين} التسعين 169.65. % figdata: pip_stats
+أوجد النسبة بينهما، وبيّن موضع كلٍّ منهما على اللوحة اللوغاريتمية.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+أوجد المتوسط والوسيط للأعداد $2$، $3$، $3$، $4$، $18$. أيّهما يصف القيمة النموذجية؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+لمتغيّرين تباينٌ مشترك يساوي 12، وانحرافاهما المعياريان 3 و5.
+أوجد \omterm{def:b1:describing-data:correlation}{معامل الارتباط} بينهما.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+ينخفض متوسط الأجر في بلدٍ ما في سنةٍ يرتفع فيها أجرُ كلّ
+مهنةٍ. سمِّ الفخَّ، وقدِّم آليةً تُفسِّره.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+بالنسبة إلى الرجال من عيّنة PSID الذين يكسبون 5\,000 دولار على الأقل، احسب \omterm{def:b1:describing-data:skewness}{الالتواء}
+للأجور ولوغاريتمها، وقارِن ذلك بما في \cref{out:b1:describing-data:moments}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+استبدِل القيم المقيَّدة بالسقف في عينة CPS بما يعادل 1.5 مرة من السقف. بكم يتغيّر
+المتوسط؟ وماذا عن الوسيط؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+من \cref{out:b1:describing-data:groups}، أوجد الزيادة في متوسط الأجور عند الانتقال من 11 إلى 12
+سنةً من التعليم، والزيادة من 12 إلى 16 سنةً لكلِّ سنة.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+برهِن \cref{prop:b1:describing-data:range} دون استخدام متباينة كوشي--شفارتز، مستعملًا
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+ينتقل مليارديرٌ إلى بلدةٍ عدد سكانها 10\,000 شخص. توقَّع التغيّر في
+متوسط الثروة ووسيطها.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+يقبل القسم A 80 من 100 متقدّم ذكر و18 من 20 متقدّمة أنثى؛
+ويقبل القسم B 10 من 50 متقدّمًا ذكرًا و30 من 130 متقدّمة أنثى. احسب
+نسب القبول حسب القسم وإجمالًا، وفسِّر ذلك.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+بيّن أنّ $\bar x$ يُصغِّر $\sum_i (x_i - c)^2$ بالنسبة إلى $c$، وأنّ الوسيطَ يُصغِّر
+$\sum_i |x_i - c|$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+تُبلِغ دراسة عن معامل ارتباط قدره $0.1$ بين متغيّرين. ما
+المشاهدةُ التي تُظهر أنّ علاقةً قويةً تقف وراءه؟
+\end{exercise}
+
+\section{مسألة: مسح الأسر المعيشية في Brenland}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- مسحٌ موصوف}]\label{pb:b1:describing-data:survey}
+مسح الأسر المعيشية في Brenland لعام 2025 (مُتخيَّل) يضمّ 2\,000 أسرة معيشية، مع
+\omterm{def:b1:national-accounts-in-depth:gni}{الدخل المتاح} والإجمالي، وعمر ربّ الأسرة وتعليمه وساعات عمله،
+وحجم الأسرة المعيشية. تأتي كل إجابة من نصٍّ برمجي.
+
+\medskip\noindent\textbf{الجزء الأول --- التوزيع.}
+\begin{enumerate}
+  \item أعطِ تكرارات \omterm{def:b1:national-accounts-in-depth:gni}{الدخل المتاح} في فئات عرضها 10\,000~dalen.
+  \item أعطِ تكرارات $\log_{10}$ للدخل المتاح في فئات عرضها $0.2$ من $3.8$ إلى $5$.
+  \item أيُّ المدرجين التكراريين أقرب إلى التماثل؟
+  \item أعطِ المتوسط والوسيط.
+  \item ما حصة الأسر التي يقل دخلها عن المتوسط؟
+  \item لماذا يزيد المتوسط على الوسيط؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- العزوم والكميات.}
+\begin{enumerate}[resume]
+  \item أعطِ الانحراف المعياري \omterm{def:b1:describing-data:skewness}{والالتواء}.
+  \item أعطِ \omterm{def:b1:describing-data:skewness}{الالتواء} للوغاريتم.
+  \item أعطِ المئينَين العاشر والتسعين ونسبتهما.
+  \item ما حصة \omterm{def:b1:national-accounts-in-depth:gni}{الدخل المتاح} كلّه التي تذهب إلى العُشر الأعلى من الأسر؟
+  \item لماذا قد يقلّل المسح من تلك الحصة؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- الدخل والتعليم.}
+\begin{enumerate}[resume]
+  \item أعطِ متوسط الدخل الإجمالي لأرباب الأسر الذين لديهم أقل من 12 سنة تعليم، و12 سنة، ومن 13 إلى 15 سنة،
+    و16 سنة تعليم فأكثر.
+  \item أعطِ معامل ارتباط التعليم بالدخل الإجمالي،
+    وبلوغاريتمه.
+  \item لماذا قد يقلّل \omterm{def:b1:describing-data:correlation}{معامل الارتباط} من مدى الصلة بين التعليم والدخل،
+    أي إلى أيّ حدّ يرتبطان؟
+  \item هل يُظهر الجدول أنّ التعليم يرفع الدخل؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- المفارقة.} تُقسَّم الأسر بحسب عمر ربّ الأسرة (أقل من 50، أو 50 فأكثر)
+وبحسب ما إذا كان ربّ الأسرة يعمل أم لا.
+\begin{enumerate}[resume]
+  \item أعطِ متوسط \omterm{def:b1:national-accounts-in-depth:gni}{الدخل المتاح} لكل فئة عمرية، بصورة إجمالية.
+  \item أعطِ المتوسطات الأربعة داخل الأسر العاملة وغير العاملة.
+  \item أعطِ نسبة العاملين في كل فئة عمرية.
+  \item أعِد بناء كل متوسط إجمالي بوصفه متوسطًا مرجّحًا للمتوسطات داخل الفئات.
+  \item احسب متوسط الأسر الأكبر سنًّا لو عملت بالقدر نفسه الذي تعمل به الأسر الأصغر سنًّا.
+  \item أيُّ مقارنة تجيب عن سؤال ``هل تمتلك الأسر الأكبر سنًّا دخلًا أعلى
+    عندما تعمل؟''
+  \item أيُّ مقارنة تجيب عن سؤال ``هل تمتلك الأسر الأكبر سنًّا دخلًا أعلى؟''
+  \item سمِّ الفخّ.
+  \item ماذا يستنتج القارئ الذي ينظر إلى المتوسطات الإجمالية وحدها؟
+  \item اذكر النتيجة.
+\end{enumerate}
+\end{problem}

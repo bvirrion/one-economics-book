@@ -1,0 +1,601 @@
+\chapter{Trabalho empírico crível}\label{ch:b3:credible-empirical-work}
+
+Os cinco primeiros capítulos construíram desenhos que permitem identificar um efeito causal:
+instrumentos, painéis, diferenças em diferenças, descontinuidades. Um desenho é
+uma promessa sobre um estudo. A economia, como todo campo empírico, aprende a partir de
+muitos estudos, e o que ela aprende depende de quais estudos são realizados, quais
+análises são relatadas e quais resultados são publicados. Se resultados significativos
+são publicados e outros não, o registro publicado pode estar errado mesmo quando
+todo estudo nele é honesto. Este capítulo mede o tamanho desse problema
+na economia, apresenta as ferramentas que o detectam e as práticas que o limitam,
+e termina com a escala segundo a qual este livro gradua as evidências daqui em diante.
+
+\begin{openingchart}{Simulação: as estatísticas $z$ absolutas de 6\,000
+estudos, cada um com seu próprio efeito verdadeiro e tamanho amostral (barras claras), e dos
+2\,663 que são publicados (barras escuras) quando todo estudo com $|z| > 1.96$ é
+publicado e os demais uma vez em cada quatro. Intervalos de largura 0.245, de modo que 1.96 seja
+uma borda de intervalo.}{Simulação dos autores (semente 1996)}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.42\linewidth, xmin=0, xmax=5.9,
+  ymin=0, ymax=800, xlabel={Estatística $z$ absoluta}, ylabel={Estudos por intervalo},
+  xtick={0,1,1.96,3,4,5}, xticklabels={0,1,1.96,3,4,5}, legend pos=north east]
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!20, draw=omDef!50]
+    table[x=z, y=all] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!75, draw=omDef]
+    table[x=z, y=published] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \draw[guide] (axis cs:1.96,0) -- (axis cs:1.96,800);
+  \legend{todos os estudos, publicados}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+As barras claras caem suavemente: a maioria dos estudos é pequena, a maioria dos efeitos verdadeiros é
+modesta, e as estatísticas $z$ próximas de zero são as mais comuns. As barras escuras não.
+Abaixo de 1.96 elas são um quarto das claras; acima dele são
+todas, e o registro publicado tem um precipício exatamente onde um teste de significância
+traça sua linha. Na simulação, 27~\% de todos os estudos são significativos, e
+61~\% dos publicados. % figdata: filter_meta
+Coleções reais de estatísticas de teste publicadas têm esse aspecto. Em cerca de 50\,000
+testes publicados em três periódicos líderes de economia, Brodeur e coautores encontram
+a distribuição dos $p$-valores com formato de camelo de duas corcovas, com $p$-valores
+entre 0.25 e 0.10 ausentes. % ledger: b3ce:blsz.camel
+O restante do capítulo pergunta o que esse filtro faz com as estimativas, como detectá-lo
+e o que fazer a respeito.
+
+\begin{recall}
+O volume do ano 1 definiu testes, $p$-valores e o poder de um teste, e
+mostrou o que acontece quando muitos testes são feitos de uma só vez. O volume do ano 2 nomeou
+\emph{busca de especificação}: testar várias especificações e relatar as
+que funcionam. Os capítulos~\ref{ch:b3:instrumental-variables}
+a~\ref{ch:b3:regression-discontinuity} apresentaram os desenhos cujos resultados são
+avaliados no fim deste capítulo.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b3:credible-empirical-work:symbols}
+$\beta$ é um efeito verdadeiro e $\hat\beta$ uma estimativa dele, com erro padrão
+$s$; $z = \hat\beta/s$; $c = 1.96$ é o valor crítico. $\phi$ e $\Phi$ são a
+densidade e a função de distribuição normal padrão, e $\lambda(a) =
+\phi(a)/(1 - \Phi(a))$. Na \omterm{def:b3:credible-empirical-work:meta-analysis}{meta-análise}, o estudo $i$ relata $\hat\beta_i$ com
+erro padrão $s_i$, e $\tau^2$ é a variância dos efeitos verdadeiros entre
+estudos (não uma alíquota de imposto).
+\end{notation}
+
+\section{Como os resultados são publicados}\label{sec:b3:credible-empirical-work:publication}
+
+Um estudo é planejado, executado, analisado e redigido; então um periódico decide. Em
+cada etapa, um resultado significativo leva vantagem: pesquisadores têm mais chances de
+redigi-lo, pareceristas mais propensos a achá-lo interessante, editores mais propensos a
+aceitá-lo. Nada disso exige desonestidade.
+
+\begin{definition}[Viés de publicação]\label{def:b3:credible-empirical-work:publication-bias}
+\index{viés de publicação}
+\emph{Viés de publicação} é a diferença entre a média das estimativas publicadas
+de um efeito e o próprio efeito, criada quando a publicação de um resultado depende de seu
+sinal, de seu tamanho ou de sua significância estatística.
+\end{definition}
+
+\begin{proposition}[O filtro de significância infla as estimativas publicadas]\label{prop:b3:credible-empirical-work:filter}
+Seja $\hat\beta \sim N(\beta, s^2)$ com $\beta > 0$, e suponha-se que a estimativa só seja publicada se
+$\hat\beta/s > c$. Defina-se $a = c - \beta/s$. Então a
+probabilidade de publicação é o poder $1 - \Phi(a)$, e
+\[
+  \E[\hat\beta \mid \text{publicado}] = \beta + s\,\lambda(a) > \beta .
+\]
+\end{proposition}
+
+\begin{proof}
+Escreva-se $\hat\beta = \beta + s u$ com $u \sim N(0, 1)$. A estimativa é publicada
+quando $u > a$, o que tem probabilidade $1 - \Phi(a)$. Então $\E[\hat\beta \mid u > a]
+= \beta + s\,\E[u \mid u > a]$, e
+\[
+  \E[u \mid u > a] = \frac{1}{1 - \Phi(a)} \int_a^\infty u\,\phi(u)\, du
+  = \frac{\bigl[-\phi(u)\bigr]_a^\infty}{1 - \Phi(a)} = \frac{\phi(a)}{1 - \Phi(a)},
+\]
+usando $\phi'(u) = -u\phi(u)$. Como $\phi(a) > 0$, o termo é positivo.
+\end{proof}
+
+O tamanho do viés é $s\,\lambda(a)$: ele cresce com o erro padrão, de modo que os
+menores estudos são os mais exagerados, e ele é maior quando o poder é baixo.
+
+\begin{model}{O filtro de significância}
+\assumes Os estudos estimam um efeito sem viés; um estudo é publicado se sua
+estimativa for significativa, e caso contrário com probabilidade menor.
+\predicts Um amontoado de estatísticas de teste publicadas logo acima do valor crítico
+e um vão logo abaixo dele; estimativas publicadas maiores que o efeito verdadeiro, em
+maior medida nos estudos pequenos; estimativas que crescem com seus erros padrão ao longo de uma
+literatura.
+\tested Coleções de estatísticas de teste publicadas em economia mostram o vão abaixo
+do valor crítico; em 159 literaturas, a maioria dos efeitos relatados é maior
+do que os dos estudos com poder adequado da mesma literatura.
+\breaks Não é a única razão para o amontoado: a busca de especificação o produz
+também, dentro dos estudos, e os dois são difíceis de distinguir nos números publicados.
+Onde resultados nulos são desejados --- uma \omterm{def:b3:credible-empirical-work:replication}{replicação}, uma política que se afirma não
+funcionar --- o filtro pode atuar no sentido oposto.
+\end{model}
+
+\section{Busca de especificação e o jardim dos caminhos bifurcados}\label{sec:b3:credible-empirical-work:forking}
+
+Mesmo antes de uma revista decidir, a análise já fez escolhas. Qual desfecho?
+Quais controles? Qual amostra? O que fazer com valores atípicos? Cada escolha costuma ser
+defensável, e um pesquisador que as faz depois de ver os dados pode, sem pretender,
+seguir o caminho que dá o resultado mais claro.
+
+\begin{proposition}[Muitos testes independentes]\label{prop:b3:credible-empirical-work:many}
+Se $k$ testes independentes forem realizados ao nível de 5~\% e toda hipótese nula for
+verdadeira, a probabilidade de que ao menos um seja significativo é $1 - 0.95^k$.
+\end{proposition}
+
+\begin{proof}
+Cada teste não é significativo com probabilidade 0.95; por independência, todos os $k$ não são
+significativos com probabilidade $0.95^k$; ao menos um é significativo com a
+probabilidade complementar.
+\end{proof}
+
+Para $k = 16$, a fórmula dá 0.56. Os caminhos de uma mesma análise não são
+independentes --- usam os mesmos dados ---, de modo que o valor verdadeiro é menor, mas
+continua muito acima de 5~\%. O diagrama mostra dezesseis caminhos para uma pergunta simples, e
+a \cref{lst:b3:credible-empirical-work:forking} percorre-os em dados nos quais o
+tratamento não faz nada.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.24cm, font=\scriptsize]
+  \node[anchor=east] (r) at (0,0) {dados};
+  \foreach \i/\lab in {0/resultado, 1/controles, 2/amostra, 3/extremos}
+    \node[font=\scriptsize\itshape] at (1.6*\i+1.3, 9.6) {\lab};
+  \foreach \a in {-1,1} {
+    \draw (0,0) -- (1.6,4*\a);
+    \foreach \b in {-1,1} {
+      \draw (1.6,4*\a) -- (3.2,4*\a+2*\b);
+      \foreach \c in {-1,1} {
+        \draw (3.2,4*\a+2*\b) -- (4.8,4*\a+2*\b+\c);
+        \foreach \d in {-1,1} {
+          \draw (4.8,4*\a+2*\b+\c) -- (6.4,4*\a+2*\b+\c+0.5*\d);
+          \fill[omDef] (6.4,4*\a+2*\b+\c+0.5*\d) circle (1.2pt);
+  }}}}
+  \node[anchor=west, align=left] at (6.7,0) {16 caminhos:\\$2 \times 2 \times 2 \times 2$};
+\end{tikzpicture}
+\par\smallskip{\small Quatro escolhas binárias --- qual de dois desfechos, se deve
+controlar por idade e escolaridade, se excluir pessoas com mais de 50 anos, se remover
+valores atípicos --- produzem dezesseis análises dos mesmos dados.}
+\end{omfigure}
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/forking_paths.py}{1}{40}{Dezesseis análises defensáveis de dados nos quais o tratamento não faz nada.}\label{lst:b3:credible-empirical-work:forking}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/forking_paths.txt}{Um conjunto de dados, depois mil.}\label{out:b3:credible-empirical-work:forking}
+
+No primeiro conjunto de dados nenhum caminho é significativo. Em mil conjuntos de dados, o
+primeiro caminho --- aquele que um pesquisador poderia ter escrito de antemão --- é
+significativo em 6.4~\% das vezes, próximo dos 5~\% que promete; ao menos um dos
+dezesseis caminhos é significativo em 21.4~\% das vezes. % output: forking_paths
+Um pesquisador que relata o melhor caminho transforma um teste de 5~\% em um de 21~\%.
+
+\section{Poder baixo e estimativas exageradas}\label{sec:b3:credible-empirical-work:power}
+
+\begin{definition}[Razão de exagero; erro de sinal]\label{def:b3:credible-empirical-work:exaggeration}
+\index{razão de exagero}\index{erro de sinal}
+Para um efeito verdadeiro $\beta \ne 0$ e um desenho com um dado erro padrão, a
+\emph{razão de exagero} (ou erro do tipo M) é o valor absoluto esperado de uma
+estimativa estatisticamente significativa, dividido por $|\beta|$. Um \emph{erro de sinal} (ou
+erro do tipo S) é uma estimativa estatisticamente significativa cujo sinal é oposto ao
+de $\beta$ (Gelman e Carlin, 2014).
+\end{definition}
+
+Pela \cref{prop:b3:credible-empirical-work:filter}, a \omterm{def:b3:credible-empirical-work:exaggeration}{razão de exagero} é
+$1 + (s/\beta)\lambda(c - \beta/s)$, desprezando a pequena chance de uma estimativa significativa
+de sinal errado. Ela depende apenas do poder. O gráfico a representa.
+
+\begin{omchart}{Razão de exagero das estimativas significativas em função do poder
+do estudo (aproximação normal, teste a 5~\%, bilateral, uma cauda ignorada).}{Nosso
+cálculo com a fórmula da
+a \cref{prop:b3:credible-empirical-work:filter}}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=0, xmax=1,
+  ymin=0, ymax=6, xlabel={Poder}, ylabel={Razão de exagero},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=power, y=ratio] {figdata/bachelor-3/06-credible-empirical-work/out/exaggeration.csv};
+  \draw[guide] (axis cs:0,1) -- (axis cs:1,1);
+  \draw[guide] (axis cs:0.18,0) -- (axis cs:0.18,6);
+  \node[font=\scriptsize, anchor=south west] at (axis cs:0.19,4.6) {poder 0.18: razão 2.4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Com poder de 0.8, a meta convencional, as estimativas significativas são 12~\% maiores
+em média; para 0.5, 41~\%; para 0.2, 125~\%. % figdata: exaggeration
+A \Cref{lst:b3:credible-empirical-work:filter} verifica a fórmula por simulação, para
+um tratamento cujo efeito verdadeiro é um décimo de desvio padrão, e ensaios de
+50 a 1\,600 pessoas por braço.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/significance_filter.py}{1}{18}{O filtro de significância por simulação, contra a fórmula (\texttt{filtered\_mean} na biblioteca do capítulo).}\label{lst:b3:credible-empirical-work:filter}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/significance_filter.txt}{Ensaios pequenos publicam estimativas grandes.}\label{out:b3:credible-empirical-work:filter}
+
+Um ensaio com 50 pessoas por braço tem poder 0.072 e, quando significativo, relata, em
+média, um efeito 4.85 vezes o verdadeiro; com 1\,600 por braço, poder 0.81 e uma
+razão de 1.12. % output: significance_filter
+Simulação e fórmula concordam com diferença de até 0.04. Com 50 por braço, \omterm{def:b3:credible-empirical-work:exaggeration}{erros de sinal} aparecem
+também: uma estimativa negativa significativa tem probabilidade 0.007, contra 0.072 para uma
+estimativa positiva significativa, de modo que cerca de um resultado significativo em onze tem o
+sinal errado.
+
+\begin{measure}[Poder em economia]
+Ioannidis, Stanley e Doucouliagos reuniram 64\,076 estimativas de mais de
+6\,700 estudos em 159 literaturas empíricas de economia. Estima-se, para cada
+literatura, o efeito verdadeiro pela média de seus estudos com poder adequado, e o poder de cada estudo
+contra ele. A mediana do poder é de 18~\% ou menos, e em metade das
+literaturas quase 90~\% dos resultados têm poder insuficiente. Quase 80~\% dos
+efeitos relatados estão exagerados, em geral por um fator de dois, e um terço por
+um fator de quatro ou mais. % ledger: b3ce:isd.power
+Com poder de 0.18, a fórmula acima dá uma \omterm{def:b3:credible-empirical-work:exaggeration}{razão de exagero} de 2.4 para um
+resultado significativo: os dois métodos concordam em ordem de grandeza.
+\end{measure}
+
+\section{A história de replicação da economia}\label{sec:b3:credible-empirical-work:replication}
+
+\begin{definition}[Reprodução; replicação]\label{def:b3:credible-empirical-work:replication}
+\index{reprodução}\index{replicação}
+Uma \emph{reprodução} obtém de novo os resultados publicados de um estudo, com os mesmos
+dados, usando o código dos autores ou uma reescrita independente dele. Uma
+\emph{replicação} repete o desenho do estudo com dados novos --- uma nova amostra da
+mesma população, ou um novo experimento --- e verifica se o resultado se mantém.
+\end{definition}
+
+Uma \omterm{def:b3:credible-empirical-work:replication}{reprodução} que falha significa um erro ou um passo faltando; uma \omterm{def:b3:credible-empirical-work:replication}{replicação} que
+falha pode significar que o primeiro resultado era um falso positivo, que ele foi
+exagerado pelo filtro, ou que o efeito difere entre contextos.
+
+\begin{record}[Reprodução de artigos publicados a partir de seus códigos]
+Chang e Li tentaram reproduzir 67 artigos publicados em 13 revistas de economia,
+usando os arquivos de dados e de código que os autores haviam fornecido. Sem contatar os
+autores, reproduziram o resultado qualitativo principal de 22 artigos (33~\%).
+Deixando de lado 6 artigos com dados confidenciais e 2 que precisavam de um programa
+que não tinham, reproduziram 29 de 59 (49~\%) com a ajuda dos autores.
+% ledger: b3ce:cl.replicate
+A maioria das falhas se deveu a arquivos faltantes ou a códigos que não rodaram, não a
+resultados errados; mas um resultado que não pode ser rodado de novo não pode ser verificado.
+\end{record}
+
+\begin{record}[Replicação de experimentos em economia]
+Camerer e coautores repetiram 18 experimentos de laboratório publicados em duas
+revistas de economia de destaque entre 2011 e 2014, cada um com participantes suficientes
+para ter um poder de pelo menos 90~\% contra o efeito original. Onze (61~\%)
+encontraram um efeito significativo na direção original. Em média, o efeito da
+\omterm{def:b3:credible-empirical-work:replication}{replicação} foi de 65.9~\% do original. % ledger: b2:camerer2016
+Ambos os números são o que uma literatura com exagero moderado produz: a maioria dos
+efeitos é real, e a maioria é menor do que se relatou inicialmente.
+\end{record}
+
+\section{Pré-registro e planos de análise prévios}\label{sec:b3:credible-empirical-work:preregistration}
+
+\begin{definition}[Pré-registro; plano de análise prévio]\label{def:b3:credible-empirical-work:pre-registration}
+\index{pré-registro}\index{plano de análise prévio}
+O \emph{pré-registro} registra um estudo em um registro público e datado, antes de seus
+dados serem coletados ou vistos, com seu desenho e suas principais hipóteses. Um
+\emph{plano de análise prévio} é um documento, registrado do mesmo modo, que fixa com
+antecedência os desfechos, a amostra, as especificações e os testes da análise principal
+do estudo.
+\end{definition}
+
+O registro ataca o filtro: um estudo registrado que nunca é relatado fica visível como
+ausente. Um \omterm{def:b3:credible-empirical-work:pre-registration}{plano de análise prévio} ataca os caminhos bifurcados: o primeiro
+caminho da \cref{out:b3:credible-empirical-work:forking}, escolhido com antecedência, mantém
+sua taxa de erro de 5~\%. A American Economic Association decidiu, em abril de 2012,
+criar um registro para ensaios randomizados em economia e nas demais ciências
+sociais. % ledger: b3ce:aea.registry
+Os limites são reais. Os planos servem a experimentos, cujos dados não existem antes
+do estudo; boa parte da economia usa dados que já existem, situação em que ninguém
+consegue verificar se o plano veio primeiro. E um plano que fixa tudo não deixa espaço
+para aquilo que os dados ensinam; a resposta usual é relatar primeiro a análise planejada
+e rotular todo o resto como exploratório.
+
+\section{Meta-análise e gráficos de funil}\label{sec:b3:credible-empirical-work:meta}
+
+\begin{definition}[Meta-análise; gráfico de funil]\label{def:b3:credible-empirical-work:meta-analysis}
+\index{meta-análise}\index{gráfico em funil}
+Uma \emph{meta-análise} combina as estimativas de muitos estudos do mesmo efeito
+em uma só. Sua média de \emph{efeito fixo} pondera cada estimativa por sua precisão,
+$\bar\beta = \sum_i w_i\hat\beta_i / \sum_i w_i$ com $w_i = 1/s_i^2$, e tem erro padrão
+$1/\sqrt{\sum_i w_i}$; uma média de \emph{efeitos aleatórios} acrescenta a
+variância $\tau^2$ dos efeitos verdadeiros entre os estudos a cada $s_i^2$. Um \emph{gráfico de funil}
+plota cada estimativa contra sua precisão $1/s_i$.
+\end{definition}
+
+Sem seleção, o funil é simétrico: os estudos precisos se concentram perto do
+efeito verdadeiro, no alto, e os imprecisos se espalham amplamente e de modo uniforme na
+parte de baixo. Com o filtro, o canto inferior esquerdo fica vazio --- estudos pequenos
+com estimativas pequenas ou negativas não foram publicados --- e o funil se inclina.
+
+\begin{omchart}{Gráfico de funil de uma literatura simulada: 400 estudos de um efeito
+verdadeiro de 0.1 (todos os pontos), dos quais 138 são publicados (pontos escuros) quando
+resultados positivos significativos são sempre publicados e os demais, uma vez em cada dez.}{Simulação
+dos autores (semente 400), os sorteios da
+do \cref{lst:b3:credible-empirical-work:funnel}}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.75\linewidth, height=0.42\linewidth, xmin=-0.6, xmax=0.8,
+  ymin=0, ymax=34, xlabel={Estimativa}, ylabel={Precisão $1/s$}, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[only marks, mark=o, mark size=1.4pt, draw=omDef!45,
+    restrict expr to domain={\thisrow{published}}{0:0}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, fill=omDef, draw=omDef,
+    restrict expr to domain={\thisrow{published}}{1:1}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \draw[guide] (axis cs:0.1,0) -- (axis cs:0.1,34);
+  \legend{não publicados, publicados}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{definition}[Teste do efeito de precisão (FAT--PET)]\label{def:b3:credible-empirical-work:fat-pet}
+\index{teste do efeito de precisão}\index{FAT--PET}
+A regressão \emph{FAT--PET} é a regressão por mínimos quadrados ponderados das
+estimativas contra seus erros padrão, com pesos $1/s_i^2$:
+$\hat\beta_i = \beta_0 + \beta_1 s_i + e_i$. O teste de assimetria do funil (FAT)
+testa $\beta_1 = 0$; o \emph{teste do efeito de precisão} (PET) testa $\beta_0 = 0$,
+e $\hat\beta_0$, a estimativa prevista de um estudo sem erro amostral, é
+a estimativa do efeito corrigida pela seleção.
+\end{definition}
+
+\begin{proposition}[Sem seleção, o FAT--PET não encontra assimetria]\label{prop:b3:credible-empirical-work:fatpet}
+Dividindo a regressão \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET} por $s_i$ obtém-se a regressão ordinária $t_i =
+\beta_1 + \beta_0 (1/s_i) + v_i$ do $t$ de cada estudo contra sua precisão,
+com $v_i = e_i/s_i$. Se as estimativas não forem selecionadas, $\hat\beta_i = \beta + s_i
+u_i$ com $u_i \sim N(0, 1)$ independente de $s_i$, então essa regressão tem
+intercepto $\beta_1 = 0$ e inclinação $\beta_0 = \beta$.
+\end{proposition}
+
+\begin{proof}
+Os mínimos quadrados ponderados com pesos $1/s_i^2$ minimizam $\sum_i (\hat\beta_i -
+\beta_0 - \beta_1 s_i)^2/s_i^2 = \sum_i (t_i - \beta_0/s_i - \beta_1)^2$, que é
+o método dos mínimos quadrados ordinários de $t_i$ contra uma constante e $1/s_i$. Sem seleção,
+$t_i = \beta (1/s_i) + u_i$, um modelo linear em $1/s_i$ com intercepto 0, inclinação
+$\beta$ e erro $u_i$ de média zero independente do regressor; o MQO
+estima-o sem viés.
+\end{proof}
+
+Sob o filtro, estudos imprecisos são publicados apenas com estimativas grandes,
+logo as estimativas crescem com $s_i$ e $\hat\beta_1 > 0$. O PET extrapola a reta até
+$s = 0$, onde nenhum filtro pode atuar.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/funnel.py}{1}{19}{\omterm{def:b3:credible-empirical-work:meta-analysis}{Meta-análise} da literatura simulada, antes e depois do filtro.}\label{lst:b3:credible-empirical-work:funnel}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/funnel.txt}{O filtro, visto e corrigido.}\label{out:b3:credible-empirical-work:funnel}
+
+Com todos os 400 estudos, todos os métodos encontram cerca de 0.1 e a inclinação do FAT é
+não significante. Entre os 138 publicados, a média simples é 0.145, a
+média ponderada pela precisão 0.127, e a inclinação do FAT 0.762 está a quase quatro
+erros padrão de zero; o PET dá 0.091, próximo do verdadeiro. % output: funnel
+O PET é um modelo, não uma cura: supõe que o viés é linear no erro
+padrão, e com poucos estudos pequenos, ou quando os efeitos reais diferem pelo tamanho do estudo
+(estudos pequenos dos locais mais promissores), ele pode induzir a erro. A literatura sobre salário mínimo
+de que trata o \cref{ch:b3:minimum-wage} é um caso real.
+
+\section{Como ler uma tabela de resultados}\label{sec:b3:credible-empirical-work:table}
+
+A maioria dos resultados empíricos chega ao leitor em forma de tabela. A \cref{lst:b3:credible-empirical-work:table}
+apresenta uma, extraída do experimento de treinamento profissional
+do \cref{ch:b3:difference-in-differences}.
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/reading_table.py}{1}{18}{Três regressões aninhadas, impressas como tabela de periódico científico.}\label{lst:b3:credible-empirical-work:table}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/reading_table.txt}{Uma tabela de resultados: rendimentos em 1978, em milhares de dólares.}\label{out:b3:credible-empirical-work:table}
+
+Leia nesta ordem. As colunas são modelos; as linhas são coeficientes, cada
+com seu erro padrão entre parênteses logo abaixo (aqui, erros robustos, o que a
+tabela não informa --- uma boa tabela informa). As estrelas marcam $p$-valores abaixo de 0.10
+(*), 0.05 (**) e 0.01 (***). $N$ é o número de observações. Os controles não
+mostrados são listados no código; uma tabela de periódico os lista em nota. Depois, veja
+o que as estrelas escondem. O coeficiente da oferta de treinamento cai de 1.794 para 1.651
+e seu erro padrão de 0.671 para 0.647: a estimativa quase não muda,
+mas a coluna (3) tem duas estrelas onde as outras têm três, porque sua
+estatística $t$, $1.651/0.647 = 2.55$, fica logo abaixo de 2.58. % output: reading_table
+As estrelas traçam linhas sobre uma medida contínua de evidência. Leia o
+coeficiente e seu erro padrão; o intervalo
+$1.651 \pm 1.96 \times 0.647$, de 0.38 a 2.92 mil dólares, diz mais do que
+qualquer número de estrelas.
+
+\section{A escala de evidência deste volume}\label{sec:b3:credible-empirical-work:scale}
+
+\begin{definition}[Escala de evidência]\label{def:b3:credible-empirical-work:evidence-scale}
+\index{escala de evidência}
+A \emph{escala de evidência} deste volume gradua a evidência de uma afirmação causal:
+\begin{enumerate}
+\item vários experimentos randomizados ou naturais que concordam;
+\item um desenho forte (um ensaio randomizado, um experimento natural convincente), ou
+vários que discordam em magnitude;
+\item correlações com controles e um mecanismo plausível;
+\item uma teoria ainda sem teste baseado em desenho.
+\end{enumerate}
+\end{definition}
+
+\begin{measure}[Usando a escala de evidência]
+Cada caixa \texttt{debate} deste volume atribui um grau a cada estudo que cita.
+Um grau pertence a uma afirmação, não a um artigo: um ensaio randomizado dá grau 2 para
+o efeito em seu contexto, e só a concordância entre contextos dá grau 1.
+O \omterm{def:b3:credible-empirical-work:pre-registration}{pré-registro}, uma amostra grande e uma análise reproduzida tornam um grau
+confiável; um amontoado de pequenos estudos significativos, um funil assimétrico ou uma
+\omterm{def:b3:credible-empirical-work:replication}{replicação} fracassada o reduz. Nenhum grau transforma uma afirmação positiva em política;
+isso exige valores que a evidência não fornece.
+\end{measure}
+
+\section{Exercícios}\label{sec:b3:credible-empirical-work:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:1}
+Na \cref{out:b3:credible-empirical-work:table}, qual número é o erro padrão
+do coeficiente de treinamento na coluna (2)? Dê a estatística $t$ desse coeficiente e o
+intervalo aproximado de 95~\%. O que a tabela precisaria informar para que você soubesse
+como os erros padrão foram calculados?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:2}
+Calcule $1 - 0.95^k$ para $k = 5$ e $k = 20$. Por que o número para dezesseis
+caminhos correlacionados na \cref{out:b3:credible-empirical-work:forking} é menor que o
+da fórmula?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:3}
+O desenho de um estudo fornece um erro padrão de 0.02 para um efeito cujo valor verdadeiro
+é 0.05. Qual é o poder dele a 5~\% (desconsidere a cauda oposta)?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:4}
+Como seria um gráfico de funil de uma literatura não viesada? Dê uma razão,
+além do \omterm{def:b3:credible-empirical-work:publication-bias}{viés de publicação}, pela qual um funil pode ser assimétrico.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:5}
+Calcule a \omterm{def:b3:credible-empirical-work:exaggeration}{razão de exagero} de uma estimativa significativa com poder de 0.2,
+usando a aproximação normal: encontre $\beta/s$, depois $a$ e $\lambda(a)$, com
+$\Phi^{-1}(0.8) = 0.8416$ e $\phi(0.8416) = 0.2800$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:6}
+Doze estudos relatam estimativas do mesmo efeito, com erros padrão (em
+parênteses) de 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.15, 0.18, 0.20 e
+0.25, e estimativas 0.05, 0.07, 0.06, 0.11, 0.13, 0.17, 0.21, 0.26, 0.31, 0.38, 0.42 e
+0.53, na mesma ordem.
+\begin{enumerate}
+\item Calcule as médias simples e as médias ponderadas pelo inverso da variância.
+\item Execute o \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET}. Que conclusão você tira sobre o efeito?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:7}
+Como um \omterm{def:b3:credible-empirical-work:pre-registration}{plano de análise prévio} mudaria o resultado da
+\cref{lst:b3:credible-empirical-work:forking}? O que ele não mudaria?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:8}
+Três estudos estimam o mesmo efeito: 0.20 (erro padrão 0.10), 0.10 (0.05) e 0.40
+(0.20). Calcule a média de efeito fixo e seu erro padrão. Qual estudo
+domina e por quê?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:9}
+Uma \omterm{def:b3:credible-empirical-work:replication}{replicação} com poder estatístico adequado de um experimento publicado encontra um efeito de
+um terço do tamanho do original, não significativo. Liste o que isso mostra e o que ele não mostra
+sobre o estudo original.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:10}
+Sob as condições da \cref{prop:b3:credible-empirical-work:filter}, a
+\omterm{def:b3:credible-empirical-work:exaggeration}{razão de exagero} é $1 + (s/\beta)\lambda(c - \beta/s)$.
+\begin{enumerate}
+\item Calcule-a para $\beta/s = 1$ e para $\beta/s = 3$.
+\item Mostre que ela tende a 1 quando $\beta/s$ cresce.
+\item Agora suponha-se que as estimativas sejam publicadas quando $|\hat\beta/s| > 1.96$, de qualquer sinal.
+Para $\beta/s = 1$, calcule a probabilidade de publicação e a participação das
+estimativas publicadas que são \omterm{def:b3:credible-empirical-work:exaggeration}{erros de sinal}.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:11}
+Oito estudos relatam 0.12 (0.05), 0.05 (0.04), 0.30 (0.10), 0.18 (0.06), $-0.02$
+(0.05), 0.22 (0.08), 0.09 (0.03) e 0.15 (0.07).
+\begin{enumerate}
+\item Calcule a média de efeito fixo e a estatística de Cochran $Q = \sum_i w_i (\hat\beta_i -
+\bar\beta)^2$.
+\item Estime a variância entre estudos por DerSimonian e Laird, $\hat\tau^2 =
+\max\{0, (Q - (k - 1))/(\sum w_i - \sum w_i^2/\sum w_i)\}$, e a
+média de efeitos aleatórios com pesos $1/(s_i^2 + \hat\tau^2)$. Por que o erro padrão dela
+é maior?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:12}
+Escolha três afirmações publicadas em capítulos anteriores deste volume --- uma
+de um experimento randomizado, uma de um experimento natural, uma de
+correlações --- e atribua a cada uma uma nota na \omterm{def:b3:credible-empirical-work:evidence-scale}{escala de evidência}. Defenda cada nota e
+diga qual novo estudo a elevaria.
+\end{exercise}
+
+\section{Problema: vinte estudos de um programa de capacitação}\label{sec:b3:credible-empirical-work:problem}
+
+\begin{problem}[{Problema de fim de semana --- vinte estudos de um programa de capacitação}]\label{pb:b3:credible-empirical-work:twenty}
+Brenland (país fictício) administra um programa de capacitação profissional, e vinte
+avaliações randomizadas dele foram publicadas. Cada uma relata o efeito sobre os salários dos
+capacitandos um ano depois, em por cento, com seu erro padrão, e o número de
+capacitandos em cada braço. % figdata: studies
+Um resumo da literatura e um ensaio grande e pré-registrado, com 20\,000
+capacitandos por braço, publicado depois, estão na segunda tabela.
+% figdata: studies_summary
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, skip rows between index={10}{20},
+  columns/study/.style={column name={Estudo}, string type},
+  columns/n/.style={column name={$n$ por braço}, int detect},
+  columns/est/.style={column name={Efeito (\%)}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={e.p.}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+\qquad
+\pgfplotstabletypeset[col sep=comma, skip rows between index={0}{10},
+  columns/study/.style={column name={Estudo}, string type},
+  columns/n/.style={column name={$n$ por braço}, int detect},
+  columns/est/.style={column name={Efeito (\%)}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={e.p.}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/stat/.style={column name={Estatística}, string type, column type=l, string replace={FAT (slope on s.e.)}{FAT (inclinação sobre o e.-p.)}, string replace={PET (effect at s.e. 0)}{PET (efeito com e.-p. zero)}, string replace={inverse-variance mean}{média ponderada pelo inverso da variância}, string replace={pre-registered trial}{ensaio pré-registrado}, string replace={share significant}{parcela significativa}, string replace={simple mean}{média simples}},
+  columns/est/.style={column name={Estimativa}, fixed, precision=2, zerofill},
+  columns/se/.style={column name={e.p.}, fixed, precision=2, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies_summary.csv}
+\end{center}
+
+\medskip\noindent\textbf{Parte I --- a média ingênua.}
+\begin{enumerate}
+\item Quantos dos vinte estudos são significativos a 5~\% ($z > 1.96$)? Confira
+a participação na tabela-resumo.
+\item A média simples é 6.52~\%. O que a média das estimativas com pesos iguais
+pressupõe sobre os estudos?
+\item Calcule os pesos de variância inversa dos estudos S16 e S04 e a
+razão entre eles.
+\item Por que a média de variância inversa, 3.78~\%, é menor que a média simples?
+\item Dê o intervalo de 95~\% da média de variância inversa.
+\item Se o efeito verdadeiro fosse 3.78~\%, que poder teria um estudo do tamanho de S04
+e o que isso sugere sobre como S04 chegou a ser publicado?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- funil e FAT--PET.}
+\begin{enumerate}[resume]
+\item Esboce o gráfico de funil dos vinte estudos e diga como ele seria
+sem seleção.
+\item Entre os oito estudos com erros padrão acima de 5, quantas estimativas
+ficam acima de 3.78 e quantas abaixo? O que isso mostra?
+\item Interprete a inclinação FAT, 1.26 (erro padrão 0.48), e sua estatística $t$.
+\item Interprete a estimativa PET, 0.93 (erro padrão 1.23).
+\item Por que o PET é lido como o efeito de um estudo sem erro amostral?
+\item Se o efeito verdadeiro for 2~\%, calcule o poder de um estudo com erro padrão
+de 8 e o tamanho médio de suas estimativas significativas. Compare com S02
+e S04.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- um ensaio pré-registrado.}
+\begin{enumerate}[resume]
+\item Dê o intervalo de 95~\% do ensaio.
+\item O ensaio é consistente com a média de variância inversa? Calcule o $z$
+da diferença entre eles, tratando-os como independentes.
+\item Ele é consistente com o PET?
+\item Qual era o poder do ensaio contra um efeito verdadeiro de 2~\%?
+\item Por que o registro dele importa para a leitura do resultado?
+\item A estimativa do ensaio prova que o PET estava certo?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- a estimativa corrigida e sua nota.}
+\begin{enumerate}[resume]
+\item Combine a estimativa PET e o ensaio por ponderação de variância inversa.
+Dê a estimativa combinada e seu erro padrão.
+\item Por que essa combinação deve ser lida com cautela?
+\item Atribua uma nota à evidência de um efeito positivo na escala
+da \cref{def:b3:credible-empirical-work:evidence-scale}, antes e depois do ensaio.
+\item Um capacitando ganharia 20\,000~dalens por ano sem a capacitação. Calcule
+o ganho anual a 6.52~\% e a 2.0~\%.
+\item O que um leitor que vê apenas a média simples entende errado, e por quanto?
+\item Enuncie os resultados: o efeito do programa corrigido de viés e sua
+nota.
+\end{enumerate}
+\end{problem}

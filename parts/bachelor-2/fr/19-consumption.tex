@@ -1,0 +1,394 @@
+\chapter{Consommation}\label{ch:b2:consumption}
+
+La consommation des ménages représente environ les deux tiers du PIB aux États-Unis (voir le second graphique), et la manière dont elle réagit au revenu est l'une des plus anciennes
+questions de macroéconomie. Le graphique retrace, trimestre par trimestre pendant cinquante ans, la croissance des
+dépenses réelles des ménages américains et de leur revenu réel après impôts.
+
+\begin{openingchart}{Croissance trimestrielle des dépenses de consommation personnelle réelles et du revenu personnel disponible réel,
+  États-Unis, 1959T2--2009T3, en pourcentage (variations logarithmiques).}{statsmodels bundled data (domaine public), macrodata~; notre
+  calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.86\linewidth, height=0.42\linewidth, xmin=1959, xmax=2010, ymin=-4, ymax=6,
+    xlabel={Année}, ylabel={En pourcentage par trimestre}, xtick={1960,1970,1980,1990,2000,2010},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[omThm!70, thin] table[x=t, y=dy] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \addplot[omDef, thick] table[x=t, y=dc] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \legend{Revenu disponible, Consommation}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: growth_summary (n 202, sd_dc 0.69, sd_dy 0.9, corr 0.44, mean_dc 0.84, mean_dy 0.83)
+Les deux ont progressé d'environ 0.8~\% par trimestre en moyenne. Mais la croissance du revenu a varié davantage, avec un écart-type de 0.90
+points de pourcentage contre 0.69 pour la consommation, et les deux n'étaient que faiblement liés, avec une corrélation de 0.44.
+Les ménages ne dépensent pas chaque trimestre ce qu'ils gagnent ce trimestre-là~; ils lissent leur consommation.
+
+La fonction de consommation la plus simple, qui pose la consommation comme une fraction fixe du revenu courant plus une constante, ne peut pas produire
+cet effet. Ce chapitre construit les modèles qui peuvent le produire, à partir du choix intertemporel des ménages présenté au \cref{ch:b2:intertemporal-choice},
+en déduit ce qu'ils prédisent pour la trajectoire de la consommation, puis les confronte aux données. Là où ils échouent, l'échec est instructif~: beaucoup de
+ménages dépensent une grande partie d'un versement ponctuel dès qu'il est reçu.
+
+\begin{recall}
+Des livres précédents~: la fonction de consommation et la propension marginale à consommer. Du
+\cref{ch:b2:intertemporal-choice}~: la contrainte budgétaire intertemporelle, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} et le \omterm{def:b2:intertemporal-choice:smoothing}{lissage de la consommation}.
+Du \cref{ch:b2:expected-utility}~: l'utilité espérée et la convexité de l'utilité marginale.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:consumption:symbols}
+$c_t$ désigne la consommation et $y_t$ le revenu à la période $t$~; $A_t$ le patrimoine financier au début de $t$~; $r$ le taux d'intérêt réel~; $\beta$ le
+\omterm{def:b2:intertemporal-choice:discount-factor}{facteur d'actualisation}~; $y^P$ le \omterm{def:b2:consumption:permanent-income}{revenu permanent}~; $\lambda$ la part du revenu qui revient aux ménages dépensant leur revenu courant.
+\end{notation}
+
+\section{La fonction de consommation simple confrontée aux données}\label{sec:b2:consumption:keynesian}
+
+\begin{definition}[Propension moyenne à consommer]\label{def:b2:consumption:apc}
+La \emph{propension moyenne à consommer}\index{propension moyenne à consommer} est le rapport de la consommation au revenu,
+$c/y$.
+\end{definition}
+
+Une fonction de consommation $c = a + by$ avec $a > 0$ et $0 < b < 1$ a une propension moyenne $a/y + b$ qui décroît vers $b$ quand le revenu augmente. Quand les revenus
+augmentent, la consommation d'un pays devrait alors représenter une part décroissante de son revenu. Le graphique montre la consommation des ménages en
+part du PIB dans quatre pays sur un demi-siècle, au cours duquel le PIB réel par habitant a été multiplié par 2.6 et 2.7 aux États-Unis
+et au Japon, et par 18.7 en Corée (l'Allemagne, représentée seulement depuis 1991, a été multiplié par 1.4 depuis cette date).
+
+\begin{omchart}{Dépenses de consommation finale des ménages en part du PIB, en pourcentage, de 1970 à la dernière année disponible~; Allemagne à partir de
+  1991, car les données antérieures ne correspondent pas à l'Allemagne d'alors.}{Banque mondiale,
+  World Development Indicators (NE.CON.PRVT.ZS)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.8\linewidth, height=0.42\linewidth, xmin=1970, xmax=2025, ymin=40, ymax=80,
+    xlabel={Année}, ylabel={En pourcentage du PIB}, xtick={1970,1980,1990,2000,2010,2020},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=4, /tikz/every even column/.append style={column sep=8pt}}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omThm, thick, dashed] table[x=year, y=JPN] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omMeth, thick, dotted] table[x=year, y=KOR] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[black!60, thick, dashdotted] table[x=year, y=DEU] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \legend{États-Unis, Japon, Corée, Allemagne}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: share_summary (USA 60.3 to 67.9, JPN 44.6 to 53.1, KOR 73.5 to 48, DEU 55.5 (1991) to 53.2; gdp_ratio 2.6, 2.7, 18.7, 1.4)
+En Corée, la part est passée de 73.5 à 48~\%~; aux États-Unis, elle a augmenté de
+60.3 à 67.9~; en Allemagne, depuis 1991, elle a à peine bougé. La part n'est pas une fonction stable du niveau de revenu. Ce que les ménages dépensent
+dépend de bien plus que du revenu de l'année en cours.
+
+\section{Les modèles du cycle de vie et du revenu permanent}\label{sec:b2:consumption:pih}
+
+\begin{definition}[Hypothèse du cycle de vie]\label{def:b2:consumption:life-cycle}
+L'\emph{hypothèse du cycle de vie}\index{hypothèse du cycle de vie} postule que les ménages planifient leur consommation sur toute leur
+vie, en épargnant pendant qu'ils travaillent et en puisant dans leur épargne à la retraite, de sorte que la consommation suit les
+ressources sur toute une vie plutôt que le revenu courant.
+\end{definition}
+
+\begin{definition}[Revenu permanent]\label{def:b2:consumption:permanent-income}
+Le \emph{revenu permanent}\index{revenu permanent} d'un ménage est le revenu constant dont la valeur actuelle sur sa
+durée de vie restante est égale à son patrimoine plus la valeur actuelle de son revenu attendu.
+\end{definition}
+
+\begin{definition}[Hypothèse du revenu permanent]\label{def:b2:consumption:pih}
+L'\emph{hypothèse du revenu permanent}\index{hypothèse du revenu permanent} postule que les ménages consomment leur
+\omterm{def:b2:consumption:permanent-income}{revenu permanent}, de sorte que la consommation réagit pleinement aux variations du \omterm{def:b2:consumption:permanent-income}{revenu permanent} et peu aux variations du revenu qui sont censées
+être temporaires.
+\end{definition}
+
+Les deux découlent du problème du ménage présenté au \cref{ch:b2:intertemporal-choice}. Si $\beta(1 + r) = 1$, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} $u'(c_t) =
+\beta(1 + r)u'(c_{t+1})$ donne $c_t = c_{t+1}$~: la consommation est constante, et la contrainte budgétaire en fixe le niveau. Avec $r = 0$ pour simplifier et
+$T$ années restant à vivre, $c = (A_0 + \sum_t y_t)/T$.
+
+Prenons une travailleuse qui gagnera 30~mille dalens par an pendant 40 ans, puis vivra 20 ans à la retraite, sans patrimoine au
+départ. Elle consomme $40 \times 30/60 = 20$ par an, épargne 10 par an pendant qu'elle travaille, accumule 400 jusqu'à la retraite et
+le réduit ensuite jusqu'à zéro.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=62, ymin=0, ymax=36, width=0.62\linewidth,
+    height=0.4\linewidth, xlabel={Années depuis le début de la vie active}, ylabel={Milliers de dalens par an},
+    xtick={0,40,60}, ytick={20,30}, legend style={at={(1.03,0.5)}, anchor=west}]
+  \addplot[omThm, very thick, const plot] coordinates {(0,30) (40,0) (60,0)};
+  \addplot[omDef, very thick, dashed, domain=0:60, samples=2] {20};
+  \addplot[fill=omDef!12, draw=none, forget plot] coordinates {(0,20) (40,20) (40,30) (0,30)} -- cycle;
+  \addplot[fill=omThm!12, draw=none, forget plot] coordinates {(40,0) (60,0) (60,20) (40,20)} -- cycle;
+  \node[font=\footnotesize] at (axis cs:20,25) {épargne};
+  \node[font=\footnotesize] at (axis cs:50,10) {désépargne};
+  \legend{Revenu, Consommation}
+\end{axis}
+\end{tikzpicture}
+
+{\small Le cycle de vie. Le revenu vaut 30 pendant quarante ans et zéro à la retraite~; la consommation est constante à 20. Le ménage épargne
+10 par an pendant qu'il travaille et puise dans son épargne, 400 à la retraite, sur les vingt dernières années.}
+\end{omfigure}
+
+Les modèles impliquent que la propension marginale à consommer dépend de la durée pendant laquelle une variation de revenu dure. Un versement ponctuel
+de $W$ fait hausser la consommation de $W/T$ par an~: avec cinquante années restantes, de 2~\% du versement. Une hausse qui dure le reste de la
+vie active la fait croître de la part de la durée de vie restante consacrée au travail (la moitié dans le graphique ci-dessous, deux tiers dans
+l'exemple ci-dessus), et une hausse pour la vie entière la relève de la totalité.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, ybar, bar width=18pt, width=0.55\linewidth, height=0.4\linewidth, ymin=0, ymax=1.15,
+    xmin=0.4, xmax=3.6, xtick={1,2,3}, xticklabels={Ponctuel, Vie active, Vie entière},
+    ylabel={Hausse de la consommation par dalen de revenu}, xmajorgrids=false, nodes near coords,
+    nodes near coords style={font=\footnotesize, /pgf/number format/fixed, /pgf/number format/precision=2}]
+  \addplot[fill=omDef!50, draw=omDef] coordinates {(1,0.02) (2,0.5) (3,1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small La propension marginale à consommer une variation du revenu, pour un ménage qui a encore cinquante années à vivre, dont
+vingt-cinq sont des années de travail, $r = 0$~: un versement ponctuel, une hausse pour le reste de la vie active, et une hausse pour la vie entière
+(y compris la retraite).}
+\end{omfigure}
+
+\begin{model}{Cycle de vie et revenu permanent}
+\assumes Des ménages qui planifient sur le reste de leur vie, empruntent et prêtent au même taux d'intérêt, et connaissent le revenu
+qu'ils peuvent espérer.
+\predicts Consommation plus lisse que le revenu~; épargne pendant la vie active et désépargne à la retraite~; faible réaction à un revenu
+temporaire et réaction entière au \omterm{def:b2:consumption:permanent-income}{revenu permanent}~; absence de réaction lorsqu'un versement anticipé arrive.
+\tested La croissance de la consommation est plus lisse que celle du revenu (le graphique d'ouverture)~; le revenu retardé ne prédit pas
+la croissance de la consommation dans les données américaines de l'après-guerre (Hall 1978).
+\breaks Lorsque des versements ponctuels arrivent~: les ménages dépensent une large part des remboursements d'impôts dans les mois qui suivent (Johnson, Parker et
+Souleles 2006).
+\end{model}
+
+\section{L'équation d'Euler et la marche aléatoire}\label{sec:b2:consumption:random-walk}
+
+Avec un revenu incertain, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} vaut en espérance~: $u'(c_t) = \beta(1 + r)E_t u'(c_{t+1})$. Si $\beta(1 + r) = 1$ et l'utilité est quadratique, si bien
+que l'utilité marginale est linéaire en la consommation, $c_t = E_t c_{t+1}$.
+
+\begin{definition}[Hypothèse de marche aléatoire de la consommation]\label{def:b2:consumption:random-walk-hypothesis}
+L'\emph{hypothèse de marche aléatoire}\index{hypothèse de marche aléatoire} de la consommation affirme que la meilleure prévision de la consommation de la période suivante
+est la consommation de la période courante, si bien que les variations de la consommation ne peuvent être prédites à partir
+de quoi que ce soit de connu aujourd'hui.
+\end{definition}
+
+\begin{proposition}[La consommation est une marche aléatoire]\label{prop:b2:consumption:random-walk}
+Si l'utilité est quadratique, $\beta(1 + r) = 1$ et si le ménage peut emprunter et prêter librement au taux $r$, alors $c_{t+1} = c_t + \varepsilon_{t+1}$, où $\varepsilon_{t+1}$ a une moyenne nulle conditionnellement à
+toute l'information disponible en $t$. En particulier, les variations prévisibles du revenu ne prédisent pas les variations de la consommation.
+\end{proposition}
+
+\begin{proof}
+Avec $u(c) = c - \tfrac{a}{2}c^2$, $u'(c) = 1 - ac$, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} avec $\beta(1 + r) = 1$ donne $1 - ac_t = 1 - aE_t c_{t+1}$, donc $E_t c_{t+1} = c_t$. Posons $\varepsilon_{t+1} = c_{t+1} - E_t c_{t+1}$~;
+son espérance en $t$ est nulle par construction, donc elle n'est corrélée à rien de ce qui est connu en $t$, y compris la variation anticipée du
+revenu. Une hausse prévisible du revenu figurait déjà dans le \omterm{def:b2:consumption:permanent-income}{revenu permanent} du ménage, et donc déjà dans $c_t$.
+\end{proof}
+
+\begin{definition}[Sensibilité excessive]\label{def:b2:consumption:excess-sensitivity}
+\emph{Sensibilité excessive}\index{sensibilité excessive} de la consommation est une réaction de la consommation aux variations du revenu
+prévisibles à l'avance, que l'\omterm{def:b2:consumption:random-walk-hypothesis}{hypothèse de marche aléatoire} exclut.
+\end{definition}
+
+Le test régresse la croissance de la consommation sur la partie prévisible de la croissance du revenu~: si certains ménages dépensent leur
+revenu courant, une part $\lambda$ de la croissance du revenu se transmet à la croissance de la consommation, $\Delta c_t = \mu + \lambda\Delta y_t + \varepsilon_t$. Comme la croissance du revenu est
+corrélée aux informations nouvelles contenues dans $\varepsilon_t$, les moindres carrés ordinaires sont biaisés~; le test n'utilise que la part de la croissance du revenu qui pouvait
+être prédite à partir de variables connues deux trimestres au moins auparavant, soit une estimation par variables instrumentales. Le listing l'applique
+aux données du graphique d'ouverture.
+
+\omcode{code/bachelor-2/19-consumption/listings/lambda_iv.py}{1}{33}{Estimation de la part de \omterm{def:b2:consumption:hand-to-mouth}{ménages sans épargne}
+estimée par variables instrumentales sur des données trimestrielles des États-Unis.}\label{lst:b2:consumption:lambda}
+
+\omoutput{code/bachelor-2/19-consumption/outputs/lambda_iv.txt}{La part instrumentée vaut environ 0.6, mais les
+instruments prédisent mal la croissance du revenu~: la statistique $F$ de la première étape vaut 2.5.}\label{out:b2:consumption:lambda}
+
+% code: listings/lambda_iv.py
+% ledger: b2:cm1989, b2:hall1978
+L'estimation, 0.62 avec un écart-type estimé de 0.20, rejette $\lambda = 0$, c'est-à-dire la marche aléatoire. Mais les six instruments n'expliquent que 7~\%
+de la croissance du revenu, avec une statistique $F$ de 2.5, très en deçà du seuil à partir duquel les estimations par variables instrumentales sont
+fiables~; de tels instruments faibles tirent l'estimation vers la pente des moindres carrés ordinaires et rendent son écart-type
+trompeur. Campbell et Mankiw (1989) interprètent les données américaines comme indiquant qu'environ la moitié
+des consommateurs dépensent leur revenu courant. Hall (1978) avait établi que le revenu retardé ne prédisait pas la consommation, mais
+les cours boursiers retardés d'un trimestre, eux, le faisaient.
+
+\section{Épargne de précaution et contraintes d'emprunt}\label{sec:b2:consumption:precautionary}
+
+L'utilité quadratique est commode, mais elle implique que l'incertitude ne modifie pas l'épargne. Avec une utilité marginale qui est
+convexe, comme pour toute utilité à \omterm{def:b2:expected-utility:crra}{aversion relative au risque constante}, elle le fait.
+
+\begin{definition}[Prudence]\label{def:b2:consumption:prudence}
+Un ménage est \emph{prudent}\index{prudence} si son utilité marginale est convexe, $u''' > 0$, de sorte qu'une dispersion de la
+consommation future accroît l'utilité marginale espérée.
+\end{definition}
+
+\begin{definition}[Épargne de précaution]\label{def:b2:consumption:precautionary}
+L'\emph{épargne de précaution}\index{epargne de precaution@épargne de précaution} est l'épargne supplémentaire causée par l'incertitude sur le revenu futur,
+par rapport à ce qu'épargnerait un ménage si le même revenu espéré était certain.
+\end{definition}
+
+Prenons deux périodes, $r = 0$, $\beta = 1$ et $u = \ln c$. Le revenu vaut 100 aujourd'hui et 100 à la période suivante. Avec certitude, le ménage n'épargne rien. Si le revenu de la période suivante
+vaut 50 ou 150, avec la même probabilité, l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler} $1/(100 - s) = \tfrac12/(50 + s) + \tfrac12/(150 + s)$ se réduit à $s^2 + 100s - 1\,250 = 0$, donc $s = 11.24$. Le ménage épargne
+11~\% de son revenu alors que son revenu futur espéré n'a pas changé, car une mauvaise issue accroît l'utilité marginale
+davantage qu'une bonne ne la réduit~: $\tfrac12(1/50 + 1/150) = 0.0133$, contre $1/100 = 0.01$.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=30, xmax=170, ymin=0, ymax=0.026, width=0.6\linewidth,
+    height=0.4\linewidth, xlabel={Consommation}, ylabel={Utilité marginale $1/c$}, xtick={50,100,150},
+    ytick={0.0067,0.01,0.0133,0.02}, yticklabels={0.0067,0.0100,0.0133,0.0200},
+    scaled y ticks=false]
+  \addplot[omDef, very thick, domain=40:170, samples=80] {1/x};
+  \draw[black!60] (axis cs:50,0.02) -- (axis cs:150,0.006667);
+  \node[eqpoint] at (axis cs:100,0.01) {};
+  \node[eqpoint] at (axis cs:100,0.013333) {};
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,0.013333);
+  \node[anchor=west, font=\footnotesize] at (axis cs:102,0.0138) {utilité marginale espérée};
+  \node[anchor=north east, font=\footnotesize] at (axis cs:99,0.0098) {à la moyenne};
+\end{axis}
+\end{tikzpicture}
+
+{\small Pourquoi l'incertitude accroît l'épargne. Avec une utilité marginale convexe, la moyenne de l'utilité marginale en 50 et en 150 (sur la
+corde) est supérieure à l'utilité marginale à leur moyenne, 100. Pour rétablir l'\omterm{def:b2:intertemporal-choice:euler-equation}{équation d'Euler}, le ménage déplace des ressources vers
+l'avenir~: il épargne.}
+\end{omfigure}
+
+Une \omterm{def:b2:intertemporal-choice:borrowing-constraint}{contrainte d'emprunt} a un effet voisin. Un ménage dont le revenu va augmenter mais qui ne peut pas emprunter sur ce revenu consomme
+son revenu courant et dépense tout surcroît de liquidités dès qu'il le perçoit, jusqu'à atteindre la consommation qu'il choisirait s'il
+pouvait emprunter. Ensemble, la \omterm{def:b2:consumption:prudence}{prudence} et les \omterm{def:b2:intertemporal-choice:borrowing-constraint}{contraintes d'emprunt} conduisent les ménages à détenir un petit stock d'épargne, qui
+leur sert de coussin face aux mauvais moments, et à dépenser rapidement les gains inattendus ceux qui en possèdent peu.
+
+\section{Où le modèle échoue~: les paiements ponctuels}\label{sec:b2:consumption:rebates}
+
+\begin{definition}[Ménage sans épargne]\label{def:b2:consumption:hand-to-mouth}
+Un \emph{ménage sans épargne}\index{ménage sans épargne} est un ménage qui consomme la totalité, ou presque la totalité, de son revenu
+disponible à chaque période, parce qu'il dispose de peu de patrimoine liquide ou ne peut pas emprunter.
+\end{definition}
+
+\begin{record}[Les remises d'impôt de 2001 et de 2008]
+% ledger: b2:jps2006, b2:psjm2013
+En 2001, puis à nouveau en 2008, le gouvernement des États-Unis a versé aux ménages des paiements ponctuels~; la date à laquelle chaque
+ménage a reçu son paiement a été fixée indépendamment de sa situation, de sorte que les ménages payés plus tôt peuvent être comparés aux
+ménages payés plus tard. En 2001, les ménages ont dépensé 20 à 40~\% de leur remise en biens non durables pendant les trois mois de sa
+réception, et environ deux tiers au bout de six mois~; les réactions étaient plus fortes chez les ménages disposant de peu de patrimoine
+liquide ou de faibles revenus (Johnson, Parker et Souleles, 2006). En 2008, les ménages ont dépensé 12 à 30~\% de leurs paiements en biens
+non durables pendant les trois mois de réception, et, en y ajoutant les biens durables, surtout des véhicules, 50 à 90~\% au total
+(Parker, Souleles, Johnson et McClelland, 2013). Dans le modèle du \omterm{def:b2:consumption:permanent-income}{revenu permanent}, un paiement ponctuel devrait être réparti sur le
+reste de la vie du ménage, de sorte que quelques pour cent au plus soient dépensés au premier trimestre.
+\end{record}
+
+Si une part $h$ des ménages vit sans épargne et dépense en totalité un paiement ponctuel, et si les autres suivent le modèle du \omterm{def:b2:consumption:permanent-income}{revenu
+permanent}, la propension agrégée à consommer un paiement dans le trimestre est $h + (1 - h)m$, où $m$ est la propension trimestrielle
+des ménages tournés vers l'avenir. Avec cinquante années devant soi et $r = 0$, $m = 1/200 = 0.005$~; une réaction de 20 à 40~\% implique alors
+que 20 à 40~\% des ménages vivent sans épargne.
+
+\begin{measure}[Le taux d'épargne des ménages]
+Le taux d'épargne des ménages est le revenu disponible moins la consommation, divisé par le revenu disponible. Ces deux termes sont mesurés
+dans les comptes nationaux, qui les estiment à partir d'enquêtes sur les dépenses, de registres fiscaux et de données d'entreprises~; le taux
+d'épargne n'est donc qu'une petite différence entre deux grandes estimations~: une erreur de 1~\% sur la consommation déplace un taux
+d'épargne de 5~\% de presque un point. Les comptes comptabilisent aussi comme consommation l'achat de biens durables, comme les voitures, qui
+servent pendant des années, alors que l'acquisition d'un tel bien revient en partie à reporter des ressources vers l'avenir.
+\end{measure}
+
+\section{Exercices}\label{sec:b2:consumption:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:1}
+Lire le graphique d'ouverture et son résumé. Quelle série est la plus lisse, et de combien~? Que prédirait une fonction de consommation
+$c = 0.9y$ pour les deux écarts-types et leur corrélation~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:2}
+Une travailleuse gagnera 36 milliers de dalens par an pendant 30 ans, puis vivra 15 ans à la retraite~; elle dispose d'un patrimoine de 90~; $r = 0$. Calculer
+sa consommation, son épargne pendant la vie active et son patrimoine à la retraite.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:3}
+Lire l'encadré sur les remises d'impôt. Pourquoi le fait que la date de réception soit indépendante de la situation était-il essentiel aux études~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:4}
+Prédire, puis calculer~: si la réaction trimestrielle à un paiement est de 0.12 et que les ménages tournés vers l'avenir ont $m = 0.005$, quelle part des
+ménages vit sans épargne~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:5}
+Dans l'exemple de précaution, supposer que le revenu de la période suivante soit de 25 ou de 175. Calculer l'épargne et la comparer à celle de l'exemple.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:6}
+Un ménage vit deux périodes avec des revenus de 20 et de 40, $r = 0$, et ne peut pas emprunter. Calculer sa consommation actuelle, puis sa réaction
+à un paiement ponctuel immédiat de 6, de 10 et de 30.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:7}
+Expliquer pourquoi les moindres carrés ordinaires surestiment ou sous-estiment $\lambda$ dans la régression de la croissance de la consommation sur celle du revenu,
+et pourquoi les instruments faibles posent problème. Que dit la $F$ de la première étape du listing~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:8}
+Modifier le listing pour n'utiliser comme instruments que la croissance retardée du revenu. Donner $\lambda$ et la $F$ de la première étape, et expliquer le changement.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:9}
+Lire le graphique des parts de consommation. Donner deux raisons, autres que le niveau du revenu, pour lesquelles la part pourrait baisser dans un
+pays et augmenter dans un autre.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:10}
+Avec $r > 0$, $\beta(1 + r) = 1$ et un horizon infini, montrer que la consommation est égale à $rA_t/(1 + r)$ plus la valeur en annuité du revenu attendu, et
+qu'un paiement ponctuel $W$ accroît la consommation de $rW/(1 + r)$ par an.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:11}
+Montrer qu'avec $u = \ln c$, $r = 0$ et $\beta = 1$, l'épargne de l'exemple à deux périodes vérifie $s^2 + 100s - 1\,250 = 0$ lorsque le revenu de la période suivante est de 50 ou de 150, et que
+l'épargne augmente avec l'écart lorsque le revenu vaut $100 - \delta$ ou $100 + \delta$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:12}
+Montrer que si une part $\lambda$ du revenu va aux ménages qui consomment leur revenu courant et le reste aux ménages dont la
+consommation suit une marche aléatoire, alors $\Delta c_t = \lambda\Delta y_t + (1 - \lambda)\varepsilon_t$, et que $\lambda$ est le coefficient de la croissance prévisible du revenu.
+\end{exercise}
+
+\section{Problème~: un ménage brenlandais reçoit une prime}\label{sec:b2:consumption:problem}
+
+\begin{problem}[{Problème du week-end --- un ménage brenlandais reçoit une prime~: combien dépense-t-il selon le modèle du revenu permanent,
+avec une contrainte d'emprunt, et dans une population où certains ménages vivent sans épargne}]
+\label{pb:b2:consumption:1}
+Les montants sont exprimés en milliers de dalens~; le taux d'intérêt est nul et le ménage n'actualise pas.
+
+\medskip
+\noindent\textbf{Partie I --- Revenu permanent.} Un ménage a 50 ans à vivre, dont 25 années de travail à un revenu de 30
+par an~; il dispose d'un patrimoine de 250.
+\begin{enumerate}
+  \item Quelles sont ses ressources sur l'ensemble de sa vie~?
+  \item Que consomme-t-il chaque année~?
+  \item Combien épargne-t-il chaque année de travail~?
+  \item Quel est son patrimoine à la retraite~?
+  \item Comment son patrimoine évolue-t-il pendant la retraite~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Variations transitoires et permanentes.}
+\begin{enumerate}[resume]
+  \item Il reçoit une prime exceptionnelle de 10. De combien la consommation augmente-t-elle, et quelle est la propension à consommer~?
+  \item Il reçoit à la place une hausse de salaire de 2 par an pendant ses 25 années de travail. De combien la consommation augmente-t-elle~?
+  \item Au lieu de cela, la hausse de salaire augmente aussi son revenu de retraite de 2 par an. De combien la consommation augmente-t-elle~?
+  \item La prime de 10 est annoncée un an avant son versement. Quand la consommation augmente-t-elle~?
+  \item À quoi ressemblerait une \omterm{def:b2:consumption:excess-sensitivity}{sensibilité excessive} ici~?
+  \item Pourquoi la propension de la question 6 surestime-t-elle la réponse au cours d'un trimestre~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Une contrainte d'emprunt.} Un jeune ménage vit pendant deux périodes avec des revenus de 20 et de 40 et ne peut
+emprunter.
+\begin{enumerate}[resume]
+  \item De combien consommerait-il à chaque période s'il pouvait emprunter~?
+  \item Que consomme-t-il maintenant~?
+  \item Combien dépense-t-il sur une prime de 6 reçue maintenant~?
+  \item Et sur une prime de 10~?
+  \item Et sur une prime de 30~?
+  \item Pourquoi sa propension à dépenser baisse-t-elle lorsque la prime augmente~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Une population.} Le Brenland verse un paiement exceptionnel de 0.6 (600 dalens) à chacun des 2\,000 ménages. Les ménages tournés vers l'avenir
+sont semblables au ménage de la partie I~; une part $h$ vit au jour le jour.
+\begin{enumerate}[resume]
+  \item Quelle est la propension des ménages tournés vers l'avenir à dépenser ce paiement au cours d'un trimestre~?
+  \item Si la dépense totale du trimestre représente 30 pour cent des paiements, combien est dépensé~?
+  \item Quelle part $h$ cela implique-t-il~?
+  \item Quelle fourchette de $h$ une réponse trimestrielle de 20 à 40 pour cent implique-t-elle~?
+  \item Si $h$ valait un demi, quelle serait la propension globale~?
+  \item Pourquoi des ménages disposant d'un patrimoine important mais peu liquide pourraient-ils se comporter comme des ménages vivant au jour le jour~?
+  \item Pourquoi $h$ importe-t-il pour un gouvernement qui décide d'envoyer de tels paiements en récession~?
+  \item Énoncer le résultat~: la propension globale à consommer un paiement exceptionnel et la part de
+    ménages vivant au jour le jour qu'elle implique.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,365 @@
+\chapter{المتغيّرات العشوائية للاقتصاد القياسي}\label{ch:b1:random-variables-for-econometrics}
+
+نختار خمسة رجال عشوائيًا من بين 2\,490 رجلًا في عيّنة PSID، ونحسب متوسط
+أجورهم لعام 1978؛ ثم نختار خمسة آخرين ونحسب المتوسط مرة أخرى. ونكرّر ذلك 10\,000 مرة، فتتوزّع
+المتوسطات بانحراف معياري قدره 6\,979 دولارًا حول متوسط المجتمع
+الإحصائي البالغ 21\,554 (دولارات 1982، كما هو الحال في كل
+موضع من أجور هذا الفصل). % ledger: b1:nsw-1982dollars
+وبثلاثين رجلًا ينخفض الانتشار إلى 2\,840؛ وبمئتي
+رجل إلى 1\,093. % figdata: means_stats
+% figdata: pop
+كلّ قيمة من هذه القيم قريبة من الانحراف المعياري للمجتمع الإحصائي مقسومًا على
+الجذر التربيعي لحجم العينة. يقدّم هذا الفصل الاحتمال
+الكامن وراء هذه القاعدة --- التوقعات الشرطية والتوزيعات التي
+تستعملها الاختبارات، وقانون الأعداد الكبيرة ونظرية الحد المركزي ---
+والحالات التي تخفق فيها القاعدة.
+
+\begin{openingchart}{متوسطات أجور عام 1978، 10\,000 عينة بحجم 5 (باللون الفاتح)،
+و30 (باللون الأزرق) و200 (باللون الأحمر) رجل مسحوبين بالإرجاع من عيّنة PSID،
+كثافات لكل 10\,000 دولار؛ ويُمثَّل متوسط المجتمع بخط متقطّع.}{عيّنة المقارنة
+لبرنامج العمل المدعوم الوطني \babelsublr{(PSID)}؛ محاكاة ببذرة عشوائية ثابتة}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={متوسط العينة للأجور (بدولارات 1982)}, ylabel={الكثافة}, xmin=0, xmax=50000, ymin=0,
+  ymax=3.8, xtick={0,10000,...,50000}, width=0.7\linewidth, height=0.38\linewidth, scaled x ticks=false]
+  \addplot[gray, thick, const plot mark mid] table[x=mid, y=n5, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=n30, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=n200, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \draw[black, dashed] (axis cs:21553.9,0) -- (axis cs:21553.9,3.8);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+الأجور نفسها ملتوية نحو اليمين (انظر \cref{ch:b1:describing-data})؛ أمّا
+متوسطات الخمسة فأقل التواءً، ومتوسطات المئتين تشبه منحنى الجرس
+المتمركز حول متوسط المجتمع الإحصائي.
+
+\begin{recall}
+المتغيّرات العشوائية والتوقع والتباين والاستقلال والتوزيع ذو الحدّين
+والتوزيع الطبيعي وقانون الأعداد الكبيرة عُرضت في سلسلة الرياضيات في المدرسة،
+أمّا نظرية الحد المركزي فتُبرهن في مجلّدها الجامعي
+الثالث. ويُعرض وصف البيانات في \cref{ch:b1:describing-data}.
+\end{recall}
+
+\section{التوقع والتباين والتغاير}\label{sec:b1:random-variables-for-econometrics:moments}
+
+ليكن $X$ و$Y$ متغيّرين عشوائيين، و$a$، $b$ عددين: $\E[aX + b] = a\E[X] + b$، $\E[X + Y] = \E[X] + \E[Y]$
+و$\Var(aX + b) = a^2\Var(X)$.
+
+\begin{notation}
+التغاير لمتغيّرين عشوائيين هو $\Cov(X, Y) = \E[(X - \E X)(Y - \E Y)]$، ويُعرَّف في
+سلسلة الرياضيات (المجلد الجامعي الثاني). ثم
+$\Var(X + Y) = \Var(X) + \Var(Y) + 2\Cov(X, Y)$، وبالنسبة إلى متغيّرات مستقلة $X_1, \dots, X_n$ تباين كلّ منها $\sigma^2$،
+فإنّ $\Var(\bar X) = \sigma^2/n$.
+\end{notation}
+
+\section{التوزيعات المشتركة والشرطية}\label{sec:b1:random-variables-for-econometrics:joint}
+
+\begin{definition}[التوزيعات المشتركة والشرطية]\label{def:b1:random-variables-for-econometrics:joint}
+\index{التوزيع المشترك}\index{التوزيع الشرطي}
+يُعطي \emph{التوزيع المشترك} لمتغيّرين عشوائيين متقطّعين
+$P(X = x, Y = y)$ لكلّ زوج؛ والتوزيعات الهامشية هي مجاميع الصفوف
+والأعمدة. أمّا \emph{التوزيع الشرطي} للمتغيّر $Y$ بشرط $X = x$ فهو
+$P(Y = y \mid X = x) = P(X = x, Y = y)/P(X = x)$.
+\end{definition}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/joint_table.py}{1}{14}{توزيع مشترك من عيّنة، مع هوامشه،
+وتوزيع شرطي.}\label{lst:b1:random-variables-for-econometrics:joint}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/joint_table.txt}{من الرجال الذين تزيد سنوات تعليمهم على
+12 سنة كسب $39.2\%$ منهم أكثر من 30\,000 دولار؛ ومن الرجال الذين تقلّ سنوات تعليمهم عن
+12 سنة، $10.3\%$.}\label{out:b1:random-variables-for-econometrics:joint}
+
+\section{التوقع الشرطي}\label{sec:b1:random-variables-for-econometrics:cef}
+
+\begin{definition}[التوقع الشرطي]\label{def:b1:random-variables-for-econometrics:conditional-expectation}
+\index{التوقع الشرطي}
+\emph{التوقع الشرطي} للمتغيّر $Y$ بشرط $X = x$ هو $\E[Y \mid X = x] = \sum_y y\,P(Y = y \mid X = x)$.
+وبوصفه دالة في $x$ يُسمّى دالة التوقع الشرطي؛ أمّا $\E[Y \mid X]$ فهو تلك الدالة
+مطبّقةً على $X$، وهو متغيّر عشوائي.
+\end{definition}
+
+\begin{theorem}[قانون التوقعات المتكرّرة]\label{thm:b1:random-variables-for-econometrics:lie}
+\index{قانون التوقعات المتكرّرة}
+$\E\big[\E[Y \mid X]\big] = \E[Y]$.
+\end{theorem}
+
+\begin{proof}
+في الحالة المتقطّعة،
+$\sum_x P(X = x)\sum_y y\,P(Y = y \mid X = x) = \sum_x\sum_y y\,P(X = x, Y = y) = \sum_y y\,P(Y = y) = \E[Y]$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/iterated.py}{1}{9}{القانون
+متحقَّق على عيّنة: متوسط المتوسطات الشرطية، مرجَّحًا
+بحصص المجموعات.}\label{lst:b1:random-variables-for-econometrics:iterated}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/iterated.txt}{مساوٍ للرقم الأخير
+المطبوع.}\label{out:b1:random-variables-for-econometrics:iterated}
+
+\begin{proposition}[أفضل منبئ]\label{prop:b1:random-variables-for-econometrics:best}
+من بين جميع الدوال $g$، يكون $\E[(Y - g(X))^2]$ أصغر ما يكون عندما $g(X) = \E[Y \mid X]$.
+\end{proposition}
+
+\begin{proof}
+نكتب $m(X) = \E[Y \mid X]$. ثم $\E[(Y - g)^2] = \E[(Y - m)^2] + \E[(m - g)^2] + 2\E[(Y - m)(m - g)]$. بشرط
+$X = x$، يكون $m - g$ عددًا، و$\E[Y - m \mid X = x] = 0$، فيكون الحد الأخير معدومًا \omterm{thm:b1:random-variables-for-econometrics:lie}{بقانون
+التوقعات المتكرّرة}. والحد الأوسط غير سالب، ويساوي الصفر عندما $g = m$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/best_predictor.py}{1}{14}{ثلاثة
+منبئات للأجور من التعليم.}\label{lst:b1:random-variables-for-econometrics:best}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt}{\omterm{def:b1:describing-data:conditional-mean}{المتوسط
+الشرطي} يتنبّأ بأفضل صورة في العينة؛ ويقترب منه خط.}\label{out:b1:random-variables-for-econometrics:best}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={سنوات التعليم}, ylabel={متوسط الأجور (بدولارات عام 1982)}, xmin=7.5, xmax=17.5,
+  ymin=10000, ymax=35000, width=0.56\linewidth, height=0.36\linewidth, xtick={8,...,17},
+  scaled y ticks=false]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=education, y=re78, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small المتوسطات الشرطية للأجور حسب سنوات التعليم (النقاط)
+والمستقيم المحسوب بطريقة المربعات الصغرى (باللون الأحمر): المستقيم يقرّب
+دالة \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{التوقع الشرطي}، بمتوسط مربع خطأ أكبر بنسبة $1.4\%$ فقط.
+% computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt
+}
+\end{omfigure}
+
+\begin{definition}[الاستقلال في المتوسط]\label{def:b1:random-variables-for-econometrics:mean-independence}
+\index{الاستقلال في المتوسط}
+$Y$ \emph{مستقل في المتوسط} عن $X$ حين لا يعتمد $\E[Y \mid X = x]$ على $x$. الاستقلال
+يستلزم الاستقلال في المتوسط، وهذا يستلزم $\Cov(X, Y) = 0$؛ ولا يصحّ أيٌّ من العكسين
+(انظر \cref{exo:b1:random-variables-for-econometrics:mean-indep}).
+\end{definition}
+
+\section{الأدوات}\label{sec:b1:random-variables-for-econometrics:laws}
+
+\begin{definition}[توزيع كاي تربيع وتوزيع ستيودنت $t$ وتوزيع فيشر $F$]\label{def:b1:random-variables-for-econometrics:laws}
+\index{توزيع كاي تربيع}\index{توزيع ستيودنت t}\index{توزيع فيشر F}
+لتكن $Z, Z_1, \dots, Z_k$ متغيرات عشوائية طبيعية معيارية مستقلة. فإنّ $V = Z_1^2 + \dots + Z_k^2$ يملك
+\emph{توزيع كاي تربيع} بدرجات حرية $k$، ويُرمز له بالرمز $\chi^2_k$. إذا كان $V$ مستقلًّا
+عن $Z$، فإنّ $Z/\sqrt{V/k}$ يملك \emph{توزيع ستيودنت $t$} بدرجات حرية $k$. وإذا كان
+$V_1 \sim \chi^2_k$ و$V_2 \sim \chi^2_m$ مستقلين، فإنّ $(V_1/k)/(V_2/m)$ يملك \emph{توزيع فيشر $F$} بدرجتي حرية $k$
+و$m$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={الكثافة}, xmin=-4, xmax=4, ymin=0, ymax=0.42,
+  width=0.6\linewidth, height=0.36\linewidth, samples=121, domain=-4:4,
+  legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \addplot[omThm, thick, dashed] {1/(2*sqrt(2))*(1 + x^2/2)^(-1.5)};
+  \addplot[omDef, thick] {0.37960669*(1 + x^2/5)^(-3)};
+  \addplot[gray, thick, dotted] {0.39563218*(1 + x^2/30)^(-15.5)};
+  \legend{{طبيعي}, {$t_2$}, {$t_5$}, {$t_{30}$}}
+\end{axis}
+\end{tikzpicture}
+
+{\small توزيع ستيودنت $t$ مقابل الطبيعي: بدرجتي حرية 2 تكون الأذيال
+أثقل بكثير؛ وعند 30 درجة حرية يصعب التمييز بين المنحنيين.}
+\end{omfigure}
+
+الثوابت هي معاملات التطبيع الدقيقة: $1/(2\sqrt2)$ من أجل $t_2$،
+و$\Gamma(\frac{k+1}2)/(\sqrt{k\pi}\,\Gamma(\frac k2))$، وهي $0.3796$ عند $k = 5$ و$0.3956$ عند $k = 30$.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/distributions.py}{1}{16}{القيم
+الحرجة للفصلين التاليين.}\label{lst:b1:random-variables-for-econometrics:critical}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/distributions.txt}{كميات الطرف الأعلى
+عند $5\%$ و$2.5\%$.}\label{out:b1:random-variables-for-econometrics:critical}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/build_t.py}{1}{14}{توزيع ستيودنت $t$ مبنيًّا
+من تعريفه.}\label{lst:b1:random-variables-for-econometrics:build-t}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/build_t.txt}{الكميات المحاكاة
+تطابق الكميات الدقيقة في حدود $0.03$.}\label{out:b1:random-variables-for-econometrics:build-t}
+
+\begin{measure}[سحب عينة بالحاسوب]
+يسحب الحاسوب أعدادًا «عشوائية» من متتالية حتمية تبدأ
+من \emph{بذرة}. فالبذرة نفسها تعطي السحبات نفسها، فيمكن
+إعادة تشغيل المحاكاة فتعطي الأرقام نفسها، ولهذا تُثبَّت البذرة في كل
+محاكاة في هذا الكتاب. وبذرة مختلفة تعطي أرقامًا مختلفة
+والنتائج نفسها إذا كانت المحاكاة كبيرة بما يكفي.
+\end{measure}
+
+\section{قانون الأعداد الكبيرة ونظرية النهاية المركزية}\label{sec:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[توزيع المعاينة]\label{def:b1:random-variables-for-econometrics:sampling-distribution}
+\index{توزيع المعاينة}
+\emph{توزيع المعاينة} لإحصاءة ما هو توزيعها عبر
+عيّنات متكررة بالحجم نفسه من المجتمع الإحصائي نفسه.
+\end{definition}
+
+بمقتضى قانون الأعداد الكبيرة، يتقارب متوسط $n$ من السحوبات المستقلة
+نحو متوسط المجتمع الإحصائي كلما كبُر $n$.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/lln.py}{1}{12}{متوسط متحرّك
+للسحوب العشوائية.}\label{lst:b1:random-variables-for-econometrics:lln}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/lln.txt}{بعد 100\,000 سحبة
+يقع المتوسط ضمن نحو 30 دولارًا من متوسط المجتمع الإحصائي.}\label{out:b1:random-variables-for-econometrics:lln}
+
+\begin{theorem}[نظرية النهاية المركزية]\label{thm:b1:random-variables-for-econometrics:clt}
+إذا كانت $X_1, X_2, \dots$ مستقلةً ولها التوزيع نفسه ومتوسط $\mu$ وتباين منتهٍ
+$\sigma^2$، فإنّ لكل $z$، $P\big(\sqrt n(\bar X_n - \mu)/\sigma \le z\big) \to \Phi(z)$ عندما $n \to \infty$، حيث $\Phi$ هي دالة
+التوزيع الطبيعي المعياري.
+\end{theorem}
+
+\admitted{يُبرهَن في كتب الرياضيات، المجلد الجامعي الثالث.}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/clt.py}{1}{17}{أرقام المخطط الافتتاحي:
+التشتّت \omterm{def:b1:describing-data:skewness}{والالتواء} لمتوسطات العينات.}\label{lst:b1:random-variables-for-econometrics:clt}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/clt.txt}{يتبع التشتت
+$\sigma/\sqrt n$؛ وينخفض \omterm{def:b1:describing-data:skewness}{الالتواء} من $1.24$ إلى $0.12$.}\label{out:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[عينة عشوائية]\label{def:b1:random-variables-for-econometrics:random-sample}
+\index{المعاينة العشوائية}\index{عينة عشوائية}
+\emph{عينة عشوائية} بحجم $n$ هي مجموعة من $n$ مشاهدة مسحوبة
+مستقلةً من مجتمع إحصائي واحد، ولكل منها توزيع
+المجتمع الإحصائي؛ وسحبها هو \emph{المعاينة العشوائية}.
+\end{definition}
+
+\begin{model}{المعاينة العشوائية}
+\assumes تُسحب المشاهدات مستقلةً من مجتمع إحصائي واحد ذي
+تباين منتهٍ.
+\predicts تتمركز متوسطات العينات حول متوسط المجتمع، بانحراف معياري
+$\sigma/\sqrt n$، وتكون تقريبًا طبيعيةً عندما تكون $n$ كبيرة.
+\tested فُحص لا اختُبر، بالمحاكاة من مجتمع حقيقي ملتوٍ
+(المخطط الافتتاحي): الانحرافات المعيارية لمتوسطات العينات تقع
+ضمن $1\%$ من $\sigma/\sqrt n$ عند 5 و30 و200 رجل، % figdata: means_stats
+لكنّ السحوبات مستقلة بحكم بنائها، أمّا استقلال مشاهدات مسح حقيقي،
+فهو خاصية تتعلّق بكيفية سحبها؛ والاختبار يقارن
+تقديراته بمجموع معلوم، أو تشتّتَها
+بالتشتّت الذي يقتضيه تصميمه (انظر \cref{ch:b1:sampling-and-inference}).
+\breaks السحوبات المترابطة --- أشهرُ سلسلةٍ زمنية واحدة، وأفرادُ أسرةٍ واحدة،
+وتلاميذُ فصلٍ واحد --- تجعل التشتّت أكبر من $\sigma/\sqrt n$ (تتناولها
+السنة الجامعية الثانية)؛ والمجتمعات ذات الذيول الثقيلة إلى حدّ لا يوجد معه
+التباينُ تجعل المتوسطات تستقرّ أبطأ بكثير.
+\end{model}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/heavy_tails.py}{1}{10}{عشرون
+متوسطًا لعيّنات من مجتمع بلا تباين.}\label{lst:b1:random-variables-for-econometrics:heavy}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt}{عشرة آلاف
+مرة من البيانات لا تضيّق مدى المتوسطات إلا بمعامل
+نحو 36.}\label{out:b1:random-variables-for-econometrics:heavy}
+
+مع تباين منتهٍ، كانت عشرة آلاف مرة من البيانات ستضيّق المدى
+بمئة ضعف. أمّا هنا، فمن عينات بحجم 100 إلى عينات بحجم مليون، ينكمش
+المدى من $10.12$ إلى $0.28$، أي بمعامل 36. % computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt
+
+\section*{تمارين}\label{sec:b1:random-variables-for-econometrics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:linear}
+$\E[X] = 5$ و$\Var(X) = 2$. أوجد $\E[2X + 3]$ و$\Var(2X + 3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:cond}
+من الجدول المشترك المُقرَّب في \cref{out:b1:random-variables-for-econometrics:joint}، احسب
+$P(\text{أكثر من } 30\,000 \mid \text{أكثر من 12 سنة})$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:read}
+من \cref{out:b1:random-variables-for-econometrics:clt}، أوجد الانحراف المعياري
+لمتوسطات العينات عندما $n = 30$، وقارنه مع $\sigma/\sqrt{30}$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:predict}
+توقّع الانحراف المعياري لمتوسطات العينات عندما $n = 120$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:two-groups}
+$40\%$ من المجتمع في المجموعة A، بمتوسط دخل 10، و$60\%$ في المجموعة B،
+بمتوسط 20. أوجد متوسط الدخل.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:var-sum}
+$\Var(X) = 4$، $\Var(Y) = 9$، $\Cov(X, Y) = 1.5$. أوجد $\Var(X + Y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:interval}
+باستخدام نظرية النهاية المركزية وقيم المجتمع الإحصائي الواردة
+في \cref{out:b1:random-variables-for-econometrics:clt}، أوجد الفترة التي تحتوي على $95\%$ من
+متوسطات 200 رجل.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:chi2}
+أوجد متوسط $\chi^2_k$ وتباينه، مستخدمًا $\E[Z^2] = 1$ و$\E[Z^4] = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:brothers}
+يسحب مسحٌ $n$ رجلًا، فيأخذ $n/2$ زوجًا من الإخوة، تُرتبط أجورُ كل زوج
+منهم بارتباط $\rho > 0$. توقّع تباين المتوسط.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:best}
+برهن \cref{prop:b1:random-variables-for-econometrics:best} بكتابة $\E[(Y - c)^2 \mid X = x]$ بوصفها
+دالةً للعدد $c$، لكل $x$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:mean-indep}
+بيّن أنّ المستقل في المتوسط يقتضي انعدام التغاير، وأعطِ مثالًا
+على تغاير معدوم دون أن يكون مستقلًّا في المتوسط.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:fail}
+ما نتيجة المحاكاة التي تبيّن أنّ التقريب الطبيعي يفشل عند
+متوسطات 30 سحبًا من مجتمع معيّن؟
+\end{exercise}
+
+\section{مسألة: يانصيب المسوح في Brenland}\label{sec:b1:random-variables-for-econometrics:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- مجتمع، و10\,000 مسح منه}]\label{pb:b1:random-variables-for-econometrics:lottery}
+اعتبر أسر مسح Brenland الوهمي، البالغ عددها 2\,000 أسرة، المجتمعَ
+الإحصائي كلَّه. تسحب شركات المسح 100 أسرة مع الإرجاع؛ ويحاكي برنامج
+10\,000 مسح من هذا النوع ببذرةٍ ثابتة.
+
+\medskip\noindent\textbf{الجزء الأول --- توزيع مشترك.} صنّف الأسر حسب
+حجم الأسرة (من 1 إلى 5)، \omterm{def:b1:national-accounts-in-depth:gni}{والدخل المتاح} (أقل من 20\,000، ومن 20\,000 إلى 30\,000،
+و30\,000 فأكثر من dalen).
+\begin{enumerate}
+  \item أعطِ التوزيع الهامشي لحجم الأسرة.
+  \item أعطِ $P(\text{حجم الأسرة } 1, \text{ الدخل } 30\,000 \text{ فأكثر})$.
+  \item أعطِ $P(\text{الدخل } 30\,000 \text{ فأكثر} \mid \text{حجم الأسرة } 1)$ و$\mid \text{حجم الأسرة } 4$.
+  \item هل حجم الأسرة والدخل مستقلان؟
+  \item لماذا قد تحصل الأسر الأكبر حجمًا على دخل أعلى؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- التوقعات الشرطية.}
+\begin{enumerate}[resume]
+  \item أعطِ متوسط الدخل حسب حجم الأسرة المعيشية.
+  \item تحقّق من \omterm{thm:b1:random-variables-for-econometrics:lie}{قانون التوقعات المتكرّرة}.
+  \item هل الدخل مستقل في المتوسط عن الحجم؟
+  \item أيّ متنبئ للدخل من الحجم له أصغر متوسط مربع خطأ؟
+  \item هل يسلك متوسط الدخل للفرد السلوك نفسه؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- \omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{توزيع المعاينة}.}
+\begin{enumerate}[resume]
+  \item أعطِ متوسط المجتمع الإحصائي وانحرافه المعياري.
+  \item توقّع الانحراف المعياري لمتوسطات المسوح.
+  \item أعطِ الانحراف المعياري المحسوب بالمحاكاة.
+  \item ضمن أيّ مسافة من المتوسط الحقيقي تقع $95\%$ من متوسطات المسوح، بالمحاكاة؟
+  \item وبنظرية النهاية المركزية؟
+  \item كيف ستتغيّر المسافة مع 400 أسرة؟
+  \item لماذا نسحب مع الإرجاع؟
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- إحصاءة $t$.} في كل مسح، احسب
+$t = (\bar y - \mu)/(s/\sqrt{100})$ حيث $s$ الانحراف المعياري للمسح.
+\begin{enumerate}[resume]
+  \item ما التوزيع الذي ستكون عليه $t$ لو كانت الدخول طبيعية؟
+  \item أعطِ \omterm{def:b1:describing-data:quantile}{الكمية} العليا عند $2.5\%$ للتوزيع $t_{99}$.
+  \item ما حصة المسوح التي تكون فيها $|t|$ أكبر من هذه \omterm{def:b1:describing-data:quantile}{الكمية}؟
+  \item أعطِ الانحراف المعياري لقيم $t$ البالغ عددها 10\,000.
+  \item لماذا تقترب الحصة من $5\%$ رغم أنّ الدخول ملتوية؟
+  \item ما الذي يجعلها بعيدة عن $5\%$؟
+  \item ماذا تتعلّم شركة المسح من $t$ لمسح واحد، حين يكون $\mu$ مجهولًا؟
+  \item اذكر النتيجة: ضمن أيّ مسافة من القيمة الحقيقية يقع متوسط دخل 100 أسرة في $95\%$ من المسوح؟
+\end{enumerate}
+\end{problem}

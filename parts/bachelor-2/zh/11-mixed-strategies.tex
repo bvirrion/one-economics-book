@@ -1,0 +1,407 @@
+\chapter{混合策略}\label{ch:b2:mixed-strategies}
+
+网球发球者在每次首发时都要选择瞄准接球者的左侧还是右侧，
+接球者则必须猜测。若发球者总是瞄准他更常赢球的那一侧，接球者就会
+察觉并偏向那一侧，于是这一优势随之消失。博弈论预测，善于比赛的发球者会
+混合使用其发球，使无论选择哪一侧，他赢球的概率都相等。图表检验的正是这一预测，
+数据来自十场职业网球决赛中的 40 个“单局”（一名发球者、一个球场、一场比赛），
+时间为 1974--1997 年。
+
+\begin{openingchart}{发球者在首次发球至左侧或右侧后赢得分数的份额，
+  取自 1974--1997 年十场职业网球决赛中的 40 个“单局”。
+  每个点代表一场比赛中一个球场上的一名发球者；直线表示两侧比例相等。}{Walker 与 Wooders (2001), 表~1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.45, xmax=0.9, ymin=0.45, ymax=0.9, xlabel={发球至左侧后的得分率},
+    ylabel={发球至右侧后的得分率}, width=0.55\linewidth, height=0.55\linewidth,
+    xtick={0.5,0.6,0.7,0.8,0.9}, ytick={0.5,0.6,0.7,0.8,0.9}]
+  \addplot[black!50, dashed, domain=0.45:0.9, samples=2, forget plot] {x};
+  \addplot[only marks, mark=*, mark size=1.8pt, omDef] table[x=rate_l, y=rate_r]
+    {figdata/bachelor-2/11-mixed-strategies/out/serves.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:ww2001-t1, b2:ww2001-totals
+% figdata: serves_summary (games 40, overall_l 0.641, overall_r 0.654, mean_abs_gap 0.085, p05 1, p10 2)
+各点大体落在直线附近。在全部 3\,026 次首次发球中，发球者向左发球后赢得 64\% 的分数，
+向右发球后赢得 65\%。在单个单局中，两种比例平均相差 8.5 个百分点，
+但每个单局的首次发球只有 55 至 99 次，且在两侧分布不均，因此这类差距正是偶然产生的：
+对两侧比例相等所作的统计检验，
+在 40 个单局中，有一个在 5\% 水平上拒绝，有两个在 10\% 水平上拒绝，
+与纯粹偶然所能给出的数目大致相当。
+
+在\Cref{ch:b2:static-games}中已经看到，如配对硬币这类博弈，
+不存在每位参与人都确定选择某一策略的\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}。本章允许参与人随机化，并证明每个有限博弈都存在均衡，
+给出其计算方法，并说明它的预测：不是发球者在某一分球中选哪一侧，
+而是他在两侧获胜的机会相等，且其选择不遵循
+接球者可以利用的任何规律。
+
+\begin{recall}
+回顾\cref{ch:b2:static-games}：\omterm{def:b2:static-games:normal-form}{标准型博弈}、\omterm{def:b2:static-games:best-response}{最优反应}、\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}，以及配对硬币。
+回顾\cref{ch:b2:expected-utility}：\omterm{def:b2:expected-utility:lottery}{彩票}上的期望收益。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b2:mixed-strategies:symbols}
+在 $2 \times 2$ 博弈中，$p$ 为行参与人选择第一个策略的概率，$q$ 为列参与人
+选择第一个策略的概率；$v$ 为\omterm{def:b2:mixed-strategies:zero-sum}{零和博弈}的\omterm{def:b2:mixed-strategies:value}{博弈值}，$\sigma_i$ 为参与人 $i$ 的
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}。在\omterm{def:b2:mixed-strategies:inspection-game}{检查博弈}中，$D$ 为应缴税收，$F$ 为罚金，$k$ 为审计成本，$a$ 为
+审计的概率，$e$ 为逃税的概率。
+\end{notation}
+
+\section{随机化策略}\label{sec:b2:mixed-strategies:randomised}
+
+\begin{definition}[混合策略]\label{def:b2:mixed-strategies:mixed-strategy}
+\emph{混合策略}\index{混合策略}$\sigma_i$ 是参与人 $i$ 在其
+策略集 $S_i$ 上的概率分布，这里把它们称为纯策略。参与人独立地随机化，
+每位参与人用期望收益评价混合\omterm{def:b2:static-games:profile}{策略组合}。
+\end{definition}
+
+\begin{definition}[混合策略的支撑集]\label{def:b2:mixed-strategies:support}
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}的\emph{支撑集}\index{支撑集（混合策略）}是由纯策略构成的集合，
+其中的每个纯策略都被它赋予正概率。
+\end{definition}
+
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}下的\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}是一组\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}，每个\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}都是对
+其他参与人的\omterm{def:b2:static-games:best-response}{最优反应}。在配对硬币中，设列参与人以概率 $q$ 出示正面。行参与人
+在硬币相同时获胜，选正面的收益为 $q - (1 - q) = 2q - 1$，选反面的收益为 $1 - 2q$。若 $q > \tfrac12$，
+则其选正面；若 $q < \tfrac12$，则选反面；当 $q = \tfrac12$ 时其无差异，任何混合都构成
+\omterm{def:b2:static-games:best-response}{最优反应}。对列参与人作同样的推理，可得唯一的均衡：双方都以
+二分之一的概率选择每一侧。
+
+\section{无差异条件}\label{sec:b2:mixed-strategies:indifference}
+
+\begin{proposition}[无差异]\label{prop:b2:mixed-strategies:indifference}
+在\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}下的\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}中，参与人\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}\omterm{def:b2:mixed-strategies:support}{支撑集}里的每个纯策略
+给其带来相同的期望收益，而\omterm{def:b2:mixed-strategies:support}{支撑集}之外的任何纯策略都不会带来更高的期望收益。
+\end{proposition}
+
+\begin{proof}
+参与人从\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}获得的期望收益，是其\omterm{def:b2:mixed-strategies:support}{支撑集}中各纯策略期望收益的
+按概率加权平均。若\omterm{def:b2:mixed-strategies:support}{支撑集}中某一策略的收益低于另一策略，
+则把其概率移给更优的那个策略会提高平均值，因此该\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}不是
+\omterm{def:b2:static-games:best-response}{最优反应}。若\omterm{def:b2:mixed-strategies:support}{支撑集}之外的某个纯策略收益高于\omterm{def:b2:mixed-strategies:support}{支撑集}内各策略的共同收益，
+则确定地选择它会更好。
+\end{proof}
+
+命题给出了方法。求混合均衡时，选取每位参与人的\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}，使
+\emph{另一}位参与人在其\omterm{def:b2:mixed-strategies:support}{支撑集}中的策略之间无差异。一个引人注目的结论是，
+参与人的均衡\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}取决于对手的收益，而非其自身的收益。
+
+以一个简化的点球博弈为例，该模型曾用于职业足球运动员的实验室实验。罚球者
+向左或向右踢；守门员向左或向右扑。若双方都选左，罚球者得分的概率为 0.60，
+若罚球者向左踢而守门员扑右，得分概率为 0.95；若罚球者向右踢而守门员
+扑左，得分概率为 0.90；若双方都选右，得分概率为 0.70。
+% ledger: b2:wooders2008-pk
+该博弈没有纯策略均衡。若守门员以概率 $q$ 向左扑，则罚球者向左踢的得分为 $0.60q +
+0.95(1 - q)$，向右踢时得分为 $0.90q + 0.70(1 - q)$；两者相等时 $0.25 = 0.55q$，故 $q =
+0.4545$。若罚球者以概率 $p$ 向左踢，则守门员
+向左扑时失球的概率为 $0.60p + 0.90(1 - p)$，向右扑时为 $0.95p + 0.70(1 - p)$；两者相等时 $0.20 = 0.55p$，故 $p = 0.3636$。在这些\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}下，
+罚球者无论选哪一侧，得分概率都是 $0.60 \times 0.4545 + 0.95 \times 0.5455 = 0.7909$。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-0.04, xmax=1.04, ymin=-0.04, ymax=1.04,
+    xlabel={$p$：罚球者向左踢的概率}, ylabel={$q$：守门员向左扑的概率},
+    xtick={0,0.3636,1}, xticklabels={0, 0.36, 1}, ytick={0,0.4545,1}, yticklabels={0, 0.45, 1},
+    width=0.55\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick] coordinates {(1,0) (1,0.4545) (0,0.4545) (0,1)};
+  \addplot[omThm, very thick, dashed] coordinates {(0,0) (0.3636,0) (0.3636,1) (1,1)};
+  \node[eqpoint] at (axis cs:0.3636,0.4545) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:0.38,0.47) {均衡};
+  \node[anchor=west, font=\footnotesize, omDef, align=left] at (axis cs:0.55,0.3) {罚球者的 \\最优反应};
+  \node[anchor=west, font=\footnotesize, omThm, align=left] at (axis cs:0.45,0.85) {守门员的 \\最优反应};
+\end{axis}
+\end{tikzpicture}
+
+{\small 点球大战博弈中的\omterm{def:b2:static-games:best-response}{最优反应}。罚球者在守门员向左扑的概率低于 45\% 时必定向左踢，
+高于时必定向右踢，在 45\% 时无差异。守门员在罚球者向左踢的概率高于
+36\% 时向左扑。两条\omterm{def:b2:static-games:best-response}{最优反应}线仅在
+混合均衡处相交。}
+\end{omfigure}
+
+罚球者以 64\% 的概率向右踢，守门员以 55\% 的概率向右扑。每个
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}由对方的无差异条件确定，因此任一进球概率的变化都会同时使两者移动，
+有时会以出人意料的方式变动（见\cref{exo:b2:mixed-strategies:6}）。
+
+\section{存在性}\label{sec:b2:mixed-strategies:existence}
+
+\begin{theorem}[纳什均衡的存在性]\label{thm:b2:mixed-strategies:nash}
+每个参与人数有限、且每人纯策略数有限的博弈，都至少存在一个
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}（纳什 1950）。
+\end{theorem}
+
+\admitted
+
+证明运用不动点定理于各参与人的\omterm{def:b2:static-games:best-response}{最优反应}对应，其思想可以
+从图中看出：在 $2 \times 2$ 博弈中，每个参与人的\omterm{def:b2:static-games:best-response}{最优反应}是一条从正方形的一边
+延伸到另一边的阶梯线，因此两条阶梯线必定相交（见\cref{exo:b2:mixed-strategies:11}）。该定理
+并未说明均衡有多少个，也未说明参与人如何找到均衡。
+
+\section{零和博弈与极小极大定理}\label{sec:b2:mixed-strategies:minimax}
+
+\begin{definition}[零和博弈]\label{def:b2:mixed-strategies:zero-sum}
+若两人博弈在每个\omterm{def:b2:static-games:profile}{策略组合}下两人的收益之和均为零，则称该博弈为\emph{零和博弈}\index{零和博弈}：
+即一方的所得即为另一方的所失。若博弈在每个\omterm{def:b2:static-games:profile}{策略组合}下收益之和为同一常数，
+例如点球大战中守门员的收益等于 1 减去罚球者的收益，这类博弈与零和博弈等价。
+\end{definition}
+
+\begin{definition}[极大极小策略]\label{def:b2:mixed-strategies:maximin}
+参与人的\emph{极大极小策略}\index{极大极小策略}是使其能够保证获得的收益最大化的\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}，
+即无论对手如何行动，其可能获得的最小期望收益。
+\end{definition}
+
+\begin{definition}[零和博弈的博弈值]\label{def:b2:mixed-strategies:value}
+\omterm{def:b2:mixed-strategies:zero-sum}{零和博弈}的\emph{博弈值}\index{博弈值} $v$ 是行参与人的
+\omterm{def:b2:mixed-strategies:maximin}{极大极小策略}所保证的收益，与列参与人的\omterm{def:b2:mixed-strategies:maximin}{极大极小策略}所限制的收益相等时，
+即为其博弈值：$\max_{\sigma_1}\min_{\sigma_2} u_1 = \min_{\sigma_2}\max_{\sigma_1} u_1 = v$。
+\end{definition}
+
+\begin{theorem}[极小极大定理]\label{thm:b2:mixed-strategies:minimax}
+在每个有限的两人\omterm{def:b2:mixed-strategies:zero-sum}{零和博弈}中，$\max_{\sigma_1}\min_{\sigma_2} u_1(\sigma_1, \sigma_2) =
+\min_{\sigma_2}\max_{\sigma_1} u_1(\sigma_1, \sigma_2)$。\omterm{def:b2:mixed-strategies:maximin}{极大极小策略}构成\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}，且每个
+\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}都由\omterm{def:b2:mixed-strategies:maximin}{极大极小策略}构成。
+\end{theorem}
+
+\begin{proof}[$2 \times 2$ 博弈的证明]
+总有 $\max_{\sigma_1}\min_{\sigma_2} u_1 \le \min_{\sigma_2}\max_{\sigma_1} u_1$：无论参与人 1
+以某个 $\sigma_1$ 所保证的收益，任何 $\sigma_2$ 都不能将其压到该值以下。若博弈存在纯策略均衡（鞍点），其收益在所在行中最小，
+在所在列中最大，因此行参与人可保证该收益，列参与人也能将其限制在该收益上：两者相等。
+否则，由\cref{prop:b2:mixed-strategies:indifference}可知，存在\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略} $p^*$ 与 $q^*$，使
+每个参与人对其两个策略无差异。针对 $q^*$，参与人 1 的每个策略所得的
+收益均为 $v$，因此 $\min\max \le v$；针对 $p^*$，参与人 1 对参与人 2 的每个策略均得 $v$，因此 $\max\min \ge
+v$。于是 $v \le \max\min \le \min\max \le v$。一般情形\admitted。
+\end{proof}
+
+在点球大战中，\omterm{def:b2:mixed-strategies:value}{博弈值}为 0.7909：罚球者能以该概率保证进球，守门员
+也能将其限制在该值上。极小极大策略还有第二个含义，常被用于检验：一个参与人的
+选择若遵循某种规律（例如交替出手），则会被察觉到这一规律的对手利用。
+均衡下的选择序列相互独立。
+
+\section{职业体育中的检验}\label{sec:b2:mixed-strategies:sport}
+
+职业体育提供了由经验丰富的选手在高风险下进行的\omterm{def:b2:mixed-strategies:zero-sum}{零和博弈}，结果
+均有记录。本章开头的图表是一项检验；程序清单展示了来自均衡博弈的数据
+会是什么样子。程序模拟了 20 对罚球者与守门员，每对各进行 150 次点球，
+均按均衡\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}选择，并对每一对检验罚球者两侧的进球率
+是否存在差异。
+
+\omcode{code/bachelor-2/11-mixed-strategies/listings/penalty_play.py}{1}{26}{点球博弈的模拟均衡博弈，
+并对每一对检验进球率是否相等
+。}\label{lst:b2:mixed-strategies:penalty}
+
+\omoutput{code/bachelor-2/11-mixed-strategies/outputs/penalty_play.txt}{均衡博弈产生的
+进球率在随机误差范围内相等。}\label{out:b2:mixed-strategies:penalty}
+
+% code: listings/penalty_play.py
+即使在完美的均衡博弈下，检验水平为 5\% 的检验也会因偶然而在约二十对中有一对拒绝
+进球率相等的假设；本次运行中则一对也没有。温布尔登的数据通过了同类检验：40 局中仅有一次被拒绝。
+
+\begin{record}[温布尔登的发球]
+% ledger: b2:ww2001-t1, b2:ww2001-totals
+沃克与伍德斯（2001）记录了每一次一发的方向，以及发球者是否赢得该分，
+这些数据取自 1974 年至 1997 年间的十场决赛。发往中路的发球占
+总数的 6\%，已被剔除。在这 40 局中，左、右发球后得分率相等的假设
+在 5\% 水平下被拒绝一次；对全部 40 局的联合检验给出 p 值为 0.852：
+得分率与均衡博弈一致。同一篇论文发现，发球者改变方向的频率
+高于独立选择的情形，因此发球并非序列独立；在实验室数据中，
+得分率相等与序列独立均被拒绝。
+\end{record}
+
+\begin{model}{混合策略均衡}
+\assumes 参与人最大化期望收益，了解博弈，并正确预期对手的
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}。
+\predicts 每个参与人所用各策略的期望收益相等；选择
+序列独立；\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}随对手的收益变化，而非自身收益。
+\tested 职业网球发球（沃克与伍德斯 2001）：得分率相等成立，序列独立
+不成立；由职业选手与学生进行的实验室点球（帕拉西奥斯-韦尔塔与沃利，2008）。
+\breaks 序列相关：发球者转换过于频繁；对实验室数据的重新检验发现
+职业选手的策略在若干方面与极小极大策略不一致，学生的策略则更接近（伍德斯
+2008）。
+\end{model}
+
+% ledger: b2:wooders2008-pk
+两项发现是对同一模型的不同检验。得分率相等关注的是参与人实现了什么；序列
+独立则关注他们如何实现。职业选手通过第一项检验的情况优于第二项，
+而第二项要求更高：它要求人产生随机序列，而人在这方面做得并不好。
+
+\section{检查博弈}\label{sec:b2:mixed-strategies:inspection}
+
+\begin{definition}[检查博弈]\label{def:b2:mixed-strategies:inspection-game}
+称\emph{检查博弈}\index{检查博弈}为检查者与被检查者之间的博弈，其中检查者决定
+是否付出成本进行检查，被检查者决定遵守还是违反规则；
+若她违规且未被查则获益，若违规且被查则需支付罚金。
+\end{definition}
+
+纳税人应缴税款 $D$，可以申报（诚实）或不申报（逃税）。税务稽查员可以付出成本 $k$ 进行稽查。对逃税者的稽查
+可追回税款并处以罚款 $F$。稽查员看重其征得的税款扣除稽查成本后的净额，
+而罚款则上缴国库。纳税人若诚实，缴纳 $D$；若逃税且被稽查，缴纳 $D + F$，
+逃税且未被稽查则无所得。若稽查员进行稽查（无论对象是诚实纳税人还是被查获的逃税者），其所得为 $D - k$；
+若他对诚实纳税人不进行稽查，所得为 $D$；对未被稽查的逃税者则一无所得。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \foreach \ox/\title/\sa/\sb/\ta/\tb/\p/\q/\r/\s in {
+      0/点球（进球概率）/左/右/左/右/{0.60}/{0.95}/{0.90}/{0.70},
+      7.0/检查博弈/诚实/逃税/稽查/不稽查/{$-D$，$D - k$}/{$-D$，$D$}/{$-D - F$，$D - k$}/{0, 0}} {
+    \node[font=\small\bfseries] at (\ox+2.3,1.9) {\title};
+    \node[payoff, minimum width=25mm] at (\ox+1.0,0.4) {\p};
+    \node[payoff, minimum width=25mm] at (\ox+3.6,0.4) {\q};
+    \node[payoff, minimum width=25mm] at (\ox+1.0,-0.4) {\r};
+    \node[payoff, minimum width=25mm] at (\ox+3.6,-0.4) {\s};
+    \node[anchor=east] at (\ox-0.4,0.4) {\sa};
+    \node[anchor=east] at (\ox-0.4,-0.4) {\sb};
+    \node at (\ox+1.0,1.1) {\ta};
+    \node at (\ox+3.6,1.1) {\tb};
+  }
+\end{tikzpicture}
+
+{\small 两个博弈均无纯策略均衡。左图为罚球者的得分概率，行表示罚球者，
+列表示守门员；守门员的收益为 1 减去该概率。右图中纳税人为行、稽查员为列，
+每格先写纳税人的收益。}
+\end{omfigure}
+
+不存在纯策略均衡：若稽查员进行稽查，则纳税人诚实；此时
+稽查员偏好不稽查；于是纳税人逃税；随后稽查员又进行稽查。在\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}均衡中，每位参与人的\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}使
+对方无差异。
+
+\begin{proposition}[检查博弈的均衡]\label{prop:b2:mixed-strategies:inspection}
+若 $0 < k < D$，则\omterm{def:b2:mixed-strategies:inspection-game}{检查博弈}有唯一均衡，其中稽查员
+以概率 $a^* = D/(D + F)$ 进行稽查，纳税人以概率 $e^* = k/D$ 逃税。罚款越高，稽查率越低，
+而逃税率保持不变。
+\end{proposition}
+
+\begin{proof}
+当 $D = a(D + F)$ 时纳税人无差异，故 $a^* = D/(D + F)$。无论纳税人如何行动，稽查员稽查的所得
+恒为 $D - k$，不稽查的所得为 $(1 - e)D$；当 $e^* = k/D$ 时他无差异。罚款只进入
+纳税人的无差异条件，该条件决定了稽查员的\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}。
+\end{proof}
+
+此结果直接源于无差异条件，且与直觉相悖：在
+均衡中，更严厉的处罚并不能遏制逃税，因为稽查员预期纳税人会更加诚实，
+于是减少稽查，直到纳税人再次无差异。只有稽查成本下降，或稽查员从查获逃税者中
+获得的收益上升，逃税才会减少。该预测假设稽查员在未观察到任何信息时选定稽查率，
+且无法对其作出承诺；若稽查员能够宣布并遵守某一稽查率，则改变了
+博弈（见\cref{pb:b2:mixed-strategies:1}，第四部分），这是\cref{ch:b2:dynamic-games}的主题。
+
+\section{练习}\label{sec:b2:mixed-strategies:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:1}
+在一个\omterm{def:b2:static-games:coordination-game}{协调博弈}中，若双方都选择 $A$，行参与人得 2，列参与人得 1；若
+双方都选择 $B$，行参与人得 1，列参与人得 2；其他情形下双方均得 0。求纯策略均衡与\omterm{def:b2:mixed-strategies:mixed-strategy}{混合
+策略}均衡，以及\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}均衡中每位参与人的期望收益。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:2}
+发球者发球至左侧且接球者偏左时以概率 0.58 赢分；发球至左侧且接球者偏右时以概率 0.79
+赢分；发球至右侧且接球者偏左时以概率 0.73 赢分；双方均选
+右侧时以概率 0.49 赢分。求均衡\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}及发球者的赢分概率。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:3}
+阅读开篇图表。发球至左侧与发球至右侧之后的总体得分率各为多少？在
+多少局中得分率相等的假设在 5\% 水平下被拒绝？若仅由偶然因素造成，你预期会有多少局？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:mixed-strategies:4}
+哪些网球比赛数据可以推翻得分率相等的预测？请区分针对模型的证据
+与选手之间能力差异的证据。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:5}
+一个零和的博弈中，行参与人在第一行的收益分别为 4 和 2，在第二行分别为 3 和 1。求每位参与人的\omterm{def:b2:mixed-strategies:maximin}{极大极小
+策略}与\omterm{def:b2:mixed-strategies:value}{博弈值}。为何不需要混合？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:6}
+先预测，再计算：在罚球博弈中，守门员封堵左侧时，对左侧射门的扑救能力提高，
+使左侧的得分概率由 0.60 降至 0.50。罚球者与守门员的
+\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}如何变化？\omterm{def:b2:mixed-strategies:value}{博弈值}又如何变化？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:7}
+在温布尔登数据的某一局中，某发球者发球至左侧 33 次，赢得 20 分；发球至右侧 26
+次，赢得 22 分。求两个方向的得分率、合并得分率，以及在两个方向上的皮尔逊统计量 $\sum (g - np)^2/(np(1 -
+p))$。在 5\% 水平下（临界值为 3.84）是否拒绝得分率相等的假设？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:8}
+在石头剪刀布中，一方的选择胜过对方时便从对方赢得 1，
+平局时双方之间不发生任何转移。利用无差异条件求均衡。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:mixed-strategies:9}
+为网球发球者的发球方向序列设计一个序列独立性检验。何种模式会拒绝
+该假设，而熟悉比赛的选手为何仍可能产生这种模式？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:10}
+对于没有鞍点的 $2 \times 2$ \omterm{def:b2:mixed-strategies:zero-sum}{零和博弈}，设行参与人的收益为 $a_{11}, a_{12}, a_{21}, a_{22}$，推导
+求 $p^*$、$q^*$ 及\omterm{def:b2:mixed-strategies:value}{博弈值} $v = (a_{11}a_{22} - a_{12}a_{21})/(a_{11} - a_{12} - a_{21} + a_{22})$，并完成
+\cref{thm:b2:mixed-strategies:minimax}的证明。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:11}
+证明每个 $2 \times 2$ 博弈都存在\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}（可能为\omterm{def:b2:mixed-strategies:mixed-strategy}{混合策略}均衡），方法是考虑
+单位正方形中的\omterm{def:b2:static-games:best-response}{最优反应}对应。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:mixed-strategies:12}
+在\omterm{def:b2:mixed-strategies:inspection-game}{检查博弈}中，设检查者还获得罚款的份额 $s$。求其均衡。现在哪些
+参数会影响逃税，且影响方向如何？
+\end{exercise}
+
+\section{问题：Brenland 的税务稽查员}\label{sec:b2:mixed-strategies:problem}
+
+\begin{problem}[{周末问题——虚构经济体 Brenland 的税务局决定多久
+对一组自营纳税人进行一次稽查：纳税人多久逃一次税，更高的罚款有何作用，
+以及税务局何时预先公布稽查率才划算}]
+\label{pb:b2:mixed-strategies:1}
+每位纳税人应缴税款 $D = 1\,000$ dalen。一次稽查使税务局支出 $k = 200$ dalen。被查出逃税的人须缴纳
+税款及罚款 $F = 1\,500$；罚款上缴国库。税务局使所征税款
+扣除稽查成本后的净额最大化。
+
+\medskip
+\noindent\textbf{第一部分——\omterm{def:b2:mixed-strategies:inspection-game}{检查博弈}。}
+\begin{enumerate}
+  \item 写出收益表。
+  \item 证明不存在纯策略均衡。
+  \item 在混合均衡中，哪一方的收益决定稽查率？
+  \item 哪一方的收益决定逃税率？
+  \item 纳税人是否有占优策略？
+  \item 该博弈是否为零和的？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——混合均衡。}
+\begin{enumerate}[resume]
+  \item 求均衡稽查概率。
+  \item 求均衡逃税概率。
+  \item 求纳税人的期望缴款额。
+  \item 求税务局每位纳税人的期望净征收额。
+  \item 在扣除稽查成本之前，税务局征得应缴税款的多大份额？
+  \item 验证在这些概率下，任何一方单独改变策略都无法获益。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——更高的罚款。}
+\begin{enumerate}[resume]
+  \item 预测罚款为 4\,000 dalen 时对逃税与稽查的影响。
+  \item 计算新的均衡。
+  \item 税务局的稽查成本会如何变化？
+  \item 在该模型中，怎样的变化会降低逃税？
+  \item 即使模型认为不会，现实中的纳税人为什么仍可能对罚款作出反应？
+  \item 什么证据能够区分这两种观点？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——承诺。}税务局可以宣布稽查率并坚守该承诺，固定成本为
+每位纳税人 100 dalen（工作人员须提前雇用）。无差异的纳税人会如实申报。
+\begin{enumerate}[resume]
+  \item 使所有纳税人都诚实申报的最低稽查率是多少？
+  \item 求承诺下税务局的净征收额（$F = 1\,500$）。
+  \item 与第二部分比较。承诺是否划算？
+  \item 取 $F = 500$ 重复上述计算。
+  \item 求使承诺划算的罚款临界值。
+  \item 陈述结论：均衡稽查率和逃税率，以及承诺划算时的罚款水平。
+\end{enumerate}
+\end{problem}

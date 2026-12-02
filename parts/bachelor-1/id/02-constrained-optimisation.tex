@@ -1,0 +1,586 @@
+\chapter{Optimisasi di Bawah Kendala}\label{ch:b1:constrained-optimisation}
+
+Seorang mahasiswa di Brenmoor memiliki enam puluh jam seminggu untuk dibagi antara kerja
+berbayar di kafe dan belajar. Setiap jam kerja dibayar \dal{15}. Beasiswa sebesar \dal{200} per
+minggu disertai aturan: begitu mahasiswa itu memperoleh lebih dari \dal{100} per minggu,
+beasiswa itu berkurang setengah dalen untuk setiap dalen tambahan yang diperoleh, hingga
+tidak ada yang tersisa. Berapa jam sebaiknya mahasiswa itu bekerja? Soal ini memiliki
+bentuk hampir setiap soal dalam mikroekonomi buku ini: seseorang atau
+perusahaan ingin memperoleh sebanyak mungkin sesuatu, dan kendala
+--- jam, pendapatan, lahan, anggaran --- membuat mereka tidak bisa memiliki semuanya. Bab ini
+memberikan metode untuk menyelesaikan soal-soal seperti itu, dan bilangan yang
+dihasilkan di sepanjang jalan: nilai dari melonggarkan kendala sebesar satu satuan.
+
+\begin{openingchart}{Jam kerja per tahun oleh seseorang yang bekerja, terhadap kompensasi tenaga kerja per
+jam, 111 negara, 2019. Kompensasi dalam dolar 2021 pada
+paritas daya beli, pada sumbu logaritmik. Venezuela, dengan 5 sen per jam
+dalam data ini, tidak disertakan.}{Penn World Table 11.0; rata-rata jam kerja tahunan
+oleh orang yang bekerja; kompensasi per jam = pangsa tenaga kerja $\times$ PDB riil sisi output
+pada PPP berjalan $\div$ (orang yang bekerja $\times$ jam)}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omincomex, xlabel={Kompensasi per jam (dolar, sumbu logaritmik)},
+  ylabel={Jam kerja per tahun}, xmin=0.5, xmax=100, ymin=1200, ymax=2600,
+  height=0.55\linewidth]
+  \addplot table[x=wage, y=hours] {figdata/bachelor-1/02-constrained-optimisation/out/hours_wage.csv};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Di tempat jam kerja dibayar lebih tinggi, orang bekerja lebih sedikit jam. Korelasi
+antara jam kerja dan logaritma upah per jam di antara 111
+negara adalah $-0.53$, dan garis taksiran turun 162 jam per tahun untuk
+setiap satu satuan logaritma, sekitar 1.6 jam per tahun lebih sedikit untuk setiap persen
+upah lebih tinggi. % figdata: hours_wage_stats
+Pada sepersepuluh negara dengan upah terendah (median \usd{2.20} per
+jam), pekerja median bekerja 2064 jam per tahun; pada sepersepuluh dengan
+tertinggi (\usd{49.48}) mediannya 1504 jam. % figdata: hours_wage_tenths
+Di Amerika Serikat, dengan \usd{45.86} per jam, jumlahnya 1797. % figdata: hours_wage_stats
+Upah yang lebih tinggi membuat satu jam waktu luang lebih mahal, yang seharusnya membuat
+orang bekerja lebih banyak, dan upah itu membuat mereka lebih kaya, yang seharusnya membuat mereka mengambil
+lebih banyak waktu luang. Grafik itu menunjukkan bahwa lintas negara kekuatan kedua menang,
+atau ada hal lain yang berbeda antara negara kaya dan miskin. Untuk mengetahui yang mana,
+orang harus lebih dulu tahu bagaimana seseorang memilih jam di bawah kendala. Itulah
+pokok bahasan bab ini, dan \cref{ch:b1:labour-supply-and-saving}
+kembali ke grafik itu dengan jawabannya.
+
+\begin{recall}
+Untuk fungsi $f(x, y)$, turunan parsial $f_x = \pd{f}{x}$ adalah
+turunan terhadap $x$ dengan $y$ tetap. Gradien $\nabla f = (f_x, f_y)$
+menunjuk ke arah kenaikan tercuram. Kurva level adalah himpunan
+titik tempat $f$ bernilai sama. Titik kritis, di mana $\nabla f = 0$, adalah
+kandidat maksimum tanpa kendala.
+\end{recall}
+
+\section{Fungsi dua variabel}\label{sec:b1:constrained-optimisation:two-variables}
+
+Tujuan dalam ekonomi biasanya bergantung pada dua kuantitas atau lebih: jumlah
+dua barang, dua input, atau kerja dan waktu luang. Kurva level-nya
+--- kurva indiferensi bagi konsumen, isokuan bagi perusahaan --- memuat sebagian besar
+penalaran, dan kemiringan kurva level adalah bilangan yang paling sering dipakai.
+
+\begin{proposition}[Kemiringan kurva level]\label{prop:b1:constrained-optimisation:level-slope}
+\index{kurva level!kemiringan}
+Misalkan $f$ memiliki turunan parsial kontinu, dan misalkan kurva level
+$f(x, y) = c$ di dekat titik dengan $f_y \neq 0$, merupakan grafik dari
+fungsi yang dapat diturunkan $y(x)$. Kemiringannya di titik itu adalah
+\[
+y'(x) = -\frac{f_x}{f_y}.
+\]
+\end{proposition}
+
+\begin{proof}
+Sepanjang kurva, $f(x, y(x)) = c$ untuk setiap $x$. Diturunkan terhadap
+$x$ dengan aturan rantai: $f_x + f_y\, y'(x) = 0$. Bagi dengan $f_y \neq 0$.
+\end{proof}
+
+Bahwa kurva itu merupakan grafik fungsi semacam itu setiap kali $f_y \neq 0$ adalah
+teorema fungsi implisit dari buku-buku matematika; di sini diterima tanpa bukti.
+Proposisi ini menyatakan bahwa bergerak sepanjang kurva level, kenaikan kecil
+$\dd x$ harus ditebus dengan $\dd y = -(f_x/f_y)\dd x$: rasio turunan parsial
+adalah laju yang memungkinkan fungsi menukar satu variabel dengan
+variabel lainnya. Untuk $f(x, y) = x^{1/2}y^{1/2}$,
+$f_x = \tfrac12 x^{-1/2}y^{1/2}$ dan $f_y = \tfrac12 x^{1/2}y^{-1/2}$, sehingga
+kemiringan kurva level adalah $-y/x$. Gradien $(f_x, f_y)$ tegak lurus
+terhadap kurva level, karena tegak lurus terhadap
+vektor singgung $(1, y')$: $f_x + f_y y' = 0$.
+
+\section{Maksimum dengan satu kendala kesamaan}\label{sec:b1:constrained-optimisation:equality}
+
+\begin{definition}[Maksimum dan minimum bersyarat]\label{def:b1:constrained-optimisation:constrained-max}
+\index{maksimum bersyarat}\index{minimum bersyarat}
+Misalkan $f$ dan $g$ fungsi dari $(x, y)$ dan $b$ suatu bilangan. Titik
+$(x^*, y^*)$ dengan $g(x^*, y^*) = b$ merupakan \emph{maksimum bersyarat} dari $f$
+dengan kendala $g = b$ jika $f(x^*, y^*) \ge f(x, y)$ untuk setiap $(x, y)$
+dengan $g(x, y) = b$ (dalam daerah tempat soal dirumuskan). Sebuah
+\emph{minimum bersyarat} membalik ketidaksamaan. Soal ini ditulis
+$\max_{x, y} f(x, y)$ dengan kendala $g(x, y) = b$.
+\end{definition}
+
+Metode pertama adalah substitusi: selesaikan kendala untuk satu variabel dan
+memaksimalkan fungsi dari variabel lainnya, dengan kalkulus satu variabel.
+
+\begin{example}[Substitusi]\label{ex:b1:constrained-optimisation:substitution}
+Maksimalkan $f(x, y) = x^{1/2}y^{1/2}$ dengan kendala $x + 2y = 12$, dengan $x, y > 0$.
+Kendala memberikan $x = 12 - 2y$. Karena akar kuadrat bersifat naik,
+memaksimalkan $f$ sama dengan memaksimalkan $h(y) = (12 - 2y)y = 12y - 2y^2$:
+$h'(y) = 12 - 4y = 0$ pada $y = 3$, dan $h'' = -4 < 0$, sehingga ini adalah
+maksimum. Maka $x = 6$ dan $f^* = \sqrt{18} = 4.243$.
+\end{example}
+
+Substitusi berhasil bila kendala dapat diselesaikan, tetapi ia menyembunyikan
+geometri. Geometrinya adalah ini: di titik terbaik pada kendala,
+kurva level $f$ yang melalui titik itu tidak dapat memotong kendala, sebab
+jika memotong, langkah sepanjang kendala akan mencapai kurva level yang lebih tinggi.
+
+\begin{definition}[Kondisi tangensi]\label{def:b1:constrained-optimisation:tangency}
+\index{kondisi tangensi}
+Untuk masalah memaksimumkan $f$ dengan kendala $g = b$, \emph{kondisi
+tangensi} di suatu titik adalah bahwa kurva level $f$ dan kurva kendala
+memiliki kemiringan yang sama di titik itu:
+\[
+\frac{f_x}{f_y} = \frac{g_x}{g_y}.
+\]
+\end{definition}
+
+\begin{proposition}[Tangensi di optimum interior]\label{prop:b1:constrained-optimisation:tangency}
+\index{kondisi tangensi!keperluan}
+Misalkan $f$ dan $g$ memiliki turunan parsial yang kontinu, misalkan $(x^*, y^*)$
+adalah \omterm{def:b1:constrained-optimisation:constrained-max}{maksimum bersyarat} dari $f$ dengan kendala $g = b$ yang tidak berada di tepi
+daerah, dan misalkan $g_y \neq 0$ dan $f_y \neq 0$ di sana. Maka \omterm{def:b1:constrained-optimisation:tangency}{kondisi
+tangensi} berlaku di $(x^*, y^*)$.
+\end{proposition}
+
+\begin{proof}
+Di dekat $(x^*, y^*)$, kendala merupakan grafik fungsi $y(x)$ dengan
+$y' = -g_x/g_y$ (\cref{prop:b1:constrained-optimisation:level-slope} diterapkan
+pada $g$). Fungsi $h(x) = f(x, y(x))$ memiliki maksimum di $x^*$, sebuah
+titik interior, sehingga $h'(x^*) = f_x + f_y y' = f_x - f_y g_x/g_y = 0$. Bagi dengan
+$f_y \neq 0$: $f_x/f_y = g_x/g_y$.
+\end{proof}
+
+Pada \cref{ex:b1:constrained-optimisation:substitution}, kemiringan kurva level
+di $(6, 3)$ adalah $-y/x = -1/2$ dan kemiringan kendala $x + 2y = 12$ adalah
+$-1/2$: terjadi tangensi.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=13,
+  ymin=0, ymax=7, width=0.62\linewidth, height=0.44\linewidth, samples=120,
+  clip mode=individual]
+  \addplot[demand, domain=1.3:13] {9/x};
+  \addplot[demand, domain=2.6:13] {18/x};
+  \addplot[demand, domain=3.6:13] {25/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[guide] coordinates {(6,0) (6,3)};
+  \addplot[guide] coordinates {(0,3) (6,3)};
+  \addplot[only marks, mark=*, black] coordinates {(6,3)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.385) {$f = \sqrt{18}$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.923) {$f = 5$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,0.692) {$f = 3$};
+  \node[font=\footnotesize, anchor=west, text=omThm] at (axis cs:4.3,6.4) {kendala $x + 2y = 12$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Kurva level $f = x^{1/2}y^{1/2}$ (biru) dan kendala
+$x + 2y = 12$ (merah). Kurva level tertinggi yang dapat dicapai kendala,
+$f = \sqrt{18}$, menyinggung kendala di $(6, 3)$; kurva $f = 5$ berada di luar jangkauan.}
+\end{omfigure}
+
+\section{Metode Lagrange}\label{sec:b1:constrained-optimisation:lagrange}
+
+\omterm{def:b1:constrained-optimisation:tangency}{Kondisi tangensi} dan kendala merupakan dua persamaan dengan dua
+variabel yang tidak diketahui. \omterm{met:b1:constrained-optimisation:lagrange}{Metode Lagrange} menuliskannya dalam bentuk yang dapat
+diperluas ke banyak variabel dan banyak kendala, serta menghasilkan satu bilangan lagi.
+
+\begin{definition}[Lagrangian]\label{def:b1:constrained-optimisation:lagrangian}
+\index{Lagrangian}
+Untuk masalah $\max f(x, y)$ dengan kendala $g(x, y) = b$, \emph{fungsi Lagrange}
+adalah fungsi tiga variabel
+\[
+\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda\bigl(g(x, y) - b\bigr),
+\]
+dengan $\lambda$ sebagai variabel baru yang disebut pengali Lagrange.
+\end{definition}
+
+\begin{theorem}[Kondisi Lagrange]\label{thm:b1:constrained-optimisation:lagrange}
+\index{kondisi Lagrange}
+Misalkan $f$ dan $g$ memiliki turunan parsial yang kontinu pada himpunan terbuka, dan misalkan
+$(x^*, y^*)$ adalah maksimum (atau minimum) bersyarat dari $f$ dengan kendala $g = b$
+di mana $\nabla g \neq 0$. Maka terdapat bilangan $\lambda^*$ sedemikian sehingga
+$(x^*, y^*, \lambda^*)$ adalah titik kritis dari $\mathcal L$:
+\[
+f_x = \lambda g_x, \qquad f_y = \lambda g_y, \qquad g(x, y) = b .
+\]
+Hal yang sama berlaku untuk $n$ variabel dan $m < n$ kendala, dengan satu pengali untuk
+setiap kendala, bila gradien kendala-kendalanya saling bebas linear.
+independen.
+\end{theorem}
+\admitted
+
+\begin{proposition}[Lagrange dan tangensi]\label{prop:b1:constrained-optimisation:equivalence}
+\index{Kondisi Lagrange!dan tangensi}
+Pada titik dengan $f_y \neq 0$ dan $g_y \neq 0$, \omterm{thm:b1:constrained-optimisation:lagrange}{kondisi Lagrange} berlaku
+untuk suatu $\lambda$ jika dan hanya jika kendala dan \omterm{def:b1:constrained-optimisation:tangency}{kondisi tangensi} berlaku;
+maka $\lambda = f_y/g_y = f_x/g_x$ (yang terakhir bila $g_x \neq 0$).
+\end{proposition}
+
+\begin{proof}
+Jika $f_x = \lambda g_x$ dan $f_y = \lambda g_y$, maka $\lambda = f_y/g_y \neq 0$
+dan $f_x/f_y = \lambda g_x/(\lambda g_y) = g_x/g_y$. Sebaliknya, jika
+$f_x/f_y = g_x/g_y$, tetapkan $\lambda = f_y/g_y$: kondisi kedua berlaku
+menurut konstruksi, dan $f_x = f_y g_x/g_y = \lambda g_x$ memberikan kondisi pertama.
+\end{proof}
+
+\begin{method}[Menyelesaikan masalah dengan metode Lagrange]\label{met:b1:constrained-optimisation:lagrange}
+\index{metode Lagrange}
+\begin{enumerate}
+  \item Tuliskan \omterm{def:b1:constrained-optimisation:lagrangian}{fungsi Lagrange} $\mathcal L = f - \lambda(g - b)$.
+  \item Atur ketiga turunan parsialnya sama dengan nol.
+  \item Eliminasi $\lambda$ dengan membagi dua kondisi pertama: ini memberikan
+    \omterm{def:b1:constrained-optimisation:tangency}{kondisi tangensi}, suatu relasi antara $x$ dan $y$.
+  \item Substitusikan relasi itu ke dalam kendala, selesaikan, dan peroleh
+    $\lambda$ dari salah satu dari dua kondisi pertama.
+  \item Periksa bahwa titik itu adalah maksimum: bandingkan nilainya dengan tepi
+    daerah (\cref{sec:b1:constrained-optimisation:corners}).
+\end{enumerate}
+\end{method}
+
+Untuk \cref{ex:b1:constrained-optimisation:substitution}: $\tfrac12\sqrt{y/x}
+= \lambda$ dan $\tfrac12\sqrt{x/y} = 2\lambda$. Dengan membagi yang kedua oleh
+yang pertama, $x/y = 2$, sehingga $x = 2y$; kendala memberikan $4y = 12$, $y = 3$,
+$x = 6$, dan $\lambda = \tfrac12\sqrt{3/6} = 0.354$. Titik yang sama itu,
+diperoleh tanpa menyelesaikan kendala, dan sebuah nilai $\lambda$ yang baru.
+
+\section{Pengganda sebagai harga bayangan}\label{sec:b1:constrained-optimisation:shadow}
+
+\begin{definition}[Fungsi nilai]\label{def:b1:constrained-optimisation:value-function}
+\index{fungsi nilai}
+Yang disebut \emph{fungsi nilai} dari masalah $\max f$ dengan kendala $g = b$ adalah
+nilai terbaik yang dapat dicapai sebagai fungsi dari tingkat kendala,
+$V(b) = f\bigl(x^*(b), y^*(b)\bigr)$, dengan $(x^*(b), y^*(b))$ adalah solusi
+untuk $b$ tersebut.
+\end{definition}
+
+\begin{proposition}[Pengganda adalah turunan dari fungsi nilai]\label{prop:b1:constrained-optimisation:shadow}
+\index{harga bayangan!sebagai turunan}
+Jika solusi $(x^*(b), y^*(b))$ dan pengganda $\lambda^*(b)$ memenuhi
+syarat Lagrange dan $x^*$, $y^*$ dapat didiferensialkan terhadap $b$, maka
+\[
+V'(b) = \lambda^*(b).
+\]
+\end{proposition}
+
+\begin{proof}
+Diferensialkan $V(b) = f(x^*(b), y^*(b))$:
+$V'(b) = f_x \,x^{*\prime} + f_y \,y^{*\prime}$. Dengan syarat Lagrange
+ini sama dengan $\lambda^*(g_x x^{*\prime} + g_y y^{*\prime})$. Bentuk dalam kurung adalah
+turunan dari $g(x^*(b), y^*(b))$, yang sama dengan $b$ untuk setiap $b$, sehingga
+bentuk dalam kurung bernilai $1$.
+\end{proof}
+
+\begin{definition}[Harga bayangan]\label{def:b1:constrained-optimisation:shadow-price}
+\index{harga bayangan}\index{pengganda Lagrange!sebagai harga bayangan}
+Yang disebut \emph{harga bayangan} dari suatu kendala adalah nilai pengganda Lagrange-nya
+pada optimum, $\lambda^* = V'(b)$: kenaikan nilai tujuan terbaik yang dapat dicapai
+per satuan kendala yang dilonggarkan. Satuannya adalah satuan tujuan dibagi
+satuan
+kendala.
+\end{definition}
+
+Dalam contoh, $x^* = b/2$ dan $y^* = b/4$, sehingga
+$V(b) = \sqrt{b^2/8} = b/(2\sqrt2)$ dan $V'(b) = 1/(2\sqrt 2) = 0.354$, yaitu
+$\lambda$ yang diperoleh di atas. Melonggarkan kendala dari 12 ke 14 menaikkan
+nilai sebesar $2 \times 0.354 = 0.71$, dari $4.243$ ke $4.950$; di sini
+pendekatannya tepat karena $V$ linear dalam $b$. Secara umum $\lambda$
+memberikan perubahan orde pertama, $\Delta V \approx \lambda \Delta b$, seperti
+setiap turunan lainnya.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=15,
+  ymin=0, ymax=8, width=0.62\linewidth, height=0.44\linewidth, samples=120]
+  \addplot[demand, domain=2.6:15] {18/x};
+  \addplot[demand, shifted, domain=3.2:15] {24.5/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[supply, shifted, domain=0:14] {(14 - x)/2};
+  \addplot[only marks, mark=*, black] coordinates {(6,3) (7,3.5)};
+  \node[font=\footnotesize, anchor=north east] at (axis cs:6,3) {$V(12) = 4.243$};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:7.2,3.6) {$V(14) = 4.950$};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:constrained-optimisation:shadow-price}{Harga bayangan}: melonggarkan kendala dari $b = 12$ ke $b = 14$
+(putus-putus) memindahkan optimum dari $(6, 3)$ ke $(7, 3.5)$ dan menaikkan nilai sebesar
+$\lambda^* \Delta b = 0.354 \times 2 = 0.71$.}
+\end{omfigure}
+
+Satuan membuat pengganda bermakna secara ekonomi. Jika $f$ adalah laba perusahaan dalam
+dalen dan $b$ adalah hektare lahan, $\lambda^*$ dinyatakan dalam dalen per hektare: yaitu
+jumlah terbesar yang bersedia dibayar perusahaan untuk menyewa satu hektare tambahan, berapa pun sewa pasar yang
+berlaku. Jika $f$ adalah utilitas dan $b$ pendapatan, $\lambda^*$ adalah utilitas
+per dalen, yakni utilitas marginal pendapatan. Jika kendalanya berupa
+regulasi --- batas atas emisi, kuota --- \omterm{def:b1:constrained-optimisation:shadow-price}{harga bayangannya} adalah
+besar biaya regulasi bagi pihak yang mematuhinya, pada margin.
+\Cref{ch:b1:comparative-statics} memperluas proposisi itu ke
+turunan dari \omterm{def:b1:constrained-optimisation:value-function}{fungsi nilai} terhadap parameter apa pun.
+
+\section{Sudut dan tekukan}\label{sec:b1:constrained-optimisation:corners}
+
+Kuantitas dalam ekonomi tidak boleh bernilai negatif, dan banyak kendala berbentuk
+pertidaksamaan: anggaran tidak harus habis dibelanjakan, sebidang lahan tidak
+harus ditanami seluruhnya.
+
+\begin{definition}[Kendala mengikat]\label{def:b1:constrained-optimisation:binding}
+\index{kendala mengikat}
+Kendala pertidaksamaan $g(x, y) \le b$ adalah \emph{mengikat} pada suatu solusi jika
+berlaku dengan kesamaan di sana, $g(x^*, y^*) = b$, dan \emph{tidak mengikat} jika
+berlaku tegas. Kendala tidak mengikat memiliki \omterm{def:b1:constrained-optimisation:shadow-price}{harga bayangan} nol: melonggarkannya
+sedikit pun tidak mengubah apa-apa.
+\end{definition}
+
+\begin{definition}[Solusi interior dan sudut]\label{def:b1:constrained-optimisation:corner}
+\index{solusi sudut}\index{solusi interior}
+Solusi dengan setiap kuantitas bernilai positif tegas disebut \emph{solusi
+interior}. Solusi ketika suatu kuantitas bernilai nol karena kendala
+nonnegatif \omterm{def:b1:constrained-optimisation:binding}{mengikat} adalah \emph{solusi sudut}.
+\end{definition}
+
+Di titik sudut, \omterm{def:b1:constrained-optimisation:tangency}{kondisi tangensi} tidak harus berlaku, dan biasanya memang tidak.
+Ambil $f(x, y) = x + \ln y$ dengan kendala $x + y = m$ dan $x, y \ge 0$.
+\omterm{met:b1:constrained-optimisation:lagrange}{Metode Lagrange} memberikan $1 = \lambda$ dan $1/y = \lambda$, sehingga $y = 1$ dan
+$x = m - 1$. Untuk $m < 1$, ini memerlukan $x$ negatif, yang tidak
+diperbolehkan. Solusinya adalah titik sudut $x = 0$, $y = m$: setiap dalen
+dibelanjakan untuk $y$, karena unit terakhir $y$ bernilai $1/m > 1$, lebih dari satu unit $x$.
+Aturan di titik sudut berbentuk pertidaksamaan: barang yang tidak dibeli bernilai
+lebih kecil, pada margin, daripada harganya dalam satuan barang yang dibeli.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.6,
+  ymin=0, ymax=1.6, width=0.5\linewidth, height=0.42\linewidth, samples=100]
+  \addplot[demand, domain=0:1.6] {exp(ln(0.5) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.0) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.5) - x)};
+  \addplot[supply, domain=0:0.5] {0.5 - x};
+  \addplot[only marks, mark=*, black] coordinates {(0,0.5)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.08,0.7) {sudut $(0, 0.5)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Sudut: kurva level $x + \ln y$ (biru) dan kendala
+$x + y = 0.5$ (merah). Setiap titik pada kendala dengan $x > 0$ terletak pada kurva level
+yang lebih rendah daripada sudut $(0, 0.5)$, tempat kurva level lebih datar daripada
+kendala (kemiringan $-0.5$ berbanding $-1$): satu unit $x$ hanya bernilai setengah unit
+$y$ di sana.}
+\end{omfigure}
+
+Kondisi orde pertama hanya mencari kandidat; kondisi itu tidak memastikan maksimum.
+Kurva level dapat menyinggung kendala dari sisi yang keliru, seperti
+kurva level $x^2 + y^2$ yang menyinggung garis lurus: di sana titik singgungnya adalah
+\omterm{def:b1:constrained-optimisation:constrained-max}{minimum bersyarat}. Syarat cukup dengan dua variabel adalah bahwa
+kurva level $f$ cembung ke arah titik asal --- himpunan level atas
+$\{f \ge c\}$ cembung --- dan kendalanya berupa garis lurus. Uji
+umum, dengan matriks berbatas turunan kedua, ada di
+buku matematika Tahun~2. Dalam buku ini, tujuan dipilih sedemikian rupa agar
+himpunan level atasnya cembung, dan tepi diperiksa dengan tangan.
+
+Kembali ke mahasiswa. Dengan $h$ jam kerja, pendapatan mingguan adalah
+$y = 15h + \max\bigl(0, 200 - 0.5\max(0, 15h - 100)\bigr)$. Di bawah
+$h = 100/15 = 6.67$ jam, setiap jam menambah \dal{15}. Dari sana sampai hibah
+habis, pada $15h - 100 = 400$, yaitu $h = 33.33$, setiap jam menambah
+$15 \times 0.5 = \num{7.5}$~dalen. Setelah itu, \dal{15} lagi. Pendapatan pada dua titik patah
+adalah \dal{300} dan \dal{500}. Digambarkan terhadap jam belajar, $60 - h$, kendalanya
+berupa garis dengan dua titik patah.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Jam belajar per minggu}, ylabel={Pendapatan (dalen per minggu)},
+  xmin=0, xmax=62, ymin=0, ymax=950, width=0.68\linewidth, height=0.44\linewidth]
+  \addplot[supply, domain=60-20/3:60] {200 + 15*(60 - x)};
+  \addplot[supply, domain=60-100/3:60-20/3] {250 + 7.5*(60 - x)};
+  \addplot[supply, domain=0:60-100/3] {15*(60 - x)};
+  \addplot[guide, domain=0:60] {900 - 15*x};
+  \addplot[only marks, mark=*, black] coordinates {(53.333,300) (26.667,500)};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:53.3,300) {300};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:26.7,510) {500};
+\end{axis}
+\end{tikzpicture}
+
+{\small Kendala mingguan mahasiswa (merah): \dal{15} per jam, hibah
+\dal{200} yang ditarik setengah dalen untuk setiap dalen yang diperoleh di atas
+\dal{100}. Pada segmen tengah, satu jam kerja membayar \dal{7.5}. Garis titik-titik
+adalah kendala tanpa hibah.}
+\end{omfigure}
+
+Titik patah tempat imbalan untuk satu jam tambahan turun memberikan prediksi yang tajam.
+Pada titik patah pertama, tempat hibah mulai ditarik, upah per jam
+turun dari \dal{15} menjadi \dal{7.5}. Setiap mahasiswa yang akan bekerja melewati titik patah
+pada \dal{15} per jam, tetapi tidak akan mencapainya pada \dal{7.5}, berhenti tepat di sana:
+mahasiswa dengan selera berbeda berakhir di titik yang sama. Model
+memprediksi \emph{penggerombolan}: lebih banyak orang tepat di titik patah seperti itu
+daripada di titik-titik terdekat. Pada titik patah kedua, tempat hibah habis dan upah per jam
+naik kembali ke \dal{15}, prediksinya kebalikannya: tidak ada yang berhenti di sana.
+
+\begin{model}{Optimiser bersyarat}
+\assumes Agen mengetahui tujuan dan kendalanya, dan memilih
+titik pada kendala dengan nilai tujuan tertinggi.
+\predicts Pada optimum interior, laju pertukaran agen sama dengan
+laju kendala; kendala yang tidak \omterm{def:b1:constrained-optimisation:binding}{mengikat} memiliki \omterm{def:b1:constrained-optimisation:shadow-price}{harga bayangan} nol; titik patah tempat
+imbalan marginal turun menarik sekelompok agen dengan selera berbeda.
+\tested Turunnya jam kerja seiring upah lintas negara (korelasi $-0.53$
+dengan log upah, 111 negara) sesuai dengan model, tetapi bukan uji: model
+tidak memprediksi tanda apa pun di sana. % figdata: hours_wage_stats
+Ujinya adalah penggerombolan: wajib pajak Amerika dengan pendapatan dari wiraswasta mengelompok di titik patah pertama
+dari kredit pajak penghasilan yang diterima (lihat kotak catatan). % ledger: b1:saez2010-firstkink
+\breaks Ketika agen tidak mengetahui kendalanya: pekerja upahan tidak menunjukkan penggerombolan
+di titik patah yang sama, dan respons terhadap kredit lebih besar jika pengetahuan tentang
+jadwalnya lebih tinggi (Chetty, Friedman dan Saez 2013); % ledger: b1:saez2010-firstkink, b1:cfs2013-knowledge
+dan ketika jam kerja ditetapkan oleh pemberi kerja, bukan dipilih.
+\end{model}
+
+\begin{record}[Penggerombolan di titik patah]
+Kredit pajak penghasilan yang diterima di Amerika memberikan kepada pekerja berpenghasilan rendah
+kredit yang naik seiring penghasilan, lalu tetap, lalu ditarik: jadwalnya memiliki titik patah.
+Dengan menggabungkan laporan pajak tahun 1995 sampai 2004, Saez (2010) menemukan penggerombolan yang jelas
+dari penghasilan yang dilaporkan di titik patah pertama, tempat kredit berhenti naik.
+Elastisitas penghasilan yang dilaporkan secara implisit adalah 0.21 untuk wajib pajak dengan satu anak
+dan 0.15 untuk mereka dengan dua anak atau lebih. % ledger: b1:saez2010-firstkink
+Seluruh efek berasal dari wiraswastawan, dengan elastisitas 1.1 dan
+0.8; wajib pajak dengan pendapatan upah saja menunjukkan elastisitas yang mendekati nol. % ledger: b1:saez2010-firstkink
+Pada ambang tempat pajak penghasilan mulai berlaku, penggerombolan paling jelas pada
+tahun 1960-an, dengan elastisitas sekitar 0.2, dan tidak ada sama sekali pada titik patah yang lebih tinggi
+dalam jadwal itu. % ledger: b1:saez2010-bracket
+Prediksi berlaku di tempat agen dapat menyesuaikan angka yang dilaporkan, dan
+gagal di tempat jam kerja sulit disesuaikan atau jadwalnya tidak diketahui. Wiraswastawan
+melaporkan penghasilannya sendiri; penghasilan pekerja upahan dilaporkan oleh pemberi kerja.
+\end{record}
+
+\section*{Latihan}\label{sec:b1:constrained-optimisation:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:read-chart}
+Dari tabel di balik grafik pembuka: pada sepersepuluh negara dengan
+upah terendah, median upah adalah \usd{2.20} per jam dan median jam kerja 2064;
+pada sepersepuluh teratas, \usd{49.48} dan 1504. % figdata: hours_wage_tenths
+\begin{enumerate}
+  \item Dengan faktor berapa upah berbeda, dan dengan berapa jam per tahun, serta dengan persentase berapa, jam kerja berbeda?
+  \item Berapa jam lebih sedikit yang itu berarti per minggu, selama 48 minggu kerja?
+  \item Apakah ini kemiringan penawaran tenaga kerja satu pekerja? Jelaskan mengapa tidak dalam satu kalimat.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:substitution}
+Maksimumkan $xy$ dengan kendala $2x + 3y = 24$, $x, y > 0$, dengan substitusi. Periksa
+\omterm{def:b1:constrained-optimisation:tangency}{kondisi tangensi} pada jawabanmu.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:level-slope}
+Hitung kemiringan kurva level $f(x, y) = x^2 y$ yang melalui titik
+$(1, 2)$. Itu level yang mana, dan apa persamaan kurvanya?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:binding}
+Solusi dari $\max x^{1/2}y^{1/2}$ dengan kendala $x + 2y \le 12$, $x \le 8$ dan
+$y \le 5$ adalah $(6, 3)$. Kendala mana yang \omterm{def:b1:constrained-optimisation:binding}{mengikat}, dan mana yang
+\omterm{def:b1:constrained-optimisation:shadow-price}{harga bayangannya} nol? Apa yang terjadi pada solusi jika kendala kedua menjadi
+$x \le 4$?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lagrange-log}
+Maksimumkan $\ln x + 2\ln y$ dengan kendala $p_1 x + p_2 y = m$ menggunakan
+\omterm{met:b1:constrained-optimisation:lagrange}{metode Lagrange}. Tentukan $x^*$, $y^*$ dan $\lambda^*$ sebagai fungsi dari $p_1$, $p_2$, $m$, lalu
+hitung nilainya pada $p_1 = 1$, $p_2 = 2$, $m = 30$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lambda-units}
+Pada \cref{exo:b1:constrained-optimisation:lagrange-log}, untuk $p_1 = 1$,
+$p_2 = 2$, $m = 30$:
+\begin{enumerate}
+  \item tentukan satuan $\lambda^*$ dan jelaskan dengan kata-kata apa yang diukurnya;
+  \item prediksi, dengan $\lambda^*$, perubahan nilai maksimum jika $m$ naik menjadi 40;
+  \item hitung perubahan yang tepat dan jelaskan selisihnya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:corner}
+Maksimumkan $x + \ln y$ dengan kendala $x + y = 0.5$, $x, y \ge 0$. Tunjukkan bahwa
+\omterm{met:b1:constrained-optimisation:lagrange}{metode Lagrange} menghasilkan titik yang tidak layak, tentukan solusinya, lalu
+hitung rasio nilai marginal $y$ dan $x$ di titik tersebut.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:student-kinks}
+Untuk mahasiswa dalam bab ini:
+\begin{enumerate}
+  \item hitung jam kerja saat kedua titik patah terjadi dan pendapatan di titik tersebut;
+  \item hitung berapa tambahan pendapatan dari satu jam kerja pada masing-masing dari ketiga segmen;
+  \item hitung pendapatan mingguan pada 20 jam dan 40 jam kerja.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:withdrawal}
+Laju penarikan hibah naik dari 0.5 menjadi 0.75, aturan lainnya
+tetap. Prediksi, dengan alasan, arah perubahan jam kerja untuk
+tiga mahasiswa: satu yang bekerja 5 jam, satu yang bekerja 20, dan satu yang
+bekerja 40 jam. Manakah dari mereka yang bisa berakhir di titik patah?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:equivalence}
+Misalkan $f$ dan $g$ mulus, dan $(x^*, y^*)$ memenuhi $g = b$ dengan
+$g_x \neq 0$, $g_y \neq 0$ dan $f_y \neq 0$.
+\begin{enumerate}
+  \item Tunjukkan bahwa jika gradien $\nabla f$ dan $\nabla g$ sejajar di $(x^*, y^*)$, maka \omterm{thm:b1:constrained-optimisation:lagrange}{kondisi Lagrange} berlaku.
+  \item Tunjukkan bahwa \omterm{thm:b1:constrained-optimisation:lagrange}{kondisi Lagrange} berlaku jika dan hanya jika kurva level $f$ dan kendala memiliki garis singgung bersama.
+  \item Berikan contoh di mana \omterm{thm:b1:constrained-optimisation:lagrange}{kondisi Lagrange} berlaku pada \omterm{def:b1:constrained-optimisation:constrained-max}{minimum bersyarat}, lalu gambarkan.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:dual}
+Minimumkan biaya $x + 2y$ untuk mencapai kurva level $x^{1/2}y^{1/2} = u_0$.
+\begin{enumerate}
+  \item Selesaikan dengan \omterm{met:b1:constrained-optimisation:lagrange}{metode Lagrange}; tentukan biaya minimum $C(u_0)$ dan pengali $\mu^*$.
+  \item Tunjukkan bahwa $C'(u_0) = \mu^*$, dan tentukan satuannya.
+  \item Ambil $u_0 = \sqrt{18}$. Bandingkan dengan \cref{ex:b1:constrained-optimisation:substitution}, dan tunjukkan bahwa $\mu^* = 1/\lambda^*$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:falsify}
+Seseorang membaca grafik pembuka sebagai bukti bahwa ``ketika upah naik, pekerja
+bekerja lebih sedikit karena efek pendapatan mengalahkan efek substitusi.''
+\begin{enumerate}
+  \item Seperti apa grafiknya jika pembacaan itu keliru dan setiap pekerja memiliki kurva penawaran tenaga kerja yang naik?
+  \item Sebutkan dua perbedaan antara negara kaya dan negara miskin, selain upah, yang bisa menghasilkan awan yang menurun.
+  \item Data jenis apa, tentang orang yang sama dari waktu ke waktu, yang bisa membantah pembacaan itu?
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Sebuah pertanian dengan satu ladang}\label{sec:b1:constrained-optimisation:problem}
+
+\begin{problem}[{Soal akhir pekan --- sewa bayangan satu hektar}]\label{pb:b1:constrained-optimisation:farm}
+Sebuah pertanian dekat Brenmoor (fiktif) memiliki ladang seluas 20 hektar yang
+dibagi antara kentang dan jelai. Pada $x$ hektar kentang, laba musim tanam
+adalah $2400\sqrt x$ dalen, dan pada $y$ hektar jelai $1200\sqrt y$ dalen; akar
+kuadrat itu menunjukkan bahwa petani menanam tanah terbaik terlebih dahulu. Petani
+memaksimumkan total laba $\Pi(x, y) = 2400\sqrt x + 1200\sqrt y$ dengan kendala
+$x + y = 20$, $x, y \ge 0$.
+
+\medskip\noindent\textbf{Bagian I --- Dengan substitusi.}
+\begin{enumerate}
+  \item Tuliskan laba sebagai fungsi dari $x$ saja.
+  \item Tentukan $x$ yang membuat turunannya nol, dan $y$ yang sesuai.
+  \item Periksa bahwa itu maksimum, dengan menggunakan turunan kedua.
+  \item Hitung laba maksimum.
+  \item Bandingkan dengan menanam seluruh ladang dengan kentang, dan dengan jelai.
+  \item Hitung laba marginal satu hektar kentang dan jelai pada optimum. Mengapa keduanya harus sama?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Dengan metode Lagrange.}
+\begin{enumerate}[resume]
+  \item Tuliskan \omterm{def:b1:constrained-optimisation:lagrangian}{fungsi Lagrange}.
+  \item Tuliskan ketiga kondisinya.
+  \item Bagi dua kondisi pertama untuk memperoleh \omterm{def:b1:constrained-optimisation:tangency}{kondisi tangensi}, lalu selesaikan untuk $x/y$.
+  \item Selesaikan untuk $x$, $y$ dan $\lambda$.
+  \item Gambarkan kendala dan kurva level $\Pi$ yang melalui optimum, lalu tandai optimum.
+  \item Jelaskan mengapa \omterm{met:b1:constrained-optimisation:lagrange}{metode Lagrange} dan substitusi harus memberikan titik yang sama di sini.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Harga bayangan tanah.}
+\begin{enumerate}[resume]
+  \item Selesaikan soal dengan $L$ hektar sebagai pengganti 20, dan tunjukkan bahwa \omterm{def:b1:constrained-optimisation:value-function}{fungsi nilainya} adalah $V(L) = 6000\sqrt{L/5}$.
+  \item Hitung $V'(20)$ dan bandingkan dengan $\lambda$.
+  \item Tentukan satuan $\lambda$ dan maknanya.
+  \item Tetangga menawarkan untuk menyewakan satu hektar kepada pertanian dengan harga \dal{250} untuk musim tanam. Apakah pertanian, yang memaksimumkan laba, sebaiknya menerimanya? Bagaimana dengan \dal{350}?
+  \item Hitung keuntungan tepat dari hektar ke-21, $V(21) - V(20)$, dan bandingkan dengan $\lambda$.
+  \item Apakah sewa bayangan naik atau turun seiring ukuran ladang? Jelaskan dari $V(L)$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Kendala kedua.}
+Kentang membutuhkan 500 meter kubik air per hektar dalam musim tanam, jelai
+100. Pertanian memiliki jatah air sebesar $W$ meter kubik.
+\begin{enumerate}[resume]
+  \item Berapa banyak air yang digunakan rencana Bagian II? Apakah kendala air \omterm{def:b1:constrained-optimisation:binding}{mengikat} saat $W = 9000$? Berapa \omterm{def:b1:constrained-optimisation:shadow-price}{harga bayangannya} saat itu?
+  \item Ambil $W = 6000$. Tunjukkan bahwa kedua \omterm{def:b1:constrained-optimisation:binding}{kendala mengikat}, dan tentukan $x$ dan $y$ dari kedua kendala tersebut.
+  \item Hitung laba, dan laba yang hilang karena jatah air.
+  \item Tuliskan \omterm{def:b1:constrained-optimisation:lagrangian}{fungsi Lagrange} dengan dua pengali, $\lambda$ untuk lahan dan $\mu$ untuk air, beserta kondisinya pada rencana baru.
+  \item Selesaikan untuk $\mu$ dan $\lambda$.
+  \item Nyatakan hasil bab ini: sewa bayangan satu hektar saat air melimpah dan saat air langka, dan berapa yang akan dibayar pertanian untuk satu meter kubik air tambahan.
+\end{enumerate}
+\end{problem}

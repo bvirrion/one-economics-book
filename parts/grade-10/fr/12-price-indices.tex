@@ -1,0 +1,287 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-12. Laspeyres and Paasche indices, substitution
+% bias, quality adjustment and new goods, CPI against the deflator, indexation, the real interest rate. Real
+% numbers: figdata/grade-10/12-price-indices/ (BLS CPI-U item indexes, annual averages). Ledger: the 1996
+% US commission's bias estimate. Brenland basket invented (code/shared/country basket.csv); the 2025
+% quantities of the weekend problem are invented in the problem itself.
+\chapter{Indices des prix et coût de la vie}\label{ch:g10:price-indices}
+
+Entre 2000 et 2025, les prix payés par les consommateurs américains ont augmenté de 87~\% en moyenne. Les frais de scolarité et d'inscription universitaires ont augmenté de 188~\%, et le prix
+des vêtements a augmenté de 1.3~\%. L'indice des prix des ordinateurs est passé de 100 à 7.6~: selon cette mesure, les ordinateurs coûtent 92~\% de moins en 2025 qu'en 2000. Cela ne signifie pas que
+les prix affichés dans les magasins n'ont pas baissé de 92~\%. L'indice mesure le prix de la puissance de calcul, et non celui d'une boîte~: un ordinateur de
+2025 fait bien plus que celui de 2000, et l'indice compte cela comme une baisse de prix.
+% figdata: us_summary (all 187.0, tuition 287.8, apparel 101.3, computers 7.6; 2000 = 100)
+
+Un indice des prix semble être une chose simple, un nombre unique qui indique de combien les prix ont augmenté. Ce chapitre montre comment il est construit, pourquoi chaque façon de
+le construire suppose un choix, dans quel sens chaque choix biaise le résultat, et comment l'indice sert à protéger les salaires, les retraites et les prêts contre l'inflation.
+
+\begin{openingchart}{Prix à la consommation aux États-Unis, 2000--2025, moyennes annuelles, 2000 = 100, sur une échelle par puissances de dix~: l'ensemble des postes et trois des
+postes de l'indice.}{Bureau of Labor Statistics des États-Unis, indice des prix à la consommation pour les consommateurs urbains (CPI-U), moyenne des villes américaines~: ensemble des postes~; ordinateurs,
+périphériques et assistants domestiques intelligents~; frais de scolarité et d'inscription universitaires~; habillement}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.72\linewidth, height=6.4cm, xmin=2000, xmax=2025, ymin=5, ymax=400, log basis y=10,
+  log ticks with fixed point, ytick={10,100}, ylabel={indice, 2000 = 100}, xtick={2000,2005,...,2025},
+  legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+\addplot[black, thick] table[x=year, y=all] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{ensemble des postes}
+\addplot[omThm, thick] table[x=year, y=tuition] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{frais de scolarité}
+\addplot[omMeth, thick] table[x=year, y=apparel] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{habillement}
+\addplot[omDef, thick] table[x=year, y=computers] {figdata/grade-10/12-price-indices/out/us_items.csv}; \addlegendentry{ordinateurs}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Du volume des années~6--9~: un \emph{indice des prix} compare le coût d'un panier de biens à son coût de l'année de base, fixée à 100~; le \emph{taux d'inflation}
+est le taux de variation annuel d'un indice des prix~; l'\emph{indice des prix à la consommation} utilise le panier acheté par les ménages~; une valeur \emph{réelle} est une valeur nominale
+divisée par un indice des prix. Du \cref{ch:g10:national-accounts}~: le \omterm{def:g10:national-accounts:nominal-gdp}{déflateur du PIB}. Des mathématiques~: les moyennes pondérées.
+\end{recall}
+
+\section{Un panier fixe et un panier courant}\label{sec:g10:price-indices:baskets}
+
+Notons $p_{0,i}$ et $q_{0,i}$ le prix et la quantité du bien $i$ pour l'année de base, et $p_{t,i}$, $q_{t,i}$ pour l'année $t$.
+
+\begin{definition}[Indices de Laspeyres et de Paasche]\label{def:g10:price-indices:laspeyres}
+L'\emph{indice de Laspeyres}\index{indice de Laspeyres} valorise le panier de l'année de base~: $L_t = 100 \times \sum_i p_{t,i}\,q_{0,i} \big/ \sum_i p_{0,i}\,q_{0,i}$. Le
+\emph{indice de Paasche}\index{indice de Paasche} valorise le panier de l'année courante~: $P_t = 100 \times \sum_i p_{t,i}\,q_{t,i} \big/ \sum_i p_{0,i}\,q_{t,i}$.
+\end{definition}
+\phantomsection\label{def:g10:price-indices:paasche}
+
+\begin{example}[Pommes et poires]\label{ex:g10:price-indices:two-goods}
+Pour l'année de base, les pommes et les poires coûtent chacune 1~dalen le kilogramme, et un ménage en achète 10 kilogrammes de chaque. Un an plus tard, les pommes coûtent 2 et les poires toujours 1~;
+le ménage achète 6 kilogrammes de pommes et 14 de poires. Alors $L = 100 \times (2 \times 10 + 1 \times 10)/(10 + 10) = 150$, et $P = 100 \times (2 \times 6 + 1 \times
+14)/(6 + 14) = 130$. Les deux indices répondent à deux questions différentes~: de combien l'ancien panier coûte-t-il plus cher, et de combien le nouveau panier coûte-t-il plus cher que
+ce qu'il aurait coûté.
+\end{example}
+
+Un \omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres} est une moyenne pondérée des prix relatifs $r_i = p_{t,i}/p_{0,i}$, dont les poids sont égaux à la part de chaque bien dans les dépenses de l'année de base~:
+$\sum_i p_{t,i} q_{0,i} / \sum_i p_{0,i} q_{0,i} = \sum_i w_i\, r_i$ avec $w_i = p_{0,i} q_{0,i} / \sum_j p_{0,j} q_{0,j}$. L'\omterm{def:g10:price-indices:laspeyres}{indice de Paasche} est une moyenne de même nature,
+avec des poids $v_i = p_{0,i} q_{t,i} / \sum_j p_{0,j} q_{t,j}$ tirés du panier courant valorisé aux prix de base.
+
+\begin{proposition}[La substitution fait passer l'indice de Paasche sous celui de Laspeyres]\label{prop:g10:price-indices:substitution}
+Avec deux biens, supposons que le prix du bien 1 augmente par rapport à celui du bien 2 ($r_1 > r_2$), et que les acheteurs se reportent vers le bien 2, de sorte que le poids du bien 1 dans le panier courant
+valorisé aux prix de base soit plus faible que dans le panier de base ($v_1 < w_1$). Alors $P_t < L_t$.
+\end{proposition}
+\begin{proof}
+$L_t/100 = w_1 r_1 + (1 - w_1) r_2 = r_2 + w_1 (r_1 - r_2)$ et, de la même façon, $P_t/100 = r_2 + v_1 (r_1 - r_2)$. Comme $r_1 - r_2 > 0$ et $v_1 < w_1$, $P_t < L_t$.
+\end{proof}
+
+\begin{definition}[Biais de substitution]\label{def:g10:price-indices:substitution-bias}
+Le \emph{biais de substitution}\index{biais de substitution} d'un indice à panier fixe est l'écart dont il surestime la hausse du coût de la vie, parce qu'il ignore
+que les acheteurs se reportent vers les biens dont les prix ont moins augmenté.
+\end{definition}
+
+Dans l'exemple, le ménage aurait pu acheter son ancien panier pour 30 dalens~; il a choisi un autre panier, qui coûte 26 et qui lui convenait sans doute au moins autant
+aux nouveaux prix. L'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres}, 150, indique que le ménage a besoin de 50~\% de revenu supplémentaire pour atteindre le même niveau de bien-être~; il lui en faut un peu moins, car il peut changer de panier.
+
+\begin{definition}[Indice chaîné]\label{def:g10:price-indices:chain-linked}
+Un \emph{indice chaîné}\index{indice chaîné} met à jour le panier chaque année~: il mesure la variation d'une année à la suivante avec le panier de cette année-là,
+et multiplie entre elles les variations annuelles.
+\end{definition}
+
+Le chaînage maintient le panier proche de ce que les ménages achètent, de sorte que le \omterm{def:g10:price-indices:substitution-bias}{biais de substitution} de chaque maillon est faible.
+
+\begin{omchart}{Brenland~: prix des cinq biens du panier de consommation, 2000--2025, chacun avec 2015 = 100.}{Enquête sur les prix du Brenland (données fictives)}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.84\linewidth, height=5.6cm, xmin=2000, xmax=2025, ymin=50, ymax=200, ylabel={2015 = 100}, xtick={2000,2005,...,2025},
+  legend pos=north west, legend columns=2, legend style={font=\scriptsize}]
+\addplot[omThm, thick] table[x=year, y=energy] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{énergie}
+\addplot[omDef, thick] table[x=year, y=rent] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{loyer}
+\addplot[omProp, thick] table[x=year, y=bread] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{pain}
+\addplot[omMeth, thick] table[x=year, y=transport] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{transport}
+\addplot[omExo, thick] table[x=year, y=clothing] {figdata/grade-10/12-price-indices/out/bren_goods.csv}; \addlegendentry{habillement}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+L'indice des prix à la consommation du Brenland est l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres} du panier qu'un ménage a acheté en 2015~: 300 pains, 12 mois de loyer, 100 titres de transport,
+20 articles d'habillement et 3000 unités d'énergie, soit un coût de \dal{10850} aux prix de 2015. En 2025, le même panier coûtait \dal{15565.68}, de sorte que l'indice valait 143.46.
+Le loyer représentait 77.4~\% du budget de 2015, de sorte que la hausse de 42.9~\% des loyers fait l'essentiel du travail~; l'énergie, dont le prix a augmenté de 84~\%, ne représente que 6.9~\%.
+% figdata: bren_laspeyres (2015 cost 10850, 2025 cost 15565.7, cpi 143.46); bren_goods (rent 142.9, energy 184.0)
+
+\section{Biens nouveaux et biens améliorés}\label{sec:g10:price-indices:quality}
+
+La substitution est l'une des raisons pour lesquelles un indice à panier fixe peut induire en erreur. Deux autres concernent les biens eux-mêmes.
+
+\begin{definition}[Ajustement pour la qualité]\label{def:g10:price-indices:quality-adjustment}
+L'\emph{ajustement pour la qualité}\index{ajustement pour la qualité} retire d'une variation de prix la part due à un changement dans ce que fait le bien~: lorsqu'un nouveau modèle remplace un
+ancien, le statisticien estime la part de l'écart de prix qui correspond aux meilleures caractéristiques, et ne compte comme variation de prix que le reste.
+\end{definition}
+
+Un nouveau téléphone coûte 600~dalens et remplace un modèle qui coûtait 500. Si le processeur plus rapide et le meilleur appareil photo valent 80~dalens, en comparant les prix de
+modèles avec et sans ces caractéristiques, le prix ajusté pour la qualité est $600 - 80 = 520$, soit une hausse de 4~\%, et non de 20~\%. Estimer la valeur de chaque caractéristique à partir des prix
+de nombreux modèles à la fois, au moyen d'une régression statistique, est l'idée qui sous-tend la courbe des ordinateurs du graphique d'ouverture.
+
+Les biens nouveaux posent un problème plus difficile. Un bien n'entre dans le panier qu'une fois qu'assez de personnes l'achètent, souvent après que son prix a beaucoup baissé. Le gain des premiers
+acheteurs, qui ne pouvaient pas du tout l'acheter l'année précédente, n'est jamais enregistré comme une baisse du coût de la vie.
+
+\begin{record}[Le biais mesuré d'un indice des prix]
+% ledger: g10:boskin-1996
+En 1996, la Commission consultative chargée d'étudier l'indice des prix à la consommation, aux États-Unis, a estimé que l'indice surestimait l'inflation
+d'environ 1.1~point de pourcentage par an en 1996, et d'environ 1.3~point par an auparavant. Elle a recensé quatre sources~: la substitution entre biens, la substitution entre magasins,
+le changement de qualité et les produits nouveaux. Son rapport final est daté du 4~décembre 1996. Cette estimation avait de l'importance, car de nombreux paiements étaient indexés sur l'IPC~: un biais de un
+point par an, composé sur une décennie, ajoute environ un dixième à chaque retraite indexée.
+\end{record}
+
+\begin{measure}[Comment un indice des prix à la consommation est construit]
+Un office statistique mesure d'abord ce que les ménages achètent, à partir d'une enquête sur les budgets des ménages~: c'est ce qui donne les pondérations. Il relève ensuite, chaque mois, les prix
+de plusieurs centaines de biens et services, dans les magasins, en ligne et auprès des prestataires de services, sur l'ensemble du territoire, en suivant les mêmes produits d'un
+mois à l'autre. Lorsqu'un produit disparaît, il est remplacé par le plus proche, et l'\omterm{def:g10:price-indices:quality-adjustment}{ajustement pour la qualité} décrit plus haut détermine la part de l'écart de prix qui compte. Les loyers
+proviennent d'une enquête auprès des locataires. Les prix sont agrégés, d'abord au sein de chaque catégorie de biens, puis entre les biens à l'aide des coefficients budgétaires.
+\end{measure}
+
+\section{L'indice des prix à la consommation et le déflateur}\label{sec:g10:price-indices:cpi-deflator}
+
+L'IPC du Brenland s'établissait à 143.5 en 2025 et son \omterm{def:g10:national-accounts:nominal-gdp}{déflateur du PIB} à 134.5, les deux en base 2015~=~100. Ils ne mesurent pas la même chose. L'IPC valorise ce qu'achètent les ménages,
+y compris les biens importés, et laisse de côté les biens d'investissement et les \omterm{def:g10:national-accounts:investment}{achats publics}. Le déflateur valorise tout ce qui est produit dans le pays, y compris les exportations
+et les biens d'investissement, et laisse de côté les importations. L'IPC utilise un panier fixe~; le déflateur, construit à partir du PIB réel, utilise la composition courante de la production. Lorsque les prix des
+biens achetés par les ménages augmentent plus vite que ceux des autres productions du pays, l'IPC prend de l'avance, comme cela a été le cas au Brenland.
+% figdata: code/shared/country accounts.csv (cpi 2025 143.5, deflator 134.5)
+
+\section{Indexation et taux d'intérêt réel}\label{sec:g10:price-indices:indexation}
+
+\begin{definition}[Indexation]\label{def:g10:price-indices:indexation}
+L'\emph{indexation}\index{indexation} lie un paiement inscrit dans un contrat ou une loi (un salaire, une retraite, un loyer, les remboursements d'un prêt) à un indice des prix, de sorte qu'il
+augmente dans la même proportion que l'indice.
+\end{definition}
+
+Un loyer de \dal{700} par mois fixé en 2015 et indexé sur l'IPC du Brenland vaut $700 \times 143.46/100 \approx \text{\dal{1004}}$ en 2025~: le locataire paie le même loyer réel.
+
+\begin{definition}[Taux d'intérêt réel]\label{def:g10:price-indices:real-interest-rate}
+Si un prêt rapporte un taux d'intérêt nominal $i$ sur une année au cours de laquelle les prix augmentent au taux $\pi$, le \emph{taux d'intérêt réel}\index{taux d'intérêt réel} est le taux auquel
+le pouvoir d'achat du prêteur croît~: $1 + r = (1 + i)/(1 + \pi)$, donc $r \approx i - \pi$ lorsque les taux sont faibles.
+\end{definition}
+
+Prêter 100~dalens à 5~\% alors que les prix augmentent de 3~\% rapporte 105~dalens, qui permettent d'acheter ce que $105/1.03 \approx 101.94$ dalens permettaient d'acheter un an plus tôt~: un rendement réel de
+1.94~\%, proche de $5 - 3 = 2$\,\%. Lorsque l'inflation est supérieure au taux d'intérêt, le taux réel est négatif~: le prêteur récupère, en biens, moins
+que ce qu'il a prêté.
+
+\section{Exercices}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:1}
+Un pain coûtait 2.00~dalens en 2015 et 2.71 en 2025. Calculer son indice des prix pour 2025 en base 2015~=~100.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:2}
+Une place de cinéma coûte 8~dalens l'année de base, 9 l'année suivante et 10 l'année d'après. Calculer l'indice de chaque année ainsi que l'inflation de chaque année.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:3}
+Lire le graphique d'ouverture. Quel poste a vu son prix augmenter le plus entre 2000 et 2025, et lequel a baissé~? De combien les prix de l'ensemble des postes ont-ils augmenté~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:4}
+Un panier donne des pondérations de 50~\% à l'alimentation, 30~\% au logement et 20~\% aux transports. Les indices des prix de ces trois postes valent 120, 110 et 95. Calculer l'indice du
+panier.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:price-indices:5}
+Un salaire passe de \dal{2000} à \dal{2600} par mois tandis que l'IPC passe de 100 à 120. Calculer le salaire réel aux prix de l'année de base ainsi que sa hausse en pourcentage.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:6}
+Dans l'année de base, le fromage coûte 2 et le vin 5~; un ménage achète 10 fromages et 4 bouteilles. L'année suivante, le fromage coûte 3 et le vin 5, et le ménage achète 7 fromages et 5
+bouteilles. Calculer l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres} et l'\omterm{def:g10:price-indices:laspeyres}{indice de Paasche}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:7}
+En utilisant les coefficients budgétaires de 2015 du panier du Brenland (pain 5.53~\%, loyer 77.42~\%, transports 2.76~\%, habillement 7.37~\%, énergie 6.91~\%) et les variations de prix
+2025 du second graphique (135.5, 142.9, 130.3, 122.5, 184.0), calculer l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres} comme moyenne pondérée, et comparer au résultat de 143.46.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:8}
+Un \omterm{def:g10:price-indices:chain-linked}{indice chaîné} augmente de 2~\% la première année, de 3~\% la deuxième et de 2.5~\% la troisième. Calculer sa valeur après trois ans, en partant de 100.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:9}
+Le prix du bœuf double alors que le prix du poulet ne change pas, et les ménages se reportent du bœuf vers le poulet. Quel indice, de Laspeyres ou de Paasche, augmente le plus~?
+Lequel surestime la hausse du coût de la vie, et pourquoi~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:10}
+Calculer le \omterm{def:g10:price-indices:real-interest-rate}{taux d'intérêt réel} exactement et de façon approchée~: (a) $i = 6\,\%$, $\pi = 4\,\%$~; (b) $i = 20\,\%$, $\pi = 15\,\%$. Quand l'approximation est-elle médiocre~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:price-indices:11}
+Un bail signé en 2020 fixe le loyer à 800~dalens et l'indexe sur l'IPC, qui valait 110 en 2020 et 132 en 2025. Quel est le loyer en 2025~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:12}
+Construire un exemple à deux biens dans lequel l'\omterm{def:g10:price-indices:laspeyres}{indice de Paasche} dépasse l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres}. Qu'ont dû faire les acheteurs, et qu'est-ce qui pourrait l'expliquer~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:13}
+Un nouvel ordinateur portable coûte 1100~dalens et remplace un modèle qui coûtait 1000. En comparant de nombreux modèles, le statisticien estime que la mémoire deux fois plus grande vaut 150
+dalens. Calculer la variation de prix ajustée pour la qualité. Qu'enregistrerait l'indice sans ajustement~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:14}
+Expliquer pourquoi un bien qui est nouveau, et dont le prix baisse rapidement durant ses premières années, conduit un indice à panier fixe à surestimer la hausse du coût de la vie, même si le
+panier est mis à jour tous les cinq ans.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:price-indices:15}
+Le \omterm{def:g10:national-accounts:nominal-gdp}{PIB nominal} du Brenland est passé de \num{248438} millions de dalens en 2015 à \num{393264} millions en 2025. Le déflater une première fois avec le \omterm{def:g10:national-accounts:nominal-gdp}{déflateur du PIB} (134.5 en 2025) et une seconde fois
+avec l'IPC (143.5). Lequel donne la croissance réelle de la production, et pourquoi l'autre est-il faux pour cet usage~?
+\end{exercise}
+
+\section{Problème~: le panier du Brenland, 2015--2025}
+
+\begin{problem}[{Problème du week-end --- un panier fixe, un panier courant et le biais de substitution}]
+\label{pb:g10:price-indices:1}
+Achats et prix d'un ménage du Brenland, en 2015 et 2025 (prix en dalens par unité)~:
+\begin{center}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+bien & quantité 2015 & prix 2015 & prix 2025 & quantité 2025 \\
+\midrule
+pain (miches) & 300 & 2.00 & 2.71 & 310 \\
+loyer (mois) & 12 & 700 & 1000.14 & 11 \\
+transport (billets) & 100 & 3.00 & 3.91 & 105 \\
+habillement (pièces) & 20 & 40 & 49 & 22 \\
+énergie (unités) & 3000 & 0.25 & 0.46 & 2000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+En 2025, le ménage loue un appartement plus petit, qui vaut 11 mois de l'appartement type dont l'enquête sur les loyers relève le prix, et il a isolé son logement.
+% figdata: bren_laspeyres; quantities 2025 invented for the problem
+
+\medskip
+\noindent\textbf{Partie I --- Le panier fixe.}
+\begin{enumerate}
+\item Calculer le coût du panier de 2015 aux prix de 2015.
+\item Calculer son coût aux prix de 2025.
+\item Calculer l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres} pour 2025 et le comparer à l'IPC publié du Brenland, 143.5.
+\item Calculer le coefficient budgétaire de chaque bien dans le budget de 2015.
+\item Le prix de quel bien a le plus augmenté~? Lequel a le moins augmenté~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Le panier courant.}
+\begin{enumerate}[resume]
+\item Pour chaque bien, dire si le ménage en a acheté davantage ou moins en 2025, et le relier aux variations de prix.
+\item Calculer le coût du panier de 2025 aux prix de 2025.
+\item Calculer son coût aux prix de 2015.
+\item Calculer l'\omterm{def:g10:price-indices:laspeyres}{indice de Paasche} pour 2025.
+\item Calculer l'écart entre les deux indices, en points d'indice.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Par an, et pour un salaire.}
+\begin{enumerate}[resume]
+\item Calculer l'inflation annuelle moyenne sur les dix ans selon chaque indice.
+\item Exprimer l'écart en points de pourcentage d'inflation par an.
+\item Un salaire de \dal{30000} par an en 2015 est indexé sur l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres}. Quel est-il en 2025~? Quel serait-il s'il était indexé sur l'\omterm{def:g10:price-indices:laspeyres}{indice de Paasche}~?
+\item Le salaire étant indexé sur l'\omterm{def:g10:price-indices:laspeyres}{indice de Laspeyres}, le ménage peut-il encore acheter son panier de 2015 en 2025~? Est-il mieux loti qu'en 2015, aussi bien loti, ou moins bien loti~?
+\item Comparer l'écart par an à l'estimation de 1996 du biais total de l'indice américain. Laquelle des quatre sources l'écart mesure-t-il~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Prix et taux d'intérêt.}
+\begin{enumerate}[resume]
+\item L'IPC du Brenland valait 140.0 en 2024 et 143.5 en 2025. Calculer l'inflation en 2025.
+\item Le taux d'intérêt de la banque centrale était de 4.62~\% en 2025. Calculer le \omterm{def:g10:price-indices:real-interest-rate}{taux d'intérêt réel} exactement puis de manière approchée.
+\item Le \omterm{def:g10:national-accounts:nominal-gdp}{déflateur du PIB} valait 134.5 en 2025. Donner une raison pour laquelle il est inférieur à l'IPC.
+\item L'isolation du ménage a coûté de l'argent en 2020 et fait économiser de l'énergie chaque année depuis. L'IPC compte-t-il cela comme une variation du coût de la vie~? Expliquer.
+\item Énoncer le résultat du problème~: le \omterm{def:g10:price-indices:substitution-bias}{biais de substitution} de l'IPC du Brenland sur dix ans, en points d'indice et par an.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,369 @@
+\chapter{Meervoudige regressie}\label{ch:b2:multiple-regression}
+
+Een regressie met één regressor vergelijkt mensen die verschillen in die regressor en meestal ook in veel andere zaken. Met
+extra regressors worden mensen vergeleken die in de eerste verschillen en in de overige gelijk zijn. Dit hoofdstuk schrijft het model in matrixvorm,
+leidt de kleinste-kwadratenschatter af, laat zien wat ``de overige constant houden'' precies betekent en meet wat het weglaten van een
+variabele doet met een coëfficiënt. De grafiek toont de vraag aan de hand van echte gegevens: de geschatte opbrengst van
+een jaar onderwijs naarmate de vergelijking steeds meer op gelijke voet wordt gemaakt.
+
+\begin{openingchart}{Geschat effect van een jaar onderwijs op het logloon in 1978, in procent, naarmate er controlevariabelen één voor één worden
+  toegevoegd, met 95-procentsbetrouwbaarheidsintervallen; Amerikaanse mannen met een positief loon in 1975 en 1978 (13\,055 mannen).}{
+  CPS-vergelijkingssteekproef van LaLonde (1986), zoals verspreid door Dehejia en Wahba; eigen berekening}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=6.5, ymin=0, ymax=6.5,
+    xtick={0,...,6}, xticklabels={{geen},{+ leeftijd},{+ leeftijd²},{+ zwart},{+ hispanic},{+ getrouwd},{+ log inkomen 1975}},
+    xticklabel style={rotate=30, anchor=north east, font=\scriptsize}, ylabel={Procent per jaar}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
+    table[x=step, y=b, y error plus expr=\thisrow{hi}-\thisrow{b}, y error minus expr=\thisrow{b}-\thisrow{lo}]
+    {figdata/bachelor-2/30-multiple-regression/out/steps.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: steps (4.10, 5.22, 3.99, 3.82, 3.71, 3.83, 2.04)
+Zonder controlevariabele gaat een jaar onderwijs samen met een 4.10 procent hoger logloon. Het toevoegen van leeftijd brengt de schatting op 5.22;
+het toevoegen van leeftijd in het kwadraat brengt haar terug naar 3.99; ras en huwelijkstatus veranderen haar weinig; het toevoegen van het loon in 1975 halveert haar tot 2.04. Elk
+getal is een correct antwoord op een andere vraag. Welke vraag de juiste is, is geen kwestie van statistiek, en de
+laatste stap is een waarschuwing die in \cref{ch:b2:specification} aan bod komt.
+
+\begin{recall}
+Uit het eerste deel: de kleinste-kwadratenschatter met één regressor, geschatte waarden en residuen, de foutterm, de
+veronderstelling van nulconditionele gemiddelde, $R^2$, de weggelaten variabele, schatters, standaardfouten en
+betrouwbaarheidsintervallen. Uit de wiskunde: matrices, de getransponeerde, de inverse, de rang en orthogonale projectie.
+\end{recall}
+
+\section{Het model in matrixvorm}\label{sec:b2:multiple-regression:model}
+
+\begin{definition}[Meervoudig regressiemodel]\label{def:b2:multiple-regression:model}
+Het \emph{meervoudig regressiemodel}\index{meervoudig regressiemodel} schrijft een uitkomst als lineaire functie van meerdere
+regressors plus een fout: $y_i = \beta_0 + \beta_1x_{i1} + \dots + \beta_{k-1}x_{i,k-1} + u_i$, $i = 1, \dots, n$.
+\end{definition}
+
+\begin{definition}[Regressormatrix]\label{def:b2:multiple-regression:regressor-matrix}
+De \emph{regressormatrix}\index{regressormatrix} $X$ is de $n \times k$-matrix waarvan rij $i$ gelijk is aan $(1, x_{i1}, \dots,
+x_{i,k-1})$: één rij per waarneming, één kolom per regressor, waarbij de eerste kolom een kolom met enen is.
+\end{definition}
+
+Met $y$ en $u$ de $n$-vectoren van uitkomsten en fouten en $\beta$ de $k$-vector van coëfficiënten luidt het model
+$y = X\beta + u$. Drie veronderstellingen zorgen ervoor dat $\beta$ het object is dat de kleinste kwadraten schatten: het model is lineair in $\beta$; $X$
+heeft volledige kolomrang $k$, zodat geen enkele kolom een lineaire combinatie van de andere is; en $E[u \mid X] = 0$, zodat de
+fouten gemiddeld nul zijn, wat de regressors ook zijn. De coëfficiënt $\beta_j$ is dan de verandering in het voorwaardelijk gemiddelde van
+$y$ wanneer $x_j$ met één stijgt en de overige regressors constant worden gehouden.
+
+\section{De kleinste-kwadratenschatter}\label{sec:b2:multiple-regression:ols}
+
+Kleinste kwadraten kiest $b$ zo dat de som van de gekwadrateerde residuen $(y - Xb)'(y - Xb) = y'y - 2b'X'y + b'X'Xb$ wordt geminimaliseerd. Door
+de gradiënt $-2X'y + 2X'Xb$ gelijk aan nul te stellen, volgen de volgende vergelijkingen.
+
+\begin{definition}[Normaalvergelijkingen]\label{def:b2:multiple-regression:normal-equations}
+De \emph{normaalvergelijkingen}\index{normaalvergelijkingen} van de kleinste kwadraten zijn $X'Xb = X'y$; wanneer $X$ volledige kolomrang heeft,
+is $X'X$ inverteerbaar en hebben ze de enige oplossing $\hat\beta = (X'X)^{-1}X'y$.
+\end{definition}
+
+De \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen} zeggen dat $X'(y - X\hat\beta) = X'e = 0$: de residuenvector $e$ staat loodrecht op elke kolom van $X$. Daarom
+is de geschatte vector $\hat y = X\hat\beta$ de orthogonale projectie van $y$ op de ruimte die door de kolommen van $X$ wordt opgespannen, en $e$ is wat er overblijft, recht op die ruimte.
+Met een kolom met enen in $X$ tellen de residuen op tot nul.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \fill[omDef!10] (0,0) -- (6,0) -- (7.5,1.8) -- (1.5,1.8) -- cycle;
+  \node at (6.2,1.45) {kolommen van $X$};
+  \draw[->, thick] (2,0.6) -- (4.6,1.1) node[midway, below] {$\hat y = X\hat\beta$};
+  \draw[->, thick, omDef] (2,0.6) -- (4.6,3.6) node[midway, above left] {$y$};
+  \draw[->, thick, omThm] (4.6,1.1) -- (4.6,3.6) node[midway, right] {$e = y - \hat y$};
+  \draw (4.6,1.35) -- (4.38,1.31) -- (4.38,1.06);
+\end{tikzpicture}
+
+{\small Kleinste kwadraten als projectie. De geschatte vector is het punt van de kolomruimte dat het dichtst bij $y$ ligt; het residu is
+loodrecht op de kolomruimte, wat de \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen} zeggen.}
+\end{omfigure}
+
+De listings gebruiken de CPS-vergelijkingssteekproef die in het kader wordt beschreven. De eerste laadt haar; de tweede lost de \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen}
+op met numpy en vergelijkt het resultaat met statsmodels.
+
+\begin{measure}[De vergelijkingssteekproef]
+% ledger: b2:nsw-cps, b1:lalonde1986, b1:dehejia1999; figdata: sample (share capped 0.259)
+LaLonde (1986) onderzocht of econometrische methoden die op enquêtegegevens worden toegepast, kunnen reproduceren wat een veldexperiment had gevonden
+over een opleidingsprogramma. Daartoe bouwde hij vergelijkingssteekproeven van mannen uit twee Amerikaanse enquêtes, de Current Population
+Survey en de Panel Study of Income Dynamics. Dehejia en Wahba (1999) hernamen dezelfde steekproeven en verspreiden ze;
+de CPS-steekproef telt 15\,992 mannen, met hun leeftijd, onderwijs, ras, huwelijkstatus, of ze een middelbareschooldiploma hebben, en
+hun lonen in 1974, 1975 en 1978. In het bestand heeft 25.9 procent van de mannen een loon in 1978 gelijk aan de grootste waarde,
+25\,564.7: lonen boven een bepaald niveau werden op dat niveau vastgelegd, zodat de top van de verdeling is afgekapt. Dit hoofdstuk
+gebruikt de 13\,055 mannen met een positief loon in zowel 1975 als 1978. Het weglaten van de mannen zonder loon in 1978 selecteert op de
+uitkomst zelf, zodat de coëfficiënten mannen met werk beschrijven en niet alle mannen; het experiment zelf komt terug in \cref{ch:b2:causality-and-experiments}.
+\end{measure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/load_cps.py}{1}{18}{Het laden van de vergelijkingssteekproef en de
+regressiesteekproef.}\label{lst:b2:multiple-regression:load}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/load_cps.txt}{Een kwart van de mannen zit op de loonbovengrens; de
+regressiesteekproef houdt 13\,055 mannen over.}\label{out:b2:multiple-regression:load}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ols_by_hand.py}{1}{25}{De \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen} opgelost met numpy,
+vergeleken met statsmodels.}\label{lst:b2:multiple-regression:ols}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ols_by_hand.txt}{Dezelfde coëfficiënten in beide gevallen; de residuen
+staan loodrecht op elke kolom.}\label{out:b2:multiple-regression:ols}
+
+% code: listings/ols_by_hand.py
+Met leeftijd, ras en huwelijkstatus constant gehouden, gaat een jaar onderwijs samen met een 3.83 procent hoger loon; getrouwde mannen verdienen 26.3
+logpunten meer dan ongehuwde mannen van dezelfde leeftijd, hetzelfde onderwijs en hetzelfde ras. Leeftijd telt met een positieve coëfficiënt mee, en
+het kwadraat ervan met een negatieve coëfficiënt, zodat het loon stijgt met de leeftijd, maar in een afnemend tempo.
+
+\section{Partialiseren}\label{sec:b2:multiple-regression:fwl}
+
+Wat doet ``de andere variabelen constant houden'' met de data? De regressoren worden gesplitst in $x$, de variabele van belang, en $W$, de
+overige (met de kolom met enen), zodat $y = x\beta_1 + W\gamma + u$.
+
+\begin{definition}[Stelling van Frisch-Waugh-Lovell]\label{def:b2:multiple-regression:fwl}
+De \emph{stelling van Frisch-Waugh-Lovell}\index{stelling van Frisch-Waugh-Lovell} stelt dat de kleinste-kwadratencoëfficiënt
+van $x$ in de regressie van $y$ op $x$ en $W$ gelijk is aan de coëfficiënt in de regressie van $\tilde y$ op $\tilde x$, waarbij
+$\tilde y$ en $\tilde x$ zijn de residuen van de regressie van $y$ en $x$ op $W$.
+\end{definition}
+
+\begin{proposition}[Frisch-Waugh-Lovell]\label{prop:b2:multiple-regression:fwl}
+Zij $M = I - W(W'W)^{-1}W'$, $\tilde x = Mx$ en $\tilde y = My$. Dan is de coëfficiënt van $x$ in de regressie van $y$ op
+$(x, W)$ gelijk aan $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x = \tilde x'y/\tilde x'\tilde x$.
+\end{proposition}
+
+\begin{proof}
+$M$ is symmetrisch, $MM = M$, en $MW = 0$. Men schrijft $y = x\hat\beta_1 + W\hat\gamma + e$, met $e$ orthogonaal op $x$ en op
+elke kolom van $W$. Dan geldt $Me = e$, omdat $e$ al orthogonaal op $W$ is. Vermenigvuldigen met $M$ geeft: $My = Mx\hat\beta_1 + e$.
+Vermenigvuldigen met $x'$ geeft $x'My = x'Mx\,\hat\beta_1 + x'e = x'Mx\,\hat\beta_1$. Omdat $x'My = (Mx)'(My) = \tilde x'\tilde y$ en
+$x'Mx = \tilde x'\tilde x$ geldt $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x$; en $\tilde x'\tilde y = \tilde x'My =
+(M\tilde x)'y = \tilde x'y$.
+\end{proof}
+
+De coëfficiënt van opleiding gebruikt alleen de variatie in opleiding die leeftijd, ras en huwelijk niet voorspellen. De rest van
+de variatie wordt weggegooid.
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/fwl.py}{1}{29}{Partialiseren van de controlevariabelen geeft dezelfde
+coëfficiënt als de lange regressie.}\label{lst:b2:multiple-regression:fwl}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/fwl.txt}{Drie routes, één coëfficiënt; de controlevariabelen verwijderen een
+achtste van de variantie van opleiding.}\label{out:b2:multiple-regression:fwl}
+
+\section{De formule voor de bias door weggelaten variabele}\label{sec:b2:multiple-regression:ovb}
+
+\begin{definition}[Bias door weggelaten variabele]\label{def:b2:multiple-regression:ovb}
+\emph{Bias door weggelaten variabele}\index{bias door weggelaten variabele} is het verschil tussen de coëfficiënt van een regressor in een
+regressie die een variabele weglaat en de coëfficiënt in de regressie die haar wel bevat.
+\end{definition}
+
+Zij de lange regressie $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ en de korte regressie laat $z$ weg. Zij
+$\hat\delta$ de coëfficiënt van $x$ wanneer $z$ zelf wordt geregresseerd op $x$ en $W$. Dan geldt, exact in elke steekproef,
+\begin{equation}\label{eq:b2:multiple-regression:ovb}
+\hat\beta_1^{\text{kort}} = \hat\beta_1^{\text{lang}} + \hat\gamma\,\hat\delta.
+\end{equation}
+Bewijs: beide zijden van $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ worden geregresseerd op $x$ en $W$. Kleinste kwadraten is lineair
+in de uitkomst; de regressie van $x$ en van $W$ op zichzelf geeft coëfficiënt één op zichzelf, $e$ is orthogonaal op
+$x$ en $W$ zodat de coëfficiënten nul zijn, en $z$ geeft $\hat\delta$ op $x$ (Oefening 11).
+
+De formule heeft alleen twee tekens nodig: het effect van de weggelaten variabele op de uitkomst en het verband met de
+regressor.
+
+\begin{omfigure}
+\begin{tabular}{lcc}
+\toprule
+ & $z$ en $x$ positief geassocieerd ($\delta > 0$) & negatief geassocieerd ($\delta < 0$) \\
+\midrule
+$z$ verhoogt $y$ ($\gamma > 0$) & korte coëfficiënt te hoog & korte coëfficiënt te laag \\
+$z$ verlaagt $y$ ($\gamma < 0$) & korte coëfficiënt te laag & korte coëfficiënt te hoog \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Het teken van de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele} $\gamma\delta$. Het toevoegen van leeftijd in de openingsgrafiek verhoogde de schatting: het loon
+stijgt met de leeftijd, en oudere mannen in de steekproef hebben minder opleiding.}
+\end{omfigure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ovb.py}{1}{28}{De formule voor de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele} gecontroleerd op de
+steekproef.}\label{lst:b2:multiple-regression:ovb}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ovb.txt}{Toevoegen van loon in 1975: $0.020429 + 0.399801 \times 0.044806
+= 0.038343$.}\label{out:b2:multiple-regression:ovb}
+
+% code: listings/ovb.py
+Een man met 1 procent hoger loon in 1975, bij dezelfde opleiding, leeftijd, ras en huwelijkstatus, verdient 0.40 procent meer in
+1978; en een jaar opleiding gaat samen met 4.5 procent hoger loon in 1975. Het product, 1.8 procentpunt, is het deel van de
+coëfficiënt van opleiding dat het loon van 1975 overneemt. Of dat overgenomen moet worden, is een andere kwestie: het loon van 1975 is
+zelf deels een gevolg van opleiding, dus door ervoor te controleren verdwijnt een deel van het effect dat gemeten wordt.
+
+\section{Bijna-collineaire regressoren}\label{sec:b2:multiple-regression:collinearity}
+
+\begin{definition}[Perfecte collineariteit]\label{def:b2:multiple-regression:collinearity}
+Regressoren zijn \emph{perfect collineair}\index{perfect collineair} wanneer één kolom van $X$ een exacte lineaire
+combinatie van de andere is; $X$ heeft dan een rang lager dan $k$, $X'X$ is singulier, en de coëfficiënten zijn niet geïdentificeerd.
+\end{definition}
+
+Een veelvoorkomend geval is een volledige set indicatorvariabelen met een constante: een indicator voor getrouwde mannen, een voor ongehuwde mannen,
+en de kolom met enen, die hun som is. Bijna-collineariteit is geen schending van de veronderstellingen, maar ze kost precisie.
+Onder de veronderstellingen van \cref{ch:b2:regression-inference}, met $R_j^2$ de $R^2$ van de regressie van $x_j$ op de
+andere regressoren en $s_j^2$ de steekproefvariantie van $x_j$,
+\begin{equation}\label{eq:b2:multiple-regression:var}
+\operatorname{Var}(\hat\beta_j \mid X) = \frac{\sigma^2}{ns_j^2(1 - R_j^2)}.
+\end{equation}
+De formule volgt uit de \omterm{def:b2:multiple-regression:fwl}{stelling van Frisch-Waugh-Lovell}: $\hat\beta_j$ is een regressie op $\tilde x_j$, waarvan de kwadratensom
+$ns_j^2(1 - R_j^2)$ is (Oefening 12).
+
+\begin{definition}[Variantie-inflatiefactor]\label{def:b2:multiple-regression:vif}
+De \emph{variantie-inflatiefactor}\index{variantie-inflatiefactor} van regressor $j$ is $1/(1 - R_j^2)$: de factor waarmee de
+variantie van $\hat\beta_j$ groter is dan wat zij zou zijn als $x_j$ niet gecorreleerd was met de andere regressoren.
+\end{definition}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/collinearity.py}{1}{20}{Gesimuleerde regressoren met oplopende
+correlatie, en een exact collineair ontwerp.}\label{lst:b2:multiple-regression:collinearity}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/collinearity.txt}{De standaardfout groeit met de correlatie
+ongeveer als de wortel uit de VIF; bij een exact veelvoud verliest de matrix een rang.}\label{out:b2:multiple-regression:collinearity}
+
+% code: listings/collinearity.py
+Bij een correlatie van 0.99 is de \omterm{def:b2:multiple-regression:vif}{variantie-inflatiefactor} 48.5 en de standaardfout van $\hat\beta_1$ 0.311, ongeveer
+zeven keer de 0.045 van ongecorreleerde regressoren; de schatting zelf is nog steeds zuiver. Bijna-collineariteit is een schaarste
+aan informatie over de afzonderlijke effecten, geen fout die gecorrigeerd moet worden; de oplossingen zijn meer gegevens of een vraag
+die de afzonderlijke effecten niet nodig heeft.
+
+\section{Aanpassing}\label{sec:b2:multiple-regression:fit}
+
+De $R^2$ van een meervoudige regressie is $1 - e'e/\sum_i(y_i - \bar y)^2$, net als bij één regressor. Het toevoegen van een regressor
+verlaagt hem nooit, want de kleinste kwadratenmethode had de nieuwe coëfficiënt altijd op nul kunnen zetten.
+
+\begin{definition}[Aangepaste R-kwadraat]\label{def:b2:multiple-regression:adjusted-r2}
+De \emph{aangepaste $R^2$}\index{aangepaste R-kwadraat} is $\bar R^2 = 1 - \frac{e'e/(n - k)}{\sum_i(y_i - \bar y)^2/(n -
+1)} = 1 - (1 - R^2)\frac{n - 1}{n - k}$; hij kan dalen wanneer een regressor wordt toegevoegd.
+\end{definition}
+
+% code: listings/ols_by_hand.py; figdata: steps
+In de listing is $R^2$ 0.1181 en $\bar R^2$ 0.1177: bij 13\,055 waarnemingen en zeven coëfficiënten is de correctie
+verwaarloosbaar klein. Geen van beide getallen zegt of de coëfficiënt van scholing het effect van scholing is. Het toevoegen van het arbeidsinkomen in 1975 verhoogt
+$R^2$ van 0.118 naar 0.254 en verschuift de coëfficiënt van scholing van 3.83 naar 2.04; een betere aanpassing is geen beter antwoord op een causale
+vraag.
+
+\begin{model}{Het lineaire regressiemodel}
+\assumes Het voorwaardelijk gemiddelde van de uitkomst is lineair in de regressoren; de \omterm{def:b2:multiple-regression:regressor-matrix}{regressormatrix} heeft volledige kolomrang; de
+foutterm heeft gegeven de regressoren een gemiddelde van nul.
+\predicts De kleinste kwadratenmethode schat elke coëfficiënt zonder bias: de verandering in het gemiddelde van de uitkomst wanneer een regressor
+met één eenheid stijgt en de andere constant worden gehouden.
+\tested Lineariteit kan worden getoetst aan flexibelere vormen (zie \cref{ch:b2:specification}); de veronderstelling van nulconditionele gemiddelde
+kan niet uit de residuen worden getoetst, die per constructie orthogonaal zijn op de regressoren, maar wel
+aan een experiment worden getoetst, zoals LaLonde deed (zie \cref{ch:b2:causality-and-experiments}).
+\breaks Wanneer een variabele die de uitkomst beïnvloedt en gecorreleerd is met een regressor wordt weggelaten, neemt de coëfficiënt
+het effect ervan op, ter grootte van $\gamma\delta$; en wanneer een controlevariabele zelf een uitkomst van de regressor is,
+haalt het constant houden ervan een deel van het effect weg.
+\end{model}
+
+\section{Oefeningen}\label{sec:b2:multiple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:1}
+Lees de openingsgrafiek. Geef de schatting zonder controlevariabele, na toevoeging van leeftijd en met alle controlevariabelen. Welke enkele stap
+verandert de schatting het meest?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:2}
+Een kwart van de mannen heeft een arbeidsinkomen in 1978 op het plafond. Wat doet het plafond met de gemeten verschillen in logaritmisch arbeidsinkomen
+tussen mannen met veel scholing en mannen met weinig?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:3}
+Bereken $\bar R^2$ uit $R^2 = 0.1181$, $n = 13\,055$ en $k = 7$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:4}
+Het arbeidsinkomen in 1975 is gemeten nadat de meeste mannen hun schoolopleiding hadden afgerond. Waarom kan het controleren ervoor een fout zijn? Wat
+zou aantonen dat een variabele een slechte controlevariabele is?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:5}
+Handmatig: bij vijf waarnemingen, $x = (1, 2, 3, 4, 5)$, $d = (0, 0, 1, 1, 1)$ en $y = (4, 4, 9, 13, 14)$, regresseer $y$ op
+een constante, $x$ en $d$. Schrijf $X'X$ en $X'y$ uit, los de \omterm{def:b2:multiple-regression:normal-equations}{normaalvergelijkingen} op en bereken $R^2$ en $\bar R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:6}
+Voorspel en bereken daarna: het toevoegen van leeftijd verhoogt de coëfficiënt van scholing van 4.10 naar 5.22. De correlatie tussen leeftijd en
+scholing in de steekproef is $-0.15$; leeftijd heeft een coëfficiënt van 0.0192 in de lange regressie, en de regressie van leeftijd op
+scholing heeft helling $-0.585$. Controleer de formule voor de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:7}
+\textbf{(D)} (a) Regresseer met het huishoudonderzoek van Brenland het logaritme van het bruto inkomen van huishoudhoofden met een positief inkomen op
+jaren scholing, voeg daarna leeftijd en leeftijd in het kwadraat toe. (b) Voeg met de CPS-steekproef \texttt{nodegree} toe aan de regressie van de
+listing \texttt{ols\_by\_hand.py}. Wat gebeurt er met de coëfficiënt van scholing, de standaardfout ervan en de
+\omterm{def:b2:multiple-regression:vif}{variantie-inflatiefactor}?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:8}
+Verander $n$ naar 2000 in de listing voor collineariteit. Met welke factor zouden de standaardfouten dalen? Vergelijk met de uitvoer.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:9}
+Een regressie bevat een constante, een indicator voor getrouwde mannen en een indicator voor ongetrouwde mannen. Toon aan dat $X$ niet
+volledige kolomrang heeft. Leg uit hoe je dit op twee manieren kunt oplossen, en wat de coëfficiënten dan betekenen.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:10}
+Toon aan dat $M = I - W(W'W)^{-1}W'$ symmetrisch en idempotent is, dat $MW = 0$, en dat $My$ de residuenvector is van de
+regressie van $y$ op $W$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:11}
+Bewijs \eqref{eq:b2:multiple-regression:ovb} volledig.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:12}
+Gebruik de \omterm{def:b2:multiple-regression:fwl}{stelling van Frisch-Waugh-Lovell} en $\operatorname{Var}(u \mid X) = \sigma^2I$ en leid
+\eqref{eq:b2:multiple-regression:var} af.
+\end{exercise}
+
+\section{Probleem: Brenland's huishoudonderzoek}\label{sec:b2:multiple-regression:problem}
+
+\begin{problem}[{Weekendprobleem --- Brenland's huishoudonderzoek: matrices, de opbrengst van onderwijs met controlevariabelen,
+partialiseren en bias door weggelaten variabele, en de collineariteit van leeftijd en ervaring}]
+\label{pb:b2:multiple-regression:1}
+Het huishoudonderzoek van Brenland uit 2025 heeft 2\,000 huishoudens; 1\,922 huishoudhoofden hebben een positief bruto inkomen. Laat $y_i$ het logaritme
+van het bruto inkomen van huishoudhoofd $i$ zijn, $s_i$ zijn jaren scholing en $a_i$ zijn leeftijd.
+
+\medskip
+\noindent\textbf{Deel I --- Matrices.}
+\begin{enumerate}
+  \item Schrijf de \omterm{def:b2:multiple-regression:regressor-matrix}{regressormatrix} van de regressie van $y$ op een constante, $s$, $a$ en $a^2$: de afmeting en een typische rij.
+  \item Wat is de afmeting van $X'X$? En van $X'y$?
+  \item Wat telt het eerste element van $X'X$? En wat het eerste element van $X'y$?
+  \item Waarom moet $X'X$ inverteerbaar zijn opdat de schatter bestaat?
+  \item Wat zegt de eerste normaalvergelijking over de residuen?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Opbrengst van onderwijs met controlevariabelen.}
+\begin{enumerate}[resume]
+  \item Regresseer $y$ op een constante en $s$. Geef de coëfficiënt van $s$ en $R^2$.
+  \item Voeg $a$ en $a^2$ toe. Geef de coëfficiënt van $s$, het 95 procent betrouwbaarheidsinterval, $R^2$ en $\bar R^2$.
+  \item Interpreteer de coëfficiënt van $s$ in de lange regressie.
+  \item Bij welke leeftijd is het voorspelde inkomen het hoogst, met scholing constant gehouden?
+  \item Waarom verandert de coëfficiënt van $s$ nauwelijks?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Partialiseren en bias door weggelaten variabele.}
+\begin{enumerate}[resume]
+  \item Regresseer $s$ op een constante, $a$ en $a^2$, en bewaar het residu $\tilde s$. Vergelijk de varianties van $s$ en $\tilde s$.
+  \item Regresseer $y$ op $\tilde s$. Welke coëfficiënt wordt verkregen?
+  \item Geef $\delta_a$ en $\delta_{a^2}$, de coëfficiënten van $s$ wanneer $a$ en $a^2$ worden geregresseerd op een constante en $s$.
+  \item Schrijf de korte coëfficiënt als de lange coëfficiënt plus de bias, met twee weggelaten variabelen.
+  \item Bereken de bias en controleer de identiteit.
+  \item Waarom verschillen $\delta_a$ en $\delta_{a^2}$ zo sterk in grootte, en toch een bias nabij nul geven?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Collineariteit van leeftijd en ervaring.}
+\begin{enumerate}[resume]
+  \item Definieer ervaring als $a - s - 6$. Regresseer $y$ op een constante, $s$, $a$ en ervaring. Wat gaat er mis?
+  \item Geef de rang van de \omterm{def:b2:multiple-regression:regressor-matrix}{regressormatrix}.
+  \item Welke combinaties van de coëfficiënten kunnen nog worden geschat?
+  \item Geef de \omterm{def:b2:multiple-regression:vif}{variantie-inflatiefactoren} van $s$, $a$ en $a^2$ in de regressie van Deel II.
+  \item Waarom is de hoge VIF van $a$ en $a^2$ geen probleem voor de coëfficiënt van $s$?
+  \item Met de helft van de steekproef, met welke factor zou de standaardfout van de coëfficiënt van scholing toenemen?
+  \item Als aanleg het inkomen verhoogde en positief gecorreleerd was met scholing, in welke richting zou de schatting dan vertekend zijn?
+  \item Kan controleren voor gewerkte uren die bias verhelpen? Kan het een andere bias veroorzaken?
+  \item Formuleer het resultaat: de opbrengst van onderwijs met het bijbehorende interval, en de grootte van de \omterm{def:b2:multiple-regression:ovb}{bias door weggelaten variabele} leeftijd.
+\end{enumerate}
+\end{problem}

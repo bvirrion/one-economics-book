@@ -1,0 +1,460 @@
+\chapter{用 Python 处理经济数据}\label{ch:b1:economic-data-python}
+
+三位分析师被问到，2000 年至
+2023 年欧元区经济增长有多快。第一位分析师用 2023 年现价欧元计的国内生产总值除以 2000 年的国内生产总值，
+得出年均 $3.24\%$。第二位分析师使用按链式数量计算的国内生产总值，得出 $1.23\%$。
+第三位分析师除以人口，得出 $0.95\%$。 % computed: code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt
+三人的答案都没有错，他们回答的是三个不同的问题，而一份报告
+若只印出其中一个数字却不说明是哪一个，就犯了一个读者无从察觉的错误。
+本章讨论的是从一张已发表的表格到报告中一个数字之间的步骤：
+读入、连接、换算、调整
+和写出——每一步都由一段可以重新运行的脚本完成。
+
+\begin{openingchart}{美国消费者价格月度环比变化（百分比），
+2015--2024 年：未经季节调整（蓝色）和
+经统计机构季节调整（红色）。}{美国劳工统计局，CPI-U 全部项目
+（CUUR0000SA0，CUSR0000SA0）}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={年份}, ylabel={较上月变化（\%）}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.38\linewidth]
+  \addplot[omDef, thin] table[x=t, y=nsa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+未经调整的序列随日历而波动：物价在
+年初几个月上涨较快，年末则较慢。在这 120 个月中，它的
+标准差为 $0.345$ 个百分点，经调整的序列则为 $0.287$。
+% figdata: cpi_stats
+未经调整就读数据，12 月的下降看似有新信号；
+其实只是季节使然。
+
+\begin{recall}
+Python、列表、字典、函数、读取文件与初步的表格
+已在计算机科学系列中学过。增长率与对数见
+\cref{ch:b1:models-and-data}；价格指数、平减指数与链式
+指数见\cref{ch:b1:consumer-welfare}。
+\end{recall}
+
+\section{数据的三种形态}\label{sec:b1:economic-data-python:shapes}
+
+\begin{definition}[横截面、时间序列与面板数据]\label{def:b1:economic-data-python:shapes}
+\index{横截面}\index{时间序列}\index{面板数据}
+\emph{横截面}在同一日期观察许多单位；\emph{时间序列}
+在同一单位的许多日期上观察；\emph{面板数据}
+则在许多单位的许多日期上观察。
+\end{definition}
+
+\begin{definition}[观测单位]\label{def:b1:economic-data-python:unit}
+\index{观测单位}
+\emph{观测单位}是表格中一行所描述的对象：
+某国某一年、一户家庭、一家企业某个月。
+\end{definition}
+
+\begin{definition}[合并键]\label{def:b1:economic-data-python:key}
+\index{合并键}
+\emph{合并键}是能够标识一个\omterm{def:b1:economic-data-python:unit}{观测单位}的一组列，
+例如 \texttt{(iso3, year)}：表中不会有两行具有同一组取值，
+两张表通过匹配这组列来连接。
+\end{definition}
+
+\omterm{def:b1:economic-data-python:shapes}{面板数据}可以存成\emph{长表}，每行对应一个单位与一个日期，或存成\emph{宽表}，
+每行对应一个单位，每列对应一个日期。长表是程序用来连接与筛选的，
+宽表则是供人阅读的。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/first_look.py}{1}{8}{对一张表的初步查看：
+其形状、各列类型与前几行。}\label{lst:b1:economic-data-python:first-look}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/first_look.txt}{共 18 行：两个
+国家，各九个年份。\omterm{def:b1:economic-data-python:key}{合并键}为 \texttt{(iso3, year)}。}\label{out:b1:economic-data-python:first-look}
+
+做任何计算之前，有三点值得留意。形状说明
+此后每一步应有多少行；类型说明
+\texttt{iso3} 与 \texttt{country} 是文本，\texttt{year} 是整数，因此年份
+可以比较与排序。左侧的数字 3469 至 3472 是
+完整表格中的位置编号，而不是年份。输出没有给出单位：
+\texttt{rgdpe} 以百万 2021 年美元为单位，\texttt{pop} 与 \texttt{emp} 以百万人为单位。这些单位来自数据源的说明文档，任何
+用一列去除另一列的脚本都必须使用它们。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/long_and_wide.py}{1}{16}{由长表变为宽表，
+再变回长表：\texttt{pivot} 与 \texttt{melt}。}\label{lst:b1:economic-data-python:long-wide}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/long_and_wide.txt}{长表共 25 行，
+宽表为 5 行 5 列，逆变换后又为 25 行。}\label{out:b1:economic-data-python:long-wide}
+
+\texttt{pivot} 把键拆开：\texttt{iso3} 变为行，
+\texttt{year} 变为列，因此每一对取值只能出现一次，否则 pandas
+会报错。\texttt{melt} 把键重新组合，并把原来的列名
+单独放进一列。往返之后恢复出发时的 25 行，
+这是检查有无丢失的简便办法。宽表是
+供人阅读的表。德国 2023 年人均国内生产总值为 59\,854 美元，仍
+低于其 2019 年 60\,283 美元的水平；从长表看，这一比较
+需要做一次筛选。
+
+\section{读入与连接}\label{sec:b1:economic-data-python:joining}
+
+两个数据源很少覆盖相同的单位。连接保留能匹配的部分，
+不能匹配的部分会在无提示的情况下丢失，除非特意要求。
+参数 \texttt{indicator=True} 会增加一列，逐行说明
+该行的\omterm{def:b1:economic-data-python:key}{合并键}是在两张表中都找到，还是只在一张表中找到。
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[thick, omDef] (0,0) circle (1.3);
+  \draw[thick, omThm] (1.6,0) circle (1.3);
+  \node at (-0.75,0) {\shortstack{世界银行 \\仅：69}};
+  \node at (0.8,0) {\shortstack{两者 \\178}};
+  \node at (2.2,0) {\shortstack{Penn\\仅：7}};
+  \node[anchor=north] at (0.8,-1.4) {合并键：\texttt{(iso3, year)}，2019};
+\end{tikzpicture}
+
+{\small 合并 2019 年的世界银行表与 Penn 表。仅出现在世界银行表中的 69 个键
+多为汇总数据（地区、收入组）；
+仅出现在 Penn 表中的 7 个键是
+世界银行该年序列未覆盖的经济体。}
+\end{omfigure}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_sources.py}{1}{13}{带指示列的外连接，
+统计未能匹配的记录。}\label{lst:b1:economic-data-python:join}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_sources.txt}{178 处匹配，69 个键
+仅在世界银行表中，7 个仅在 Penn 表中。}\label{out:b1:economic-data-python:join}
+
+开头几个仅出现在世界银行表中的键，
+大致表明其中多数是什么。AFE 与 AFW 是撒哈拉以南非洲的两部分，ARB 为阿拉伯世界，
+CEB 为中欧与波罗的海地区：它们都是汇总数据，而不是国家。
+AFG 和 AND 是 Penn 表未覆盖的国家。仅出现在 Penn 表中的
+7 个键——安圭拉、蒙特塞拉特、英属维尔京群岛、台湾、南苏丹、委内瑞拉和也门——
+在这一世界银行序列中没有数值。若使用内连接，
+76 个键都会被悄悄丢弃，
+不留任何提示。
+
+最常见的无声错误恰好相反：键太短。
+若只按国家合并两个面板，忘记年份，
+就会把一张表的每一年与另一张表的每一年两两配对。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_trap.py}{1}{13}{键太少的合并，
+以及本可以发现它的检查。}\label{lst:b1:economic-data-python:trap}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_trap.txt}{两侧各五年：
+过短的键使行数放大为五倍。}\label{out:b1:economic-data-python:trap}
+
+算式说明了发生了什么。五年合计，世界银行表有 199 个经济体，Penn 表有 185 个，
+其中 178 个两表都有。按正确的键合并时，保留两表中都有的 890 个国家-年份。
+若只按国家合并，这些国家-年份中的每一个都会与另一张表的全部五年配对，
+$890 \times 5 = 4,450$ 行，
+每一行
+看起来都像有效数据。
+
+参数 \texttt{validate="one\_to\_one"} 让 pandas 在任何一侧
+出现重复的键时抛出错误。它只需多写一行，
+便能把无声的错误变为显眼的错误。
+
+\section{单位与频率}\label{sec:b1:economic-data-python:units}
+
+一个序列可以是水平值（以欧元计的国内生产总值），
+也可以是比率（人均国内生产总值、负债率）或增长率（通货膨胀）。
+将月度数据转换为年度数据，取决于序列衡量的是什么：
+流量（月内支出）要加总；价格或增长率要取平均；
+存量（月末债务）取最后一个值。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/monthly_to_yearly.py}{1}{14}{月度价格指数的
+年均值、12
+月值，以及已公布的年均值。}\label{lst:b1:economic-data-python:yearly}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/monthly_to_yearly.txt}{计算所得的平均值
+与已公布数值精确到小数点后三位一致。}\label{out:b1:economic-data-python:yearly}
+
+已公布的年度数字是十二个月的平均值，程序可精确到小数点后第三位再次得到它。
+在物价持续上涨的这些年份，12 月值每年都高于平均值：
+2020 年高 1.7 个百分点，2022 年高 4.1 个百分点。
+若把某一年的 12 月值与另一年的平均值相比较，
+便混淆了两种指标。
+
+这些程序导入的辅助函数 \texttt{monthly} 会去掉统计局用于年度平均值的那一行
+（期间为 \texttt{M13}），
+并以 \texttt{(year, month)} 为索引处理其余各行。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/cpi_tools.py}{1}{19}{按年份和月份索引的
+月度序列。}\label{lst:b1:economic-data-python:cpi-tools}
+
+该文件是模块，而非脚本：它不输出任何内容，其他程序导入其函数，
+因此每个程序都以相同方式过滤期间代码。
+它屏蔽的警告涉及加载器所读文件中的一列，
+而该列没有任何程序读取。
+
+\begin{definition}[年化利率]\label{def:b1:economic-data-python:annualised}
+\index{年化利率}
+对于短于一年的期间内的变化，其\emph{年化利率}是
+若该变化在一年内重复发生所得到的变化：对于月度变化 $g$，
+为 $(1 + g)^{12} - 1$；对于季度变化，为 $(1 + g)^4 - 1$。
+\end{definition}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/changes.py}{1}{13}{报告单月通货膨胀的
+三种方式。}\label{lst:b1:economic-data-python:changes}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/changes.txt}{2022 年 6 月：月度变化
+1.26\% 年化为 16\%；十二个月变化为 9\%。}\label{out:b1:economic-data-python:changes}
+
+同一个月，依所问的问题而定，可得到 $1.26\%$、$8.98\%$ 或 $16.16\%$
+的上升幅度。 % computed: code/bachelor-1/28-economic-data-python/outputs/changes.txt
+年化的月度变化波动大，且会放大季节性；
+十二个月变化则较平滑，但平均滞后六个月。
+
+\section{季节调整}\label{sec:b1:economic-data-python:seasonal}
+
+\begin{definition}[季节调整、季节因子]\label{def:b1:economic-data-python:seasonal}
+\index{季节调整}\index{季节因子}
+\emph{季节因子}是某序列在给定月份（或季度）的典型值与其趋势之比。
+\emph{季节调整}将每个数值除以其所在月份的因子，
+以去除每年在同一时间重复出现的
+波动。
+\end{definition}
+
+最简单的方法是用居中的十二个月移动平均估计趋势，
+两端权重为 $1/24$，中间十一个月权重为 $1/12$，
+使每个日历月份的权重相等。将序列与该趋势之比
+按月取平均，并调整为平均值为 1，
+即得各个\omterm{def:b1:economic-data-python:seasonal}{季节因子}。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/seasonal_by_hand.py}{1}{27}{与居中移动平均之比，
+写成一个函数。}\label{lst:b1:economic-data-python:seasonal}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/seasonal_by_hand.txt}{六月价格高于趋势 $0.43\%$，
+十二月低 $0.63\%$；手算序列与
+官方序列走势一致。}\label{out:b1:economic-data-python:seasonal}
+
+\omterm{def:b1:economic-data-python:seasonal}{季节因子}从十二月的 0.9937 变至六月的 1.0043，年内摆幅约为
+百分之一。这相当于 2022 年一整月的通货膨胀幅度，
+这正是开篇图中未经调整的序列会
+上下波动的原因。函数中，十二个月移动平均与其
+向后错开一个月的自身再取平均，得到居中趋势，两端权重为 $1/24$。
+序列首尾各六个月没有居中趋势，因此被舍去。
+官方方法则用预测值补齐这些月份（见下方的度量框）。
+
+\begin{omchart}{美国消费价格，月环比变化（百分比），
+2015--2024 年：统计局季节调整（红色）与
+本列表（黑色虚线）。}{美国劳工统计局，CPI-U；调整方法见
+\cref{lst:b1:economic-data-python:seasonal}}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={年份}, ylabel={较上月变化（\%）}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.36\linewidth]
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[black, thin, dashed] table[x=t, y=hand, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+两个调整后的序列在 120 个月内的相关系数为 $0.975$。
+% figdata: cpi_stats
+图表的数据表由一个脚本写出，该脚本导入了
+列表中的函数，因此图表与列表不会走样。
+
+\begin{measure}[季节调整]
+统计局使用 X-13ARIMA-SEATS 方法计算其\omterm{def:b1:economic-data-python:seasonal}{季节因子}，
+该方法在求平均之前先用预测值延长序列，使
+最近的几个月也有居中趋势，并处理异常值与
+日历效应。其因子每年二月更新，
+前五年的调整后数据随之修订。% ledger: b1:bls-x13
+因此，调整后的数字从来不是最终值：去年的十二月
+数据会在明年二月改变。
+\end{measure}
+
+\section{平减、指数化、对数与增长}\label{sec:b1:economic-data-python:deflating}
+
+实际序列是用名义序列除以价格指数，再乘以
+基期的值。以 $b$ 年为基期重新定基的指数，除以其在 $b$ 年的值，并
+乘以 100。两个对数之差是以对数点计的增长率；
+它们在一段时期内的平均值是平均对数增长率，
+当增长较小时，它接近复利增长率。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/deflate_and_index.py}{1}{14}{Brenland 的实际国内生产总值，
+以 2020 年为 100 的指数，以及其平均对数增长率。}\label{lst:b1:economic-data-python:deflate}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/deflate_and_index.txt}{2020 年至 2025 年，实际国内生产总值增长了
+$14.3\%$；重新计算的序列与公布的序列相等。}\label{out:b1:economic-data-python:deflate}
+
+最后一行是一项检验：重新计算一个已公布的序列，若发现
+没有差异，便可得知所用的平减指数与基期确为所假设的。
+逐年链式计算的平减指数（见\cref{ch:b1:consumer-welfare}）
+会使实际分项之和不等于实际国内生产总值：此时，将实际消费、
+投资、政府购买与净出口相加的检验会
+失败，其原因必须说明。列表中的检验则不会以此方式失败，
+因为实际国内生产总值是用其自身的平减指数重新计算的。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/per_person_growth.py}{1}{19}{本章开篇的三个
+增长率。}\label{lst:b1:economic-data-python:per-person}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt}{先扣除价格，
+再扣除人口，从第一个数中依次减去两个百分点
+及四分之一个百分点。}\label{out:b1:economic-data-python:per-person}
+
+每一行都多除以一个因素。价格使名义增长率每年减少 2.01 个百分点，
+由 3.24 降至 1.23；人口增长再减少 0.28 个百分点，
+剩下 0.95。函数 \texttt{yearly} 只用两个端点年份计算复利增长率，
+因此跨越期间内的衰退不会在其中体现。
+这是一种方法上的选择，
+应当在打印该数字时一并说明。
+
+\section{图表是脚本写出的表格}\label{sec:b1:economic-data-python:reproducible}
+
+\begin{definition}[可复现的计算]\label{def:b1:economic-data-python:reproducible}
+\index{可复现的计算}
+当对同样的输入重新运行其脚本时，
+输出逐字节相同，且不经任何手工步骤，
+则称该计算为\emph{可复现的}。
+\end{definition}
+
+本书的每一张图表都由一个经过测试的脚本写出的
+CSV 文件绘制而成；图表中没有任何数字是手工键入的。源数据修订时，
+脚本重新运行，每一张图表和每一个引用的数字都随之更新。
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/write_chart_table.py}{2}{15}{将图表的
+数据表写两次并比较字节。}\label{lst:b1:economic-data-python:write}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/write_chart_table.txt}{两次得到的摘要相同：
+文件相同。}\label{out:b1:economic-data-python:write}
+
+摘要是文件字节的指纹：任何一处一个字符的改动
+都会得到不同的摘要。两次运行若打印出相同的十六个
+十六进制数字，便说明写出的是同一个文件。这里，固定的
+行结束符很重要。若采用默认设置，操作系统会选定行结束符，
+两台机器可能把相同的数字写成不同的
+字节。
+
+\begin{record}[一份电子表格与两个选择]
+一项被广泛引用的关于公共债务与增长的研究（Reinhart 与 Rogoff，2010）
+考察了 20 个发达经济体，
+在 1946--2009 年间，报告称公共债务超过
+国内生产总值 $90\%$ 的国别年份，其平均增长率为 $-0.1\%$。一项复核工作以作者本人的
+电子表格为基础，发现一处编码错误使五个国家
+未被计入平均值，某些可用的年份被排除，并且
+平均值采用了不寻常的加权方式；经更正后，增长率为 $2.2\%$
+（Herndon、Ash 与 Pollin，2014）。% ledger: b1:herndon2014
+键入单元格的公式，在引用其结果的页面上是看不见的。
+可以重新运行的脚本，以及重新计算已公布数字的
+检验，正是发现此类错误的方法。
+\end{record}
+
+\section*{练习}\label{sec:b1:economic-data-python:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:shapes-ex}
+给出由
+\cref{out:b1:economic-data-python:first-look,out:b1:economic-data-python:long-wide} 打印的表格，以及
+\cref{lst:b1:economic-data-python:cpi-tools} 中月度序列的形状、\omterm{def:b1:economic-data-python:unit}{观测单位}和键。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:yoy}
+由\cref{out:b1:economic-data-python:changes}，求
+2022 年 6 月未经\omterm{def:b1:economic-data-python:seasonal}{季节调整}与经\omterm{def:b1:economic-data-python:seasonal}{季节调整}的指数的十二个月变化。两者为何不同？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:annualise}
+价格在一个月内上升 $0.4\%$。求\omterm{def:b1:economic-data-python:annualised}{年化利率}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:aggregate}
+从月度数据汇总为年度数据时，下列哪种汇总方式——平均值、求和还是期末值——
+最适合失业率、出口、消费者价格指数、人口
+和政府债务？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:maddison}
+将 Penn World Table 与 Maddison Project 表中 2019 年的数据，以
+\texttt{(iso3, year)} 为\omterm{def:b1:economic-data-python:key}{合并键}。有多少个键能够匹配，又有多少个键只出现在一张表中？
+请在每组中各举两类单位。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:rebase}
+将 Brenland 的消费者价格指数重新换算，使 2025 年的值为 100，并计算其
+2016 至 2025 年的平均对数增长率。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:toy}
+某季度\omterm{def:b1:economic-data-python:shapes}{时间序列}为 $x_t = 100 + t + s_t$，其中 $t = 0, \dots, 11$，
+季节项 $s$ 在第 1 至 4 季度分别为 $+2$、$-1$、$-2$ 和 $+1$。利用与居中四季度移动平均的差值，
+还原季节项。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:falling}
+某国人口下降。预测
+其人均国内生产总值的增长率与国内生产总值的增长率之差的符号。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:hook}
+重新计算 \cref{lst:b1:economic-data-python:per-person} 中的三个增长率，
+时间为 2000--2019 年。若剔除疫情年份，
+三者中哪一个变化最大？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:quarterly}
+编写\texttt{adjust\_q}，即\texttt{adjust}的季度版本，并在一个
+已知乘法\omterm{def:b1:economic-data-python:seasonal}{季节因子}为 $0.98$、$1.01$、$1.03$ 和 $0.98$ 的序列上检验，
+该序列的趋势为每季度 $0.5\%$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:silent}
+同事导出的 Penn 表将国家代码写成
+小写。对世界银行表与之做左连接，程序运行时未报错。该连接会返回什么结果，
+以及哪一项检查能够发现这一错误？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:base}
+某实际国内生产总值序列是用一个平减指数计算的，该平减指数的基期
+并非所陈述的那一年。哪一项简单的检查能够发现这一问题？
+\end{exercise}
+
+\section{问题：Brenland 的开放数据门户网站}\label{sec:b1:economic-data-python:problem}
+
+\begin{problem}[{周末问题——检查门户网站的数据}]\label{pb:b1:economic-data-python:portal}
+Brenland 统计局（虚构）发布了其账目、
+与 Kestria 的贸易数据和消费篮子，并给出一条标题：“实际增长，
+2015--2025 年：年均 $4.7\%$”。其贸易文件中有一年录入有误。其月度
+消费者价格指数（2015--2024 年）由年度指数推算，\omterm{def:b1:economic-data-python:seasonal}{季节因子}为
+$1 + 0.004\sin(2\pi(m - 3)/12)$，其中 $m$ 为月份，并含少量噪声。每个
+答案都由脚本算出。
+
+\medskip\noindent\textbf{第一部分——读入与检查。}
+\begin{enumerate}
+  \item 账目表有多少行，涵盖哪些年份？
+  \item 检查每一年是否都满足 $GDP = C + I + G + X - M$。
+  \item 检查赤字是否等于支出减收入。
+  \item 贸易表和篮子表各有多少行？为什么是 130？
+  \item 2015 年的价格指数是多少？为什么要检查它？
+  \item 为什么要在任何分析之前运行这些检查？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——连接。}
+\begin{enumerate}[resume]
+  \item 将账目表与门户网站的贸易文件按 \texttt{year} 连接，并加上
+    指示列。账目表中哪一年找不到匹配？
+  \item 贸易文件中哪一年出现了两次？
+  \item 若使用 \texttt{validate="one\_to\_one"}，会发生什么？
+  \item 修正文件，然后重新连接。
+  \item 2025 年 Brenland 的出口中有多大份额流向 Kestria？
+  \item 以 kests 计，这些出口价值多少？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——月度指数。}
+\begin{enumerate}[resume]
+  \item 6 月的真实\omterm{def:b1:economic-data-python:seasonal}{季节因子}是多少？
+  \item \texttt{adjust} 为 6 月还原出的因子是多少？
+  \item 12 月呢？
+  \item 还原出的因子中最大误差是多少？
+  \item 比较 2024 年 12 月的十二个月变化与
+    2023 年至 2024 年年均值的变化。
+  \item 对 2024 年，你会报告两者中的哪一个？为什么？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——标题中的数字。}
+\begin{enumerate}[resume]
+  \item 门户网站是如何得出 $4.7\%$ 的？
+  \item 用平减指数计算实际增长率。
+  \item 计算平均对数增长率，并说明它为何略低。
+  \item 计算人均实际国内生产总值的增长率。
+  \item 计算名义GDP除以消费者价格指数后的增长率，
+    并说明它为何与第 20 题的答案不同。
+  \item 给出结论：Brenland 在 2015--2025 年间修正后的实际增长率。
+\end{enumerate}
+\end{problem}

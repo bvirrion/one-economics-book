@@ -1,0 +1,324 @@
+\chapter{Spécification}\label{ch:b2:specification}
+
+Une régression répond à la question que pose sa spécification. Quelles variables entrent, sous quelle forme, mesurées comment, et combien
+de spécifications ont été essayées avant qu'une seule soit retenue~: chaque choix modifie la réponse, parfois de façon prévisible. Ce
+chapitre passe en revue les choix courants. Le graphique montre le plus prévisible des effets~: un régresseur mesuré avec du
+bruit donne une pente qui se rétracte vers zéro, selon un facteur que détermine le bruit.
+
+\begin{openingchart}{Pente estimée en fonction de la variance de l'erreur de mesure du régresseur, un échantillon simulé
+  de 1\,000 observations par point~; pente vraie égale à 2, variance du régresseur vrai égale à 1. Courbe~: la limite $2/(1 + \sigma_e^2)$.}{Simulation
+  (graine fixée)~; nos calculs}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.4\linewidth, xmin=0, xmax=3, ymin=0, ymax=2.2,
+    xlabel={Variance de l'erreur de mesure, $\sigma_e^2$}, ylabel={Pente estimée},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, only marks, mark=*, mark size=1.3pt] table[x=s2, y=slope]
+    {figdata/bachelor-2/32-specification/out/attenuation.csv};
+  \addlegendentry{estimation}
+  \addplot[omThm, thick, domain=0:3, samples=100] {2/(1 + x)};
+  \addlegendentry{$\lambda\beta$}
+  \addplot[black!50, dashed, domain=0:3, samples=2] {2};
+  \addlegendentry{pente vraie}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: attenuation (s2 = 0: 1.994; 1: 0.990; 3: 0.507)
+Sans erreur de mesure, l'estimation vaut 1.99~; avec une erreur aussi variable que le régresseur lui-même, elle vaut 0.99, soit la moitié de la
+pente vraie~; avec trois fois plus de variance, 0.51. Davantage de données n'y changerait rien~: les points se placent sur la courbe, et non autour de la
+valeur vraie.
+
+\begin{recall}
+Du volume de première année~: logarithmes et variations en pourcentage, élasticités, $R^2$, tests et valeurs $p$. Du
+\cref{ch:b2:multiple-regression}~: la formule du \omterm{def:b2:multiple-regression:ovb}{biais de variable omise} et la \omterm{def:b2:multiple-regression:collinearity}{colinéarité parfaite}. Du
+\cref{ch:b2:regression-inference}~: les écarts-types robustes.
+\end{recall}
+
+\section{Logarithmes et élasticités}\label{sec:b2:specification:logs}
+
+\begin{definition}[Régression à élasticité constante]\label{def:b2:specification:log-log}
+Une \emph{régression à élasticité constante}\index{régression à élasticité constante} (modèle log-log) régresse $\ln y$ sur $\ln
+x$~; sa pente est l'élasticité de $y$ par rapport à $x$, identique pour toute valeur de $x$.
+\end{definition}
+
+\begin{definition}[Semi-élasticité]\label{def:b2:specification:semi-elasticity}
+Dans une régression de $\ln y$ sur $x$, la pente $\beta$ est une \emph{semi-élasticité}\index{semi-élasticité}~: une variation unitaire de
+$x$ modifie $y$ d'environ $100\beta$ pour cent, exactement de $100(e^\beta - 1)$ pour cent.
+\end{definition}
+
+Le code ajuste une courbe d'Engel, les dépenses alimentaires en fonction du revenu, sur 235 budgets de ménages, de trois façons.
+
+\omcode{code/bachelor-2/32-specification/listings/engel.py}{1}{24}{Une courbe d'Engel pour l'alimentation en niveaux, en logarithmes et en
+coefficient budgétaire.}\label{lst:b2:specification:engel}
+
+\omoutput{code/bachelor-2/32-specification/outputs/engel.txt}{L'élasticité log-log, l'élasticité implicite de
+l'ajustement linéaire aux moyennes, et la pente du coefficient budgétaire.}\label{out:b2:specification:engel}
+
+% code: listings/engel.py; ledger: b2:engel-source
+En logarithmes, une hausse de 1 pour cent du revenu va de pair avec une hausse de 0.856 pour cent des dépenses alimentaires~: l'alimentation est un bien de nécessité, avec une
+élasticité-revenu inférieure à un. L'ajustement linéaire donne 0.485 franc d'alimentation par franc supplémentaire, soit une élasticité de 0.764 aux moyennes~: les
+deux formes répondent différemment à la même question, car la forme linéaire impose à l'élasticité de varier le long de la courbe.
+Le coefficient budgétaire, 0.656 en moyenne, baisse de 0.086 pour chaque unité de revenu en logarithme. Savoir quelle forme convient est une
+question empirique (l'exercice~7 laisse l'élasticité varier).
+
+\section{Variables indicatrices et interactions}\label{sec:b2:specification:dummies}
+
+\begin{definition}[Variable indicatrice]\label{def:b2:specification:dummy}
+Une \emph{variable indicatrice}\index{variable indicatrice} prend la valeur 1 si une observation appartient à une catégorie, et 0 sinon~;
+son coefficient est la différence de résultat moyen entre cette catégorie et la catégorie omise, les autres régresseurs étant fixés.
+\end{definition}
+
+\begin{definition}[Piège des variables indicatrices]\label{def:b2:specification:dummy-trap}
+Le \emph{piège des variables indicatrices}\index{piège des variables indicatrices} est la \omterm{def:b2:multiple-regression:collinearity}{colinéarité parfaite} créée en incluant une constante et
+une indicatrice pour chaque catégorie d'une variable~; l'une des catégories doit être laissée de côté (ou la constante supprimée).
+\end{definition}
+
+\begin{definition}[Terme d'interaction]\label{def:b2:specification:interaction}
+Un \emph{terme d'interaction}\index{terme d'interaction} est le produit de deux régresseurs~; avec lui, l'effet d'un régresseur
+dépend de la valeur de l'autre.
+\end{definition}
+
+Avec $\ln\mathit{food} = \beta_0 + \beta_1\ln\mathit{inc} + \beta_2\mathit{owner} + \beta_3\,\mathit{owner}\times\ln\mathit{inc} + u$,
+l'élasticité au revenu vaut $\beta_1$ pour les locataires et $\beta_1 + \beta_3$ pour les propriétaires. Le code l'applique à l'enquête auprès des
+ménages du Brenland, avec une indicatrice pour chaque taille de ménage sauf la première.
+
+\omcode{code/bachelor-2/32-specification/listings/dummies.py}{1}{23}{Indicatrices de taille, indicatrice de propriétaire et interaction dans
+la régression alimentaire du Brenland.}\label{lst:b2:specification:dummies}
+
+\omoutput{code/bachelor-2/32-specification/outputs/dummies.txt}{La taille des ménages absorbe un tiers de l'élasticité brute~;
+l'élasticité des propriétaires est légèrement plus élevée.}\label{out:b2:specification:dummies}
+
+% code: listings/dummies.py
+Sans contrôles, l'élasticité vaut 0.288~; avec les indicatrices de taille, elle vaut 0.196, car les ménages plus nombreux ont à la fois davantage de revenu
+et davantage de bouches à nourrir. Un ménage de cinq personnes dépense 0.738 point de logarithme, soit $e^{0.738} - 1 = 109$ pour cent, de plus pour l'alimentation
+qu'une personne seule au même revenu. Être propriétaire ne déplace rien à lui seul, mais l'élasticité des propriétaires est supérieure de 0.024 à
+celle des locataires.
+
+\section{Erreur de mesure}\label{sec:b2:specification:me}
+
+\begin{definition}[Erreur de mesure classique]\label{def:b2:specification:classical-me}
+Un régresseur présente une \emph{erreur de mesure classique}\index{erreur de mesure classique} lorsqu'il est observé sous la forme $x = x^* + e$,
+où l'erreur $e$ est d'espérance nulle et indépendante de la valeur vraie $x^*$ comme de l'erreur de régression.
+\end{definition}
+
+\begin{definition}[Taux de fiabilité]\label{def:b2:specification:reliability}
+Le \emph{taux de fiabilité}\index{taux de fiabilité} d'une variable mesurée est la part de sa variance due à la
+valeur vraie~: $\lambda = \operatorname{Var}(x^*)/(\operatorname{Var}(x^*) + \operatorname{Var}(e))$.
+\end{definition}
+
+\begin{proposition}[Atténuation]\label{prop:b2:specification:attenuation}
+Si $y = \beta_0 + \beta x^* + u$ et $x = x^* + e$ avec erreur classique, la pente des moindres carrés de $y$ sur $x$ converge en
+probabilité vers $\lambda\beta$.
+\end{proposition}
+
+\begin{proof}
+La pente vaut $\widehat{\operatorname{Cov}}(x, y)/\widehat{\operatorname{Var}}(x)$, qui converge vers $\operatorname{Cov}(x^* + e, \beta x^* + u)/\operatorname{Var}(x^* + e)$. Par indépendance, le
+numérateur vaut $\beta\operatorname{Var}(x^*)$ et le dénominateur $\operatorname{Var}(x^*) + \operatorname{Var}(e)$.
+\end{proof}
+
+\begin{definition}[Biais d'atténuation]\label{def:b2:specification:attenuation}
+Le \emph{biais d'atténuation}\index{biais d'atténuation} désigne le rapprochement d'un coefficient vers zéro causé par une
+\omterm{def:b2:specification:classical-me}{erreur de mesure classique} sur sa variable explicative.
+\end{definition}
+
+Une erreur sur la variable expliquée est différente~: elle s'ajoute à $u$, elle augmente donc les écarts-types estimés, mais elle laisse la pente sans biais.
+
+\omcode{code/bachelor-2/32-specification/listings/attenuation.py}{1}{21}{Le même bruit ajouté à la variable explicative, puis à la
+variable expliquée.}\label{lst:b2:specification:attenuation}
+
+\omoutput{code/bachelor-2/32-specification/outputs/attenuation.txt}{Le bruit sur $x$ ramène la pente à $\lambda\beta$~; le bruit
+sur $y$ la laisse à 2.}\label{out:b2:specification:attenuation}
+
+Avec plusieurs variables explicatives, l'atténuation est plus forte~: ce qui compte est la fiabilité de la partie de $x$ non prédite
+par les autres variables explicatives, et les contrôles retirent la variation vraie tout en laissant le bruit. Les erreurs qui ne sont pas classiques (par exemple des
+personnes qui sous-déclarent les revenus élevés) peuvent biaiser dans les deux sens.
+
+\section{Variables de substitution et mauvais contrôles}\label{sec:b2:specification:controls}
+
+\begin{definition}[Variable de substitution]\label{def:b2:specification:proxy}
+Une \emph{variable de substitution}\index{variable de substitution} est une variable observée incluse à la place d'une variable
+non observée, parce qu'elle lui est corrélée.
+\end{definition}
+
+Un score de test tient lieu de capacité dans une régression de salaires. Si le score était une mesure parfaite, le contrôler
+supprimerait le \omterm{def:b2:multiple-regression:ovb}{biais de variable omise}~; un score bruité n'en supprime qu'une partie. Le listing le simule.
+
+\omcode{code/bachelor-2/32-specification/listings/proxy.py}{1}{22}{Capacité, un score de test bruité et le rendement de
+l'éducation.}\label{lst:b2:specification:proxy}
+
+\omoutput{code/bachelor-2/32-specification/outputs/proxy.txt}{La \omterm{def:b2:specification:proxy}{variable de substitution} supprime plus de la moitié du biais,
+pas la totalité.}\label{out:b2:specification:proxy}
+
+% code: listings/proxy.py
+Le vrai rendement vaut 0.080~; omettre la capacité donne 0.105~; le score le ramène à 0.091. Une \omterm{def:b2:specification:proxy}{variable de substitution} est un bon contrôle~: elle
+est déterminée avant la variable explicative d'intérêt et n'est pas modifiée par celle-ci. Un contrôle que la variable explicative modifie elle-même
+ne l'est pas.
+
+\begin{definition}[Mauvais contrôle]\label{def:b2:specification:bad-control}
+Un \emph{mauvais contrôle}\index{mauvais contrôle} est une variable qui est elle-même un résultat de la variable explicative d'intérêt~; la fixer
+retire une partie de l'effet mesuré, et peut créer un biais là où il n'y en avait pas.
+\end{definition}
+
+La profession, dans une régression des salaires sur la scolarité, en est l'exemple classique~: la scolarité change la profession, donc comparer des
+personnes de scolarités différentes au sein d'une même profession revient à comparer un employé de bureau qui a longuement étudié, et qui est donc atypique parmi les employés de bureau,
+peut-être moins chanceux ou moins capable, à un employé de bureau qui n'a pas étudié autant. Les revenus de 1975 du \cref{ch:b2:multiple-regression} étaient un \omterm{def:b2:specification:bad-control}{mauvais contrôle} du même type.
+
+\section{Recherche de spécification}\label{sec:b2:specification:search}
+
+\begin{definition}[Recherche de spécification]\label{def:b2:specification:spec-search}
+Une \emph{recherche de spécification}\index{recherche de spécification} consiste à estimer de nombreuses spécifications (autres
+variables explicatives, formes fonctionnelles, échantillons) et à ne rapporter que celles dont les résultats paraissent les meilleurs~; les tests rapportés n'ont alors plus le
+niveau annoncé.
+\end{definition}
+
+Un test à 5~\% rejette une hypothèse nulle vraie une fois sur vingt. Si l'on essaie vingt variables explicatives sans rapport et que l'on garde la meilleure, la
+probabilité qu'au moins une soit «~significative~» vaut $1 - 0.95^{20} = 0.642$.
+
+\omcode{code/bachelor-2/32-specification/listings/search.py}{1}{20}{La meilleure de vingt variables explicatives sans rapport, 5\,000 fois.}\label{lst:b2:specification:search}
+
+\omoutput{code/bachelor-2/32-specification/outputs/search.txt}{La meilleure des vingt est significative dans 64~\% des cas~;
+le seuil de Bonferroni la ramène sous 5~\%.}\label{out:b2:specification:search}
+
+% code: listings/search.py
+La simulation donne 0.640. La correction de Bonferroni divise le seuil de significativité par le nombre de tests, ici
+$0.05/20 = 0.0025$, avec un $|t|$ supérieur à environ 3.1 pour les 98 degrés de liberté du listing (3.02 pour les grands échantillons)~; par l'inégalité de Boole, la probabilité qu'au moins l'un des vingt passe est alors au plus égale à
+5~\% (0.045 dans la simulation). La correction ne fonctionne que si chaque test essayé est compté, ce qu'un lecteur ne peut pas vérifier~;
+écrire la spécification avant d'avoir vu les données est le remède, lui, vérifiable.
+
+\section{Forme fonctionnelle et valeurs aberrantes}\label{sec:b2:specification:form}
+
+Une régression linéaire dans les mauvaises variables manque la courbure. Une vérification consiste à ajouter à la régression les carrés et les cubes des valeurs ajustées
+et à les tester conjointement avec une statistique $F$~: si elles aident à prédire $y$, la forme est fausse quelque part
+(c'est le test RESET). Il signale qu'il manque quelque chose, sans dire quoi. Les valeurs aberrantes sont un autre problème~: une observation
+éloignée des autres par ses variables explicatives a un fort levier et peut à elle seule déplacer la droite ajustée. La retirer
+parce qu'elle gêne constitue une \omterm{def:b2:specification:spec-search}{recherche de spécification}~; la démarche honnête consiste à rapporter le résultat avec et sans elle, et
+à vérifier qu'il ne s'agit pas d'une erreur d'enregistrement.
+
+\begin{model}{Erreur de mesure classique}
+\assumes La variable explicative observée est la valeur vraie plus une erreur de moyenne nulle, indépendante de la valeur vraie et de
+l'erreur de la régression.
+\predicts La pente converge vers $\lambda\beta$, rapprochée de zéro par le \omterm{def:b2:specification:reliability}{taux de fiabilité}~; une erreur sur la variable expliquée laisse
+la pente sans biais.
+\tested Lorsqu'une variable est mesurée deux fois, par enquête et par registre, les deux mesures peuvent être comparées~: on peut estimer le \omterm{def:b2:specification:reliability}{taux
+de fiabilité} de la scolarité ou des revenus déclarés, et comparer les pentes corrigées aux pentes non corrigées.
+\breaks Les erreurs sont souvent non classiques~: les personnes qui gagnent davantage peuvent sous-déclarer davantage, si bien que l'erreur est corrélée négativement
+à la valeur vraie~; les variables binaires ne peuvent pas avoir d'erreur classique du tout, puisqu'un 0 ou un 1 mal déclaré est
+toujours faux dans un sens qui dépend de la valeur vraie.
+\end{model}
+
+\section{Exercices}\label{sec:b2:specification:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:1}
+Lire le graphique d'ouverture. Quelle est la pente estimée lorsque la variance de l'erreur est égale à la variance de la variable explicative vraie~?
+Quel est alors le \omterm{def:b2:specification:reliability}{taux de fiabilité}~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:2}
+Interpréter l'élasticité d'Engel de 0.856. Si le revenu augmente de 10~\%, de combien les dépenses alimentaires augmentent-elles, et
+que devient le coefficient budgétaire~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:3}
+Pourquoi la régression du Brenland comporte-t-elle quatre \omterm{def:b2:specification:dummy}{variables indicatrices} de taille pour cinq tailles~? De combien, en pourcentage, un
+ménage de trois personnes dépense-t-il davantage pour l'alimentation qu'une personne seule ayant le même revenu~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:4}
+Une étude indique qu'une variable parmi vingt liées à l'alimentation prédit significativement une maladie au seuil de 5~\%, et
+ne dit rien des dix-neuf autres. Que doit en conclure le lecteur~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:5}
+Dans une régression du logarithme des salaires sur une \omterm{def:b2:specification:dummy}{variable indicatrice} d'appartenance syndicale, le coefficient vaut 0.15. Donner la différence de pourcentage approximative et
+exacte.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:6}
+Prévoir, puis calculer~: quelle variance de l'erreur rend la pente atténuée du listing égale à 1.6~? À 1~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:7}
+\textbf{(D)} Avec les données d'Engel, régresser le logarithme des dépenses alimentaires sur le logarithme centré du revenu et sur son carré. L'élasticité
+varie-t-elle avec le revenu~? La donner aux 10\up{e} et 90\up{e}~centiles du revenu.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:8}
+Modifier le listing des \omterm{def:b2:specification:proxy}{variables de substitution} pour que le score au test ait un bruit de 0.3 au lieu de 0.7. Prévoir, puis
+calculer, le coefficient sur la scolarité.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:9}
+Pour évaluer un programme de formation sur les salaires, un chercheur contrôle la profession du travailleur après le programme. Pourquoi
+s'agit-il d'un \omterm{def:b2:specification:bad-control}{mauvais contrôle}~? Quels contrôles seraient bons~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:10}
+Avec $y = \beta_0 + \beta_1x_1^* + \beta_2x_2 + u$ et $x_1 = x_1^* + e$ d'erreur classique, montrer à l'aide du \omterm{def:b2:multiple-regression:fwl}{théorème de Frisch--Waugh--Lovell}
+que la pente sur $x_1$ converge vers $\lambda_1\beta_1$, où $\lambda_1$ est la fiabilité de $x_1$ après
+élimination de $x_2$, et que $\lambda_1 \leq \lambda$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:11}
+Montrer qu'une erreur classique sur la variable expliquée laisse la pente convergente, et donner son effet sur la variance de la pente.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:12}
+Montrer que si $k$ tests ont chacun un niveau $\alpha$, la probabilité qu'au moins un rejette est au plus $k\alpha$, et
+vaut $1 - (1 - \alpha)^k$ s'ils sont indépendants. Calculer les deux pour $k = 20$, $\alpha = 0.05$ et pour $\alpha = 0.0025$.
+\end{exercise}
+
+\section{Problème~: enquête alimentaire du Brenland}\label{sec:b2:specification:problem}
+
+\begin{problem}[{Problème du week-end --- Enquête alimentaire du Brenland~: logarithmes, variables indicatrices et interactions, revenu déclaré de fiabilité
+connue, et recherche de spécification}]
+\label{pb:b2:specification:1}
+L'enquête auprès des ménages du Brenland recense les dépenses alimentaires de chaque ménage, son revenu disponible, sa taille et le fait qu'il soit propriétaire de
+son logement. Une étude de validation, qui a comparé les revenus déclarés aux déclarations fiscales, a constaté que le \omterm{def:b2:specification:reliability}{taux de fiabilité} du
+logarithme du revenu disponible déclaré, après élimination de la taille du ménage, vaut 0.8.
+
+\medskip
+\noindent\textbf{Partie I --- Logarithmes.}
+\begin{enumerate}
+  \item Régresser le logarithme de l'alimentation sur le logarithme du revenu disponible. Donner l'élasticité et le $R^2$.
+  \item L'alimentation est-elle un bien de nécessité ou un bien de luxe au Brenland~?
+  \item Si le revenu augmente de 10~\%, de combien les dépenses alimentaires augmentent-elles~?
+  \item Que fait le coefficient budgétaire de l'alimentation lorsque le revenu augmente~?
+  \item Pourquoi utiliser ici les logarithmes plutôt que les niveaux~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Variables indicatrices et interactions.}
+\begin{enumerate}[resume]
+  \item Ajouter une \omterm{def:b2:specification:dummy}{variable indicatrice} pour chaque taille de ménage de 2 à 5 et une \omterm{def:b2:specification:dummy}{variable indicatrice} de propriétaire. Donner l'élasticité et le $R^2$.
+  \item Pourquoi l'élasticité a-t-elle baissé~?
+  \item Donner les coefficients de taille et la différence de pourcentage pour un ménage de cinq personnes.
+  \item Pourquoi n'y a-t-il pas de \omterm{def:b2:specification:dummy}{variable indicatrice} pour la taille 1~?
+  \item Interpréter le coefficient de propriétaire.
+  \item Ajouter l'interaction entre la variable de propriétaire et le logarithme du revenu. Donner les élasticités des propriétaires et des locataires.
+  \item La différence est-elle significative au seuil de 5~\%~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Revenu déclaré de fiabilité connue.}
+\begin{enumerate}[resume]
+  \item Si le revenu déclaré comporte une erreur classique, dans quel sens l'élasticité de la partie II est-elle biaisée~?
+  \item Corriger à l'aide du \omterm{def:b2:specification:reliability}{taux de fiabilité}.
+  \item Pourquoi la fiabilité après élimination de la taille est-elle la bonne~?
+  \item La correction serait-elle la même sans les \omterm{def:b2:specification:dummy}{variables indicatrices} de taille~?
+  \item Une erreur sur les dépenses alimentaires déclarées appelle-t-elle une correction~?
+  \item Et si ce sont les hauts revenus qui sous-déclarent le plus~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Une recherche de spécification et un seuil honnête.}
+\begin{enumerate}[resume]
+  \item Un analyste essaie vingt autres caractéristiques des ménages, une à la fois, comme régresseurs supplémentaires. Si aucune n'a d'effet,
+  quelle est la probabilité qu'au moins une soit significative au seuil de 5~\%~?
+  \item Donner le seuil de Bonferroni pour la valeur $p$ et le $|t|$ correspondant.
+  \item L'interaction de la partie II passerait-elle ce seuil~?
+  \item Que doit noter l'analyste avant de regarder les données~?
+  \item Pourquoi la taille du ménage ne fait-elle pas partie de la recherche~?
+  \item L'analyste pourrait-il choisir les vingt caractéristiques après avoir vu lesquelles semblent prometteuses~?
+  \item Énoncer le résultat~: l'élasticité alimentation-revenu corrigée et le seuil de Bonferroni pour vingt essais.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,443 @@
+\chapter{Subastas y diseño de mercados}\label{ch:b3:auctions-and-market-design}
+
+Algunos mercados se diseñan: un gobierno vende licencias de radio, una ciudad asigna alumnos
+a escuelas, los cirujanos emparejan donantes de riñón con pacientes. El diseñador elige las
+reglas, y las reglas deciden quién obtiene qué y quién paga cuánto. Este capítulo
+demuestra el resultado central de la teoría de subastas, muestra cuándo falla y lo sigue hasta
+las subastas que recaudaron miles de millones y las que apenas recaudaron nada. Después
+pasa a los mercados sin precios --- el emparejamiento de alumnos y escuelas, y de pacientes y
+donantes --- donde los algoritmos de este capítulo se usan a diario.
+
+\begin{openingchart}{Ingresos de las subastas europeas de licencias de telefonía móvil de tercera
+generación, 2000 y 2001, en euros por habitante.}{Klemperer (2002),
+European Economic Review 46, Tabla 1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, bar width=6pt, width=0.6\linewidth,
+  height=0.44\linewidth, xmin=0, xmax=720, ymin=-0.6, ymax=8.6,
+  ytick={0,...,8}, yticklabels={{Grecia},{Bélgica},{Dinamarca},{Suiza},{Austria},{Países Bajos},{Italia},{Alemania},{Reino Unido}},
+  y tick label style={font=\scriptsize}, xlabel={Euros por habitante},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={anchor=west}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=euros, y=pos] {figdata/bachelor-3/28-auctions-and-market-design/out/spectrum.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b3am:kl.t1
+% ledger: b3am:kl
+Las licencias vendidas eran muy parecidas, y los analistas esperaban valores por habitante aproximadamente iguales en
+toda Europa occidental. Las subastas de 2000 recaudaron 650 euros por habitante en el Reino Unido y
+615 en Alemania, pero 170 en los Países Bajos y 20 en Suiza, donde los analistas habían
+esperado entre 400 y 600 a la semana antes de que comenzara la subasta. Las subastas posteriores de 2001 recaudaron
+menos, pues las valoraciones habían caído en todas partes. Las diferencias de 2000 se deben a las
+reglas: cuántos postores entraron y si podían coordinarse.
+
+\begin{recall}
+El equilibrio de Nash bayesiano, las subastas de primer y de segundo precio en sobre cerrado, el
+enunciado de la equivalencia de ingresos y la maldición del ganador son del libro~2; el
+teorema de la envolvente es del libro~1.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b3:auctions-and-market-design:symbols}
+$n$ postores tienen valores $v_i$ extraídos de forma independiente de una distribución $F$ con densidad $f$
+en $[0, \bar v]$; $b(v)$ es una función de puja, $r$ un \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva} y $v_0$ el valor que el vendedor
+asigna al objeto.
+\end{notation}
+
+\section{Formatos de subasta}\label{sec:b3:auctions-and-market-design:formats}
+
+\begin{definition}[Subasta inglesa; subasta holandesa]\label{def:b3:auctions-and-market-design:formats}
+\index{subasta inglesa}\index{subasta holandesa}
+En una \emph{subasta inglesa} el precio sube hasta que queda un único postor, que paga el
+precio al que abandonó el último rival. En una \emph{subasta holandesa} el precio desciende
+hasta que el primer postor lo acepta, y ese postor lo paga.
+\end{definition}
+
+La \omterm{def:b3:auctions-and-market-design:formats}{subasta holandesa} es estratégicamente equivalente a la subasta de primer precio en sobre cerrado: la
+única decisión del postor es el precio al que aceptar, y ella no aprende nada
+útil antes de tomarla. Con valores privados independientes, la \omterm{def:b3:auctions-and-market-design:formats}{subasta inglesa} es
+equivalente a la subasta de segundo precio: mantenerse en la puja hasta el propio valor es una
+estrategia dominante, y el ganador paga el segundo valor más alto.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=5cm, y=5cm]
+  \draw[econ axes] (0,0) -- (1.08,0) node[right, font=\scriptsize] {$v$};
+  \draw[econ axes] (0,0) -- (0,1.05) node[above, font=\scriptsize] {puja};
+  \draw[guide] (0,0) -- (1,1) node[right, font=\scriptsize] {$b = v$ (segundo precio)};
+  \draw[curve, omThm] (0,0) -- (1,0.75) node[right, font=\scriptsize] {$n = 4$};
+  \draw[curve, omDef] (0,0) -- (1,0.5) node[right, font=\scriptsize] {$n = 2$};
+  \node[below, font=\scriptsize] at (1,0) {1};
+\end{tikzpicture}
+\par\smallskip{\small Pujas de equilibrio en una subasta de primer precio con valores uniformes en
+$[0, 1]$: $b(v) = (n - 1)v/n$. Los postores rebajan sus pujas por debajo de sus valores, y lo hacen menos
+a medida que se multiplican los rivales.}
+\end{omfigure}
+
+\section{Equivalencia de ingresos}\label{sec:b3:auctions-and-market-design:equivalence}
+
+\begin{proposition}[Equivalencia de ingresos]\label{prop:b3:auctions-and-market-design:revenue-equivalence}
+Sean $n$ postores neutrales al riesgo con valores privados independientes extraídos de $F$ en $[0, \bar v]$. Cualquier subasta en
+la que gana el postor de mayor valor, y en la que un postor con valor 0 no paga nada en
+esperanza, asigna a cada postor el mismo pago esperado y al vendedor los mismos
+ingresos esperados, $E[\text{segundo valor más alto}]$.
+\end{proposition}
+
+\begin{proof}
+En equilibrio, sea $Q(v) = F(v)^{n-1}$ la probabilidad de que un postor de valor $v$ gane y $P(v)$ su
+pago esperado, de modo que su pago es $U(v) = vQ(v) - P(v)$. Puede actuar como si su valor fuera cualquier $w$, de modo que
+$U(v) = \max_w\,[vQ(w) - P(w)]$, y por el teorema de la envolvente $U'(v) = Q(v)$. Con $U(0) = 0$, $U(v) = \int_0^v Q(x)\,dx$, y
+$P(v) = vQ(v) - \int_0^v Q(x)\,dx$, que depende solo de $F$ y $n$, no del formato. Los ingresos esperados son $n\,E[P(v)]$,
+lo mismo en todas esas subastas; en la subasta de segundo precio son el valor
+esperado del segundo valor más alto.
+\end{proof}
+
+\begin{model}{Valores privados independientes}
+\assumes Cada postor conoce su propio valor; los valores son extracciones independientes de una
+misma distribución; los postores son neutrales al riesgo.
+\predicts Todos los formatos estándar generan los mismos ingresos esperados; las \omterm{def:b3:auctions-and-market-design:formats}{subastas holandesa} y
+de primer precio son equivalentes, y lo mismo sucede con las \omterm{def:b3:auctions-and-market-design:formats}{subastas inglesa} y de segundo
+precio.
+\tested En experimentos de campo que vendieron cartas de colección por
+Internet, las \omterm{def:b3:auctions-and-market-design:formats}{subastas inglesa} y de segundo precio recaudaron aproximadamente lo mismo, pero
+la holandesa recaudó un 30~\% más que la de primer precio, una violación de la
+predicción. % ledger: b3am:lr
+\breaks Con postores con aversión al riesgo, la subasta de primer precio recauda más; con
+postores asimétricos o valores comunes, los formatos difieren.
+\end{model}
+
+La aversión al riesgo es la ruptura más sencilla. En una subasta de segundo precio, pujar por el propio valor
+sigue siendo dominante. En una subasta de primer precio, un postor con aversión al riesgo rebaja menos su puja, cambiando
+parte del beneficio cuando gana por una mayor probabilidad de ganar, y los ingresos suben. El
+ejercicio 11 mide la diferencia.
+
+\section{Precios de reserva}\label{sec:b3:auctions-and-market-design:reserve}
+
+\begin{definition}[Precio de reserva óptimo]\label{def:b3:auctions-and-market-design:reserve}
+\index{precio de reserva óptimo}
+Un \emph{precio de reserva} es el precio más bajo al que el vendedor está dispuesto a vender. El
+\emph{precio de reserva óptimo} maximiza los ingresos esperados del vendedor más su propio
+valor del objeto cuando este permanece sin vender.
+\end{definition}
+
+\begin{proposition}[La reserva óptima]\label{prop:b3:auctions-and-market-design:reserve}
+En una subasta de segundo precio con valores privados independientes, si $v - (1 - F(v))/f(v)$ es creciente, la
+reserva óptima $r$ satisface $r - (1 - F(r))/f(r) = v_0$; no depende de $n$. Con valores uniformes en $[0, 1]$, $r = (1 + v_0)/2$.
+\end{proposition}
+
+\begin{proof}
+Sea $\psi(v) = v - (1 - F(v))/f(v)$. Integrando por partes el pago esperado $P(v)$ de la demostración de la equivalencia de ingresos,
+un postor paga $\int_r^{\bar v}\psi(v)Q(v)f(v)\,dv$ en esperanza cuando solo ganan los valores por encima de $r$, de modo que el pago del vendedor es
+\[
+n\int_r^{\bar v}\psi(v)F(v)^{n-1}f(v)\,dv + v_0 F(r)^n .
+\]
+Su derivada respecto de $r$ es $-nF(r)^{n-1}f(r)(\psi(r) - v_0)$, que se anula donde $\psi(r) = v_0$, es positiva por debajo y negativa por encima. Para la uniforme, $\psi(r) = 2r - 1$.
+\end{proof}
+
+\begin{omchart}{Ingresos esperados de una subasta de segundo precio frente al precio de reserva
+con valores uniformes en $[0, 1]$ y valor propio del vendedor igual a cero.}{La fórmula de la
+demostración de esta sección}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.6\linewidth, height=0.36\linewidth, xmin=0, xmax=1,
+  xtick={0,0.25,0.5,0.75,1},
+  x tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  ymin=0, ymax=0.75, xlabel={Precio de reserva $r$}, ylabel={Ingresos esperados},
+  legend pos=south west, legend style={font=\footnotesize}]
+  \addplot[omDef, thick] table[x=r, y=n2] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \addplot[omThm, thick] table[x=r, y=n5] {figdata/bachelor-3/28-auctions-and-market-design/out/reserve.csv};
+  \draw[guide] (axis cs:0.5,0) -- (axis cs:0.5,0.70);
+  \legend{2 postores, 5 postores}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+% figdata: reserve
+
+Con dos postores, una reserva de un medio eleva los ingresos esperados de $1/3$ a $5/12$, un cuarto más;
+con cinco, la ganancia es pequeña, porque el segundo valor más alto rara vez cae por debajo de la
+reserva. Una reserva resulta más útil cuando la competencia es escasa, que es también cuando
+corre el riesgo de dejar el objeto sin vender.
+
+\section{Valores comunes y la maldición del ganador}\label{sec:b3:auctions-and-market-design:common}
+
+Cuando el objeto tiene un valor común que cada postor estima con error --- el petróleo
+de un terreno, los beneficios futuros de una licencia --- ganar le indica al ganador que su
+estimación fue la más optimista. Un postor que puja por su estimación incondicional
+pierde dinero de media: la maldición del ganador del libro~2. Los postores que
+la comprenden rebajan más sus pujas a medida que se multiplican los rivales. Cuando los valores están
+afiliados (la señal alta de un postor hace más probables las señales altas de los demás), la
+\omterm{def:b3:auctions-and-market-design:formats}{subasta inglesa} permite a cada postor aprender de los precios a los que los demás abandonan;
+el \emph{principio de vinculación} establece que revelar información vinculada al valor
+eleva los ingresos esperados, y en ese entorno la \omterm{def:b3:auctions-and-market-design:formats}{subasta inglesa} recauda más que la de segundo
+precio, que a su vez recauda más que la de primer precio.
+
+\section{Subastas de varias unidades y el registro de las ventas de espectro}\label{sec:b3:auctions-and-market-design:spectrum}
+
+\begin{definition}[Subasta ascendente simultánea; subasta de reloj]\label{def:b3:auctions-and-market-design:multi-unit}
+\index{subasta ascendente simultánea}\index{subasta de reloj}
+En una \emph{subasta ascendente simultánea} se venden a la vez varias licencias, por rondas;
+los precios suben en cada una por separado y ninguna se vende hasta que nadie vuelve a pujar por ninguna. En una
+\emph{subasta de reloj} el subastador anuncia los precios y los postores declaran las cantidades
+que demandan, y los precios suben allí donde la demanda supera a la oferta.
+\end{definition}
+
+Cuando las licencias son complementarias, un postor que quiere un par corre el riesgo de ganar una de ellas a un
+precio que solo se justifica por el par: el problema de la exposición. Cuando son sustitutivas,
+los postores pueden repartírselas mediante señalización en las primeras rondas.
+
+\begin{record}[Subastas de espectro: el Reino Unido y los Países Bajos, 2000]
+El Reino Unido vendió cinco licencias en marzo y abril de 2000, sin permitir que ningún postor se quedara con más de
+una y reservando una para un nuevo entrante. Nueve nuevos entrantes pujaron contra los cuatro
+operadores establecidos y la subasta recaudó 39 mil millones de euros. Cuatro meses después, los Países Bajos
+utilizaron un diseño casi idéntico, con cinco operadores establecidos y cinco licencias. Los
+entrantes potenciales más fuertes se unieron a los operadores establecidos en lugar de pujar; un entrante débil
+pujó y se retiró tras la amenaza de acción judicial de un operador establecido. La subasta recaudó menos
+de 3 mil millones de euros frente a los casi 10 mil millones previstos. % ledger: b3am:kl
+\end{record}
+
+El mismo diseño produjo resultados opuestos porque la entrada fue distinta. Una subasta ascendente
+permite que un postor fuerte supere cualquier puja, lo que disuade a los más débiles; una fase de sobre cerrado
+les da una oportunidad y, por tanto, los atrae.
+
+\begin{record}[La subasta de incentivos de los Estados Unidos, 2016--2017]
+Los Estados Unidos recompraron espectro a las cadenas de televisión y lo vendieron a los operadores
+de telefonía móvil en un único diseño: una \omterm{def:b3:auctions-and-market-design:multi-unit}{subasta de reloj} descendente en la que las emisoras
+ofrecían renunciar a sus canales o trasladarlos, y una \omterm{def:b3:auctions-and-market-design:multi-unit}{subasta de reloj} ascendente para las
+licencias. Comenzó el 29 de marzo de 2016 y cerró el 13 de abril de 2017. Cincuenta postores ganadores pagaron
+19.8 mil millones de dólares por 70 MHz de espectro licenciado, con 14 MHz adicionales para uso no licenciado; más de 10
+mil millones de dólares fueron a parar a 175 emisoras, de las cuales 133 renunciaron a sus licencias y 30 se trasladaron a un
+canal inferior. % ledger: b3am:fcc
+\end{record}
+
+\section{Emparejamiento: escuelas y riñones}\label{sec:b3:auctions-and-market-design:matching}
+
+\begin{definition}[Emparejamiento estable; algoritmo de aceptación diferida; a prueba de manipulación]\label{def:b3:auctions-and-market-design:matching}
+\index{emparejamiento estable}\index{algoritmo de aceptación diferida}\index{a prueba de manipulación}
+Un emparejamiento de alumnos con escuelas es \emph{estable} si ningún alumno prefiere una escuela que
+tenga una plaza libre o que tenga allí a un alumno de menor prioridad. En el \emph{algoritmo de aceptación
+diferida}, cada alumno no asignado solicita su escuela preferida
+que aún no la ha rechazado; cada escuela retiene a sus mejores solicitantes hasta su
+capacidad y rechaza al resto; el algoritmo se detiene cuando ningún alumno es rechazado. Un
+mecanismo es \emph{a \omterm{def:b3:regression-discontinuity:tests}{prueba de manipulación}} si declarar las preferencias verdaderas es una
+estrategia dominante.
+\end{definition}
+
+\begin{proposition}[Aceptación diferida]\label{prop:b3:auctions-and-market-design:da}
+La aceptación diferida termina con un \omterm{def:b3:auctions-and-market-design:matching}{emparejamiento estable}, y cada proponente prefiere débilmente ese
+emparejamiento a cualquier otro \omterm{def:b3:auctions-and-market-design:matching}{emparejamiento estable}.
+\end{proposition}
+
+\begin{proof}
+El algoritmo termina, ya que cada alumno solicita a cada escuela como máximo una vez. Supóngase que el alumno $i$ prefiere
+la escuela $s$ a su emparejamiento. Entonces $i$ solicitó antes $s$ y fue rechazado, cuando $s$ retenía a alumnos
+de mayor prioridad; el conjunto retenido por una escuela solo mejora, así que al final $s$ está llena de
+alumnos de mayor prioridad que $i$: no hay pareja bloqueante. Para la optimalidad, llámese una escuela
+\emph{posible} para $i$ si algún \omterm{def:b3:auctions-and-market-design:matching}{emparejamiento estable} se la asigna, y supóngase que algún
+alumno es rechazado por una escuela posible; tómese el primer rechazo de ese tipo, de $i$ por $s$, y un
+\omterm{def:b3:auctions-and-market-design:matching}{emparejamiento estable} $M$ que asigne $s$ a $i$. En ese momento $s$ está llena de alumnos de mayor prioridad
+que $i$, y al menos uno de ellos, $j$, no se encuentra en $s$ en $M$, pues $i$ ocupa allí una de sus plazas. El alumno $j$
+solicitó $s$, así que toda escuela que ordena por encima de $s$ la ha rechazado; ninguna de ellas es
+posible para $j$, porque ninguna escuela posible ha rechazado a nadie antes. Su escuela en $M$ es
+posible para ella, así que la ordena por debajo de $s$. Entonces $j$ prefiere $s$ a su emparejamiento en $M$ y tiene
+mayor prioridad allí que $i$: $(j, s)$ bloquea $M$, una contradicción. Ningún alumno es rechazado nunca por
+una escuela posible, así que cada alumno termina en la mejor de ellas.
+\end{proof}
+
+\begin{proposition}[Incentivos]\label{prop:b3:auctions-and-market-design:incentives}
+La aceptación diferida es \omterm{def:b3:auctions-and-market-design:matching}{a prueba de manipulación} para el lado que propone.
+\end{proposition}
+\admitted
+
+\begin{record}[Elección escolar en Boston, 2005]
+Boston asignaba a los alumnos mediante un mecanismo de prioridad que aceptaba de forma definitiva las solicitudes de cada
+ronda: un alumno que ponía en primer lugar una escuela muy demandada y no la lograba podía
+encontrar su segunda opción ya llena. Los registros de elecciones mostraban que algunos padres
+elegían con estrategia y otros no; muchos alumnos sin asignar podrían haber obtenido
+una de sus opciones declaradas con otro orden de preferencias. En julio de 2005 la ciudad sustituyó
+el mecanismo por la aceptación diferida, bajo el cual ordenar las escuelas con sinceridad es
+seguro; optó por la aceptación diferida frente a los \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de intercambio óptimos}, que también es
+\omterm{def:b3:auctions-and-market-design:matching}{a prueba de manipulación}. % ledger: b3am:aprs
+\end{record}
+
+\begin{definition}[Ciclos de intercambio óptimos; donación cruzada de riñón]\label{def:b3:auctions-and-market-design:ttc}
+\index{ciclos de intercambio óptimos}\index{donación cruzada de riñón}
+En los \emph{ciclos de intercambio óptimos} cada agente posee un objeto y apunta al propietario del
+objeto que más prefiere entre los que quedan; cada ciclo que se forma intercambia dentro de sí mismo y
+sale; los demás vuelven a apuntar. Una \emph{donación cruzada de riñón} empareja a pacientes que tienen un
+donante dispuesto pero incompatible, de modo que cada donante da a un paciente de otra pareja.
+\end{definition}
+
+\begin{proposition}[Ciclos de intercambio óptimos]\label{prop:b3:auctions-and-market-design:ttc}
+Los \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de intercambio óptimos} producen una asignación eficiente en el sentido de Pareto y son \omterm{def:b3:auctions-and-market-design:matching}{a prueba de manipulación}.
+\end{proposition}
+\admitted
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \node[draw, rounded corners, font=\scriptsize, align=center] (a) at (0,1.6) {pareja 1\\paciente A, donante $a$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (b) at (3.4,0) {pareja 2\\paciente B, donante $b$};
+  \node[draw, rounded corners, font=\scriptsize, align=center] (c) at (-3.4,0) {pareja 3\\paciente C, donante $c$};
+  \draw[->, thick, omThm] (a) -- node[above right, font=\scriptsize] {$a$ da a B} (b);
+  \draw[->, thick, omThm] (b) -- node[below, font=\scriptsize] {$b$ da a C} (c);
+  \draw[->, thick, omThm] (c) -- node[above left, font=\scriptsize] {$c$ da a A} (a);
+\end{tikzpicture}
+\par\smallskip{\small Una \omterm{def:b3:auctions-and-market-design:ttc}{donación cruzada de riñón} a tres bandas. Ningún donante puede dar a su propio
+paciente, pero cada uno puede dar al de otra pareja; las tres operaciones se realizan a la vez, de modo que
+ningún donante se retire una vez atendido su paciente.}
+\end{omfigure}
+
+% ledger: b3am:rsu
+La \omterm{def:b3:auctions-and-market-design:ttc}{donación cruzada de riñón} comenzó con parejas de parejas y con intercambios en los que una pareja da a
+alguien de la lista de espera a cambio de prioridad para su propio paciente. Gestionado como una
+cámara de compensación sobre muchas parejas, con las restricciones que imponen la ley y la medicina,
+el diseño es eficiente y no da a ninguna pareja motivo alguno para ocultar información; las simulaciones
+sugieren ganancias sustanciales, tanto en trasplantes como en la calidad de los emparejamientos.
+
+\begin{record}[Donación cruzada de riñón en Estados Unidos]
+Agarwal y coautores hallaron que el mercado estadounidense estaba fragmentado: la mayoría de los trasplantes
+por donación cruzada se organizaban en hospitales aislados, no en las plataformas nacionales. Un
+hospital que presenta sus parejas a una plataforma solo cuenta con parte de la ganancia, que
+en parte va a pacientes de otros hospitales, y las plataformas recompensaban a los hospitales por
+enviar pacientes y donantes de maneras que no corregían ese fallo.
+Muchos hospitales gestionaban intercambios por debajo de la escala a la que los grupos casan bien. Eliminar
+estos fallos podría aumentar el número de trasplantes por donación cruzada entre el 30 y el 63~\%.
+% ledger: b3am:aaafk.kidney
+La teoría de la cámara de compensación acertaba en lo que logra un grupo amplio; dejó
+fuera los incentivos de los hospitales que deciden qué parejas entran en él.
+\end{record}
+
+\begin{measure}[Medición de la estabilidad de un mercado de emparejamiento]
+La estabilidad puede comprobarse con datos: para cada participante, se listan las contrapartes que ella
+ordena por encima de su emparejamiento y se pregunta si alguna de ellas habría preferido al participante frente a
+su propio emparejamiento o tenía una plaza libre. Cada una de estas parejas es bloqueante. Un mecanismo cuyos
+resultados con frecuencia contienen parejas bloqueantes invita a los participantes a concertar emparejamientos al margen
+de él. La comparación de Roth de siete mercados regionales británicos de nuevos médicos, que habían
+adoptado mecanismos centralizados distintos, encontró que los que generaban emparejamientos inestables
+no funcionaban mejor que los mercados descentralizados que habían sustituido:
+la estabilidad importaba incluso en aquellos mercados más complejos. % ledger: b3am:roth91
+\end{measure}
+
+\section{Ejercicios}\label{sec:b3:auctions-and-market-design:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:1}
+En el gráfico inicial, ¿cuál es la razón entre el ingreso por habitante más alto y el más bajo
+en 2000? ¿Y entre el Reino Unido y los Países Bajos?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:2}
+Tres postores tienen valores uniformes en $[0, 1]$. Calcúlese el ingreso esperado de una
+subasta de segundo precio.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:3}
+En una subasta de primer precio con cuatro postores y valores uniformes en $[0, 1]$, ¿qué puja un
+postor de valor 0.6?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:auctions-and-market-design:4}
+¿Qué resultado de un experimento de laboratorio o de campo contradiría la
+equivalencia de ingresos? Nómbrese uno de esos resultados del capítulo.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:5}
+Los valores son uniformes en $[0, 1]$ y el vendedor valora el objeto en 0.2. Calcúlese el \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva óptimo}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:6}
+Cuatro alumnos y cuatro colegios, con una plaza cada uno, tienen preferencias y
+prioridades inventadas. Aplíquese el \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceptación diferida} una vez con los
+alumnos como proponentes y otra con los colegios como proponentes, y compárense.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:7}
+Se sabe que el valor de una licencia para el titular es superior al de un
+entrante. ¿Por qué podría el entrante no pujar en una \omterm{def:b3:auctions-and-market-design:formats}{subasta inglesa}, y cómo cambia
+eso una última etapa de pujas en sobre cerrado?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:8}
+El valor de una parcela es $V$; cada uno de dos postores observa $V$ más un error de $+10$ o $-10$, con igual probabilidad,
+independiente del error del otro. Un postor observa 100. ¿Cuál es su valor esperado de $V$, y cuál es,
+si se sabe que su señal es la mayor de las dos (los empates se resuelven al azar)?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:auctions-and-market-design:9}
+¿Qué mostrarían las estrategias de los solicitantes si un mecanismo no fuera \omterm{def:b3:auctions-and-market-design:matching}{a prueba de manipulación}?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:10}
+Demuéstrese la equivalencia de ingresos con el argumento de la envolvente y calcúlese el pago
+esperado $P(v)$ para valores uniformes y $n$ postores.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:11}
+Cuatro postores con valores uniformes en $[0, 1]$ tienen utilidad $x^{0.5}$ de su ganancia $x$. Simúlese el ingreso
+esperado de los cuatro formatos, usando la puja de equilibrio de primer precio $(n - 1)v/(n - 1 + 0.5)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:auctions-and-market-design:12}
+Cuatro parejas paciente--donante: el donante $a$ es compatible con B y C, $b$ con A, $c$ con D, $d$ con A y C.
+Cada paciente prefiere los donantes compatibles en el orden que figura en su fila: A prefiere $b$ y luego $d$;
+B prefiere $a$; C prefiere $d$ y luego $a$; D prefiere $c$. Aplíquese el algoritmo de \omterm{def:b3:auctions-and-market-design:ttc}{ciclos de intercambio óptimos}.
+\end{exercise}
+
+\section{Problema: Brenland vende su espectro radioeléctrico}\label{sec:b3:auctions-and-market-design:problem}
+
+\begin{problem}[{Problema de fin de semana --- Brenland vende su espectro radioeléctrico}]\label{pb:b3:auctions-and-market-design:spectrum}
+Brenland vende una licencia nacional de telefonía móvil. Cuatro operadores pujan; el valor de cada uno es
+uniforme en $[0, 400]$ millones de dalens, independiente del valor de los demás. Brenmoor, mientras tanto, asigna
+alumnos a colegios. % figdata: reserve, schools
+
+\medskip\noindent\textbf{Parte I --- elección del formato.}
+\begin{enumerate}
+\item Calcúlese el ingreso esperado de una \omterm{def:b3:auctions-and-market-design:formats}{subasta inglesa}.
+\item Encuéntrese la puja de equilibrio en una subasta de primer precio, y su ingreso esperado.
+\item Calcúlese el pago esperado del ganador.
+\item Si los operadores tienen aversión al riesgo, ¿qué formato genera más ingresos?
+\item Si uno de los operadores es un titular cuyo valor se sabe alto, ¿qué formato
+temería en lugar de los otros tres, y por qué?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- el precio de reserva.}
+\begin{enumerate}[resume]
+\item Encuéntrese el \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva} que maximiza los ingresos cuando una licencia no vendida
+carece de valor para el gobierno.
+\item Calcúlese el ingreso esperado con ese \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva}.
+\item Calcúlese la probabilidad de que la licencia quede sin vender.
+\item ¿Cambiaría el \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva} con ocho operadores?
+\item Si una licencia no vendida puede ser utilizada por un operador público que la valora en 100 millones, ¿cuál es el
+\omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva óptimo}?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- dos licencias.} Brenland vende ahora una licencia del norte y una
+del sur. Un operador valora cada una por separado en 50 millones y el par en 150.
+\begin{enumerate}[resume]
+\item ¿Son las licencias sustitutivas o complementarias para este operador?
+\item En \omterm{def:b3:auctions-and-market-design:multi-unit}{subastas ascendentes simultáneas} separadas, los precios alcanzan 70 en cada una. ¿Debería
+seguir pujando?
+\item Se queda y gana el norte a 70, pero el sur sube a 90 y abandona. ¿Cuál es
+su pago?
+\item Nómbrese este problema y un diseño que lo elimine.
+\item Con operadores que valoran las licencias como sustitutivas, ¿qué podrían hacer en las
+primeras rondas?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- los colegios de Brenmoor.} Ana, Ben y Dee ponen el Norte
+en primer lugar; Cai pone el Sur en primer lugar. Ana: Norte, Sur, Oeste. Ben: Norte, Oeste, Sur. Cai: Sur,
+Norte, Oeste. Dee: Norte, Sur, Oeste. El Norte tiene una plaza y prioridades Cai, Dee, Ana, Ben;
+el Sur una plaza, prioridades Ana, Dee, Ben, Cai; el Oeste dos plazas, prioridades Ben, Ana, Cai,
+Dee.
+\begin{enumerate}[resume]
+\item Aplíquese el \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceptación diferida} con los alumnos proponiendo, ronda a ronda.
+\item Compruébese que el emparejamiento es estable.
+\item Aplíquese el antiguo mecanismo, en el que las solicitudes de cada ronda se aceptan
+con carácter definitivo, con las listas de preferencias sinceras.
+\item Encuéntrese un par bloqueante en ese resultado.
+\item Muéstrese que Ana gana con el antiguo mecanismo si pone el Sur en primer lugar.
+\item En el emparejamiento de aceptación diferida, ¿qué dos alumnos ganarían ambos al
+intercambiar sus colegios? ¿Por qué no lo permite el algoritmo?
+\item ¿Qué mecanismo realizaría ese intercambio, y a qué coste?
+\item ¿Qué evidencia de Boston respalda el cambio?
+\item ¿Por qué podría una ciudad preferir la estabilidad a ese intercambio?
+\item Enúnciese el resultado: el \omterm{def:b3:auctions-and-market-design:reserve}{precio de reserva} que maximiza los ingresos y el ingreso esperado con
+él, y el emparejamiento que produce el \omterm{def:b3:auctions-and-market-design:matching}{algoritmo de aceptación diferida}.
+\end{enumerate}
+\end{problem}

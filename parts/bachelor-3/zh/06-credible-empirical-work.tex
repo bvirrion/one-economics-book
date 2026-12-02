@@ -1,0 +1,601 @@
+\chapter{可信的实证研究}\label{ch:b3:credible-empirical-work}
+
+前五章建立了能够识别因果效应的设计：
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}、面板数据、双重差分、断点。一项设计是
+对某一项研究的承诺。与所有实证领域一样，经济学是从
+许多研究中学习的，所学内容取决于进行了哪些研究、哪些
+分析被报告、哪些结果被发表。若显著的结果
+被发表而其他结果未被发表，则已发表的记录可能是错误的，即使
+其中每项研究都是诚实的。本章衡量这一问题在经济学中
+有多严重，介绍检测它的工具与限制它的做法，
+最后给出本书此后用来评定证据的量表。
+
+\begin{openingchart}{模拟：6\,000 项研究的绝对 $z$ 统计量（每项研究各有其
+真实效应与样本量，浅色柱），以及当 $|z| > 1.96$ 的研究全部发表、其余研究
+以四分之一的概率发表时，其中 2\,663 项已发表研究（深色柱）的绝对统计量。
+组距为 0.245，使 1.96 恰为组界。
+}{由作者模拟（随机种子 1996）}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.42\linewidth, xmin=0, xmax=5.9,
+  ymin=0, ymax=800, xlabel={绝对 $z$ 统计量}, ylabel={每组研究数},
+  xtick={0,1,1.96,3,4,5}, xticklabels={0,1,1.96,3,4,5}, legend pos=north east]
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!20, draw=omDef!50]
+    table[x=z, y=all] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \addplot[ybar, bar shift=0pt, bar width=7.5pt, area legend, fill=omDef!75, draw=omDef]
+    table[x=z, y=published] {figdata/bachelor-3/06-credible-empirical-work/out/filter_hist.csv};
+  \draw[guide] (axis cs:1.96,0) -- (axis cs:1.96,800);
+  \legend{全部研究, 已发表研究}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+浅色柱平滑下降：多数研究样本较小，多数真实效应
+较小，接近零的 $z$ 统计量最为常见。深色柱则不然。
+在 1.96 以下，它们只有浅色柱的四分之一；在其以上，则与浅色柱全部相同，
+已发表记录恰在显著性检验划定界线处出现一道断崖。
+在模拟中，全部研究中有 27~\% 达到显著，
+而已发表的研究中则为 61~\%。 % figdata: filter_meta
+真实的已发表检验统计量汇编也呈现这种形态。约 50\,000 项
+检验发表于三种主要经济学期刊，布罗德尔及其合作者发现
+其 $p$ 值的分布呈双峰驼形，
+$p$ 值介于 0.25 与 0.10 之间的部分缺失。 % ledger: b3ce:blsz.camel
+本章其余部分探讨这种过滤会对估计产生什么影响、如何发现它，
+以及如何应对。
+
+\begin{recall}
+第~1~册定义了检验、$p$ 值以及检验功效，
+并说明了同时进行多项检验时会发生什么。第~2~册提出了
+\emph{设定搜寻}：尝试多种设定，并报告其中
+有效的那些。第~\ref{ch:b3:instrumental-variables}
+~章至第~\ref{ch:b3:regression-discontinuity}~章提供了
+其结果将在本章末尾接受评定的那些设计。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:credible-empirical-work:symbols}
+$\beta$ 为真实效应，$\hat\beta$ 为其估计值，标准误为
+$s$；$z = \hat\beta/s$；$c = 1.96$ 为临界值。$\phi$ 与 $\Phi$ 分别为
+标准正态密度函数与分布函数，且 $\lambda(a) =
+\phi(a)/(1 - \Phi(a))$。在\omterm{def:b3:credible-empirical-work:meta-analysis}{元分析}中，研究 $i$ 报告估计值 $\hat\beta_i$ 及
+标准误 $s_i$，$\tau^2$ 为各研究之间真实效应的方差
+（而非税率）。
+\end{notation}
+
+\section{结果如何被发表}\label{sec:b3:credible-empirical-work:publication}
+
+一项研究须经设计、实施、分析与撰写，之后由期刊决定是否录用。在
+每个环节中，显著的结果都占有优势：研究者更可能
+把它写成论文，审稿人更可能认为它有趣，编辑更可能
+接受它。这些都不需要任何不诚实。
+
+\begin{definition}[发表偏误]\label{def:b3:credible-empirical-work:publication-bias}
+\index{发表偏误}
+\emph{发表偏误}是指一个效应的平均已发表估计值与效应本身之差，
+这一差异产生于结果是否被发表取决于其符号、
+大小或统计显著性的情形。
+\end{definition}
+
+\begin{proposition}[显著性过滤会抬高已发表的估计值]\label{prop:b3:credible-empirical-work:filter}
+设 $\hat\beta \sim N(\beta, s^2)$，其中 $\beta > 0$，且估计值
+仅当 $\hat\beta/s > c$ 时才被发表。记 $a = c - \beta/s$。则
+发表的概率即检验功效 $1 - \Phi(a)$，且
+\[
+  \E[\hat\beta \mid \text{已发表}] = \beta + s\,\lambda(a) > \beta .
+\]
+\end{proposition}
+
+\begin{proof}
+记 $\hat\beta = \beta + s u$，其中 $u \sim N(0, 1)$。估计值
+仅当 $u > a$ 时才被发表，其概率为 $1 - \Phi(a)$。于是 $\E[\hat\beta \mid u > a]
+= \beta + s\,\E[u \mid u > a]$，且
+\[
+  \E[u \mid u > a] = \frac{1}{1 - \Phi(a)} \int_a^\infty u\,\phi(u)\, du
+  = \frac{\bigl[-\phi(u)\bigr]_a^\infty}{1 - \Phi(a)} = \frac{\phi(a)}{1 - \Phi(a)},
+\]
+利用 $\phi'(u) = -u\phi(u)$。由于 $\phi(a) > 0$，该项为正。
+\end{proof}
+
+偏误的大小为 $s\,\lambda(a)$：它随标准误增大，因此
+最小的研究被夸大得最严重，且在检验功效较低时偏误最大。
+
+\begin{model}{显著性过滤}
+\assumes 各研究对效应的估计是无偏的；一项研究若其估计值
+显著则被发表，否则以较低的概率发表。
+\predicts 已发表的检验统计量在临界值略上方出现堆积，
+紧邻其下方出现空缺；已发表的估计值大于真实效应，且偏大
+的程度在小样本研究中更甚；在某一文献中，估计值
+随标准误上升。
+\tested 经济学中已发表的检验统计量汇编显示在
+临界值下方存在空缺；在 159 个文献中，多数报告的效应大于
+同一文献中检验功效充足的研究所报告的效应。
+\breaks 它并非造成堆积的唯一原因：设定搜寻在研究内部同样会造成堆积，
+而两者在已发表的数字中很难区分。
+在需要零结果的场合——比如\omterm{def:b3:credible-empirical-work:replication}{复制}研究，或一项被声称无效的政策——
+显著性过滤可能朝相反方向起作用。
+\end{model}
+
+\section{设定搜寻与分岔小径花园}\label{sec:b3:credible-empirical-work:forking}
+
+早在期刊作出决定之前，分析过程已经做出了选择。选哪个结果变量？
+选哪些控制变量？选哪个样本？如何处理异常值？每一项选择往往都站得住脚，
+但研究者若在看到数据之后才做这些选择，即便无意为之，
+也可能沿着那条能得出最清晰结果的路径走下去。
+
+\begin{proposition}[多个独立检验]\label{prop:b3:credible-empirical-work:many}
+若在 5~\% 的检验水平下进行 $k$ 个独立检验，且每个原假设都为真，
+则至少有一个检验显著的概率为 $1 - 0.95^k$。
+\end{proposition}
+
+\begin{proof}
+每个检验不显著的概率为 0.95；由独立性，所有 $k$ 个检验
+都不显著的概率为 $0.95^k$；至少一个显著的概率
+即为其对立事件的概率。
+\end{proof}
+
+当 $k = 16$ 时，公式给出 0.56。同一分析的各条路径并不
+相互独立——它们使用的是同一份数据——因此真实数值会更低，但
+仍远高于 5~\%。图中展示了针对同一简单问题的十六条路径，并
+\cref{lst:b3:credible-empirical-work:forking}在数据上逐一运行这些路径，其中
+处理实际上毫无作用。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.24cm, font=\scriptsize]
+  \node[anchor=east] (r) at (0,0) {数据};
+  \foreach \i/\lab in {0/结果, 1/控制变量, 2/样本, 3/异常值}
+    \node[font=\scriptsize\itshape] at (1.6*\i+1.3, 9.6) {\lab};
+  \foreach \a in {-1,1} {
+    \draw (0,0) -- (1.6,4*\a);
+    \foreach \b in {-1,1} {
+      \draw (1.6,4*\a) -- (3.2,4*\a+2*\b);
+      \foreach \c in {-1,1} {
+        \draw (3.2,4*\a+2*\b) -- (4.8,4*\a+2*\b+\c);
+        \foreach \d in {-1,1} {
+          \draw (4.8,4*\a+2*\b+\c) -- (6.4,4*\a+2*\b+\c+0.5*\d);
+          \fill[omDef] (6.4,4*\a+2*\b+\c+0.5*\d) circle (1.2pt);
+  }}}}
+  \node[anchor=west, align=left] at (6.7,0) {16 条路径：\\$2 \times 2 \times 2 \times 2$};
+\end{tikzpicture}
+\par\smallskip{\small 四个二元选择 --- 两种结果变量中选哪一个，是否控制年龄与受教育年限，
+是否剔除 50 岁以上的人，是否修剪
+异常值 --- 共使同一数据产生十六种分析。}
+\end{omfigure}
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/forking_paths.py}{1}{40}{对处理实际无效的数据进行十六种站得住脚的分析。}\label{lst:b3:credible-empirical-work:forking}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/forking_paths.txt}{先看一个数据集，再看一千个。}\label{out:b3:credible-empirical-work:forking}
+
+在第一个数据集中，没有一条路径显著。在一千个数据集上，
+第一条路径 --- 即研究者事先就能写下的那一条 --- 显著
+的比例为 6.4~\%，接近其承诺的 5~\%；十六条路径中至少一条
+显著的比例为 21.4~\%。 % output: forking_paths
+报告最佳路径的研究者，会把一个 5~\% 的检验变成一个 21~\% 的检验。
+
+\section{检验功效低与夸大的估计}\label{sec:b3:credible-empirical-work:power}
+
+\begin{definition}[夸大比率；符号错误]\label{def:b3:credible-empirical-work:exaggeration}
+\index{夸大比率}\index{符号错误}
+对于真实效应 $\beta \ne 0$ 及给定标准误的设计，
+\emph{夸大比率}（或 M 型误差）是统计显著估计值的期望绝对值，
+除以 $|\beta|$。\emph{符号错误}（或 S 型误差）是指一个统计显著的估计，
+其符号与 $\beta$ 相反
+（格尔曼和卡林，2014）。
+\end{definition}
+
+由\cref{prop:b3:credible-empirical-work:filter}可知，\omterm{def:b3:credible-empirical-work:exaggeration}{夸大比率}为
+$1 + (s/\beta)\lambda(c - \beta/s)$，忽略了\omterm{def:b3:credible-empirical-work:exaggeration}{符号错误}的
+显著估计这一小概率。该比率只取决于检验功效。图中画出了它。
+
+\begin{omchart}{显著估计的夸大比率与研究检验功效的关系
+（正态近似，检验水平 5~\%，双侧，忽略单侧）。}{作者
+计算，依据
+\cref{prop:b3:credible-empirical-work:filter}的公式}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=0, xmax=1,
+  ymin=0, ymax=6, xlabel={检验功效}, ylabel={夸大比率},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[omDef, thick, no marks, sharp plot] table[x=power, y=ratio] {figdata/bachelor-3/06-credible-empirical-work/out/exaggeration.csv};
+  \draw[guide] (axis cs:0,1) -- (axis cs:1,1);
+  \draw[guide] (axis cs:0.18,0) -- (axis cs:0.18,6);
+  \node[font=\scriptsize, anchor=south west] at (axis cs:0.19,4.6) {检验功效 0.18：夸大比率 2.4};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+检验功效为 0.8 时（常用目标），显著估计平均
+偏大 12~\%；0.5 时偏大 41~\%，0.2 时偏大 125~\%。 % figdata: exaggeration
+\Cref{lst:b3:credible-empirical-work:filter}通过模拟检验了该公式，
+其中处理的真实效应为一个标准差的十分之一，试验规模为
+每组 50 至 1\,600 人。
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/significance_filter.py}{1}{18}{通过模拟得到的显著性筛选，与公式对照（\texttt{filtered\_mean}，位于本章函数库中）。}\label{lst:b3:credible-empirical-work:filter}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/significance_filter.txt}{小样本试验发表的估计值偏大。}\label{out:b3:credible-empirical-work:filter}
+
+每组 50 人的试验，检验功效为 0.072，显著时平均
+报告的效应为真值的 4.85 倍；每组 1\,600 人时，检验功效为 0.81，
+\omterm{def:b3:credible-empirical-work:exaggeration}{夸大比率}为 1.12。 % output: significance_filter
+模拟与公式结果相差在 0.04 之内。每组 50 人时，\omterm{def:b3:credible-empirical-work:exaggeration}{符号错误}也会出现：
+显著为负的估计概率为 0.007，相比之下，显著为正的
+估计概率为 0.072，因此约十一个显著结果中便有一个
+\omterm{def:b3:credible-empirical-work:exaggeration}{符号错误}。
+
+\begin{measure}[经济学中的检验功效]
+约安尼迪斯、斯坦利和杜库利亚戈斯收集了 64\,076 个估计值，来自超过
+6\,700 项研究，分属经济学的 159 个实证文献。他们对每个文献
+的真实效应，以其中检验功效充足的研究的平均值估计；并
+以此计算每项研究对该效应的检验功效。检验功效的中位数为 18~\% 或更低，在半数
+文献中近 90~\% 的结果检验功效不足。近 80~\% 的
+报告效应被夸大，通常为两倍；三分之一被夸大
+四倍或以上。 % ledger: b3ce:isd.power
+检验功效为 0.18 时，上式给出的显著结果
+\omterm{def:b3:credible-empirical-work:exaggeration}{夸大比率}为 2.4：两种方法的数值相符。
+\end{measure}
+
+\section{经济学的复制记录}\label{sec:b3:credible-empirical-work:replication}
+
+\begin{definition}[再现；复制]\label{def:b3:credible-empirical-work:replication}
+\index{再现}\index{复制}
+\emph{再现}是指：在同一数据上，重新得到某项研究已发表的结果，
+所用的是作者的代码，或对其代码的独立重写。
+\emph{复制}是指：沿用该研究的设计，在新数据上重复一遍——即取自同一总体的新样本，
+或新的实验——并检验结果是否依然成立。
+\end{definition}
+
+\omterm{def:b3:credible-empirical-work:replication}{再现}失败意味着存在错误或遗漏的步骤；\omterm{def:b3:credible-empirical-work:replication}{复制}失败
+则可能说明最初的结果是假阳性、被筛选机制夸大，
+或效应因情境而异。
+
+\begin{record}[根据代码再现已发表的论文]
+张和李尝试\omterm{def:b3:credible-empirical-work:replication}{再现}发表于 13 种经济学期刊的 67 篇论文，
+使用的是作者提供的数据和代码文件。他们未联系
+作者，即\omterm{def:b3:credible-empirical-work:replication}{再现}了 22 篇论文的关键定性结果（33~\%）。
+剔除数据保密的 6 篇论文，以及需要他们没有之软件的 2 篇论文，
+在作者协助下，于其余 59 篇中\omterm{def:b3:credible-empirical-work:replication}{再现}了 29 篇（49~\%）。
+% ledger: b3ce:cl.replicate
+多数失败源于文件缺失或代码无法运行，而非结果有误；
+但无法重新运行的结果无从核验。
+\end{record}
+
+\begin{record}[经济学实验的复制]
+卡默勒及其合作者重复了发表于两种顶尖经济学期刊的 18 项实验室实验，
+这些实验发表于 2011 至 2014 年间，每项都有足够多的被试，
+使其对原效应的检验功效至少达到 90~\%。其中 11 项（61~\%）
+在原方向上得到了显著效应。平均而言，\omterm{def:b3:credible-empirical-work:replication}{复制}效应为原效应的
+65.9~\%。 % ledger: b2:camerer2016
+这两个数字正是存在适度夸大的文献会产生的结果：多数
+效应确实存在，但多数小于最初的报告值。
+\end{record}
+
+\section{预注册与分析前计划}\label{sec:b3:credible-empirical-work:preregistration}
+
+\begin{definition}[预注册；分析前计划]\label{def:b3:credible-empirical-work:pre-registration}
+\index{预注册}\index{分析前计划}
+\emph{预注册}是指在数据收集或查看之前，
+将研究的设计与主要假设记入公开、带日期的注册库。\emph{分析前计划}
+是以同样方式注册的文件，预先确定研究主要分析的
+结果变量、样本、模型设定和检验，
+均须事先固定。
+\end{definition}
+
+注册针对的是筛选机制：已注册却从未报告的研究
+会以缺失的形式显现。\omterm{def:b3:credible-empirical-work:pre-registration}{分析前计划}针对的是分叉路径：
+在\cref{out:b3:credible-empirical-work:forking}中，事先选定的第一条路径
+仍保有 5~\% 的错误率。2012 年 4 月，美国经济学会决定
+设立面向经济学及其他社会
+科学的随机试验注册库。 % ledger: b3ce:aea.registry
+这些局限确实存在。\omterm{def:b3:credible-empirical-work:pre-registration}{分析前计划}适合实验，其数据在
+研究开始前并不存在；经济学的大量研究使用的是已有数据，在这些研究中
+无人能核实计划是否先行。而若计划将一切都事先固定，
+就无法容纳数据所揭示的内容；通常的做法是先报告计划中的分析，
+其余一切均标注为探索性分析。
+
+\section{元分析与漏斗图}\label{sec:b3:credible-empirical-work:meta}
+
+\begin{definition}[元分析；漏斗图]\label{def:b3:credible-empirical-work:meta-analysis}
+\index{元分析}\index{漏斗图}
+\emph{元分析}将关于同一效应的许多研究的估计值
+合并为一个。其\emph{固定效应元分析}的均值按各估计值的精度加权，
+$\bar\beta = \sum_i w_i\hat\beta_i / \sum_i w_i$，其中 $w_i = 1/s_i^2$，
+其标准误为 $1/\sqrt{\sum_i w_i}$；\emph{随机效应}均值则将
+真实效应在各研究间的方差 $\tau^2$ 加到每个 $s_i^2$ 上。\emph{漏斗图}
+是以每个估计值对其精度 $1/s_i$ 作图。
+\end{definition}
+
+若不存在选择，\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}是对称的：精度高的研究集中在
+顶部、靠近真实效应处，精度低的研究则在底部广泛而均匀地散开。
+在筛选存在时，左下角缺失——规模小、估计值小或
+为负的研究未被发表，\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}随之倾斜。
+
+\begin{omchart}{模拟文献的漏斗图：400 项研究，真实效应为 0.1（全部圆点），
+其中 138 项被发表（深色圆点）：显著的正向结果总被发表，
+其余结果则以十分之一的概率被发表。}{由作者模拟
+（种子 400），抽样结果见
+的 \cref{lst:b3:credible-empirical-work:funnel}}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.75\linewidth, height=0.42\linewidth, xmin=-0.6, xmax=0.8,
+  ymin=0, ymax=34, xlabel={估计值}, ylabel={精度 $1/s$}, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[only marks, mark=o, mark size=1.4pt, draw=omDef!45,
+    restrict expr to domain={\thisrow{published}}{0:0}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \addplot[only marks, mark=*, mark size=1.4pt, fill=omDef, draw=omDef,
+    restrict expr to domain={\thisrow{published}}{1:1}]
+    table[x=est, y=precision] {figdata/bachelor-3/06-credible-empirical-work/out/funnel.csv};
+  \draw[guide] (axis cs:0.1,0) -- (axis cs:0.1,34);
+  \legend{未发表, 已发表}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{definition}[精确度-效应检验（FAT--PET）]\label{def:b3:credible-empirical-work:fat-pet}
+\index{精确度-效应检验}\index{FAT--PET}
+\emph{FAT--PET} 回归是将估计值对其标准误做的
+加权最小二乘回归，权重为 $1/s_i^2$：
+$\hat\beta_i = \beta_0 + \beta_1 s_i + e_i$。漏斗不对称检验（FAT）
+检验 $\beta_1 = 0$；\emph{精确度-效应检验}（PET）检验 $\beta_0 = 0$，
+而 $\hat\beta_0$，即无抽样误差研究的预测估计值，是
+经选择修正后的效应估计。
+\end{definition}
+
+\begin{proposition}[若无选择，FAT--PET 检验不会发现不对称]\label{prop:b3:credible-empirical-work:fatpet}
+将 \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET} 回归除以 $s_i$，得到普通回归 $t_i =
+\beta_1 + \beta_0 (1/s_i) + v_i$，即各研究的 $t$ 统计量对其精度的回归，
+其中 $v_i = e_i/s_i$。若估计值未经选择，$\hat\beta_i = \beta + s_i
+u_i$，$u_i \sim N(0, 1)$ 与 $s_i$ 独立，则该回归的
+截距 $\beta_1 = 0$，斜率 $\beta_0 = \beta$。
+\end{proposition}
+
+\begin{proof}
+权重为 $1/s_i^2$ 的加权最小二乘法最小化 $\sum_i (\hat\beta_i -
+\beta_0 - \beta_1 s_i)^2/s_i^2 = \sum_i (t_i - \beta_0/s_i - \beta_1)^2$，即
+对 $t_i$ 关于常数项与 $1/s_i$ 作普通最小二乘回归。无选择时，
+$t_i = \beta (1/s_i) + u_i$，为关于 $1/s_i$ 的线性模型，截距为 0，斜率
+$\beta$，误差项 $u_i$ 均值为零且与解释变量独立；普通最小二乘法
+无偏地估计它。
+\end{proof}
+
+在筛选之下，精度低的研究只有在估计值较大时才会发表，
+因此估计值随 $s_i$ 上升，且 $\hat\beta_1 > 0$。PET 将该直线外推至
+$s = 0$，此处任何筛选都无法起作用。
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/funnel.py}{1}{19}{模拟文献的\omterm{def:b3:credible-empirical-work:meta-analysis}{元分析}，筛选前后对比。}\label{lst:b3:credible-empirical-work:funnel}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/funnel.txt}{筛选的影响：观察与校正。}\label{out:b3:credible-empirical-work:funnel}
+
+纳入全部 400 项研究时，各方法得出的估计均约为 0.1，FAT 斜率
+不显著。在已发表的 138 项研究中，简单均值为 0.145，
+精度加权均值为 0.127，FAT 斜率 0.762 距零近四个
+标准误；PET 给出 0.091，接近真值。 % output: funnel
+PET 是一个模型，而非良方：它假定偏误关于标准
+误呈线性；小型研究较少，或真实效应随研究规模而异
+（如最有希望的场址所做的小型研究），它可能导致误导。
+在\cref{ch:b3:minimum-wage}中的最低工资文献是一个真实案例。
+
+\section{读懂结果表}\label{sec:b3:credible-empirical-work:table}
+
+多数实证结果以表格形式呈现给读者。\Cref{lst:b3:credible-empirical-work:table}
+给出一例，取自
+\cref{ch:b3:difference-in-differences}中的职业培训实验。
+
+\omcode{code/bachelor-3/06-credible-empirical-work/listings/reading_table.py}{1}{18}{三个嵌套回归，按期刊表格格式打印。}\label{lst:b3:credible-empirical-work:table}
+
+\omoutput{code/bachelor-3/06-credible-empirical-work/outputs/reading_table.txt}{结果表：1978 年收入，单位为千美元。}\label{out:b3:credible-empirical-work:table}
+
+按以下顺序阅读。各列是模型，各行是系数，每个系数
+其下方括号内为标准误（此处为稳健标准误，表中未说明
+这一点 --- 好表格会说明）。星号标示 $p$ 值低于 0.10
+（*）、0.05（**）与 0.01（***）。$N$ 为观测值个数。未显示的控制变量
+列于代码中；期刊表格则列入注释。随后看
+星号所掩盖的内容。培训机会的系数由 1.794 降至 1.651，
+标准误由 0.671 降至 0.647：估计值几乎未变，
+但第 (3) 列有两颗星，其余各列为三颗，原因是其
+$t$ 统计量 $1.651/0.647 = 2.55$，略低于 2.58。 % output: reading_table
+星号在连续的证据度量上划出界线。应当阅读
+系数及其标准误；区间
+$1.651 \pm 1.96 \times 0.647$，即 0.38 至 2.92 千美元，比
+任意多颗星号都更能说明问题。
+
+\section{本册的证据量表}\label{sec:b3:credible-empirical-work:scale}
+
+\begin{definition}[证据量表]\label{def:b3:credible-empirical-work:evidence-scale}
+\index{证据量表}
+本册的\emph{证据量表}将因果论断的证据分为若干等级：
+\begin{enumerate}
+\item 多项相互一致的随机实验或自然实验；
+\item 一项强设计（随机实验、令人信服的自然实验），或
+多项效应大小不一的研究；
+\item 在控制变量下存在相关关系，并有合理的机制；
+\item 有理论，但尚无基于设计的检验。
+\end{enumerate}
+\end{definition}
+
+\begin{measure}[使用证据量表]
+本册中每个 \texttt{debate} 框都为其引用的每项研究标注一个等级。
+等级属于论断而非论文：随机实验对其所处情境中的效应给出
+等级 2，而只有跨情境的一致性才能给出等级 1。
+\omterm{def:b3:credible-empirical-work:pre-registration}{预注册}、大样本与经\omterm{def:b3:credible-empirical-work:replication}{再现}的分析，使等级
+更为可信；大量显著的小样本研究、不对称的\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}或
+一次失败的\omterm{def:b3:credible-empirical-work:replication}{复制}会降低它。没有任何等级能把一个正面论断变成政策；
+这还需要证据无法提供的价值判断。
+\end{measure}
+
+\section{练习}\label{sec:b3:credible-empirical-work:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:1}
+在\cref{out:b3:credible-empirical-work:table}中，哪一个数是
+第 (2) 列中培训系数的标准误？求其 $t$ 统计量及
+近似的 95~\% 区间。表格需要说明什么，你才能知道
+标准误是如何计算的？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:2}
+计算 $1 - 0.95^k$，取 $k = 5$ 与 $k = 20$。为什么十六条
+相关路径在\cref{out:b3:credible-empirical-work:forking}中的结果
+低于公式的值？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:3}
+某研究设计给出的标准误为 0.02，其对应效应的真值
+为 0.05。在 5~\% 的检验水平下，其检验功效是多少（忽略错误一侧的尾部）？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:credible-empirical-work:4}
+无偏文献的\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}应是什么样子？请给出一个理由，
+说明除\omterm{def:b3:credible-empirical-work:publication-bias}{发表偏误}外，\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}为何可能不对称。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:5}
+计算检验功效为 0.2 时显著估计值的\omterm{def:b3:credible-empirical-work:exaggeration}{夸大比率}，
+采用正态近似：先求 $\beta/s$，再求 $a$ 与 $\lambda(a)$，其中
+$\Phi^{-1}(0.8) = 0.8416$ 与 $\phi(0.8416) = 0.2800$。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:6}
+十二项研究报告了同一效应的估计，标准误
+（括号内）依次为 0.02、0.03、0.04、0.05、0.06、0.08、0.10、0.12、0.15、0.18、0.20 和
+0.25，估计值依次为 0.05、0.07、0.06、0.11、0.13、0.17、0.21、0.26、0.31、0.38、0.42 和
+0.53，顺序相同。
+\begin{enumerate}
+\item 计算简单均值与逆方差均值。
+\item 进行 \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET} 回归。你对该效应有何结论？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:7}
+\omterm{def:b3:credible-empirical-work:pre-registration}{分析前计划}会如何改变
+\cref{lst:b3:credible-empirical-work:forking}的结果？它不会改变什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:8}
+三项研究估计了同一效应：0.20（标准误 0.10）、0.10（标准误 0.05）和 0.40
+（标准误 0.20）。计算固定效应均值及其标准误。哪项研究
+占主导地位，为什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:credible-empirical-work:9}
+对一项已发表实验的检验功效充足的\omterm{def:b3:credible-empirical-work:replication}{复制}发现，效应
+大小仅为原研究的三分之一，且不显著。列出它说明了什么，
+以及它对原研究没有说明什么。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:10}
+在\cref{prop:b3:credible-empirical-work:filter}的条件下，
+\omterm{def:b3:credible-empirical-work:exaggeration}{夸大比率}为 $1 + (s/\beta)\lambda(c - \beta/s)$。
+\begin{enumerate}
+\item 在 $\beta/s = 1$ 和 $\beta/s = 3$ 处分别计算它。
+\item 证明当 $\beta/s$ 增大时，它趋于 1。
+\item 现设当 $|\hat\beta/s| > 1.96$ 时估计值被发表，不论其符号正负。
+在 $\beta/s = 1$ 时，计算发表的概率，以及
+已发表估计值中\omterm{def:b3:credible-empirical-work:exaggeration}{符号错误}的比例。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:11}
+八项研究报告的估计值及标准误（括号内）依次为 0.12（0.05）、0.05（0.04）、0.30（0.10）、0.18（0.06）、$-0.02$
+（0.05）、0.22（0.08）、0.09（0.03）和 0.15（0.07）。
+\begin{enumerate}
+\item 计算固定效应均值，以及科克伦 $Q = \sum_i w_i (\hat\beta_i -
+\bar\beta)^2$。
+\item 用德西蒙尼安和莱尔德的方法估计研究间方差，$\hat\tau^2 =
+\max\{0, (Q - (k - 1))/(\sum w_i - \sum w_i^2/\sum w_i)\}$，并
+以权重 $1/(s_i^2 + \hat\tau^2)$ 计算随机效应均值。其标准误
+为何更大？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:credible-empirical-work:12}
+从本册前面各章中选取三条已发表的论断 --- 一条来自
+随机实验，一条来自自然实验，一条来自
+相关关系 --- 并依\omterm{def:b3:credible-empirical-work:evidence-scale}{证据量表}为每条论断定级。为每个等级辩护，并
+说明哪一项新研究会提高它的等级。
+\end{exercise}
+
+\section{问题：一项培训项目的二十项研究}\label{sec:b3:credible-empirical-work:problem}
+
+\begin{problem}[{周末问题 --- 一项培训项目的二十项研究}]\label{pb:b3:credible-empirical-work:twenty}
+Brenland（虚构）开办了一项就业培训项目，并有二十项该项目的随机
+评估已经发表。每项评估报告培训学员一年后收入的效应（以百分比计）及其
+标准误，并报告了每组学员的
+人数。 % figdata: studies
+文献汇总，以及一项稍后发表的大型\omterm{def:b3:credible-empirical-work:pre-registration}{预注册}试验（每组 20\,000
+名学员）的结果，均列于第二张表中。
+% figdata: studies_summary
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, skip rows between index={10}{20},
+  columns/study/.style={column name={研究}, string type},
+  columns/n/.style={column name={每组 $n$}, int detect},
+  columns/est/.style={column name={效应（\%）}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+\qquad
+\pgfplotstabletypeset[col sep=comma, skip rows between index={0}{10},
+  columns/study/.style={column name={研究}, string type},
+  columns/n/.style={column name={每组 $n$}, int detect},
+  columns/est/.style={column name={效应（\%）}, fixed, precision=1, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=2, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies.csv}
+
+\medskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/stat/.style={column name={统计量}, string type, column type=l, string replace={FAT (slope on s.e.)}{FAT（标准误斜率）}, string replace={PET (effect at s.e. 0)}{PET（标准误为零时的效应）}, string replace={inverse-variance mean}{逆方差加权均值}, string replace={pre-registered trial}{\omterm{def:b3:credible-empirical-work:pre-registration}{预注册}试验}, string replace={share significant}{显著比例}, string replace={simple mean}{简单平均}},
+  columns/est/.style={column name={估计值}, fixed, precision=2, zerofill},
+  columns/se/.style={column name={标准误}, fixed, precision=2, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/06-credible-empirical-work/out/studies_summary.csv}
+\end{center}
+
+\medskip\noindent\textbf{第一部分 --- 朴素平均。}
+\begin{enumerate}
+\item 二十项研究中有多少项在 5~\% 水平上显著（$z > 1.96$）？请核对
+汇总表中的份额。
+\item 简单均值为 6.52~\%。以相等权重对估计值取平均，对各项研究
+做了什么假设？
+\item 计算研究 S16 和 S04 的逆方差权重及其
+比值。
+\item 为什么逆方差均值 3.78~\% 低于简单均值？
+\item 给出逆方差均值的 95~\% 置信区间。
+\item 若真实效应为 3.78~\%，则与 S04 规模相当的研究，其检验功效
+是多少？这说明 S04 是如何被发表的？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分 --- \omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}与 \omterm{def:b3:credible-empirical-work:fat-pet}{FAT--PET}。}
+\begin{enumerate}[resume]
+\item 画出这二十项研究的\omterm{def:b3:credible-empirical-work:meta-analysis}{漏斗图}草图，并说明若不存在选择，它
+会呈现何种形态。
+\item 在标准误大于 5 的八项研究中，有多少个估计值
+高于 3.78，多少个低于？这说明了什么？
+\item 解释 FAT 斜率 1.26（标准误 0.48）及其 $t$ 统计量。
+\item 解释 PET 估计值 0.93（标准误 1.23）。
+\item 为什么 PET 被解读为没有抽样误差的研究所对应的效应？
+\item 若真实效应为 2~\%，计算标准误为 8 的研究的检验功效，
+以及其显著估计值的平均大小，并与 S02
+和 S04 进行比较。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分 --- 一项\omterm{def:b3:credible-empirical-work:pre-registration}{预注册}试验。}
+\begin{enumerate}[resume]
+\item 给出该试验的 95~\% 置信区间。
+\item 该试验是否与逆方差均值一致？将二者视为独立，计算它们之差的 $z$
+值。
+\item 它是否与 PET 一致？
+\item 相对于真实效应 2~\%，该试验的检验功效是多少？
+\item 为什么其\omterm{def:b3:credible-empirical-work:pre-registration}{预注册}会影响对其结果的解读？
+\item 该试验的估计值能否证明 PET 是正确的？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分 --- 校正后的估计值及其等级。}
+\begin{enumerate}[resume]
+\item 用逆方差加权合并 PET 估计值与该试验。
+给出合并估计值及其标准误。
+\item 为什么对这一合并结果应谨慎解读？
+\item 对正效应的证据，按\cref{def:b3:credible-empirical-work:evidence-scale}给出的\omterm{def:b3:credible-empirical-work:evidence-scale}{证据量表}定级，
+分别给出试验前后的等级。
+\item 若不接受培训，一名学员每年可赚取 20\,000~dalen。计算
+在 6.52~\% 和 2.0~\% 时的每年收益增量。
+\item 只看简单均值的读者会在哪里出错，误差有多大？
+\item 陈述结果：该项目经偏误校正后的效应及其
+等级。
+\end{enumerate}
+\end{problem}

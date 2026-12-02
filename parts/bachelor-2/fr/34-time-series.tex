@@ -1,0 +1,425 @@
+\chapter{Séries temporelles~: un premier cours}\label{ch:b2:time-series}
+
+La plupart des données macroéconomiques sont des séries temporelles~: un pays, observé trimestre après trimestre. Chaque observation ressemble à la
+précédente, les échantillons sont courts, et beaucoup de séries dérivent sans revenir à un niveau fixe. Les méthodes de régression
+des quatre derniers chapitres supposaient des observations indépendantes~; ce chapitre montre ce qui change lorsqu'elles ne le sont pas. Le
+graphique montre le danger principal~: deux séries qui n'ont rien à voir l'une avec l'autre.
+
+\begin{openingchart}{Deux marches aléatoires simulées indépendantes de 200 pas (chaque pas étant un tirage normal centré réduit), et la
+  régression de l'une sur l'autre~: $R^2 = 0.548$, $t = -15.5$.}{Simulation (graine fixée)~; notre calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={Pas}, ylabel={Niveau},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{marche A}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{marche B}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+Chaque marche ajoute un pas aléatoire indépendant à sa valeur précédente~; les deux ont été tirées séparément. Pourtant, la régression de B sur
+A donne un $R^2$ de 0.55 et une statistique $t$ de $-15.5$. Ce couple a été choisi pour illustrer le propos~; le premier programme du chapitre
+mesure à quelle fréquence un tel résultat apparaît par hasard.
+
+\begin{recall}
+Du livre~1~: logarithmes et taux de croissance, l'estimateur MCO, $R^2$, tests et intervalles de confiance. Du
+\cref{ch:b2:regression-inference}~: écarts-types robustes et niveau d'un test. Du \cref{ch:b2:business-cycles}~:
+suppression de la tendance et \omterm{def:b2:business-cycles:cyclical-component}{composante cyclique}.
+\end{recall}
+
+\section{Tendance et saisonnalité}\label{sec:b2:time-series:trend}
+
+Une série $y_t$, $t = 1, \dots, T$, possède souvent une \emph{tendance}, un mouvement lent et persistant, comme la croissance du PIB réel,
+et une \emph{saisonnalité}, une régularité qui se répète chaque année, comme les ventes au détail qui culminent en décembre. Les statistiques officielles
+publient en général des séries désaisonnalisées, dont la saisonnalité a été estimée puis retirée~; les séries utilisées ci-dessous
+sont toutes désaisonnalisées. Une tendance se traite en prenant des logarithmes et des différences~: $100\Delta\ln y_t$ est le taux de croissance
+en pourcentage, et quatre fois ce taux, pour une série trimestrielle, le taux annualisé. L'écart à une tendance lisse était le
+cycle conjoncturel du \cref{ch:b2:business-cycles}.
+
+\section{Autocorrélation}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[Fonction d'autocorrélation]\label{def:b2:time-series:acf}
+La \emph{fonction d'autocorrélation}\index{fonction d'autocorrélation} d'une série donne, pour chaque retard $k$, la corrélation
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$ entre la série et elle-même $k$ périodes plus tôt. Sa
+version empirique est $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$.
+\end{definition}
+
+\begin{omchart}{Autocorrélations empiriques de l'inflation trimestrielle américaine (annualisée) et du taux de chômage, retards de 1 à 12
+  trimestres, 1959--2009. Traits pointillés~: $\pm1.96/\sqrt{T}$, la bande à 95~\% pour une série sans
+  autocorrélation.}{statsmodels macrodata (FRED et Bureau of Labor Statistics)~; notre calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={Retard (trimestres)}, ylabel={Autocorrélation},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{inflation}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{chômage}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{Autocorrélations empiriques, avec le retard 1 aussi calculé
+à la main.}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{Les deux séries ont de la mémoire~: le chômage presque parfaitement d'un
+trimestre à l'autre.}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+L'inflation a une première autocorrélation de 0.64, le chômage de 0.96, et les deux restent au-dessus de la bande pendant douze trimestres. Une
+régression sur de telles données dispose de bien moins d'observations indépendantes que ne le suggèrent les 203 trimestres.
+
+\section{Stationnarité}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[Stationnarité faible]\label{def:b2:time-series:stationarity}
+Une série est \emph{faiblement stationnaire}\index{stationnarité faible} si son espérance $E[y_t]$ et sa variance $\operatorname{Var}(y_t)$
+ne dépendent pas de $t$, et la covariance $\operatorname{Cov}(y_t, y_{t-k})$ ne dépend que du retard $k$.
+\end{definition}
+
+\begin{definition}[Bruit blanc]\label{def:b2:time-series:white-noise}
+Un \emph{bruit blanc}\index{bruit blanc} est une série $\varepsilon_t$ d'espérance nulle, de variance constante $\sigma^2$ et sans
+autocorrélation à aucun retard.
+\end{definition}
+
+Une série stationnaire revient vers sa moyenne~; son passé renseigne sur son avenir, mais de moins en moins
+à mesure que les horizons s'allongent. Une série avec une tendance n'est pas stationnaire, pas plus qu'une marche aléatoire (voir la \cref{sec:b2:time-series:unit-roots}). Les
+MCO, leurs écarts-types et leurs tests conservent leur comportement asymptotique habituel lorsque les séries en jeu sont
+stationnaires et que leurs autocorrélations s'éteignent assez vite~; ils le perdent lorsque ce n'est pas le cas.
+
+\section{Modèles autorégressifs et à moyenne mobile}\label{sec:b2:time-series:arma}
+
+\begin{definition}[Processus autorégressif]\label{def:b2:time-series:ar}
+Un \emph{processus autorégressif}\index{processus autorégressif} d'ordre $p$, AR($p$), est $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$ avec $\varepsilon_t$ un \omterm{def:b2:time-series:white-noise}{bruit blanc}.
+\end{definition}
+
+\begin{definition}[Processus à moyenne mobile]\label{def:b2:time-series:ma}
+Un \emph{processus à moyenne mobile}\index{processus à moyenne mobile} d'ordre $q$, MA($q$), est $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$ avec $\varepsilon_t$ un \omterm{def:b2:time-series:white-noise}{bruit blanc}.
+\end{definition}
+
+\begin{proposition}[Moments d'un AR(1)]\label{prop:b2:time-series:ar1}
+Si $y_t = c + \phi y_{t-1} + \varepsilon_t$ avec $|\phi| < 1$ et $y_t$ stationnaire, alors
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+Prenons les espérances~: $\mu = c + \phi\mu$, donc $\mu = c/(1 - \phi)$. Prenons les variances, en utilisant le fait que $\varepsilon_t$ est
+non corrélé avec $y_{t-1}$ (qui ne dépend que des chocs antérieurs)~: $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. Multiplions $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ par $y_{t-k} - \mu$ et prenons les espérances~: $\gamma_k = \phi\gamma_{k-1}$ pour $k
+\ge 1$, donc $\gamma_k = \phi^k\gamma_0$ et $\rho_k = \phi^k$.
+\end{proof}
+
+Un choc sur un AR(1) s'amortit géométriquement~: après $h$ périodes, une fraction $\phi^h$ subsiste, et la moitié a disparu au bout de
+$\ln 0.5/\ln\phi$ périodes, c'est la \emph{demi-vie} du choc. Un MA(1) n'a de mémoire que d'une période~: $\rho_1 = \theta/(1 +
+\theta^2)$ et $\rho_k = 0$ pour $k \ge 2$ (exercice~10). On estime un modèle AR par moindres carrés de $y_t$ sur ses propres retards.
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{AR(1) et AR(2) pour le chômage aux États-Unis, par moindres carrés et par
+la fonction AutoReg de statsmodels.}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{Les deux méthodes concordent. Le coefficient de l'AR(1) est proche de un~;
+dans l'AR(2), le coefficient du second retard est grand et négatif.}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+Le coefficient de l'AR(1), 0.988, implique une demi-vie de 58 trimestres, soit plus de quatorze ans, ce qui n'est pas une
+description \omterm{def:b2:expectations-and-lucas-critique:credibility}{crédible} de la façon dont le chômage se résorbe après une récession. L'AR(2) raconte une autre histoire~: une hausse du chômage est
+suivie de nouvelles hausses ($\phi_1 = 1.64$), puis d'une baisse ($\phi_2 = -0.68$, $t = -12.9$), la bosse d'une récession et de sa
+reprise. Un coefficient si proche de un soulève aussi la question de la section suivante.
+
+\section{Racines unitaires et régressions fallacieuses}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[Racine unitaire]\label{def:b2:time-series:unit-root}
+Une série a une \emph{racine unitaire}\index{racine unitaire} si c'est une autorégression dont les coefficients somment à un~; le cas le plus
+simple est la marche aléatoire $y_t = y_{t-1} + \varepsilon_t$. Ses chocs ne s'amortissent jamais, et sa variance croît avec $t$.
+\end{definition}
+
+\begin{definition}[Régression fallacieuse]\label{def:b2:time-series:spurious}
+Une \emph{régression fallacieuse}\index{régression fallacieuse} est une régression entre séries à \omterm{def:b2:time-series:unit-root}{racines unitaires} qui affiche un grand
+$R^2$ élevé et des statistiques $t$ significatives, bien que les séries soient sans lien entre elles.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{Deux mille couples de marches aléatoires indépendantes,
+régressées en niveaux et en différences.}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{En niveaux, un test de niveau 5~\% rejette dans 84~\%
+des cas~; en différences, dans 6~\%.}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+En niveaux, le test $t$ rejette à tort l'hypothèse nulle d'absence de relation dans 84~\% des échantillons, et la médiane du $R^2$ vaut
+0.17. Les résidus d'une telle régression sont eux-mêmes une marche aléatoire, et les formules des écarts-types estimés supposent
+qu'elles ne le sont pas. En différences, où chaque série est un \omterm{def:b2:time-series:white-noise}{bruit blanc}, le test rejette dans 5.9~\% des cas, comme il se doit.
+
+\begin{definition}[Test de Dickey--Fuller]\label{def:b2:time-series:dickey-fuller}
+Le \emph{test de Dickey--Fuller}\index{test de Dickey--Fuller} teste l'hypothèse nulle de \omterm{def:b2:time-series:unit-root}{racine unitaire} en régressant $\Delta y_t$
+sur une constante (et éventuellement une tendance), $y_{t-1}$ et des retards de $\Delta y_t$~; la statistique est le ratio $t$ du coefficient
+de $y_{t-1}$, comparée à des valeurs critiques établies sous l'hypothèse nulle de \omterm{def:b2:time-series:unit-root}{racine unitaire}, qui sont plus négatives que celles de la
+loi normale.
+\end{definition}
+
+Sous une \omterm{def:b2:time-series:unit-root}{racine unitaire}, le ratio $t$ ne suit pas la loi habituelle~: la valeur critique à 5~\% vaut environ $-2.9$ avec une
+constante et $-3.4$ avec une constante et une tendance, contre $-1.65$ pour un test normal unilatéral. La version avec des retards de
+$\Delta y_t$ est dite augmentée.
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{\omterm{def:b2:time-series:dickey-fuller}{Tests de Dickey--Fuller} augmentés sur le logarithme du PIB réel américain (avec une
+tendance) et sur son taux de croissance.}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{L'hypothèse de \omterm{def:b2:time-series:unit-root}{racine unitaire} n'est pas rejetée pour le niveau du logarithme du PIB, et elle est nettement
+rejetée pour son taux de croissance.}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+Le logarithme du PIB réel donne $-2.38$, qui ne franchit pas la valeur critique de $-3.43$~: les données ne permettent pas de rejeter une \omterm{def:b2:time-series:unit-root}{racine unitaire} autour d'une tendance.
+Son taux de croissance donne $-6.97$, bien en deçà de $-2.88$. Le test a une faible puissance~: il ne rejette souvent pas de \omterm{def:b2:time-series:unit-root}{racine unitaire} pour des séries
+qui sont stationnaires mais persistantes, et 50 ans de données trimestrielles tranchent rarement la question. La leçon pratique est
+plus restreinte~: une régression en niveaux de séries persistantes a besoin d'une raison d'être \omterm{def:b2:expectations-and-lucas-critique:credibility}{crédible}, et les régressions en taux de croissance sont
+le choix par défaut le plus \omterm{def:b2:consumption:prudence}{prudent}.
+
+\section{Retards échelonnés}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[Modèle à retards échelonnés]\label{def:b2:time-series:distributed-lag}
+Un \emph{modèle à retards échelonnés}\index{modèle à retards échelonnés} relie $y_t$ aux valeurs courantes et passées d'une variable explicative~:
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$.
+\end{definition}
+
+\begin{definition}[Multiplicateur dynamique]\label{def:b2:time-series:dynamic-multiplier}
+Dans un \omterm{def:b2:time-series:distributed-lag}{modèle à retards échelonnés}, le \emph{multiplicateur dynamique}\index{multiplicateur dynamique} à l'horizon $h$ est $\beta_h$, qui mesure
+l'effet sur $y_{t+h}$ d'une variation d'une unité de $x_t$ seule~; le \emph{multiplicateur de long terme} est $\beta_0 + \beta_1 + \dots + \beta_q$,
+c'est-à-dire l'effet d'une variation permanente d'une unité de $x$.
+\end{definition}
+
+Si une hausse d'un point du taux d'impôt réduit les ventes de 0.2~\% au cours du trimestre même, de 0.3~\% au suivant et de 0.1~\% au
+trimestre d'après, les \omterm{def:b2:time-series:dynamic-multiplier}{multiplicateurs dynamiques} valent $-0.2$, $-0.3$ et $-0.1$, et l'effet de long terme d'une hausse permanente est de $-0.6$~\%.
+Les coefficients n'ont une lecture causale que si $x$ est sans lien avec l'erreur à toutes les avances et tous les retards, les conditions
+du \cref{ch:b2:causality-and-experiments} énoncées dans le temps~; et puisque $u_t$ est en général autocorrélé, les écarts-types doivent
+recevoir la correction de la \cref{sec:b2:time-series:hac}.
+
+\section{Prévision et mesure de l'erreur}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[Prévision hors échantillon]\label{def:b2:time-series:oos}
+Une \emph{prévision hors échantillon}\index{prévision hors échantillon} de $y_{t+h}$ est réalisée avec un modèle estimé uniquement sur les données
+disponibles à la date $t$~; un exercice \emph{pseudo hors échantillon} répète cette opération pour chaque $t$ d'une période passée, en réestimant
+à chaque fois, et compare les prévisions avec ce qui s'est effectivement produit.
+\end{definition}
+
+\begin{definition}[Racine de l'erreur quadratique moyenne de prévision]\label{def:b2:time-series:rmse}
+La \emph{racine de l'erreur quadratique moyenne de prévision}\index{racine de l'erreur quadratique moyenne de prévision} des prévisions $\hat y_{t+h}$ est
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$ sur les $m$ prévisions réalisées.
+\end{definition}
+
+L'ajustement d'un modèle sur son propre échantillon le flatte~: il a été choisi pour s'ajuster à ces données. Le test honnête se fait hors échantillon, face à
+une référence simple. Pour l'inflation, la référence est la \emph{marche aléatoire}~: l'inflation sur les quatre trimestres suivants est égale à
+l'inflation des quatre trimestres passés.
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{Chaque trimestre à partir de 1985, une prévision par régression de l'inflation
+à quatre trimestres, réestimée sur les données alors disponibles, contre la marche aléatoire.}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{La marche aléatoire l'emporte.}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{Inflation des prix à la consommation aux États-Unis sur quatre trimestres, 1986--2009, et ses prévisions faites quatre trimestres plus tôt~:
+  par une régression sur l'inflation passée, réestimée chaque trimestre, et par la marche aléatoire (inflation passée sur quatre trimestres), en
+  pour cent.}{statsmodels macrodata (FRED)~; notre calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={En pour cent},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{réel}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{régression}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{marche aléatoire}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+Sur 95 prévisions, la régression se trompe de 1.77 point en racine de l'erreur quadratique moyenne, la marche aléatoire de 1.62. Les
+prévisions de la régression sont en moyenne au-dessus du résultat (une erreur moyenne de $-0.72$)~: ajustée sur des données qui incluent la forte inflation des
+années 1970, elle continue de prédire un retour vers une moyenne plus élevée, qui ne s'est pas produit. Les deux manquent la baisse de 2009 de plusieurs points.
+
+\begin{record}[Prévisions d'inflation face à une marche aléatoire]
+% ledger: b2:atkeson-ohanian2001
+Atkeson et Ohanian (2001) ont comparé trois séries de prévisions d'inflation fondées sur la relation entre l'inflation et
+le chômage (un modèle de manuel, deux modèles d'un type alors courant dans la recherche, et les prévisions du Conseil des gouverneurs de la
+Réserve fédérale) avec la prévision naïve selon laquelle l'inflation de l'année suivante est égale à l'inflation de l'année passée, sur les 15
+années précédentes. Aucune n'a été plus précise que la prévision naïve, et elles n'ont pas mieux prévu le sens de la variation
+de l'inflation qu'un tirage à pile ou face.
+\end{record}
+
+\section{Ce que la causalité de Granger signifie et ne signifie pas}\label{sec:b2:time-series:granger}
+
+\begin{definition}[Causalité de Granger]\label{def:b2:time-series:granger}
+Une série $x$ \emph{cause au sens de Granger}\index{cause au sens de Granger} une série $y$ si les valeurs passées de $x$ aident à prévoir $y_t$ compte tenu des
+valeurs passées de $y$~; le test est un test $F$ de nullité des coefficients sur les retards de $x$ dans une régression de $y_t$
+sur les retards de $y$ et de $x$.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{La croissance de la masse monétaire aide-t-elle à prévoir l'inflation, et
+l'inverse~? Quatre retards chacun.}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{Aucun test ne rejette à 5 pour cent.}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+Avec quatre retards trimestriels, la croissance de la monnaie n'aide pas à prévoir l'inflation au seuil de 5 pour cent ($p = 0.076$), pas plus que
+l'inflation n'aide à prévoir la croissance monétaire ($p = 0.213$). Le nom promet plus que ce que le test apporte. La causalité de Granger porte
+sur la prévision, et non sur les effets au sens du \cref{ch:b2:causality-and-experiments}~: une variable qui réagit aux anticipations du futur
+comme le prix d'un actif, peut prévoir un résultat qu'elle ne cause pas, et une politique qui compense
+les chocs peut causer un résultat tout en échouant à le prévoir. Le test répond à une question de prévision~; pour cette question, c'est
+le bon.
+
+\section{Corrélation sérielle dans les régressions}\label{sec:b2:time-series:hac}
+
+Lorsque les erreurs d'une régression sont autocorrélées, les moindres carrés restent sans biais si les régresseurs sont indépendants des
+erreurs, mais les écarts-types classiques et ceux robustes à l'\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité} sont tous deux faux~: ils ignorent que des erreurs voisines
+évoluent ensemble. Les données qui se chevauchent rendent le problème inévitable~: la variation de l'inflation sur les quatre trimestres suivants,
+mesurée chaque trimestre, partage trois trimestres avec son voisin.
+
+\begin{definition}[Écart-type HAC]\label{def:b2:time-series:hac}
+Un \emph{écart-type HAC}\index{ecart-type HAC@écart-type HAC} (\omterm{def:b2:regression-inference:homoskedasticity}{hétéroscédasticité} et autocorrélation convergent) remplace le
+terme central de la formule en sandwich par $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$ avec les pondérations $w_j = 1 - j/(L + 1)$~; c'est l'estimateur de Newey--West.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{La variation de l'inflation sur les quatre trimestres suivants, face au
+chômage actuel~: écarts-types classique et de Newey--West.}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{Les résidus sont fortement autocorrélés, et l'écart-type honnête est
+supérieur de 60 pour cent.}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+La pente vaut $-0.29$~: un chômage plus élevé est suivi d'une baisse de l'inflation. Les résidus ont une autocorrélation d'ordre un de
+0.78, et l'écart-type de Newey--West, 0.151, vaut 1.6 fois l'écart-type classique de 0.095. La statistique $t$ passe de $-3.0$ à
+$-1.9$~: significatif à 5 pour cent avec le mauvais écart-type, pas tout à fait avec le bon.
+
+\begin{model}{Modèle AR(1)}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$ avec $|\phi| < 1$ et des chocs de \omterm{def:b2:time-series:white-noise}{bruit blanc}~: la série revient vers une
+moyenne fixe, et un choc s'amortit du facteur $\phi$ à chaque période.
+\predicts Autocorrélations $\phi^k$~; une prévision qui part de la dernière valeur vers la moyenne $c/(1 - \phi)$~; des intervalles
+de prévision qui s'élargissent avec l'horizon vers la dispersion propre de la série.
+\tested Le chômage américain s'ajuste à un AR(1) avec $\phi = 0.988$, soit une demi-vie de 58 trimestres, peu compatible avec ses reprises~; un AR(2)
+épouse bien mieux sa bosse. Les prévisions d'inflation issues de régressions sur l'inflation passée n'ont pas fait mieux qu'une marche aléatoire de
+1986 à 2009, comme l'ont constaté Atkeson et Ohanian (2001) pour des modèles plus riches.
+\breaks Lorsque la moyenne se déplace (l'inflation des années 1970 et après 1985) ou que la série a une \omterm{def:b2:time-series:unit-root}{racine unitaire}, le $\phi$
+estimé et la moyenne qui en découle décrivent l'échantillon, non le futur~; les échantillons courts ne permettent pas de distinguer un $\phi$ grand d'une \omterm{def:b2:time-series:unit-root}{racine unitaire}.
+\end{model}
+
+\section{Exercices}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+Lire le graphique d'ouverture. Si l'on ne savait rien de la façon dont les marches ont été construites, que suggérerait la régression~? Pourquoi
+cette suggestion est-elle fausse~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+À partir du graphique de la FAC, donner la première et la douzième autocorrélations de l'inflation et du chômage, ainsi que la bande. Quelle
+série est la plus persistante~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+Un \omterm{def:b2:time-series:distributed-lag}{modèle à retards échelonnés} a $\beta_0 = 0.4$, $\beta_1 = 0.3$, $\beta_2 = 0.2$, $\beta_3 = 0.1$. Donner les \omterm{def:b2:time-series:dynamic-multiplier}{multiplicateurs dynamiques}
+et le multiplicateur de long terme.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+Le prix d'une action prévoit le PIB du trimestre suivant. Cause-t-il le PIB au sens de Granger~? Cause-t-il le PIB~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+Pour un AR(1) avec $\phi = 0.5$, $c = 1$, $\sigma = 1$, donner la moyenne, la variance, les trois premières autocorrélations et
+la demi-vie d'un choc.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+À partir de la sortie de l'AR(1) pour le taux de chômage, calculer la moyenne implicite et la demi-vie. Comparer la moyenne implicite avec la
+moyenne empirique du taux de chômage (5.9~\%). Qu'est-ce qui explique l'écart~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(D)} Ajouter le taux de chômage à la date de prévision à la régression de prévision du listage et refaire
+l'exercice. La \omterm{def:b2:time-series:rmse}{racine de l'erreur quadratique moyenne de prévision} diminue-t-elle~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+Pourquoi la régression en différences du listage de la marche aléatoire rejette-t-elle au niveau nominal, alors que la régression en
+niveaux ne le fait pas~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+À partir de la sortie HAC, calculer la statistique $t$ de la pente avec chacun des écarts-types estimés. Quelle conclusion change au
+niveau de 5~\%, et laquelle ne change pas~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+Pour le MA(1) $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$, établir la variance et les autocorrélations. Quelle
+valeur de $\theta$ donne la plus grande première autocorrélation~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+Pour une marche aléatoire partant de $y_0 = 0$, montrer que $\operatorname{Var}(y_t) = t\sigma^2$ et que la corrélation de $y_t$
+avec $y_{t-k}$ est $\sqrt{(t - k)/t}$. Pourquoi cela exclut-il la stationnarité~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+Pour un AR(1) avec $c$, $\phi$ et $\sigma$ connus, établir la prévision à $h$ pas $E[y_{t+h} \mid y_t]$ et sa variance d'erreur.
+Vers quelles valeurs tendent-elles lorsque $h$ augmente~?
+\end{exercise}
+
+\section{Problème~: l'inflation du Brenland}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{Problème du week-end --- l'inflation du Brenland~: taux de croissance et autocorrélation, un AR(1), un test de racine unitaire,
+et une prévision à deux ans}]
+\label{pb:b2:time-series:1}
+L'indice des prix à la consommation du Brenland pour 2000--2025 figure dans les comptes nationaux du pays (\texttt{accounts}, colonne
+\texttt{cpi}, 2015 = 100). Utiliser l'inflation annuelle $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$, pour 2001--2025.
+
+\medskip
+\noindent\textbf{Partie I --- Taux de croissance et autocorrélation.}
+\begin{enumerate}
+  \item Combien d'observations de $\pi_t$ y a-t-il~?
+  \item Donner la moyenne et l'écart-type de l'inflation.
+  \item En quelle année l'inflation a-t-elle été la plus élevée, et à quel niveau~?
+  \item Donner l'inflation en 2025.
+  \item Donner la première autocorrélation empirique.
+  \item Est-elle en dehors de la bande de 95~\% pour un \omterm{def:b2:time-series:white-noise}{bruit blanc}~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Un AR(1).}
+\begin{enumerate}[resume]
+  \item Estimer $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$ par moindres carrés~: donner $c$ et $\phi$.
+  \item Donner l'écart-type estimé de $\phi$ et sa statistique $t$ par rapport à zéro.
+  \item Donner la moyenne implicite et la comparer à la moyenne empirique.
+  \item Donner la demi-vie d'un choc d'inflation.
+  \item Donner l'écart-type des résidus.
+  \item Que dit l'AR(1) de la flambée de 2022~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- Un test de racine unitaire.}
+\begin{enumerate}[resume]
+  \item Écrire la régression de Dickey--Fuller avec une constante et sans retard.
+  \item Donner la statistique.
+  \item Donner la valeur critique à 5~\% pour cet échantillon.
+  \item La \omterm{def:b2:time-series:unit-root}{racine unitaire} est-elle rejetée à 5~\%~? À 10~\%~?
+  \item Comment $\hat\phi = 0.48$ peut-il conduire à ne pas rejeter $\phi = 1$~?
+  \item Qu'est-ce que cela signifie pour la partie IV~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Une prévision et son intervalle.}
+\begin{enumerate}[resume]
+  \item Prévoir l'inflation pour 2026.
+  \item Prévoir l'inflation pour 2027.
+  \item Donner l'écart-type estimé de chaque prévision, en négligeant l'incertitude sur $c$ et $\phi$.
+  \item Donner l'intervalle à 95~\% pour 2027.
+  \item Pourquoi l'intervalle de 2027 est-il plus large que celui de 2026, et vers quelle largeur tend-il~?
+  \item Que donnerait une prévision par marche aléatoire pour 2027~?
+  \item Énoncer le résultat~: la persistance de l'AR(1), la demi-vie d'un choc d'inflation, et la prévision à deux ans avec son
+  intervalle.
+\end{enumerate}
+\end{problem}

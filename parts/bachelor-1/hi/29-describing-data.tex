@@ -1,0 +1,385 @@
+\chapter{विवरणात्मक आँकड़े}\label{ch:b1:describing-data}
+
+1978 में एक घरेलू पैनल के 2\,490 अमेरिकी पुरुषों ने 1982 के डॉलर में औसतन 21\,554
+डॉलर कमाए, और उनमें से $51.4\%$ इस औसत से कम कमाते थे। (इस
+अध्याय और अगले तीन अध्यायों के प्रतिदर्श आय को 1982 के डॉलर में
+मापते हैं।) % ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+संयुक्त राज्य अमेरिका में 2022 में समष्टि के सबसे धनी सौवें हिस्से की
+औसत आय माध्यिका की 9.37 गुना थी। % figdata: pip_stats
+माध्य सममित वितरण का एक अच्छा सारांश है, और विषम वितरण का एक बुरा
+सारांश, और आय विषम होती है। यह अध्याय किसी भी
+मॉडल से पहले डेटा का वर्णन करता है: वितरण, उनका केंद्र और प्रसार, दो चरों का
+एक साथ कैसे चलना, समूहों में माध्य कैसे भिन्न होते हैं --- और हर एक में छिपे जाल।
+
+\begin{openingchart}{समष्टि के हर सौवें हिस्से की प्रति व्यक्ति औसत आय,
+संयुक्त राज्य अमेरिका, 2022, 2021 की क्रय शक्ति पर डॉलर प्रतिदिन में,
+साधारण अक्ष (बाएँ) और लघुगणकीय अक्ष (दाएँ) पर।}{विश्व बैंक, Poverty
+और Inequality Platform (\omterm{def:b1:describing-data:quantile}{प्रतिशतक})}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={समष्टि का सौवाँ भाग}]
+  \nextgroupplot[ylabel={डॉलर प्रतिदिन}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+साधारण अक्ष पर निचले चार-पंचमांश एक-दूसरे से सटे दिखते हैं, और शीर्ष सौवाँ
+अकेला 629 डॉलर प्रतिदिन पर खड़ा है। लघुगणकीय अक्ष पर
+समान दूरियाँ समान अनुपात दर्शाती हैं: माध्यिका, 67 डॉलर, दसवें सौवें की
+2.7 गुना और नब्बेवें की 0.4 गुना है। % figdata: pip_stats
+
+\begin{recall}
+माध्य, माध्यिका, चतुर्थक, प्रसरण और मानक विचलन गणित की पुस्तकों में आ चुके हैं;
+लॉरेंज़ वक्र, जिनी गुणांक और शीर्ष
+हिस्से विद्यालय में। पाइथन और pandas \cref{ch:b1:economic-data-python} में हैं।
+\end{recall}
+
+\begin{measure}[सर्वेक्षण में आय]
+आरंभिक चार्ट की आय एक घरेलू सर्वेक्षण से आती है। घरेलू आय
+सदस्यों की संख्या से भाग दी जाती है, जो मानता है कि घर के हर सदस्य का
+बराबर हिस्सा है; और धनी घरों के उत्तर देने की संभावना कम होती है,
+इसलिए वितरण का शीर्ष भाग शायद बहुत पतला रह जाता है। % ledger: b1:pip-methods
+कर अभिलेख, जो शीर्ष तक बेहतर पहुँचते हैं, बड़े शीर्ष हिस्से देते हैं।
+\end{measure}
+
+\section{हिस्टोग्राम और चतुर्थक-मान}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[हिस्टोग्राम]\label{def:b1:describing-data:histogram}
+\index{हिस्टोग्राम}
+\emph{हिस्टोग्राम} किसी चर के परास को वर्गों में बाँटता है और हर वर्ग पर
+एक दंड खींचता है जिसका क्षेत्रफल उस वर्ग में प्रेक्षणों का हिस्सा होता है: उसकी ऊँचाई
+हिस्से को वर्ग की चौड़ाई से भाग देने पर मिलती है, यानी एक \emph{घनत्व}, ताकि चौड़ाइयाँ कुछ भी हों
+सभी क्षेत्रफलों का योग 1 हो।
+\end{definition}
+
+\begin{definition}[अनुभवजन्य वितरण फलन]\label{def:b1:describing-data:edf}
+\index{अनुभवजन्य वितरण फलन}
+प्रतिदर्श $x_1, \dots, x_n$ का \emph{अनुभवजन्य वितरण फलन}
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$ है, यानी $t$ पर या उससे नीचे के प्रेक्षणों का हिस्सा।
+\end{definition}
+
+\begin{definition}[चतुर्थक-मान, प्रतिशतक]\label{def:b1:describing-data:quantile}
+\index{चतुर्थक-मान}\index{प्रतिशतक}
+कोटि $p$ का \emph{चतुर्थक-मान} वह सबसे छोटा मान $t$ है जिसके लिए $\hat F(t) \ge p$ हो (या
+दो प्रेक्षणों के बीच का अंतर्वेशन, जैसा pandas डिफ़ॉल्ट रूप से करता है);
+$p$-वाँ \emph{प्रतिशतक} कोटि $p/100$ का चतुर्थक-मान है।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{घनत्वों की तालिका के रूप में एक \omterm{def:b1:describing-data:histogram}{हिस्टोग्राम},
+और पाँच \omterm{def:b1:describing-data:quantile}{चतुर्थक-मान}।}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{एक लंबी दाहिनी पूँछ: कुछ पुरुष
+100\,000 डॉलर से ऊपर, और दसवाँ हिस्सा शून्य पर।}\label{out:b1:describing-data:histogram}
+
+\section{माध्य, प्रसरण और विषमता}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[विषमता]\label{def:b1:describing-data:skewness}
+\index{विषमता}
+प्रतिदर्श की \emph{विषमता} $\frac1n\sum_i (x_i - \bar x)^3/s^3$ है, जहाँ $s^2 = \frac1n\sum_i (x_i - \bar x)^2$:
+जब दाहिनी पूँछ लंबी हो तो धनात्मक, जब बाईं लंबी हो तो ऋणात्मक,
+और सममित वितरण के लिए शून्य।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{पहले तीन आघूर्ण, आय के और उसके
+लघुगणक के।}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{दाईं ओर विषम धनात्मक आय
+($1.645$); उसका लघुगणक बाईं ओर विषम ($-1.913$)।}\label{out:b1:describing-data:moments}
+
+लघुगणक लंबी दाहिनी पूँछ को समेट देता है, पर बाईं पूँछ को खींच देता है:
+बहुत कम धनात्मक आय वाला एक पुरुष लघुगणकीय
+पैमाने पर बाकी से बहुत नीचे बैठता है। Brenland के सर्वेक्षण में, जहाँ कोई भी घर शून्य के पास आय नहीं रखता,
+\omterm{def:b1:national-accounts-in-depth:gni}{प्रयोज्य आय} के लघुगणक की \omterm{def:b1:describing-data:skewness}{विषमता} $-0.123$ है, जबकि
+स्तर की \omterm{def:b1:describing-data:skewness}{विषमता} $1.436$ है (सप्ताहांत समस्या)। % computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+कोई लघुगणक वितरण को सममित बनाता है या नहीं, यह उसके निचले सिरे पर उतना ही निर्भर करता है
+जितना शीर्ष पर।
+
+\section{सहप्रसरण और सहसंबंध}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[प्रतिदर्श सहप्रसरण, सहसंबंध गुणांक]\label{def:b1:describing-data:correlation}
+\index{प्रतिदर्श सहप्रसरण}\index{सहसंबंध गुणांक}
+$x$ और $y$ का \emph{प्रतिदर्श सहप्रसरण} $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$ है;
+\emph{सहसंबंध गुणांक} $r = s_{xy}/(s_x s_y)$ है।
+\end{definition}
+
+\begin{proposition}[सहसंबंध का परास]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$, और $|r| = 1$ तभी और केवल तभी जब बिंदु एक सीधी रेखा पर हों
+जो न क्षैतिज हो न ऊर्ध्वाधर।
+\end{proposition}
+
+\begin{proof}
+मान लीजिए $a_i = x_i - \bar x$ और $b_i = y_i - \bar y$। कॉशी--श्वार्ज़ असमिका के अनुसार,
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$ है, इसलिए $s_{xy}^2 \le s_x^2 s_y^2$ और $r^2 \le 1$ प्राप्त होता है। समता तब होती है
+जब $b = \lambda a$ हो, किसी $\lambda \ne 0$ के लिए, अर्थात $y_i - \bar y = \lambda(x_i - \bar x)$, हर $i$ के लिए।
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{सहप्रसरण और सहसंबंध
+हाथ से और pandas से परिकलित, तथा एक सहसंबंध जो परवलय को नहीं पकड़ पाता।}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{1975 और 1978 की आय:
+$r = 0.73$। एक परवलय: $r$ लगभग 0।}\label{out:b1:describing-data:covariance}
+
+सहसंबंध यह मापता है कि बिंदु किसी सीधी रेखा के कितने निकट हैं। यह
+किसी अरैखिक संबंध के बारे में कुछ नहीं कहता: सममित परास पर $v = u^2$
+$u$ से पूर्णतः निर्धारित होता है, और सहसंबंध लगभग शून्य होता है।
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small निश्चित बीज से बने 200 बिंदुओं के तीन प्रतिदर्श: एक रेखा के निकट, एक बादल, और एक
+परवलय, जिसका सहसंबंध लगभग शून्य है, यद्यपि $y$, $x$ का एक फलन है।
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{सप्रतिबंध माध्य}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[सप्रतिबंध माध्य (आँकड़ों में)]\label{def:b1:describing-data:conditional-mean}
+\index{सप्रतिबंध माध्य}
+प्रतिदर्श में $y$ का \emph{सप्रतिबंध माध्य}, $x = a$ दिए होने पर, उन प्रेक्षणों का $y$-माध्य है जिनमें $x = a$ हो;
+$a$ के फलन के रूप में यह बताता है कि $y$ का औसत
+$x$ के साथ कैसे बदलता है।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{माध्य और माध्यिका आय
+शिक्षा के वर्षों के अनुसार।}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{आय शिक्षा के साथ बढ़ती है,
+11 वर्ष पर गिरावट और 12 पर छलाँग के साथ।}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{शिक्षा के वर्षों के अनुसार 1978 की माध्य आय, PSID तुलना
+प्रतिदर्श: 8 से 17 वर्ष की शिक्षा वाले 2\,307 पुरुष (गिनतियाँ
+पट्टियों के ऊपर)।}{लालोंड (1986) और देहेजिया और
+वाहबा (1999) के प्रतिदर्श, National Supported Work आँकड़े}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={शिक्षा के वर्ष}, ylabel={माध्य आय (1982 के डॉलर)},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+इन प्रतिदर्शों को इस परीक्षण के लिए जुटाया गया था कि क्या गैर-प्रायोगिक विधियाँ
+किसी प्रयोग के परिणाम को दोहरा सकती हैं (लालोंड 1986; देहेजिया और वाहबा
+1999)। % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+\omterm{def:b1:describing-data:conditional-mean}{सप्रतिबंध माध्य} केवल वर्णन करते हैं; शिक्षा का एक वर्ष कारण बनता है या नहीं,
+11 और 12 वर्षों के बीच $16\,153$ से $20\,564$ डॉलर की छलाँग का
+यह प्रश्न \cref{ch:b1:simple-regression} में उठाया गया है।
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{भ्रामक स्थितियाँ}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[संघटन प्रभाव, सिम्पसन विरोधाभास]\label{def:b1:describing-data:simpson}
+\index{संघटन प्रभाव}\index{सिम्पसन विरोधाभास}
+\emph{संघटन प्रभाव} किसी समग्र माध्य में वह परिवर्तन या अंतर है जो
+समूहों के हिस्सों से आता है, न कि उनके भीतर के माध्यों से।
+\emph{सिम्पसन विरोधाभास} उसकी चरम स्थिति है: वह तुलना जो हर समूह के भीतर
+एक दिशा में, और समग्र रूप से दूसरी दिशा में, जाती है।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{बड़ी और छोटी आयु के मुखिया वाले परिवार
+Brenland के सर्वेक्षण में, समग्र रूप से और कार्यरत तथा अकार्यरत परिवारों के भीतर।}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{बड़े परिवारों के पास हर समूह के भीतर
+अधिक आय है, और समग्र रूप से कम।}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={अकार्यरत, कार्यरत, सभी}, ylabel={माध्य प्रयोज्य आय (dalens)}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{मुखिया 50 से कम, मुखिया 50 या अधिक}
+\end{axis}
+\end{tikzpicture}
+
+{\small Brenland के सर्वेक्षण में \omterm{def:b1:describing-data:simpson}{सिम्पसन विरोधाभास}: अकार्यरत और
+कार्यरत परिवारों के भीतर, जिनमें मुखिया बड़ी आयु के हैं उनकी आय अधिक है; समग्र रूप से
+उनकी आय कम है, क्योंकि उनमें से $51.7\%$ कार्य नहीं करते, जबकि अन्य में यह अनुपात $5.6\%$ है।}
+\end{omfigure}
+
+\begin{record}[विभागवार प्रवेश]
+1973 में एक स्नातकोत्तर विद्यालय के छह सबसे बड़े विभागों ने 2\,691 पुरुष आवेदकों में से $44.5\%$
+और 1\,835 महिला आवेदकों में से $30.4\%$ को प्रवेश दिया। % ledger: b1:bickel1975
+विभाग-दर-विभाग देखने पर अंतर लगभग समाप्त हो गया: महिलाओं ने उन विभागों में
+अधिक बार आवेदन किया था जो सभी
+आवेदकों के एक छोटे हिस्से को प्रवेश देते थे। सामूहिक आँकड़ों में एक ऐसा प्रतिरूप दिखा जो विभागों के
+अपने निर्णय नहीं दिखा पाए (बिकेल, हैमेल और ओ'कॉनेल 1975)।
+\end{record}
+
+\begin{definition}[शीर्ष-सीमित, सेंसर्ड]\label{def:b1:describing-data:top-coding}
+\index{शीर्ष-सीमित}\index{सेंसर्ड}
+कोई चर \emph{शीर्ष-सीमित} होता है जब किसी सीमा से ऊपर के मान उसी सीमा पर दर्ज किए जाते हैं।
+अधिक सामान्य रूप में, वह \emph{सेंसर्ड} होता है जब किसी सीमा से परे के मान केवल
+यह ज्ञात हो कि वे उसके परे हैं।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{सीमा पर नमूने का
+एक-चौथाई भाग।}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{4\,145 पुरुष 25\,564.70
+डॉलर पर दर्ज: दर्ज माध्य एक निचली सीमा है।}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{1978 की आय (1982 के डॉलर में), घनत्व प्रति 100\,000
+डॉलर, 2\,000 डॉलर के अंतराल: PSID तुलना नमूना (नीला) और CPS तुलना नमूना (लाल),
+60\,000 से ऊपर के मान अंतिम वर्ग में रखे गए।}{National Supported Work तुलना
+नमूने}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={1978 की आय (1982 के डॉलर में)}, ylabel={घनत्व}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+CPS नमूने का अपनी सीमा पर बना शिखर पुरुषों के एक-चौथाई को समेटता है। उस पर परिकलित हर माध्य,
+प्रसरण या समाश्रयण 25\,564.70 डॉलर को उनकी
+आय मानता है।
+
+\begin{definition}[बाह्य मान, छँटा माध्य]\label{def:b1:describing-data:outlier}
+\index{बाह्य मान}\index{छँटा माध्य}
+\emph{बाह्य मान} वह प्रेक्षण है जो आँकड़ों के मुख्य भाग से बहुत दूर होता है।
+\emph{$\alpha$-छँटा माध्य} प्रत्येक सिरे के $\alpha$ अंश प्रेक्षण हटा देता है
+और शेष का औसत निकालता है।
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{एक प्रेक्षण से माध्य
+खिसकता है; मध्यिका और \omterm{def:b1:describing-data:outlier}{छँटा माध्य} मुश्किल से।}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{445 में से एक पुरुष हटाने पर
+माध्य 124 डॉलर और मध्यिका 29 घट जाते हैं।}\label{out:b1:describing-data:trimmed}
+
+\section*{अभ्यास}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+आरंभिक चार्ट की तालिका से: 2022 में अमेरिकियों के मध्य-सौवें व्यक्ति के पास
+प्रतिदिन 67.15 डॉलर थे, और नब्बेवें के पास 169.65 डॉलर। % figdata: pip_stats
+अनुपात ज्ञात कीजिए, और बताइए कि दोनों मान लघुगणकीय पैनल पर कहाँ स्थित हैं।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+$2$, $3$, $3$, $4$, $18$ का माध्य और मध्यिका ज्ञात कीजिए। इनमें से कौन-सा सामान्य मान को बेहतर बताता है?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+दो चरों का सहप्रसरण 12 है और उनके मानक विचलन 3 और 5 हैं।
+उनका \omterm{def:b1:describing-data:correlation}{सहसंबंध गुणांक} ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+किसी देश की औसत मज़दूरी ऐसे वर्ष में गिरती है जिसमें हर
+व्यवसाय की मज़दूरी बढ़ती है। जाल का नाम बताइए और एक तंत्र दीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+कम से कम 5\,000 डॉलर कमाने वाले PSID पुरुषों के लिए
+आय और उसके लघुगणक की \omterm{def:b1:describing-data:skewness}{विषमता} परिकलित कीजिए, और \cref{out:b1:describing-data:moments} से तुलना कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+CPS नमूने के \omterm{def:b1:describing-data:top-coding}{शीर्ष-सीमित} मानों को सीमा के 1.5 गुना से बदल दीजिए। माध्य कितना
+बदलता है? और मध्यिका कितनी?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+\cref{out:b1:describing-data:groups} में 11 से 12
+वर्ष की शिक्षा तक माध्य आय में वृद्धि, और 12 से 16 वर्ष के बीच प्रति वर्ष की वृद्धि ज्ञात कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+\cref{prop:b1:describing-data:range} को कॉशी--श्वार्ट्ज़ असमिका के बिना, निम्न व्यंजक का
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$ उपयोग करते हुए सिद्ध कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+एक अरबपति 10\,000 लोगों के कस्बे में आ बसता है। माध्य
+और मध्यिका संपत्ति में होने वाले परिवर्तन का पूर्वानुमान लगाइए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+विभाग A 100 पुरुष आवेदकों में से 80 को और 20 महिला आवेदकों में से 18 को प्रवेश देता है;
+विभाग B 50 पुरुष आवेदकों में से 10 को और 130 महिला आवेदकों में से 30 को प्रवेश देता है।
+विभागवार और कुल प्रवेश दरें परिकलित कीजिए, और समझाइए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+दिखाइए कि $\bar x$, $\sum_i (x_i - c)^2$ को $c$ के सापेक्ष न्यूनतम करता है,
+और कि मध्यिका $\sum_i |x_i - c|$ को न्यूनतम करती है।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+एक अध्ययन दो चरों के बीच \omterm{def:b1:describing-data:correlation}{सहसंबंध गुणांक} $0.1$ बताता है। कौन-सा
+प्रेक्षण यह दिखाएगा कि इसके पीछे एक प्रबल संबंध छिपा है?
+\end{exercise}
+
+\section{समस्या: Brenland का परिवार सर्वेक्षण}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{सप्ताहांत समस्या --- एक सर्वेक्षण, वर्णित}]\label{pb:b1:describing-data:survey}
+Brenland का 2025 का परिवार सर्वेक्षण (काल्पनिक) 2\,000 परिवारों का है, जिनमें
+प्रयोज्य और सकल आय, मुखिया की आयु, शिक्षा और घंटे, और
+परिवार का आकार दर्ज हैं। हर उत्तर एक स्क्रिप्ट से आता है।
+
+\medskip\noindent\textbf{भाग I --- वितरण।}
+\begin{enumerate}
+  \item \omterm{def:b1:national-accounts-in-depth:gni}{प्रयोज्य आय} की गिनती 10\,000 dalen के बिन में दीजिए।
+  \item \omterm{def:b1:national-accounts-in-depth:gni}{प्रयोज्य आय} के $\log_{10}$ की गिनती $0.2$ के बिन में दीजिए, जो $3.8$ से $5$ तक फैले हों।
+  \item कौन-सा \omterm{def:b1:describing-data:histogram}{हिस्टोग्राम} सममित के अधिक निकट है?
+  \item माध्य और माध्यिका ज्ञात कीजिए।
+  \item माध्य से नीचे आने वाले परिवारों का हिस्सा क्या है?
+  \item माध्य माध्यिका से अधिक क्यों है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग II --- आघूर्ण और चतुर्थक-मान।}
+\begin{enumerate}[resume]
+  \item मानक विचलन और \omterm{def:b1:describing-data:skewness}{विषमता} ज्ञात कीजिए।
+  \item लघुगणक की \omterm{def:b1:describing-data:skewness}{विषमता} ज्ञात कीजिए।
+  \item 10वाँ और 90वाँ \omterm{def:b1:describing-data:quantile}{प्रतिशतक} तथा उनका अनुपात ज्ञात कीजिए।
+  \item सभी \omterm{def:b1:national-accounts-in-depth:gni}{प्रयोज्य आय} का कितना हिस्सा शीर्ष दशमांश परिवारों को जाता है?
+  \item सर्वेक्षण उस हिस्से को कम क्यों आँक सकता है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग III --- आय और शिक्षा।}
+\begin{enumerate}[resume]
+  \item 12 से कम, 12, 13--15 और 16 या अधिक वर्षों की शिक्षा वाले मुखियों के लिए
+    औसत सकल आय दीजिए।
+  \item शिक्षा का सकल आय और उसके लघुगणक के साथ सहसंबंध
+    ज्ञात कीजिए।
+  \item शिक्षा और आय कितनी गहराई से जुड़े हैं, इसे सहसंबंध
+    क्यों कम आँक सकता है?
+  \item क्या तालिका दिखाती है कि शिक्षा आय बढ़ाती है?
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग IV --- विरोधाभास।} परिवारों को मुखिया की आयु (50 से कम, 50 या अधिक)
+और इस आधार पर बाँटिए कि मुखिया काम करता है या नहीं।
+\begin{enumerate}[resume]
+  \item प्रत्येक आयु-समूह की समग्र औसत \omterm{def:b1:national-accounts-in-depth:gni}{प्रयोज्य आय} दीजिए।
+  \item काम करने वाले और न करने वाले परिवारों में चारों औसत दीजिए।
+  \item प्रत्येक आयु-समूह में काम करने वाले परिवारों का हिस्सा दीजिए।
+  \item प्रत्येक समग्र माध्य को समूह-औसतों के भारित औसत के रूप में पुनर्निर्मित कीजिए।
+  \item यदि बड़े परिवार उतनी ही बार काम करें जितनी छोटे परिवार करते हैं, तो उनका औसत परिकलित कीजिए।
+  \item ``क्या बड़े परिवारों की आय तब अधिक होती है
+    जब वे काम करते हैं?'' इसका उत्तर कौन-सी तुलना देती है?
+  \item ``क्या बड़े परिवारों की आय अधिक होती है?'' इसका उत्तर कौन-सी तुलना देती है?
+  \item जाल का नाम बताइए।
+  \item केवल समग्र औसत देखने वाला पाठक क्या निष्कर्ष निकालेगा?
+  \item परिणाम बताइए।
+\end{enumerate}
+\end{problem}

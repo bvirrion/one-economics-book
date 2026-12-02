@@ -1,0 +1,574 @@
+\chapter{断点回归}\label{ch:b3:regression-discontinuity}
+
+一位候选人以一百票之差获胜，另一位以一百票之差落败，
+就大多数方面而言，两者并无二致：同类选区，同样的竞选，
+同一政党。一人就任，另一人则否。若
+险胜的政党在下一次选举中的表现优于险败的政党，
+其差异便是担任议席的效应，几乎
+不含其他因素。一项在阈值处开启处理的规则——得票差
+为零、及格线、年龄，或使学校必须开设新班的入学人数——
+会在阈值附近形成近似于随机
+实验的情形。本章说明如何解读它，如何估计跳跃，
+以及看似干净的设计仍可能如何被误导。
+
+\begin{openingchart}{模拟的险胜选举：政党在下一次选举中的得票份额，
+与其在本次选举中的得票差之关系（6\,000 次选举；散点为
+以 0.02 为间距按得票差分组的均值；曲线为阈值两侧 0.25 范围内的局部线性拟合）。
+模拟数据依据一项已发表的估计校准：
+对于险胜的政党，下一次得票份额的跳跃为 0.077
+。}{依据 Lee (2008) 表 II 校准的模拟数据；本章
+固定随机种子的脚本}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={本次选举的得票差},
+  ylabel={下一次选举的得票份额},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+散点在两侧均随得票差平稳上升：在本次选举中大胜的政党，
+往往在下一次选举中表现良好。在零点处曲线断开。
+两条拟合线在阈值处分别取值 0.4597 和 0.5353，得票份额
+的跳跃为 0.0756。% figdata: elections_fit_left, elections_fit_right
+所依据的已发表估计为 0.077，标准误为
+0.011，数据来自美国众议院的险胜选举；
+同一研究发现，政党在上一次选举中的得票份额
+在阈值处\emph{并无}跳跃，估计值为 $-0.002$（0.011）。% ledger: b3rd:lee08.vote
+正是第二个数字使人相信第一个：在阈值上下紧邻之处，
+选区在选举前便十分相似。
+
+\begin{recall}
+\Cref{ch:b3:instrumental-variables}定义了\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}，即
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}对结果的效应与其对处理的效应之比，
+并表明它估计的是\omterm{def:b3:instrumental-variables:late}{局部平均处理效应}，即
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}改变其处理状态的那些个体上的效应。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:regression-discontinuity:symbols}
+\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}为 $x$，\omterm{def:b3:regression-discontinuity:running-variable}{断点}为 $c$，$D_i = 1$ 表示接受处理。
+潜在结果为 $Y_i(1)$ 和 $Y_i(0)$，$\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ 为其在\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}某一取值处的均值。带宽为 $h$。
+\end{notation}
+
+\section{一条会跳跃的规则}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[驱动变量；断点]\label{def:b3:regression-discontinuity:running-variable}
+\index{驱动变量}\index{断点}
+在一种设计中，若规则依据某个可观测变量是否越过阈值来分配处理，
+则该变量称为\emph{驱动变量}，阈值称为
+\emph{断点}。
+\end{definition}
+
+此类例子之所以很多，是因为制度总偏爱阈值。奖学金发给
+分数高于某一标准的人，福利发给收入低于某一水平的人，饮酒
+资格限于年龄超过某一岁数的人，额外的班级配给入学人数超过某一数目的学校。在每种情形中，
+\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧的个体在\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}上存在差异，
+在与之相关的一切因素上亦然，但这种差异是渐进的；
+而在处理上，差异则是突变的。若\omterm{def:b3:regression-discontinuity:running-variable}{断点}处其他因素都不发生跳跃，
+则该处结果的跳跃即为处理的效应。
+
+\section{精确设计}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[精确断点回归]\label{def:b3:regression-discontinuity:sharp}
+\index{精确断点回归}
+\emph{精确\omterm{def:b3:regression-discontinuity:running-variable}{断点}回归}设计是指处理为\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}的
+确定性函数，$D_i = 1$ 表示 $x_i \ge c$，
+$D_i = 0$ 表示其他情形。其估计对象为跳跃 $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$。
+\end{definition}
+
+\begin{proposition}[连续性识别断点处的效应]\label{prop:b3:regression-discontinuity:continuity}
+在精确设计中，若 $\mu_0(x)$ 与 $\mu_1(x)$ 在 $x = c$ 处连续，
+则\omterm{def:b3:regression-discontinuity:running-variable}{断点}处平均结果的跳跃等于\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的平均处理效应，
+即 $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$。
+\end{proposition}
+
+\begin{proof}
+对于 $x \ge c$，每个个体都接受处理，故 $\E[Y_i \mid x_i = x] = \mu_1(x)$；对于 $x <
+c$，$\E[Y_i \mid x_i = x] = \mu_0(x)$。由连续性，从上方趋近的极限为 $\mu_1(c)$，
+从下方趋近的极限为 $\mu_0(c)$。二者之差为
+$\mu_1(c) - \mu_0(c)$，即 $\E[Y_i(1) - Y_i(0) \mid x_i = c]$，
+依据 $\mu_d$ 的定义。
+\end{proof}
+
+证明中并未用到个体如何落在\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧：他们可以
+自行选择\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}，正如候选人选择竞选投入的多少。它只要求他们
+不能\emph{精确地}选择它。候选人
+可以提高预期得票差，但计票结果带有
+随机成分，因此在得票相差不多的选举中，哪一方获胜
+与抛硬币无异。当个体能够在\omterm{def:b3:regression-discontinuity:running-variable}{断点}附近精确地自我分类时，
+$\mu_0$ 与 $\mu_1$ 的连续性便不成立，设计也随之失效
+（见\cref{sec:b3:regression-discontinuity:manipulation}）。
+
+另一个代价体现在估计对象上：所得到的是\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的效应，
+即针对\omterm{def:b3:regression-discontinuity:running-variable}{断点}处那些个体的效应。若政党以四十个百分点获胜，其在职效应，或
+分数超出分数线二十分的学生，其奖学金效应，
+都不是可识别的。
+
+\section{估计：局部线性拟合与带宽}\label{sec:b3:regression-discontinuity:estimation}
+
+跳跃是两个极限之差，而数据从来不恰好
+位于极限处。估计量必须使用距\omterm{def:b3:regression-discontinuity:running-variable}{断点}有一定距离的观测，并且
+不能把曲线的斜率误认为跳跃。
+
+\begin{definition}[带宽；局部线性回归]\label{def:b3:regression-discontinuity:local-linear}
+\index{带宽（断点回归）}\index{局部线性回归}
+称 $h$ 为\emph{带宽}，即距\omterm{def:b3:regression-discontinuity:running-variable}{断点}多远范围之内的
+观测被使用。\emph{局部线性回归}在\omterm{def:b3:regression-discontinuity:running-variable}{断点}的每一侧，
+用带宽之内的观测拟合一条加权最小二乘直线，
+以其在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的截距估计该侧的极限。采用三角权重时，
+与\omterm{def:b3:regression-discontinuity:running-variable}{断点}距离为 $|x_i - c|$ 的观测权重为 $1 - |x_i -
+c|/h$。
+\end{definition}
+
+最简单的估计量，即\emph{局部常数}估计，比较带宽之内
+\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧的平均结果。若曲线向上倾斜，则紧邻\omterm{def:b3:regression-discontinuity:running-variable}{断点}上方的均值
+位于曲线在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处取值之上，而紧邻\omterm{def:b3:regression-discontinuity:running-variable}{断点}下方的均值
+位于其下方：均值之差对跳跃的高估量约为斜率
+乘以带宽。局部线性拟合消去了这一一阶误差，
+留下的误差取决于曲率，其量级为 $h^2$。
+
+\admitted
+精确的表述——局部常数估计量的偏误
+与 $h$ 成正比，局部线性估计量的偏误与 $h^2$ 成正比，
+在 $\mu_0$ 与 $\mu_1$ 光滑的假定下——这些都是对两个极限作泰勒展开的结果；
+两者的方差都与 $1/(nh)$ 成正比，
+其中分母即带宽之内的观测个数。
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{模拟选举上的精确\omterm{def:b3:regression-discontinuity:running-variable}{断点}设计；\texttt{local\_linear} 以三角权重对\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧分别拟合。}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{真实跳跃 0.077；稳健标准误。}\label{out:b3:regression-discontinuity:sharp}
+
+三个局部线性估计分别为 0.078、0.081 和 0.076；
+在带宽 0.05 之内的均值之差为 0.102，偏大三分之一。 % output: rd_sharp
+输出的最后一行是\omterm{def:b3:regression-discontinuity:tests}{协变量平衡性检验}：在\emph{上一次}选举中的得票份额，
+其决定早于\omterm{def:b3:regression-discontinuity:running-variable}{断点}处发生的任何事情，并未显示出跳跃。
+
+\begin{definition}[操纵检验；协变量平衡性检验]\label{def:b3:regression-discontinuity:tests}
+\index{协变量平衡性检验}\index{操纵检验}
+\emph{协变量平衡性检验}估计\omterm{def:b3:regression-discontinuity:running-variable}{断点}处某个在处理前已确定的变量的跳跃，
+在设计的假定下该跳跃为零。
+\emph{操纵检验}（或密度检验）估计\omterm{def:b3:regression-discontinuity:running-variable}{断点}处
+\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}密度的跳跃；在个体无法精确分类的设计中，
+密度不存在跳跃。
+\end{definition}
+
+带宽应取多宽？宽带宽使用的数据更多，因而方差更小；
+窄带宽的偏误更小。下图展示了这一权衡，基于开篇图中选举的
+300 个模拟样本。
+
+\begin{omchart}{跳跃 0.077 的估计值随带宽的变化，基于 300 个
+每个含 6\,000 次选举的模拟样本：线为估计均值，带为两侧各
+一个标准差，分别针对均值之差与局部线性
+拟合。}{模拟数据，本章的固定种子脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={带宽 $h$（得票差）}, ylabel={估计的跳跃},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{均值之差, 局部线性}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+均值之差随带宽加宽而几乎线性地偏离真值；局部线性拟合在带宽约为
+0.2
+之前都紧贴真值，之后随着三次项的曲率显现而
+向下弯曲。其带状区域在带宽较小时较宽，并随带宽加大
+稳定收窄。\Cref{lst:b3:regression-discontinuity:bandwidth}为此图给出具体数字。
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{偏误、噪声及两者的综合误差随带宽的变化。}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 个样本；真实跳跃 0.077。}\label{out:b3:regression-discontinuity:bandwidth}
+
+局部线性拟合的最小均方根误差为 0.006，出现在带宽为 0.25 时；
+均值之差的最小均方根误差出现在最窄带宽处，为 0.02，
+即便如此，它仍逊于局部线性拟合的最优结果。
+% output: rd_bandwidth
+
+\begin{measure}[选择带宽]
+均方根误差权衡了随 $h$ 增大的偏误与随之减小的方差，
+而其最小值取决于 $\mu_0$ 与
+$\mu_1$ 在\omterm{def:b3:regression-discontinuity:running-variable}{断点}附近的曲率，以及噪声——两者均可估计。因本斯与
+卡利亚纳拉曼（2012）推导出一个使该误差估计值最小的带宽；
+卡洛尼科、卡塔内奥与蒂蒂尤尼克（2014）指出，围绕误差最小化的
+带宽所构造的区间以有偏估计为中心，覆盖真值的频率过低，
+他们通过估计并减去偏误对其加以修正，
+所用标准误计入了这一修正。由此可得两条做法：报告所选带宽处的
+估计值，以及该带宽一半与两倍处的估计值；
+若估计值变动很大，则不值得信赖。切勿
+对每一侧的全部数据拟合一个高阶多项式；此类拟合会给
+远离\omterm{def:b3:regression-discontinuity:running-variable}{断点}的观测赋予过大权重，并产生不稳定的跳跃
+（见\cref{exo:b3:regression-discontinuity:5}）。
+\end{measure}
+
+\section{模糊断点回归}\label{sec:b3:regression-discontinuity:fuzzy}
+
+许多规则并非严格约束。奖学金在分数线之上提供，但并非
+所有人都会接受，分数线之下也有人在别处获得资助。于是
+接受处理的比例在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的跳跃小于 1。
+
+\begin{definition}[模糊断点回归]\label{def:b3:regression-discontinuity:fuzzy}
+\index{模糊断点回归}
+若处理概率在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的跳跃小于 1，则称该\omterm{def:b3:regression-discontinuity:running-variable}{断点}回归设计为\emph{模糊\omterm{def:b3:regression-discontinuity:running-variable}{断点}回归}，
+即满足 $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$。其估计量
+为\omterm{def:b3:regression-discontinuity:running-variable}{断点}处平均结果的跳跃与
+处理概率的跳跃之比。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {精确};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {跳跃 $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {模糊};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small 处理概率随\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}的变化情况。
+在精确设计中，处理概率在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处由 0 跳至 1；在模糊设计中，它
+的跳跃幅度更小。}
+\end{omfigure}
+
+\begin{proposition}[模糊断点回归作为沃尔德估计量]\label{prop:b3:regression-discontinuity:fuzzy}
+设在\omterm{def:b3:regression-discontinuity:running-variable}{断点}附近，处理的跳跃由规则引起，
+跨越\omterm{def:b3:regression-discontinuity:running-variable}{断点}仅通过处理影响结果，并且不存在
+在\omterm{def:b3:regression-discontinuity:running-variable}{断点}以下受处理、在\omterm{def:b3:regression-discontinuity:running-variable}{断点}以上却不受处理，而情形相反时行为恰好相反的单位（单调性），
+并且各类单位的平均潜在结果与
+处理份额在 $c$ 处连续。于是模糊估计量
+等于\omterm{def:b3:regression-discontinuity:running-variable}{断点}处\omterm{def:b3:instrumental-variables:compliance}{遵从者}的平均处理效应，
+即当且仅当位于\omterm{def:b3:regression-discontinuity:running-variable}{断点}以上时才接受处理的单位。
+\end{proposition}
+
+\begin{proof}
+令 $Z_i = 1$（若 $x_i \ge c$），$Z$ 对\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的
+单位而言是 $D$ 的\omterm{def:b3:instrumental-variables:instrument}{工具变量}。从两侧取极限，相当于比较 $Z = 1$ 与
+$Z = 0$ 在 $x = c$ 的单位中进行的比较。\omterm{def:b3:instrumental-variables:late}{局部平均处理效应}定理的证明
+在\cref{ch:b3:instrumental-variables}中，证明可逐项适用，只需将
+期望替换为这些极限：$\E[Y]$ 的跳跃等于
+\omterm{def:b3:regression-discontinuity:running-variable}{断点} $c$ 处\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额乘以其平均效应，$\Pr(D = 1)$ 的跳跃
+即\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额，二者之比即其平均效应。
+\end{proof}
+
+经典的模糊设计出现在学校中。安格里斯特与拉维（1999）注意到
+以色列的学校将一个年级分成每班至多 40 人的班级，因此 40 人的年级
+只编一个 40 人的班，41 人的年级则编为两个 20 人或 21 人的班。
+% ledger: b3rd:al.rule
+按规则预测的班级规模在入学人数为 41、81 和
+121 时骤降，实际班级规模随之变动，但并不完全一致。
+
+\begin{omchart}{班级规模随年级入学人数的变化。直线：
+按每班至多 40 人的上限所预测的规模，$r/(\lfloor (r-1)/40 \rfloor + 1)$。点：各入学人数下的平均班级规模，
+取自 4\,000 所模拟学校，其中四分之三遵循该规则，
+其余则有各自的目标规模。}{规则的表述见
+安格里斯特、拉维、莱德-路易斯与沙尼（2019）；模拟学校，本章的
+设定随机种子的脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={年级学生人数}, ylabel={每班学生数},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{规则, 模拟学校}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{第一个\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的模糊设计：\omterm{def:b3:instrumental-variables:tsls}{第一阶段}、\omterm{def:b3:instrumental-variables:tsls}{简化式}及二者之比。}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{真实效应为每名学生 $-0.25$ 分。}\label{out:b3:regression-discontinuity:fuzzy}
+
+入学人数由 40 增至 41 时，班级规模减少 14.0 人，并使
+平均分提高 4.0 分；二者之比为每增加一名学生 $-0.29$ 分，而真实值为
+$-0.25$。% output: rd_fuzzy
+（由打印出的数字算得 $4.04/(-14.01) = -0.288$；脚本则
+对未经取整的跳跃值相除。）
+
+\begin{record}[以色列的班级规模]
+利用 1991 年以色列的考试数据，安格里斯特与拉维（1999）发现，由规则
+引起的班级规模先升后降的模式，与之对应的是
+成绩中的先降后升模式：班级规模较小提高了
+五年级学生的阅读与数学成绩，对四年级学生的提高较小，对三年级学生则几乎没有
+提高。% ledger: b3rd:al99.result
+二十年后，同一作者与另外两位同事
+在以色列 2002--2011 年的数据上重复了该研究。规则仍然强烈地
+影响班级规模，但班级规模对成绩的估计效应如今为零。他们还发现
+入学人数恰好高于\omterm{def:b3:regression-discontinuity:running-variable}{断点}的学校过多——多一名学生
+就多出整整一个班——并检验此种扎堆现象既不能解释
+原有的效应，也不能解释如今的零效应。% ledger: b3rd:alls.redux
+\end{record}
+
+\section{驱动变量能否被操纵？}\label{sec:b3:regression-discontinuity:manipulation}
+
+该设计的薄弱之处在于分选。若恰好位于\omterm{def:b3:regression-discontinuity:running-variable}{断点}之上者是有意为之
+——例如一名学生恳求多给一分，一所学校多招一名
+学生，一户家庭为留在福利门槛之下而少挣一点
+——那么恰好位于\omterm{def:b3:regression-discontinuity:running-variable}{断点}之上与之下的人，在意愿
+与分选能力上便有所不同，连续性就不成立。分选会留下痕迹：\omterm{def:b3:regression-discontinuity:running-variable}{断点}之上的单位过多，
+\omterm{def:b3:regression-discontinuity:running-variable}{断点}之下的单位过少。
+
+\begin{omchart}{模拟的 20\,000 名考生的考试分数（整数分），及格线为 70 分，
+阅卷人将 66--69 分试卷中的一半上调至 70 分之后的结果。柱状图：重新评分后的分数；
+折线：重新评分前的分数。}{模拟数据，
+本章带固定种子的脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={分数}, ylabel={考生人数}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{重新评分后, 重新评分前}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+麦克雷里（2008）的密度检验，对直方图作局部线性拟合，
+以估计\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}在\omterm{def:b3:regression-discontinuity:running-variable}{断点}上方与下方的密度，
+并检验两者之比的对数是否为零。
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{对未经操纵的分数与重新评分后的分数作密度检验。}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{70 分上下两侧密度之比的对数。}\label{out:b3:regression-discontinuity:density}
+
+在未经操纵的分数上，检验未发现任何差异，$t = -1.1$；在 982 份试卷
+被上调之后，对数密度跃升 1.86，$t = 29.9$。 % output: density_test
+现实中的操纵很少如此明显，而检验存在一个明显的盲区：
+若部分单位被向上推、同等数量的单位被向下推，则密度依然平滑，
+而两侧的构成却已改变。对预先确定的协变量作平衡性检验可作补充。
+两者都无法证明设计有效，但任一检验失败都难以被解释掉。
+当分选只涉及\omterm{def:b3:regression-discontinuity:running-variable}{断点}附近的少数单位时，
+可采用\emph{甜甜圈}设计，舍去离\omterm{def:b3:regression-discontinuity:running-variable}{断点}最近的观测值，
+并用其余观测值估计（见\cref{exo:b3:regression-discontinuity:8}）。
+
+\section{门槛的实际应用}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[法定最低饮酒年龄]
+在美国，法定最低饮酒年龄为 21 岁，而年龄是无人能够操纵的\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}。
+卡彭特和多布金（2009）发现，在 21 岁时，年轻人饮酒的天数
+跃升 21~\%，死亡率则
+跃升 9~\%。 % ledger: b3rd:cd09.mortality
+该设计清楚地回答了一个问题：刚满 21 岁的人，
+在 21 岁法定年龄之下会怎样。至于改用其他年龄是否会改变总死亡人数，
+还是只会使之转移，这是门槛无法回答的问题。
+\end{record}
+
+\begin{model}{断点回归}
+\assumes 处理或其概率在已观测\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}的已知\omterm{def:b3:regression-discontinuity:running-variable}{断点}处发生跳变，
+单位无法精确地把自己置于\omterm{def:b3:regression-discontinuity:running-variable}{断点}的某一侧；\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的平均潜在结果连续；
+在模糊设计中，
+跨过\omterm{def:b3:regression-discontinuity:running-variable}{断点}仅通过处理影响结果。
+\predicts 结果在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的跳跃等于该处的效应；
+预先确定的协变量不发生跳变；\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}的密度平滑；
+在未发生任何变化的安慰剂\omterm{def:b3:regression-discontinuity:running-variable}{断点}处不存在跳跃。
+\tested 在胜负接近的选举中，选前得票份额不发生跳变，
+而选后份额则发生跳变；\omterm{def:b3:regression-discontinuity:running-variable}{驱动变量}的直方图曾捕捉到真实的分选，
+如以色列学校的入学\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的情形。
+\breaks 当单位能精确分选时（入学人数、重新评分的试卷、恰好低于\omterm{def:b3:regression-discontinuity:running-variable}{断点}的收入）；
+当其他政策使用同一\omterm{def:b3:regression-discontinuity:running-variable}{断点}时（21 岁这一年龄还可能改变其他规则）；
+当拟合曲线离\omterm{def:b3:regression-discontinuity:running-variable}{断点}过远时；以及
+对远离\omterm{def:b3:regression-discontinuity:running-variable}{断点}的单位的问题，模型无法回答。
+\end{model}
+
+\section{练习}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+读取章首图：两条拟合线在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处的取值及其跳跃量。
+为什么 $\pm 0.4$ 附近的散点
+比\omterm{def:b3:regression-discontinuity:running-variable}{断点}附近的散点更为分散？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+计算迈蒙尼德规则在入学人数为 40、41、80、81 和 121 时预测的班级规模。
+在哪些入学人数处班级规模发生跳跃？各处的跳跃幅度分别是多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+在某入学考试中得 68 或 69 分的申请人中，40\,\% 在一年内找到工作；
+在得分为 70 或 71 分、获准参加培训计划的人中，52\,\% 找到了工作。
+估计该计划对就业的效应，并说明该估计作了什么假设，
+若就业率随分数上升，估计为何可能高估效应？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+一项平衡性检验发现，在奖学金\omterm{def:b3:regression-discontinuity:running-variable}{断点}处，父母的收入跃升 8~\%。
+这一结果说明了什么？接下来你会考察什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+在 300 个样本（每个样本含 800 次模拟选举）上，
+比较在\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧利用全部数据拟合的 1、2、4、6 阶全局多项式，
+以及带宽为 0.25 的局部线性拟合。
+报告各估计的偏差与标准差，并说明你会选用哪一种。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+在某一年龄\omterm{def:b3:regression-discontinuity:running-variable}{断点}处，拥有医疗保险的人所占份额从 0.60 跃升至 0.85，
+一年内看过医生的人所占份额从 0.70 跃升至 0.75。
+\begin{enumerate}
+\item 估计保险对就诊次数的效应，并说明它针对的是哪些人。
+\item 为什么该比值不是保险对\omterm{def:b3:regression-discontinuity:running-variable}{断点}之下
+已投保的 60~\% 人群的效应？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+得分恰好低于奖学金\omterm{def:b3:regression-discontinuity:running-variable}{断点}的学生可以申请对试卷重新评分，其中最执着的学生确实会这样做。
+若执着程度会提高日后的收入，
+那么奖学金效应的精确\omterm{def:b3:regression-discontinuity:running-variable}{断点}估计
+会朝哪个方向产生偏误？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+对\cref{lst:b3:regression-discontinuity:density}中重新评分的
+试卷赋予一个结果变量：对数收入随真实分数每分上升 0.01，
+并且对通过者跳跃 0.10。分别用全部记录的分数
+与去掉\omterm{def:b3:regression-discontinuity:running-variable}{断点}两侧各 1 分和 2 分的甜甜圈样本估计跳跃。
+解释结果。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+某市宣布，收入低于某一线的家庭将获得补贴，
+但只在当年收入数据报送之后才确定该收入线。
+数据中出现怎样的规律，才表明收入线是为了纳入特定的
+家庭而选定的？这对回归\omterm{def:b3:regression-discontinuity:running-variable}{断点}研究又为何重要？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+证明：在均匀权重下，从\omterm{def:b3:regression-discontinuity:running-variable}{断点}上方逼近极限的局部线性估计量
+$\hat a_1$ 是\omterm{def:b3:regression-discontinuity:running-variable}{断点}上方带宽内各结果变量的加权平均，
+即 $\hat a_1 = \sum_i \omega_i Y_i$，其中权重 $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$，其中 $x_i$ 以\omterm{def:b3:regression-discontinuity:running-variable}{断点}为起点度量，$n_1$ 为观测个数，$S_k = \sum_i x_i^k$。
+证明这些权重之和为 1，
+证明其中部分权重为负，并指出是哪些。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+对开篇图所示选举的 500 个模拟样本，计算
+局部线性估计量的 95~\% 区间覆盖真实跳跃的频率，带宽分别为
+0.02、0.10、0.25 和 0.50。利用\cref{out:b3:regression-discontinuity:bandwidth}解释这一规律。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+一项回归\omterm{def:b3:regression-discontinuity:running-variable}{断点}研究发现，从 70 分起提供的奖学金
+使恰好 70 分的学生收入提高 12~\%。某部长提议将\omterm{def:b3:regression-discontinuity:running-variable}{断点}降至
+50 分。请给出 50 分处效应可能不同的两个理由，
+并描述一种可以估计该效应的设计。
+\end{exercise}
+
+\section{问题：Brenmoor 奖学金}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{周末问题——Brenmoor 奖学金}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor 是 Brenland（虚构）的首都，向每一名离校生提供奖学金，
+只要期末考试得分达到 70 分（满分 100 分）或以上即可获得。分数
+均为整数。一项研究追踪了 6\,000 名离校生至 30 岁，记录其
+对数收入、是否获得奖学金或其他同等资助，
+以及考试时父母的对数收入。统计学家
+以三角权重拟合\omterm{def:b3:regression-discontinuity:local-linear}{局部线性回归}，并将\omterm{def:b3:regression-discontinuity:running-variable}{断点}置于 69.5，
+先对全部学生拟合，再对除其中一所学校学生以外的全部学生拟合。
+事后发现，该校一名教师曾对试卷重新评分，
+将部分得 67--69 分的试卷改判为 70 分。稳健
+标准误列于括号中。% figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={跳跃}, column type=l, string replace={award}{获奖}, string replace={earnings}{劳动收入}, string replace={earnings at 60}{60岁时的劳动收入}, string replace={parents' income}{父母收入}},
+  columns/window/.style={column name={窗宽}, column type=c},
+  columns/all/.style={column name={全部学生}, column type=l},
+  columns/without/.style={column name={去掉该校}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+“收入”与“奖学金”均在 70 分\omterm{def:b3:regression-discontinuity:running-variable}{断点}处取值；“60 分处收入”将
+\omterm{def:b3:regression-discontinuity:running-variable}{断点}改设为 59.5，此处并无变化。在\omterm{def:b3:regression-discontinuity:running-variable}{断点}处进行密度检验（窗宽 10）
+得出，全部学生的分数密度对数跳跃为 0.3036（0.0798），
+去掉该校后为 0.0623（0.0841）。% figdata: scholarship_density
+
+\medskip\noindent\textbf{第一部分——奖学金的提供。}
+\begin{enumerate}
+\item 对于提供，该设计是精确的还是模糊的？对于获得奖学金，又如何？
+\item 将带宽为 10、全部学生的收入跳跃解释为
+获得奖学金资格的效应。
+\item 给出其 95~\% 置信区间。提供奖学金的效应
+能否与零区分？
+\item 比较带宽 5、10 和 20 时的估计值。这些估计值的稳定性
+说明了什么？标准误为何会下降？
+\item 解释父母收入的跳跃。为何这一结果令人安心？
+\item 为何提供奖学金的效应小于奖学金本身的
+效应？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——领取。}
+\begin{enumerate}[resume]
+\item 解释带宽为 10 时领取奖学金的跳跃。
+\item 计算带宽为 10 时，获得奖学金对对数收入的效应的模糊估计，
+并将其换算为百分比。
+\item 计算带宽为 5 和 20 时的结果。
+\item 用收入跳跃的标准误除以奖学金获得率的跳跃，近似计算带宽为 10 时
+模糊估计的标准误，并给出
+95~\% 区间。
+\item 模糊估计量衡量的是哪些学生的效应？请描述它排除在外的
+两类学生。
+\item 陈述以下假设：提供奖学金只通过
+获得奖学金的情况影响收入，并给出该假设可能不成立的一种情形。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——检验。}
+\begin{enumerate}[resume]
+\item 解释 60 分处收入的跳跃。
+\item \omterm{def:b3:difference-in-differences:placebo}{安慰剂检验}只使用 50 至 69 分的分数。为何安慰剂\omterm{def:b3:regression-discontinuity:running-variable}{断点}的带宽
+必须止于真实\omterm{def:b3:regression-discontinuity:running-variable}{断点}之前？
+\item 你会在哪一带宽下报告主要估计结果，还会在其旁边同时报告
+哪些内容？
+\item 该研究的批评者认为，奖学金效应主要来自通过一项声望很高的门槛，
+而这一门槛为雇主所知。何种证据可以
+区分这两种效应？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——教师。}
+\begin{enumerate}[resume]
+\item 计算密度检验的 $t$ 统计量，分别针对全部学生和去掉该校的
+情形。这些统计量说明了什么？
+\item 将全部学生的对数跳跃换算为密度之比。
+\item 重新评分的是哪些学生？他们与刚好高于 70 分的
+其他学生有何不同？
+\item 重新评分会使收入跳跃的估计朝哪个方向产生偏误？比较
+每一带宽下包含与去掉该校时的估计值。
+\item 为何父母收入的跳跃无法揭示重新评分？
+\item 去掉该校可以消除操纵，但也会去掉一些诚实的学生。
+这在何种情况下会成为问题？
+\item 对全部样本提出一个甜甜圈设计，并说明它将去掉哪些观测。
+\item 陈述结论：\omterm{def:b3:regression-discontinuity:running-variable}{断点}处奖学金对收入的效应，
+连同其区间及密度检验的证据。
+\end{enumerate}
+\end{problem}

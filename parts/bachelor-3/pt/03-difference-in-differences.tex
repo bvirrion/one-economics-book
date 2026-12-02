@@ -1,0 +1,693 @@
+\chapter{Diferenças em diferenças}\label{ch:b3:difference-in-differences}
+
+Em 1º de abril de 1992, Nova Jérsei elevou seu salário mínimo de \usd{4.25} para
+\usd{5.05} por hora. Seu vizinho, Pensilvânia, não o fez. Em fevereiro e
+novamente em novembro daquele ano, dois economistas telefonaram para 410 fast-food
+restaurantes de ambos os lados da divisa estadual e perguntaram quantas pessoas eles
+empregavam. % ledger: b3did:ck94.design
+O emprego por restaurante caiu na Pensilvânia e subiu levemente em
+Nova Jérsei. % ledger: b3did:ck94.t3
+Nenhuma dessas variações, isoladamente, diz algo sobre o salário mínimo: a estação do ano,
+a economia regional e outras centenas de coisas mudaram entre fevereiro e
+novembro. Mas essas coisas mudaram em ambos os lados da divisa. A variação na
+Pensilvânia estima o que teria acontecido em Nova Jérsei sem o
+aumento, e a diferença entre as duas variações estima o efeito do
+aumento. Este capítulo trata dessa subtração: quando ela funciona, como procurar
+os casos em que não funciona, e o que fazer quando a política atinge lugares
+diferentes em momentos diferentes, ou apenas um lugar.
+
+\begin{openingchart}{Emprego médio em tempo integral equivalente por restaurante
+de fast-food, fevereiro e novembro de 1992 (trabalhadores de meio período contam como metade).
+Tracejado: o nível de fevereiro de Nova Jérsei deslocado pela variação da Pensilvânia,
+o caminho que Nova Jérsei seguiria sob tendências paralelas.}{Card e Krueger
+(1994), Tabela 3; a linha tracejada é nosso cálculo sobre as médias publicadas}
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth, height=0.42\linewidth, xmin=-0.3, xmax=1.7,
+  xtick={0,1}, xticklabels={fevereiro de 1992, novembro de 1992}, ymin=17, ymax=25,
+  ylabel={Emprego por restaurante}, ymajorgrids, clip=false]
+  \addplot[omDef, very thick, mark=*] table[x=x, y=pa] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=south west, font=\footnotesize] {Pensilvânia};
+  \addplot[omThm, very thick, mark=square*] table[x=x, y=nj] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=north west, font=\footnotesize] {Nova Jérsei};
+  \addplot[omThm, thick, dashed, mark=o] table[x=x, y=cf] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, right, font=\footnotesize, align=left] {Nova Jérsei,\\ caminho paralelo};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Leia o gráfico da direita para a esquerda. Em novembro, os restaurantes de Nova Jérsei empregavam
+21.03 pessoas em média. Se Nova Jérsei tivesse seguido o caminho da Pensilvânia, que caiu
+2.16, teria empregado $20.44 - 2.16 = 18.28$. A diferença, 2.75
+trabalhadores por restaurante, é a estimativa: mais emprego, e não menos, após o
+aumento. % figdata: ck_stats
+(O artigo publica 2.76, com erro padrão de 1.36, calculado a partir de médias
+não arredondadas.) % ledger: b3did:ck94.t3
+Toda a estimativa repousa sobre a linha tracejada, que ninguém observou. As
+ferramentas do capítulo são maneiras de tornar essa linha crível, ou de mostrar que
+ela não o é. O que o salário mínimo faz com o emprego é uma questão para o
+capítulo sobre o mercado de trabalho; aqui o estudo serve apenas como o retrato mais limpo
+do desenho.
+
+\begin{recall}
+O volume do ano 2 tratou perguntas causais com resultados potenciais: $Y_i(1)$ e
+$Y_i(0)$ são o resultado da unidade $i$ com e sem tratamento, apenas um dos quais é
+observado, e o efeito médio do tratamento sobre os tratados (ATT) é $\E[Y_i(1) -
+Y_i(0) \mid D_i = 1]$. O \Cref{ch:b3:panel-data} introduziu efeitos fixos de unidade e de período
+e mostrou por que os erros padrão devem ser agrupados por clusters quando erros e
+tratamento persistem dentro de uma unidade.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b3:difference-in-differences:symbols}
+$D_i = 1$ marca o grupo tratado e $D_i = 0$ o grupo de comparação; $t = 0$ é
+antes do tratamento e $t = 1$ depois. $Y_{it}(1)$ e $Y_{it}(0)$ são resultados potenciais
+no período $t$, e $\tau$ é o ATT no período 1 (não uma alíquota de imposto). Tempo de evento, o número
+de períodos desde que uma unidade foi tratada pela primeira vez, é $k$.
+\end{notation}
+
+\section{Dois grupos, dois períodos}\label{sec:b3:difference-in-differences:two-by-two}
+
+\begin{definition}[Estimador de diferenças em diferenças]\label{def:b3:difference-in-differences:did}
+\index{estimador de diferenças em diferenças}
+Com um grupo tratado observado antes e depois de um tratamento e um grupo de
+comparação observado nas mesmas datas, o \emph{estimador de diferenças em
+diferenças} é
+\[
+  \hat\tau_{\mathrm{DiD}} = \bigl(\bar Y_{1,\mathrm{after}} - \bar Y_{1,\mathrm{before}}\bigr)
+  - \bigl(\bar Y_{0,\mathrm{after}} - \bar Y_{0,\mathrm{before}}\bigr),
+\]
+em que $\bar Y_{g,s}$ é a média do resultado do grupo $g$ no período $s$.
+\end{definition}
+
+\begin{definition}[Hipótese de tendências paralelas]\label{def:b3:difference-in-differences:parallel-trends}
+\index{hipótese de tendências paralelas}
+A \emph{hipótese de tendências paralelas} afirma que, sem o tratamento, a
+média do resultado do grupo tratado teria variado na mesma quantidade que a
+do grupo de comparação:
+$\E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1] = \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0]$.
+\end{definition}
+
+A hipótese permite que os dois grupos difiram em nível --- os restaurantes da
+Pensilvânia eram maiores que os de Nova Jérsei em fevereiro --- mas não na
+variação que teriam tido. É mais fraca do que a atribuição aleatória, e não é
+testável para o período que importa, o qual está depois do tratamento.
+
+\begin{proposition}[Diferenças em diferenças identifica o ATT]\label{prop:b3:difference-in-differences:att}
+Suponha que o grupo tratado não seja tratado no período 0 e seja tratado no período 1, o
+grupo de comparação não seja tratado em nenhum dos dois, e valham as tendências paralelas. Então a
+diferença populacional em diferenças é igual a $\tau = \E[Y_{i1}(1) - Y_{i1}(0) \mid
+D_i = 1]$.
+\end{proposition}
+
+\begin{proof}
+Os resultados observados são $Y_{i1}(1)$ para os tratados no período 1 e $Y_{it}(0)$ em
+todas as outras células. A diferença populacional em diferenças é, portanto,
+\[
+  \E[Y_{i1}(1) - Y_{i0}(0) \mid D_i = 1] - \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0].
+\]
+Somando e subtraindo $\E[Y_{i1}(0) \mid D_i = 1]$ no primeiro termo,
+ele se torna $\tau + \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1]$. Pelas tendências paralelas, a
+segunda parcela é igual à variação do grupo de comparação, que se cancela.
+\end{proof}
+
+A prova mostra o que o estimador entrega quando a hipótese falha: $\tau$
+mais a diferença entre as tendências não tratadas dos dois grupos. Toda ameaça a
+um desenho de diferenças em diferenças é uma razão pela qual essa diferença
+pode não ser zero.
+
+A \Cref{lst:b3:difference-in-differences:nsw} aplica o estimador a um
+programa de capacitação profissional dos anos 1970, a demonstração National Supported Work,
+cujos treinandos são comparados com uma grande amostra da
+pesquisa populacional. O programa ocorreu em 1976--1977, então 1975 é antes e 1978
+é depois.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/did_nsw.py}{1}{27}{A diferença em diferenças da renda média, depois o mesmo número como uma interação de MQO.}\label{lst:b3:difference-in-differences:nsw}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/did_nsw.txt}{Renda média em dólares do ano.}\label{out:b3:difference-in-differences:nsw}
+
+A renda dos treinandos subiu \usd{4817}, a da pesquisa subiu \usd{1196}, e a
+estimativa é \usd{3621}. % output: did_nsw
+A amostra da pesquisa ganhava nove vezes mais do que os treinandos em 1975; as
+tendências paralelas permitem isso, mas já sugerem que os dois grupos seguiam
+trajetórias diferentes. As rendas da pesquisa também são censuradas no topo: rendas acima de um teto (cerca de
+\usd{25000} nesses anos) são registradas no teto, o que mantém baixa a
+alta medida da pesquisa e, assim, infla a estimativa.
+% data: nsw('cps_controls') maxima 25,244 (1975) and 25,565 (1978), held by 3,007 and 4,145 people; psid_controls maxima above 120,000 That is part of why it is
+Ela é duas vezes a resposta experimental; a \cref{lst:b3:difference-in-differences:lalonde}
+repete a comparação com a segunda pesquisa, cujas rendas não são censuradas no topo.
+
+\section{Tendências paralelas, e como examiná-las}\label{sec:b3:difference-in-differences:parallel}
+
+Duas formas de evidência pesam sobre a hipótese. A primeira é o período
+anterior ao tratamento: se os dois grupos se moveram em paralelo por vários anos antes,
+é mais plausível que tivessem feito o mesmo depois. A segunda é uma
+comparação em que se sabe que a resposta é zero.
+
+\begin{definition}[Teste placebo]\label{def:b3:difference-in-differences:placebo}
+\index{teste placebo}
+Um \emph{teste placebo} aplica um estimador a um período, a um grupo ou a um resultado
+que o tratamento não poderia ter afetado; uma estimativa distante de zero revela uma
+falha nas hipóteses do desenho.
+\end{definition}
+
+Os dados do NSW permitem um teste direto do estimador, porque o programa foi um
+experimento randomizado: os candidatos foram designados por loteria ao programa ou
+a um grupo de controle, e a diferença nas rendas de 1978 entre os dois
+estima o efeito sem qualquer hipótese sobre tendências.
+
+\begin{record}[Teste de LaLonde sobre estimadores não experimentais]
+LaLonde (1986) descartou o grupo de controle do experimento e o substituiu por
+amostras de duas grandes pesquisas, como faria um avaliador sem experimento.
+Em seguida, perguntou se os estimadores da época --- regressão com controles,
+diferenças em diferenças, modelos de seleção --- recuperavam a
+resposta experimental. A maioria não recuperava, e as estimativas variavam muito conforme a
+amostra de comparação e a especificação. Dehejia e Wahba (1999) mostraram que, em um subconjunto
+da amostra, com dois anos de rendas anteriores, o pareamento cuidadoso chegou perto
+do benchmark; Smith e Todd (2005) mostraram que esse sucesso dependia do
+subconjunto. A lição se manteve: um estimador que funciona em um conjunto de dados
+pode falhar no seguinte, e o benchmark experimental é a única forma de saber.
+\end{record}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/lalonde_benchmark.py}{1}{25}{O benchmark experimental contra quatro estimadores, com cada pesquisa como grupo de comparação.}\label{lst:b3:difference-in-differences:lalonde}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/lalonde_benchmark.txt}{Efeitos sobre a renda de 1978, em dólares; erros padrão robustos entre parênteses.}\label{out:b3:difference-in-differences:lalonde}
+
+O experimento dá \usd{1794}. % output: lalonde_benchmark
+Uma comparação bruta com qualquer uma das pesquisas indica que o programa custou aos seus treinandos oito
+a quinze mil dólares: as amostras das pesquisas eram simplesmente muito mais ricas. A
+diferença em diferenças elimina essa diferença de nível e fica do lado certo
+de zero, mas em duas vezes o benchmark com a pesquisa populacional. Acrescentar controles
+a aproxima, para \usd{2264}; a regressão com dois anos de rendas anteriores
+fica abaixo do benchmark, em \usd{794}. % output: lalonde_benchmark
+Ninguém poderia ter escolhido entre esses números sem o experimento.
+
+Uma razão é um padrão que Ashenfelter (1978) encontrou em dados de capacitação: a
+renda de quem entra em um programa cai no ano ou nos dois anos antes de entrar, o
+que muitas vezes explica por que entram. Medida a partir do fundo dessa queda, a
+renda se recuperaria de qualquer modo, e essa recuperação é contada como efeito
+do programa. A renda dos treinandos caiu de 1974 a 1975, um pouco mais do que a
+das pesquisas (o \cref{exo:b3:difference-in-differences:6}). O teste
+capta apenas parte da queda, porque o programa selecionou pessoas que estavam
+desempregadas quando se candidataram.
+
+\begin{model}{Diferenças em diferenças}
+\assumes Sem o tratamento, os grupos tratado e de comparação teriam
+variado na mesma quantidade (tendências paralelas); o tratamento não afeta o
+grupo de comparação; nada mais que altere o resultado acontece a apenas um grupo
+na mesma data; a composição de cada grupo é estável.
+\predicts O resultado do grupo tratado se afasta da trajetória do grupo de comparação
+na data do tratamento, e não antes; datas, grupos e resultados placebo não mostram
+efeito.
+\tested Contra experimentos: nos dados do NSW, a estimativa com grupo de comparação de pesquisa
+é duas vezes a experimental; com controles, mais próxima. Suas previsões
+do período anterior são verificadas em toda aplicação cuidadosa por um \omterm{def:b3:difference-in-differences:event-study}{estudo de
+evento}.
+\breaks Quando as unidades são selecionadas para o tratamento por causa de um choque
+temporário (a queda de Ashenfelter), quando o grupo tratado já seguia uma tendência diferente,
+quando o tratamento transborda para o grupo de comparação e, na
+regressão de dois sentidos, quando o tratamento começa em datas diferentes e seu
+efeito muda ao longo do tempo (na \cref{sec:b3:difference-in-differences:staggered}).
+\end{model}
+
+\section{A forma de regressão e seus erros}\label{sec:b3:difference-in-differences:regression}
+
+\begin{proposition}[Diferenças em diferenças como regressão]\label{prop:b3:difference-in-differences:regression}
+Na regressão $Y_{it} = \kappa + \gamma D_i + \phi\, t + \tau D_i t + u_{it}$
+sobre as quatro células, com $t \in \{0, 1\}$, a estimativa de MQO de $\tau$ é igual
+ao \omterm{def:b3:difference-in-differences:did}{estimador de diferenças em diferenças}.
+\end{proposition}
+
+\begin{proof}
+A regressão tem quatro parâmetros e os dados têm quatro células, de modo que o MQO ajusta
+exatamente a média de cada célula: $\bar Y_{0,0} = \kappa$, $\bar Y_{1,0} = \kappa + \gamma$,
+$\bar Y_{0,1} = \kappa + \phi$ e $\bar Y_{1,1} = \kappa + \gamma +
+\phi + \tau$. Então $(\bar Y_{1,1} - \bar Y_{1,0}) - (\bar Y_{0,1} - \bar
+Y_{0,0}) = \tau$.
+\end{proof}
+
+A forma de regressão ganha seu
+lugar pelo que acrescenta: controles, mais períodos e grupos, e erros padrão.
+Os últimos exigem cuidado. Na listagem do NSW, cada pessoa aparece duas vezes, de
+modo que o erro padrão é agrupado por pessoa. Em aplicações de políticas, o tratamento costuma
+ser atribuído a poucos grupos --- dois estados, um punhado de províncias --- e
+os erros de todas as unidades de um grupo compartilham os choques do grupo. Agrupar por grupo
+é então a regra (veja a \cref{sec:b3:panel-data:clustering}), e com dois grupos
+isso é impossível: a comparação de um estado com outro tem, no fim das contas, um grau de
+liberdade para os choques de grupo, qualquer que seja o número de restaurantes consultados.
+
+\section{Estudos de evento}\label{sec:b3:difference-in-differences:event-study}
+
+\begin{definition}[Estudo de evento]\label{def:b3:difference-in-differences:event-study}
+\index{estudo de evento}
+Uma regressão de \emph{estudo de evento}, para unidades tratadas pela primeira vez em datas diferentes,
+substitui a única variável dummy de tratamento por uma dummy para cada tempo de evento $k$
+(períodos desde o primeiro tratamento da unidade), junto com efeitos de unidade e de período,
+e omite um período de referência, geralmente $k = -1$. Os coeficientes para $k < 0$
+(os leads) medem diferenças antes do tratamento; os de $k \ge 0$ (os
+lags), o efeito $k$ períodos depois.
+\end{definition}
+
+Um \omterm{def:b3:difference-in-differences:event-study}{estudo de evento} plota os leads e os lags com seus intervalos de confiança. Os
+leads são um \omterm{def:b3:difference-in-differences:placebo}{teste placebo} das tendências paralelas nos períodos em que isso pode ser
+verificado, e os lags mostram como o efeito se acumula ou se desvanece. O gráfico mostra
+um deles com dados simulados, nos quais metade das unidades tratadas adota no período 6 e
+metade no período 11, e um terço do grupo nunca adota.
+
+\begin{omchart}{Estudo de evento em uma implantação escalonada simulada: coeficiente estimado
+para cada período em relação à adoção, com intervalos de confiança de 95~\%
+agrupados por unidade (período de referência $k = -1$). Tracejado: o
+efeito verdadeiro, $0.5 + 0.1k$ a partir da adoção. 300 unidades, 16 períodos.}{dados simulados,
+o script com semente do capítulo}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=-5.5, xmax=5.5,
+  xtick={-5,...,5}, ymin=-0.3, ymax=1.2, xlabel={Períodos desde a adoção, $k$},
+  ylabel={Efeito sobre o resultado}, legend pos=north west,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[guide, domain=-5.5:5.5, samples=2, forget plot] {0};
+  \draw[guide] (axis cs:-0.5,-0.3) -- (axis cs:-0.5,1.2);
+  \addplot[omDef, only marks, mark=*, mark size=1.6pt,
+    error bars/.cd, y dir=both, y explicit]
+    table[x=k, y=est, y error plus expr=\thisrow{hi}-\thisrow{est},
+      y error minus expr=\thisrow{est}-\thisrow{lo}]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \addplot[omThm, only marks, mark=diamond*, mark size=2pt] table[x=k, y=true]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \legend{estimativa, efeito verdadeiro}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Os quatro leads ficam a poucos centésimos de zero, e todos os intervalos contêm
+zero; os lags sobem junto com o efeito verdadeiro. % figdata: event_study
+Leads planos não provam tendências paralelas após o tratamento, e um teste com
+pouco poder encontrará leads planos em dados nos quais as tendências divergem; mas leads
+crescentes ou decrescentes são evidência forte contra o desenho. Duas advertências. Se as
+unidades reagem antes do tratamento --- lojas que estocam produtos antes de um aumento de imposto
+anunciado para entrar em vigor ---, o período de referência $k = -1$ também é tratado e
+todos os coeficientes são deslocados (veja o \cref{exo:b3:difference-in-differences:10}). E a
+regressão que produziu este gráfico só é confiável porque o efeito era o
+mesmo para as duas coortes; a próxima seção mostra o que acontece quando não é.
+
+\section{Adoção escalonada}\label{sec:b3:difference-in-differences:staggered}
+
+\begin{definition}[Adoção escalonada]\label{def:b3:difference-in-differences:staggered}
+\index{adoção escalonada}
+Um tratamento tem \emph{adoção escalonada} quando as unidades o iniciam em datas
+diferentes e, uma vez tratadas, permanecem tratadas. Unidades que começam na mesma data formam
+uma coorte.
+\end{definition}
+
+Por anos, o estimador padrão para desenhos escalonados foi a regressão de \omterm{def:b3:panel-data:twfe}{efeitos fixos em
+dois sentidos} do \cref{ch:b3:panel-data}, $Y_{it} = a_i + \mu_t + \beta
+D_{it} + u_{it}$, com $D_{it} = 1$ a partir do momento em que a unidade $i$ é tratada. Seu coeficiente
+parece uma diferença em diferenças, e com uma única data de adoção ele é uma.
+Com várias, ele é uma mistura.
+
+\begin{proposition}[Efeitos fixos em dois sentidos como média ponderada]\label{prop:b3:difference-in-differences:bacon}
+Em um painel balanceado com \omterm{def:b3:difference-in-differences:staggered}{adoção escalonada}, o coeficiente de \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos}
+$\hat\beta$ é uma média ponderada, com pesos não negativos que somam
+um, de todas as estimativas de diferenças em diferenças de dois grupos e dois períodos que
+podem ser formadas a partir dos dados: cada coorte contra a nunca tratada; cada
+coorte anterior contra uma posterior antes de a posterior ser tratada; e cada
+coorte posterior contra uma anterior depois de a anterior ser tratada. Os
+pesos crescem com o tamanho dos grupos e com a variância da
+variável dummy de tratamento em cada comparação (Goodman-Bacon 2021).
+\end{proposition}
+
+\admitted
+A demonstração reescreve o coeficiente de \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos}, pelo
+teorema de Frisch--Waugh--Lovell, como uma razão de somas sobre pares de coortes; ela
+está no artigo de Goodman-Bacon.
+
+O último tipo de comparação é o problema. Quando a coorte posterior é tratada, a
+anterior serve como comparação, mas a própria anterior ainda
+está sendo tratada, e seu efeito pode ainda estar crescendo. Sua variação nesse período
+contém seu próprio efeito de tratamento, que é subtraído.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=0.75, yscale=0.6]
+  \foreach \t in {1,...,12} \node[font=\scriptsize] at (\t,-0.6) {\t};
+  \node[font=\footnotesize, anchor=east] at (0.4,2) {coorte inicial};
+  \node[font=\footnotesize, anchor=east] at (0.4,1) {coorte tardia};
+  \node[font=\footnotesize, anchor=east] at (0.4,0) {nunca tratada};
+  \fill[omDef!15] (0.5,1.7) rectangle (3.5,2.3);
+  \fill[omDef] (3.5,1.7) rectangle (12.5,2.3);
+  \fill[omThm!15] (0.5,0.7) rectangle (7.5,1.3);
+  \fill[omThm] (7.5,0.7) rectangle (12.5,1.3);
+  \fill[black!12] (0.5,-0.3) rectangle (12.5,0.3);
+  \draw[very thick, dashed] (7.5,0.5) rectangle (12.5,2.5);
+  \node[font=\footnotesize, align=center, anchor=south] at (10,2.55)
+    {comparação proibida: a variação da coorte tardia\\ menos a da coorte inicial,
+     cujo efeito ainda está crescendo};
+  \node[font=\scriptsize, white] at (8,2) {tratada};
+  \node[font=\scriptsize, white] at (10,1) {tratada};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:difference-in-differences:staggered}{Adoção escalonada} na \cref{lst:b3:difference-in-differences:bacon}:
+a coorte inicial é tratada a partir do período 4, a tardia a partir do período 8 (barras
+escuras). Nos períodos 8--12 os \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos} usam a coorte inicial, já
+tratada, como comparação para a tardia.}
+\end{omfigure}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/bacon.py}{1}{33}{\omterm{def:b3:panel-data:twfe}{Efeitos fixos em dois sentidos} contra comparações limpas, quando o efeito cresce com a exposição.}\label{lst:b3:difference-in-differences:bacon}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/bacon.txt}{Efeito verdadeiro: 1 por período de exposição.}\label{out:b3:difference-in-differences:bacon}
+
+O efeito médio verdadeiro sobre os tratados é 4.29; os \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos} informam
+2.55, % output: bacon
+um erro de cerca de 40~\% sem ruído amostral a culpar. Aqui o efeito de cada unidade é
+positivo e a estimativa é apenas pequena demais; em outros desenhos, as comparações ruins
+podem levá-la abaixo de zero (veja o \cref{exo:b3:difference-in-differences:8}).
+O remédio é fazer apenas comparações limpas: cada coorte contra unidades ainda não
+tratadas, a partir do último período não tratado da coorte. A última linha da listagem
+usa a comparação limpa mais simples, cada coorte contra as unidades nunca tratadas,
+4.24. % output: bacon
+Vários estimadores formalizam isso --- Callaway e Sant'Anna (2021) fazem a média das
+comparações coorte por período; de Chaisemartin e D'Haultf\oe uille (2020) usam as
+unidades cujo tratamento muda entre períodos consecutivos --- e diferem
+principalmente em quais comparações permitem e em como as ponderam. Um \omterm{def:b3:difference-in-differences:event-study}{estudo de evento}
+com um grupo nunca tratado e coeficientes separados para cada coorte é outro
+caminho limpo.
+
+\section{Controle sintético}\label{sec:b3:difference-in-differences:synthetic}
+
+Às vezes apenas uma unidade é tratada: um país se reunifica, um estado aprova uma
+lei do tabaco. Nenhum grupo de unidades não tratadas precisa seguir a tratada em
+paralelo, e escolher uma única comparação à mão convida a escolha que
+dá a resposta desejada.
+
+\begin{definition}[Controle sintético; grupo doador]\label{def:b3:difference-in-differences:synthetic-control}
+\index{controle sintético}\index{grupo doador}
+Para uma unidade tratada e um conjunto de unidades não tratadas, o \emph{grupo doador}, um
+\emph{controle sintético} é uma média ponderada dos doadores, com
+pesos não negativos que somam um, escolhida para que seu resultado antes do
+tratamento acompanhe o da unidade tratada o mais de perto possível. O efeito estimado
+em cada período posterior é a diferença entre a unidade tratada e seu
+controle sintético.
+\end{definition}
+
+\begin{proposition}[Pesos sintéticos]\label{prop:b3:difference-in-differences:synth}
+Dados os resultados pré-tratamento da unidade tratada $y_1 \in \mathbb R^{T_0}$ e
+os dos doadores $Y_0 \in \mathbb R^{T_0 \times J}$, os pesos sintéticos resolvem
+$\min_w \lVert y_1 - Y_0 w \rVert^2$ sujeito a $w_j \ge 0$ e $\sum_j w_j = 1$:
+um problema de mínimos quadrados sobre o simplexo, cuja solução existe e é um ponto
+do fecho convexo das trajetórias dos doadores mais próximo da trajetória tratada.
+\end{proposition}
+
+\admitted
+A existência segue porque o simplexo é compacto e a função objetivo é contínua;
+a solução é única quando as trajetórias dos doadores são afim-independentes. Na
+prática, as trajetórias costumam ser substituídas por médias pré-período do resultado e
+de preditores, ponderadas por uma segunda otimização externa; o problema interno tem
+a mesma forma.
+
+A restrição é a disciplina do método: nada de extrapolação além dos doadores,
+e pesos que o leitor possa inspecionar. Uma regressão com pesos irrestritos
+ajustaria o pré-período pelo menos tão bem, com pesos negativos para alguns
+países e pesos acima de um para outros.
+
+\begin{record}[Reunificação e renda da Alemanha Ocidental]
+Abadie, Diamond e Hainmueller (2015) construíram uma Alemanha Ocidental sintética a partir de
+dezesseis outros países ricos, ajustada pela renda por pessoa e seus preditores
+antes de 1990. Cinco receberam peso: Áustria 0.42, Estados Unidos 0.22,
+Japão 0.16, Suíça 0.11 e Países Baixos 0.09. % ledger: b3did:adh15.weights
+Depois de 1990, as duas trajetórias se separaram. Entre 1990 e 2003, o PIB per capita da
+Alemanha Ocidental ficou em média cerca de \usd{1600} por ano abaixo de seu \omterm{def:b3:difference-in-differences:synthetic-control}{controle sintético},
+cerca de 8~\% de seu nível de 1990, e em 2003 a Alemanha Ocidental sintética era cerca de
+12~\% mais rica que a real. % ledger: b3did:adh15.effect
+(Uma errata de 2025 dos autores informa os valores em dólares de poder de compra correntes
+em vez de constantes; os percentuais
+permanecem inalterados.) Os placebos que fingem que cada doador se reunificou em 1990 dão
+razões entre a diferença pós e pré-1990 todas abaixo da da Alemanha Ocidental, que é cerca de 16;
+ficar em primeiro de 17 por sorte tem chance de $1/17 = 0.059$. % ledger: b3did:adh15.placebo
+\end{record}
+
+A \Cref{lst:b3:difference-in-differences:synth} roda o método em uma região simulada
+e vinte doadores, todos conduzidos por dois fatores comuns com cargas diferentes, de modo
+que nenhum doador único se parece com a região tratada.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/synth_demo.py}{1}{30}{Pesos, ajuste pré-período, efeito e a posição no placebo.}\label{lst:b3:difference-in-differences:synth}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/synth_demo.txt}{Efeito verdadeiro $-2$ a partir do período 21.}\label{out:b3:difference-in-differences:synth}
+
+\begin{omchart}{Uma região simulada e seu controle sintético (quatro doadores concentram
+a maior parte do peso). A política começa no período 21; o efeito verdadeiro é $-2$.
+Vinte doadores conduzidos por dois fatores comuns.}{dados simulados, o script do capítulo
+com semente fixa}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=1, xmax=30,
+  xlabel={Período}, ylabel={Resultado}, ymin=7, ymax=16, legend pos=north west]
+  \draw[guide] (axis cs:20.5,7) -- (axis cs:20.5,16);
+  \addplot[omDef, very thick, no marks] table[x=t, y=treated] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \addplot[omThm, thick, dashed, no marks] table[x=t, y=synthetic] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \legend{região tratada, controle sintético}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Antes do período 21, as duas trajetórias são difíceis de distinguir: a raiz do erro
+quadrático médio da diferença é 0.26. Depois, a diferença média é $-1.68$ contra um $-2$ verdadeiro. % output: synth_demo
+A inferência usa placebos. Cada doador, por sua vez, é tratado como se tivesse sido
+tratado, constrói-se para ele um \omterm{def:b3:difference-in-differences:synthetic-control}{controle sintético} com os demais, e calcula-se a razão entre
+sua diferença pós-período e sua diferença pré-período. A razão da região tratada,
+6.8, é a maior entre as 21; % output: synth_demo
+se a política não tivesse feito nada, a chance de a unidade verdadeira ficar em primeiro
+por sorte é $1/21$, cerca de 0.05. Com menos doadores, nenhum resultado pode ser significativo
+a esse nível, qualquer que seja a diferença.
+
+\section{Exercícios}\label{sec:b3:difference-in-differences:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:1}
+Leia o gráfico de abertura.
+\begin{enumerate}
+\item Calcule a variação de cada estado de fevereiro a novembro e a
+diferença em diferenças a partir das médias impressas.
+\item Calcule a variação percentual de Novo Jersey em relação ao seu nível de fevereiro.
+\item Declare em uma frase o que a linha tracejada supõe.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:2}
+Os salários médios por hora (em dalens) em duas regiões de Brenland foram 20 e 24 em
+2023, e 21 e 26.5 em 2025. Somente a segunda região reduziu suas contribuições sobre a
+folha de pagamento em 2024.
+\begin{enumerate}
+\item Calcule a estimativa de diferenças em diferenças do efeito da redução da contribuição sobre os
+salários.
+\item Qual hipótese ela exige, e o que você examinaria para verificá-la?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:3}
+No gráfico de \omterm{def:b3:difference-in-differences:event-study}{estudo de evento} apresentado na \cref{sec:b3:difference-in-differences:event-study},
+leia o coeficiente em $k = 2$ e seu intervalo. O que você concluiria se os
+coeficientes pré-tratamento tivessem sido $-0.4$, $-0.3$, $-0.2$ e $-0.1$ em $k = -5, \dots, -2$?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:4}
+Descreva dois padrões de dados pré-tratamento que contrariam a \omterm{def:b3:difference-in-differences:parallel-trends}{hipótese de tendências paralelas},
+e um que não a contraria, mesmo que os dois grupos sejam diferentes.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:5}
+As vendas médias em dois grupos de lojas passam de 100 para 120 (grupo A, tratado) e de
+50 para 60 (grupo B, não tratado).
+\begin{enumerate}
+\item Calcule a diferença em diferenças em níveis e em logaritmos.
+\item Mostre que a \omterm{def:b3:difference-in-differences:parallel-trends}{hipótese de tendências paralelas} não pode valer simultaneamente em níveis e em logaritmos aqui, e
+explique como se escolheria entre elas.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:6}
+Use os dados do NSW para calcular uma diferença em diferenças placebo de 1974 a
+1975, ambos antes do programa, tomando cada pesquisa como grupo de comparação.
+\begin{enumerate}
+\item Relate a variação dos treinandos, a de cada pesquisa e as duas estimativas placebo
+com seus erros padrão.
+\item O que o resultado diz sobre as tendências paralelas, e o que ele não pode dizer?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:7}
+Trabalhadores entram em um programa de treinamento depois de um ano em que seus rendimentos caíram
+por razões temporárias. O avaliador mede a variação de seus rendimentos desse
+ano até dois anos após o programa, em comparação com um grupo de controle sem
+a queda. Em que direção a diferença em diferenças é enviesada? Como
+escolher um ano ``antes'' mais antigo ajudaria?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:8}
+Dois grupos de mesmo tamanho são observados nos períodos 1, 2 e 3. O grupo E é tratado
+a partir do período 2, o grupo L a partir do período 3; não há grupo que nunca seja tratado. O efeito
+sobre E é $\tau$ no período 2 e $\tau + \gamma$ no período 3 (aqui $\gamma$ é
+o crescimento do efeito); o efeito sobre L é $\tau$ no período 3.
+\begin{enumerate}
+\item Calcule a dummy de tratamento com dupla centralização em cada uma das seis células.
+\item Mostre que o coeficiente dos \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos} é igual a $\tau - \gamma/2$.
+\item Dê valores de $\tau$ e $\gamma$, ambos positivos, para os quais o
+coeficiente seja negativo. Qual célula recebe um peso negativo?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:9}
+Kestria eleva o imposto sobre vendas de combustíveis apenas em suas duas províncias ocidentais. Proponha
+um grupo placebo, um resultado placebo e uma data placebo para um
+estudo de diferenças em diferenças do efeito sobre as vendas de combustíveis, e diga o que
+cada um excluiria.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:10}
+Simule o desenho do gráfico de \omterm{def:b3:difference-in-differences:event-study}{estudo de evento}, mas suponha que as unidades reajam um período
+antes da adoção, com um efeito de 0.3 em $k = -1$.
+\begin{enumerate}
+\item Estime o \omterm{def:b3:difference-in-differences:event-study}{estudo de evento} com período de referência $k = -1$ e relate os
+coeficientes em $k = -3, -2, 0, 1, 2$.
+\item Estime novamente com período de referência $k = -2$. Explique a diferença.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:11}
+Uma região tratada tem resultados 4 e 6 em dois períodos pré-tratamento. Três doadores
+têm $(2, 4)$, $(6, 6)$ e $(4, 10)$.
+\begin{enumerate}
+\item Encontre os pesos do \omterm{def:b3:difference-in-differences:synthetic-control}{controle sintético} e verifique que eles reproduzem
+exatamente a trajetória pré-tratamento.
+\item Depois do tratamento, o resultado da região é 5 e os dos doadores são 3, 7
+e 9. Estime o efeito.
+\item Por que o método proíbe pesos negativos?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:12}
+Um estado institui um seguro-saúde para pessoas com 65 anos ou mais. Uma
+diferença em diferenças dos idosos desse estado em relação aos idosos de outros
+estados pode ser enviesada por choques de âmbito estadual que atingem os idosos de forma diferente.
+\begin{enumerate}
+\item Escreva o \omterm{def:b3:difference-in-differences:did}{estimador de diferenças em diferenças} tripla que também usa pessoas com menos de 65 anos
+nos dois tipos de estado.
+\item Enuncie a hipótese que ele exige e mostre que ela é mais fraca que a
+\omterm{def:b3:difference-in-differences:parallel-trends}{hipótese de tendências paralelas} apenas para os idosos.
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: o imposto de fronteira de Kestria}\label{sec:b3:difference-in-differences:problem}
+
+\begin{problem}[{Problema de fim de semana --- o imposto de fronteira de Kestria}]\label{pb:b3:difference-in-differences:border}
+Kestria (fictícia) tem doze províncias. Em 2019 elevou seu imposto sobre vendas nas
+três províncias ocidentais W1--W3, que fazem fronteira com Brenland, onde comprar ficou
+relativamente mais barato; em 2021 elevou o imposto nas três províncias orientais E1--E3;
+as seis províncias setentrionais N1--N6 mantiveram a alíquota antiga. Um estatístico tem o logaritmo das
+vendas anuais de 50 lojas em cada província, de 2014 a 2024, e calcula as tabelas
+abaixo. Os erros padrão são agrupados por província. % figdata: kestria_*
+
+\smallskip
+\noindent\begin{minipage}[t]{0.4\linewidth}
+\centering\small Log médio das vendas\par\smallskip
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/group/.style={column name={Grupo}, column type=l, string replace={north}{norte}, string replace={west}{oeste}},
+  columns/y2018/.style={column name={2018}, string type=false, numeric type, fixed, precision=4, zerofill},
+  columns/y2020/.style={column name={2020}, string type=false, numeric type, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_means.csv}
+
+\medskip
+Sintético W1\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/donor/.style={column name={Doador}, string type, column type=l},
+  columns/weight/.style={column name={Peso}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Oeste contra norte\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/k/.style={column name={$k$}, int detect},
+  columns/est/.style={column name={Coef.}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={e.p.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_event.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Diferença, W1 menos sintético\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/year/.style={column name={Ano}, int detect, /pgf/number format/set thousands separator={}},
+  columns/gap/.style={column name={Diferença}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth_gap.csv}
+\end{minipage}
+
+\smallskip
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/estimator/.style={column name={Estimador do efeito do imposto}, string type, column type=l, string replace={clean comparisons with the north}{comparações válidas com o norte}, string replace={true average effect}{verdadeiro efeito médio}, string replace={two by two (2018 and 2020)}{dois a dois (2018 e 2020)}, string replace={two-way fixed effects (all provinces)}{efeitos fixos de duas vias (todas as províncias)}},
+  columns/est/.style={column name={Estimativa}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={e.p.}, fixed, precision=4, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_estimates.csv}
+\end{center}
+O \omterm{def:b3:difference-in-differences:event-study}{estudo de evento} usa apenas as lojas do oeste e do norte, com efeitos fixos de loja e de ano
+e $k = -1$ (2018) como referência. O estimador ``limpo'' calcula a média, sobre
+cada província tratada e cada ano, a variação da província desde seu último ano não tratado
+menos a variação do norte. Os dados são fictícios, de modo que o efeito médio verdadeiro sobre
+as observações loja-ano tratadas é conhecido: ele está na última linha.
+
+\medskip\noindent\textbf{Parte I --- dois grupos, dois anos.}
+\begin{enumerate}
+\item A partir da tabela de médias, calcule a variação de cada grupo
+de 2018 a 2020 e a diferença em diferenças.
+\item Converta-a em variação percentual das vendas.
+\item Dê um intervalo de confiança de 95~\% com o erro padrão agrupado por clusters.
+\item Em quantos clusters se apoia o erro padrão? Por que isso é motivo de preocupação?
+\item A média do oeste já estava abaixo da do norte em 2018. Isso ameaça
+a estimativa?
+\item Cite um evento de 2019--2020, diferente do imposto, que enviesaria essa
+estimativa, e diga em qual direção.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- o estudo de evento.}
+\begin{enumerate}[resume]
+\item Calcule a estatística $t$ de cada defasagem anterior. O que as defasagens anteriores sugerem?
+\item O coeficiente em $k = 1$ é igual à diferença em diferenças da Parte I.
+Explique por quê.
+\item Descreva a trajetória das defasagens de $k = 0$ a $k = 5$ e dê uma razão
+econômica pela qual um efeito sobre as compras transfronteiriças poderia crescer ao longo de dois ou
+três anos.
+\item A defasagem em $k = 4$ tem um erro padrão maior que as demais. Por que estimativas
+distantes do evento poderiam ser mais ruidosas?
+\item Suponha que os consumidores tivessem ficado sabendo do imposto em meados de 2018 e feito estoque
+antes dele. O que aconteceria com os coeficientes, dado o ano de referência?
+\item Por que esse \omterm{def:b3:difference-in-differences:event-study}{estudo de evento} deixa de fora as províncias do leste?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- a extensão para o leste.}
+\begin{enumerate}[resume]
+\item Quais comparações a regressão de \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos} sobre todas as doze
+províncias faz? Nomeie os três tipos.
+\item Qual delas é uma comparação proibida, e por que ela enviesa a estimativa
+em direção a zero neste caso?
+\item Calcule o viés dos \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos} como porcentagem do efeito verdadeiro.
+\item O estimador limpo fica a menos de 0.001 da verdade. Quais comparações
+ele evita?
+\item Compare os erros padrão das estimativas de duas por dois e de dois sentidos.
+O menor deles é razão para preferir os \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois sentidos}?
+\item Se o efeito tivesse sido constante desde o primeiro ano, os \omterm{def:b3:panel-data:twfe}{efeitos fixos em dois
+sentidos} teriam sido enviesados? Explique.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- uma província.}
+\begin{enumerate}[resume]
+\item Verifique que os pesos sintéticos de W1 somam um e diga quantos
+doadores recebem peso.
+\item Calcule a raiz do erro quadrático médio da diferença no período de 2014 a 2018.
+\item Calcule a diferença média no período de 2021 a 2024 e compare-a com as defasagens do
+\omterm{def:b3:difference-in-differences:event-study}{estudo de evento} do oeste para os mesmos anos.
+\item Dê uma razão pela qual o efeito em W1 pode ser maior que o da província média do
+oeste.
+\item Calcule a raiz do erro quadrático médio da diferença no período de 2019 a 2024 e a razão entre o
+valor do período posterior e o do período anterior.
+\item Com seis doadores, qual é o menor valor-$p$ que um \omterm{def:b3:difference-in-differences:placebo}{teste placebo} de postos
+pode dar? Um posto 1 em 7 é evidência forte?
+\item Por que o \omterm{def:b3:difference-in-differences:synthetic-control}{grupo doador} deve excluir as províncias do leste?
+\item Enuncie os resultados do problema: o efeito do imposto sobre as vendas das lojas do oeste
+segundo cada um dos quatro estimadores, e qual deles deve ser reportado.
+\end{enumerate}
+\end{problem}

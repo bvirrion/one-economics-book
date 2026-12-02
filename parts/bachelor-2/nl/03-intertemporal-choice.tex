@@ -1,0 +1,697 @@
+\chapter{Intertemporele keuze}\label{ch:b2:intertemporal-choice}
+
+Het inkomen komt in het midden van het leven in één keer binnen: weinig aan het begin van de loopbaan, het meest in de veertig en
+vijftig, veel minder met pensioen. De uitgaven hoeven dat niet te volgen. Een huishouden kan jong lenen, in de bloeitijd sparen en oud
+zijn spaargeld aanspreken, en de theorie in dit hoofdstuk zegt dat een geduldig
+huishouden dat met een eerlijke rentevoet te maken heeft, zijn consumptie veel gelijkmatiger spreidt dan zijn inkomen.
+De grafiek zet de twee naast elkaar voor de Verenigde Staten, per leeftijdsgroep.
+
+\begin{openingchart}{Inkomen na belasting en uitgaven van Amerikaanse huishoudens naar leeftijd van de
+  referentiepersoon, 2023, in duizenden dollar per jaar: één punt per leeftijdsgroep, geplaatst op de gemiddelde
+  leeftijd van de groep. Uitgaven zijn de gemiddelde jaarlijkse bestedingen uit de enquête minus persoonlijke verzekeringen en pensioenen
+  (pensioenbijdragen zijn sparen en bijdragen aan de Social Security een belasting: geen van beide is consumptie).}{U.S. Bureau of Labor
+  Statistics, Consumer Expenditure Surveys, Tabel 1300 (leeftijd van de referentiepersoon), 2023}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=15, xmax=88, ymin=0, ymax=130, xtick={20,30,...,80},
+    xlabel={Gemiddelde leeftijd van de referentiepersoon (jaar)}, ylabel={Duizenden dollar per jaar},
+    legend pos=north east, height=0.55\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=age, y=income_after]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=age, y=spending]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \legend{Inkomen na belasting, Uitgaven}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De uitgaven stijgen wel, maar minder sterk dan het inkomen: van de jongste groep tot de groep van 45--54 jaar wordt het inkomen na belasting
+% figdata: ce_summary (peak_income_ratio 2.26, peak_spending_ratio 1.85)
+met 2.26 vermenigvuldigd en de uitgaven met 1.85. In de oudste groep bedragen de uitgaven 102 procent van het inkomen,
+% figdata: ce_age (ratio 1.023 for 75 and older)
+tegenover 71 procent bij 35--54 jaar. Maar de uitgaven stijgen en dalen nog steeds mee met het inkomen, veel meer dan een vlak
+% figdata: ce_age (ratio 0.713)
+plan zou toelaten. Dit hoofdstuk bouwt het model dat het vlakke plan voorspelt, en onderzoekt wat dat plan ombuigt
+(ongeduld, de rentevoet, grenzen aan het lenen), en toetst een tweede model waarin mensen
+ongeduldig zijn op een manier die verandert naarmate de datum van een keuze nadert.
+
+\begin{recall}
+Uit het boek voor leerjaar 1: de budgetrestrictie over twee perioden, sparen als het verschil tussen inkomen en
+consumptie, en de reële rentevoet als de prijs van consumptie vandaag in termen van consumptie
+morgen. Uit de schoolboeken: de contante waarde, $\sum_t m_t/(1+r)^t$. Uit
+\cref{ch:b2:expected-utility}: CRRA-nutsfunctie, $u(c) = c^{1-\gamma}/(1-\gamma)$, of $\ln c$ als $\gamma
+= 1$.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b2:intertemporal-choice:symbols}
+Perioden zijn $t = 0, 1, \dots, T - 1$; in periode $t$ verdient een huishouden inkomen $m_t$, consumeert $c_t$
+en eindigt de periode met vermogen $b_t$ (negatief wanneer het schuld heeft). De reële rentevoet $r$ is
+in elke periode dezelfde. $\beta$ is de \omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor}, $\rho$ de \omterm{def:b2:intertemporal-choice:time-preference}{tijdsvoorkeursvoet}, $\gamma$ de
+CRRA-coëfficiënt, $\mathcal{M}$ de contante waarde van het levenslange inkomen, $\bar B$ een leengrens, en
+$\varphi$ de factor van de \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} uit \cref{sec:b2:intertemporal-choice:consistency}.
+\end{notation}
+
+\section{Disconteren en tijdsscheidbaar nut}\label{sec:b2:intertemporal-choice:discounting}
+
+Een huishouden kiest een volledig plan van consumptie $(c_0, c_1, \dots, c_{T-1})$. De eenvoudigste manier om
+plannen te rangschikken is het nut van elke periode op te tellen, met minder gewicht voor latere perioden.
+
+\begin{definition}[Disconteringsfactor]\label{def:b2:intertemporal-choice:discount-factor}
+Een huishouden met \emph{exponentiële disconteringsvoet} rangschikt consumptieplannen volgens
+\[
+U_0 = \sum_{t=0}^{T-1} \beta^{t}\, u(c_t), \qquad 0 < \beta \le 1,
+\]
+waarbij $u$ stijgend en concaaf is. Het getal $\beta$ is zijn
+\emph{disconteringsfactor}\index{disconteringsfactor}: één eenheid nut een periode later is nu $\beta$ eenheden waard.
+\end{definition}
+
+\begin{definition}[Tijdsvoorkeursvoet]\label{def:b2:intertemporal-choice:time-preference}
+De \emph{tijdsvoorkeursvoet}\index{tijdsvoorkeursvoet} $\rho$ wordt gedefinieerd door $\beta = 1/(1 +
+\rho)$. Het is de voet waarmee het huishouden nut disconteert, zoals $r$ de voet is waarmee de markt
+geld disconteert.
+\end{definition}
+
+Het model maakt twee sterke aannames. Nut is \emph{tijdsscheidbaar}: wat een huishouden uit
+consumptie dit jaar haalt, hangt niet af van wat het vorig jaar consumeerde (geen gewoonten). En het gewicht van een
+periode hangt alleen af van de afstand tot vandaag, via dezelfde factor $\beta$ voor elke extra periode.
+Zie \cref{sec:b2:intertemporal-choice:consistency} voor wat de tweede aanname oplevert.
+
+Het huishouden kan lenen en uitlenen tegen de rentevoet $r$. Beginnend zonder vermogen verloopt het vermogen als
+\[
+b_t = (1 + r)\, b_{t-1} + m_t - c_t, \qquad b_{-1} = 0,
+\]
+en het mag niet met schulden overlijden: $b_{T-1} \ge 0$.
+
+\begin{proposition}[Intertemporele budgetrestrictie]\label{prop:b2:intertemporal-choice:budget}
+Een plan voldoet aan de periodebeperkingen met $b_{T-1} = 0$ dan en slechts dan als
+\[
+\sum_{t=0}^{T-1} \frac{c_t}{(1 + r)^{t}} = \sum_{t=0}^{T-1} \frac{m_t}{(1 + r)^{t}} = \mathcal{M}.
+\]
+De contante waarde van de consumptie is gelijk aan de contante waarde van het inkomen. Met $b_{T-1} \ge 0$ is het linkerlid
+hoogstens $\mathcal{M}$, en een huishouden wiens nut met consumptie stijgt, laat niets over.
+\end{proposition}
+
+\begin{proof}
+Deel de periodebeperking door $(1 + r)^{t}$:
+$b_t/(1 + r)^{t} - b_{t-1}/(1 + r)^{t-1} = (m_t - c_t)/(1 + r)^{t}$. Door te sommeren over $t = 0, \dots, T - 1$,
+het linkerlid valt weg tot $b_{T-1}/(1 + r)^{T-1}$, dus $b_{T-1} \ge 0$ is $\sum_t (m_t - c_t)/(1 +
+r)^{t} \ge 0$, met gelijkheid precies wanneer $b_{T-1} = 0$. Als $b_{T-1} > 0$, verhoogt men $c_{T-1}$ met
+$b_{T-1}$ houdt elke restrictie in stand en verhoogt het nut.
+\end{proof}
+
+De timing van het inkomen telt dus alleen via $\mathcal{M}$, de levenslange middelen van het huishouden: twee
+inkomensprofielen met dezelfde contante waarde staan dezelfde consumptieplannen toe, zolang het huishouden
+vrij kan lenen. In \cref{sec:b2:intertemporal-choice:borrowing} vervalt die voorwaarde.
+
+\section{De Euler-vergelijking}\label{sec:b2:intertemporal-choice:euler}
+
+\begin{definition}[Euler-vergelijking]\label{def:b2:intertemporal-choice:euler-equation}
+De \emph{Euler-vergelijking}\index{Euler-vergelijking} van een consumptieplan is de voorwaarde voor elk paar
+van opeenvolgende perioden,
+\[
+u'(c_t) = \beta\,(1 + r)\, u'(c_{t+1}).
+\]
+Eén eenheid consumptie op $t$ opgeven kost $u'(c_t)$; gespaard levert die $1 + r$ eenheden op bij $t + 1$,
+ter waarde van $\beta(1 + r)u'(c_{t+1})$ in het nut van vandaag. In het optimum zijn de twee gelijk.
+\end{definition}
+
+\begin{proposition}[Het optimale plan]\label{prop:b2:intertemporal-choice:euler}
+Neem aan dat $u$ strikt stijgend, strikt concaaf en differentieerbaar is, met $u'(c) \to \infty$ voor $c \to
+0$. Een plan maximaliseert $U_0$ onder de intertemporele budgetrestrictie dan en slechts dan als het
+voldoet aan de restrictie met gelijkheid en aan de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} voor $t = 0, \dots, T - 2$.
+\end{proposition}
+
+\begin{proof}
+De lagrangiaan is $\sum_t \beta^{t} u(c_t) + \lambda\bigl(\mathcal{M} - \sum_t c_t/(1 + r)^{t}\bigr)$.
+Omdat $u'$ nabij nul onbegrensd is, is elke $c_t$ positief in het optimum, en de
+eerstegraadsvoorwaarden zijn $\beta^{t} u'(c_t) = \lambda(1 + r)^{-t}$ voor elke $t$. Door de voorwaarde voor $t +
+1$ door die voor $t$ te delen levert $\beta\,u'(c_{t+1})/u'(c_t) = 1/(1 + r)$ op, de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking}. Omgekeerd,
+de doelfunctie strikt concaaf is en de restrictie lineair, zodat een plan dat aan de restrictie en
+aan de eerstegraadsvoorwaarden (met $\lambda = u'(c_0)$) voldoet, het unieke maximum is.
+\end{proof}
+
+De \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} legt de \emph{helling} van het plan vast, de groei van de consumptie van de ene periode naar de
+volgende periode; het budget legt het \emph{niveau} vast. Bij CRRA-nut heeft de helling een gesloten vorm.
+
+\begin{corollary}[Consumptiegroei onder CRRA]\label{cor:b2:intertemporal-choice:crra-growth}
+Als $u(c) = c^{1-\gamma}/(1 - \gamma)$ (of $\ln c$), dan
+\[
+\frac{c_{t+1}}{c_t} = \bigl(\beta(1 + r)\bigr)^{1/\gamma}, \qquad \ln\frac{c_{t+1}}{c_t} =
+\frac{\ln(1 + r) - \ln(1 + \rho)}{\gamma} \approx \frac{r - \rho}{\gamma}.
+\]
+Consumptie groeit wanneer de marktrente hoger is dan de \omterm{def:b2:intertemporal-choice:time-preference}{tijdsvoorkeursvoet}, daalt wanneer ze lager is,
+en groeit sneller naarmate $\gamma$ kleiner is.
+\end{corollary}
+
+\begin{proof}
+$u'(c) = c^{-\gamma}$, dus luidt de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} $c_t^{-\gamma} = \beta(1 + r)c_{t+1}^{-\gamma}$; neem
+de macht $1/\gamma$ en de logaritmen, en gebruik $\ln(1 + x) \approx x$ voor kleine $x$.
+\end{proof}
+
+\begin{definition}[Intertemporele substitutie-elasticiteit]\label{def:b2:intertemporal-choice:eis}
+De \emph{intertemporele substitutie-elasticiteit}\index{intertemporele substitutie-elasticiteit}
+(EIS) is de procentuele verandering van de verhouding $c_{t+1}/c_t$ die wordt veroorzaakt door een stijging van één procent in de bruto
+rentevoet $1 + r$, langs de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking}. Volgens \cref{cor:b2:intertemporal-choice:crra-growth} is
+deze gelijk aan $1/\gamma$ bij CRRA-nut.
+\end{definition}
+
+Dus koppelt CRRA twee heel verschillende zaken aan elkaar: de \omterm{def:b2:expected-utility:risk-aversion}{risicoaversie} over toestanden, zoals in
+\cref{ch:b2:expected-utility}, gemeten door $\gamma$, en de weerzin om de consumptie over de tijd te
+laten veranderen, gemeten door $1/\gamma$. Een huishouden dat zich tegen gokken verzet, moet in dit model ook
+ongelijke consumptie over de tijd afwijzen. Niets in het empirisch bewijs dwingt die twee aan elkaar te koppelen; het model
+koppelt ze om het model hanteerbaar te houden.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56,77.14}, xticklabels={20,
+    39.6, 77.1}, ytick={39.46,60,81}, yticklabels={39.5,60,81},
+    xlabel={Consumptie nu, $c_0$ (duizenden)}, ylabel={Consumptie volgend jaar, $c_1$ (duizenden)},
+    width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \draw[guide] (axis cs:20,0) -- (axis cs:20,60) -- (axis cs:0,60);
+  \draw[guide] (axis cs:39.56,0) -- (axis cs:39.56,39.46) -- (axis cs:0,39.46);
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[eqpoint] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small] at (axis cs:39.56,39.46) {$A$};
+  \draw[->, omDef] (axis cs:66,52) -- (axis cs:66.5,12);
+  \node[anchor=south, font=\footnotesize, omDef] at (axis cs:66,52) {budgetlijn, helling $-(1+r)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Twee perioden, $u = \ln$, $\beta = 0.95$, $r = 5$ procent. Een student verdient nu 20 en volgend
+jaar 60 (duizenden dalen; punt $E$). De middelen over de hele levensduur bedragen $20 + 60/1.05 = 77.1$. Het beste plan
+$A$ ligt waar een indifferentiecurve de budgetlijn raakt: daar is de helling van de curve,
+$-u'(c_0)/(\beta u'(c_1))$ gelijk aan $-(1 + r)$, en dat is de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking}. Omdat $\beta(1 + r) =
+0.9975$, is het plan bijna vlak; de student leent nu 19.6.}
+\end{omfigure}
+
+\section{Consumptieafvlakking}\label{sec:b2:intertemporal-choice:smoothing}
+
+\begin{definition}[Consumptieafvlakking]\label{def:b2:intertemporal-choice:smoothing}
+Een huishouden past \emph{consumptieafvlakking}\index{consumptieafvlakking} toe wanneer het door lenen en sparen
+gebruikt om zijn consumptiepad minder te laten schommelen dan zijn inkomenspad: het consumeert meer dan zijn
+inkomen wanneer het inkomen laag is en minder wanneer het hoog is.
+\end{definition}
+
+\begin{proposition}[Vlakke consumptie]\label{prop:b2:intertemporal-choice:flat}
+Als $\beta(1 + r) = 1$, is het optimale plan vlak, ongeacht het inkomensprofiel en ongeacht het
+(strikt concaaf) nut:
+\[
+c_t = \bar c = \frac{\mathcal{M}}{\sum_{t=0}^{T-1}(1 + r)^{-t}} \quad\text{voor elke } t.
+\]
+Een verandering van het inkomen in één enkele periode verandert de consumptie in elke periode, met hetzelfde bedrag, en met
+veel minder dan de inkomensverandering.
+\end{proposition}
+
+\begin{proof}
+Bij $\beta(1 + r) = 1$ luidt de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} $u'(c_t) = u'(c_{t+1})$; $u'$ is strikt dalend, dus
+$c_t = c_{t+1}$. De budgetrestrictie geeft dan $\bar c\sum_t (1 + r)^{-t} = \mathcal{M}$. Een stijging
+$\Delta$ in $m_s$ verhoogt $\mathcal{M}$ met $\Delta/(1 + r)^{s}$ en dus elke $c_t$ met dat bedrag
+gedeeld door $\sum_t (1 + r)^{-t}$, en dat is groter dan één wanneer $T > 1$.
+\end{proof}
+
+De onderstaande listing werkt een heel leven uit. Elke periode is een decennium, dus de rente over een periode
+is 48 procent (ongeveer 4 procent per jaar); het inkomen stijgt tot een piek in het vierde decennium en daalt in het
+zesde. Het programma bepaalt het consumptiepad uit de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} en het budget, en volgt daarna
+het vermogen decennium na decennium.
+
+\omcode{code/bachelor-2/03-intertemporal-choice/listings/life_plan.py}{1}{26}{Een leven van zes decennia:
+de groei van de consumptie uit de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking}, het niveau uit het budget, en daarna het vermogen.}
+\label{lst:b2:intertemporal-choice:life-plan}
+
+\omoutput{code/bachelor-2/03-intertemporal-choice/outputs/life_plan.txt}{Een geduldig huishouden en een
+ongeduldig huishouden, bij hetzelfde inkomen.}\label{out:b2:intertemporal-choice:life-plan}
+
+Bij $\beta(1 + r) = 1$ is de consumptie vlak op 28.3 duizend dalen per jaar. Het huishouden leent in
+de eerste twee decennia, lost zijn schuld in het derde af, spaart in het vierde en vijfde, en besteedt zijn
+spaargeld in het laatste, en eindigt met niets. (Het model behandelt een decennium als één periode, dus het vermogen
+wordt per jaar van het decennium afgedrukt, net als het inkomen.) Het ongeduldige huishouden, met $\beta(1 + r) = 0.74$, leent meer als het jong is en laat
+zijn consumptie per decennium met 14 procent dalen, $0.74^{1/2} = 0.86$. Geen van beide paden volgt het bultvormige verloop van
+het inkomen. Beide zijn wat het model voorspelt voor een huishouden dat tegen de marktrente kan lenen; de volgende
+twee paragrafen zeggen wat er verandert als dat niet kan, of wanneer de rentevoet beweegt.
+
+\begin{measure}[Uitgaven naar leeftijd in een uitgavenenquête]
+Een uitgavenenquête ondervraagt een steekproef van huishoudens (``consumenteneenheden'') over hun uitgaven en
+inkomen, en het bureau publiceert gemiddelden naar de leeftijd van de \emph{referentiepersoon}, het lid dat
+woning bezit of huurt. Om de openingsgrafiek als levenscyclus te lezen zijn drie voorzorgen nodig. Het is een
+dwarsdoorsnede: in 2023 zijn de huishoudens van 75 jaar ongeveer dertig jaar eerder geboren dan die van 45 jaar en
+hun inkomen in een andere economie verdiend, dus de grafiek vermengt leeftijd met geboortedatum. Huishoudens veranderen van grootte: een gemiddelde eenheid
+% ledger: b2:bls-ce-age-35-44, b2:bls-ce-age-75p
+heeft 3.4 personen bij 35--44 en 1.6 bij 75 en ouder, zodat de uitgaven per persoon veel vlakker verlopen dan de uitgaven
+per huishouden: van de jongste groep tot het hoogtepunt (55--64) stijgt het met een factor 1.48, tegenover 1.85 voor
+% figdata: ce_summary (peak_pp_spending_ratio 1.48)
+de eenheid tot het eigen hoogtepunt (45--54). En de ``uitgaven'' van de enquête bevatten pensioen- en socialezekerheidsbijdragen,
+die de grafiek weglaat: pensioenbijdragen zijn sparen en socialezekerheidsbijdragen een
+belasting, en geen van beide is consumptie.
+\end{measure}
+
+\begin{model}{Exponentiële disconteringsvoet en consumptieafvlakking}
+\assumes Een huishouden met een tijdsseparabele nutsfunctie en een constante \omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor} plant zijn hele leven,
+kent zijn inkomensprofiel en leent zowel op als uit tegen één rentevoet.
+\predicts De consumptie groeit met $(\beta(1 + r))^{1/\gamma}$, ongeacht het inkomensprofiel; ze is vlak wanneer
+$\beta(1 + r) = 1$; voorspelbare veranderingen in het inkomen bewegen de consumptie niet wanneer ze zich voordoen; plannen,
+eenmaal gemaakt, worden uitgevoerd.
+\tested Uitgavenenquêtes naar leeftijd (de openingsgrafiek van dit hoofdstuk): de uitgaven variëren minder dan het inkomen,
+en de oudste huishoudens geven meer uit dan hun inkomen.
+\breaks De uitgaven stijgen en dalen nog steeds met het inkomen over de levenscyclus, meer dan afvlakking toestaat,
+waarvan huishoudensomvang en geboortecohorten een deel verklaren; huishoudens die niet kunnen lenen
+(zie \cref{sec:b2:intertemporal-choice:borrowing}); voorkeursomkeringen en de vraag naar commitment
+(zie \cref{sec:b2:intertemporal-choice:consistency}).
+\end{model}
+
+\section{De rentevoet}\label{sec:b2:intertemporal-choice:rate}
+
+Boek~1 toonde met twee perioden aan dat een stijging van de rentevoet een substitutie-effect heeft
+(consumptie vandaag wordt duurder, dus meer sparen) en een inkomenseffect (een spaarder is rijker, dus
+meer vandaag consumeren). Met een CRRA-nutsfunctie heeft de afweging een heldere uitkomst.
+
+\begin{proposition}[Sparen en de rentevoet]\label{prop:b2:intertemporal-choice:rate}
+Twee perioden, al het inkomen $m_0$ in periode 0, CRRA-nutsfunctie. De consumptie in de eerste periode is
+\[
+c_0 = \frac{m_0}{1 + \beta^{1/\gamma}(1 + r)^{1/\gamma - 1}} .
+\]
+Een stijging van $r$ verlaagt $c_0$ (verhoogt het sparen) als $\gamma < 1$, laat het ongewijzigd als $\gamma = 1$, en
+verhoogt $c_0$ (verlaagt het sparen) als $\gamma > 1$.
+\end{proposition}
+
+\begin{proof}
+De budgetrestrictie is $c_1 = (1 + r)(m_0 - c_0)$ en de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} $c_1 = (\beta(1 + r))^{1/\gamma}c_0$.
+Gelijkstelling levert $m_0 - c_0 = c_0\,\beta^{1/\gamma}(1 + r)^{1/\gamma - 1}$ op, waaruit $c_0$ volgt. De term $(1 +
+r)^{1/\gamma - 1}$ stijgt met $r$ wanneer $1/\gamma > 1$, blijft constant wanneer $\gamma = 1$, en daalt wanneer
+$1/\gamma < 1$; $c_0$ beweegt de andere kant op.
+\end{proof}
+
+De \omterm{def:b2:intertemporal-choice:eis}{intertemporele substitutie-elasticiteit} meet het substitutie-effect: wanneer ze groter is dan één,
+dan wint het. Bij een logaritmische nutsfunctie heffen de twee effecten elkaar precies op, en het huishouden consumeert
+een aandeel $1/(1 + \beta)$ van zijn vermogen, ongeacht de rentevoet. Komt er ook inkomen later binnen, dan
+verschijnt een derde effect: een hogere rentevoet verlaagt de contante waarde van toekomstig inkomen, het \emph{menselijk vermogen} van het huishouden,
+waardoor het armer wordt en het sparen opdrijft. Een stijging van de rentevoet verhoogt dus het sparen van een jong
+huishouden met het grootste deel van zijn inkomen nog voor zich, zekerder dan het sparen van een gepensioneerde die
+van zijn vermogen leeft. Hoe groot de EIS is, en dus hoeveel het sparen op de rentevoet reageert, is een empirische
+vraag die de geaggregeerde gegevens open laten; \cref{ch:b2:consumption} keert erop terug.
+
+\section{Leencontraintes}\label{sec:b2:intertemporal-choice:borrowing}
+
+Het afvlakken van een stijgend inkomensprofiel vereist lenen op basis van toekomstig inkomen, wat kredietverstrekkers kunnen weigeren:
+toekomstige verdiensten kunnen niet als onderpand worden verpand, en een lener kan mogelijk niet terugbetalen.
+
+\begin{definition}[Leencontrainte]\label{def:b2:intertemporal-choice:borrowing-constraint}
+Een \emph{leencontrainte}\index{leencontrainte} is een grens $b_t \ge -\bar B$ op de schuld die een
+huishouden aan het eind van elke periode mag hebben, met $\bar B \ge 0$; $\bar B = 0$ verbiedt lenen.
+\end{definition}
+
+\begin{proposition}[Euler-vergelijking met een leencontrainte]\label{prop:b2:intertemporal-choice:constrained}
+Onder een \omterm{def:b2:intertemporal-choice:borrowing-constraint}{leencontrainte} voldoet het optimale plan in elke periode aan
+\[
+u'(c_t) \ge \beta(1 + r)\, u'(c_{t+1}),
+\]
+met gelijkheid wanneer de grens aan het eind van periode $t$ niet bindend is ($b_t > -\bar B$). Wanneer die
+bindt, ligt de consumptie vandaag lager dan de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} verlangt: $c_t = m_t + (1 + r)b_{t-1} + \bar B$,
+en de consumptie beweegt met het huidige inkomen mee.
+\end{proposition}
+
+\begin{proof}
+Voeg aan de lagrangiaan van \cref{prop:b2:intertemporal-choice:euler} de multiplicatoren $\mu_t \ge 0$ van de
+periodebeperkingen $b_t + \bar B \ge 0$, uitgedrukt in $c_0, \dots, c_t$. Het verhogen van $c_t$ met één en
+het verlagen van $c_{t+1}$ met $1 + r$ laat elk later vermogen onveranderd en verlaagt alleen $b_t$, met één. Als
+$b_t > -\bar B$ zijn deze ruil en zijn omkering beide haalbaar, dus geen van beide mag het nut verhogen: gelijkheid. Als
+$b_t = -\bar B$ is alleen de omgekeerde ruil (minder nu, meer later) haalbaar, en die mag het nut niet
+verhogen: $\beta^{t}u'(c_t) \ge \beta^{t+1}(1 + r)u'(c_{t+1})$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56}, xticklabels={20,
+    39.6}, ytick={60,81}, xlabel={Consumptie nu, $c_0$ (duizenden)},
+    ylabel={Consumptie volgend jaar, $c_1$ (duizenden)}, width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:20, samples=2] {(77.142857 - x)*1.05};
+  \draw[omDef, very thick] (axis cs:20,60) -- (axis cs:20,0);
+  \addplot[omDef, thick, dashed, domain=20:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=14.5:60, samples=80] {60*(20/x)^(1/0.95)};
+  \addplot[black!50, thin, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[circle, draw=black!60, inner sep=0pt, minimum size=4pt] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small, black!60] at (axis cs:39.56,39.46) {$A$};
+  \node[anchor=west, font=\footnotesize, omDef] at (axis cs:21,8) {geen lenen: $c_0 \le m_0$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Dezelfde student wanneer niemand hem leent ($\bar B = 0$). De haalbare verzameling verliest het gestreepte
+deel van de budgetlijn, en het beste plan is het hoekpunt $E$: de student consumeert zijn inkomen. De
+indifferentiecurve door $E$ is daar steiler dan de budgetlijn ($u'(c_0)/(\beta u'(c_1)) = 60/(0.95
+\times 20) = 3.2$, tegen $1.05$): de student zou veel meer dan de marktrente betalen om te lenen. $A$
+is het plan dat het niet kan bereiken.}
+\end{omfigure}
+
+Een bindende grens verandert de voorspellingen. De consumptie volgt het huidige inkomen van huishoudens aan de
+grens, vooral jonge huishoudens wier inkomen zal stijgen; een voorspelbare stijging van het inkomen verhoogt hun consumptie
+wanneer die zich voordoet, niet eerder; en een lening, een overdracht of een belastingteruggave die vroeg binnenkomt, verhoogt hun
+uitgaven één op één. De grens kost ook iets, wat \cref{exo:b2:intertemporal-choice:12} meet:
+het aandeel van de middelen over de hele levensduur dat het huishouden zou willen opgeven om er vanaf te zijn.
+
+De huishoudenstelling van Brenland laat het extreme geval zien. Groepeert men de 2\,000 huishoudens naar de leeftijd van het
+hoofd, dan ligt de consumptie in elke leeftijdsklasse tussen 92 en 97 procent van het beschikbaar inkomen: ze volgt de
+% figdata: brenland_age (ratio 0.924 to 0.973)
+bult van het inkomen bijna precies. De fictieve huishoudens van Brenland gedragen zich alsof ieder van hen op
+zijn leengrens staat, of helemaal niet plant.
+
+\begin{omchart}{Huishoudenstelling van Brenland, 2025 (fictief): gemiddeld beschikbaar inkomen en gemiddelde
+  consumptie per leeftijdsklasse van het hoofd, duizenden dalen per jaar; 287 tot 370 huishoudens per klasse.}{Huishoudenstelling
+  van Brenland (fictieve gegevens, \texttt{households.csv})}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=20, xmax=80, ymin=0, ymax=35, xtick={25,34.5,44.5,54.5,64.5,74.5},
+    xticklabels={21--29,30--39,40--49,50--59,60--69,70--79}, xlabel={Leeftijd van het hoofd},
+    ylabel={Duizenden dalen per jaar}, legend style={at={(0.5,0.04)}, anchor=south}, legend columns=2,
+    height=0.45\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=mid, y=disposable]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=mid, y=consumption]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \legend{Beschikbaar inkomen, Consumptie}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{Tijdconsistentie}\label{sec:b2:intertemporal-choice:consistency}
+
+Een plan wordt vandaag gemaakt maar later uitgevoerd, door dezelfde persoon op latere data. Wil die latere persoon
+het nog steeds?
+
+\begin{definition}[Tijdconsistentie]\label{def:b2:intertemporal-choice:time-consistency}
+Voorkeuren zijn \emph{tijdconsistent}\index{tijdconsistentie} als een plan dat optimaal is op datum 0 de
+eigenschap heeft dat, op elke latere datum $t$, het restant ervan optimaal is voor het huishouden op $t$, gegeven
+wat het tot $t$ heeft gedaan. Een huishouden met tijdconsistente voorkeuren wil zijn plan nooit herzien
+wanneer er niets nieuws is geleerd.
+\end{definition}
+
+\begin{proposition}[Exponentiële disconteringsvoet is tijdconsistent]\label{prop:b2:intertemporal-choice:consistent}
+Bij exponentiële disconteringsvoet en strikt concave $u$ is het restant vanaf datum $t$ van het
+op datum 0 optimale plan het optimale plan op datum $t$, gegeven de bezittingen $b_{t-1}$.
+\end{proposition}
+
+\begin{proof}
+Men schrijft $U_0 = \sum_{k<t}\beta^{k}u(c_k) + \beta^{t}U_t$, met $U_t = \sum_{k\ge t}\beta^{k-t}u(c_k)$
+de doelfunctie op datum $t$. Zij $(c^*_k)$ het optimum op datum 0 en $b^*_{t-1}$ de bezittingen die het
+op $t$ achterlaat. De plannen vanaf $t$ die haalbaar zijn met $b^*_{t-1}$ zijn voor beide zelven hetzelfde. Als een
+haalbaar restant een hogere $U_t$ gaf dan $(c^*_k)_{k\ge t}$, dan zou het, aan
+$(c^*_k)_{k<t}$ gekoppeld, een hogere $U_0$ opleveren, omdat $\beta^{t} > 0$, wat in tegenspraak is met
+optimaliteit op datum 0. Het restant maximaliseert dus $U_t$; het maximum is uniek omdat $U_t$ strikt concaaf is.
+\end{proof}
+
+Het bewijs werkt omdat het gewicht dat het zelf op datum 0 aan periode $t + 1$ ten opzichte van periode $t$ geeft,
+$\beta^{t+1}/\beta^{t} = \beta$, gelijk is aan het gewicht dat het zelf op datum $t$ eraan geeft. Alleen
+exponentiële disconteringsvoet heeft die eigenschap (\cref{exo:b2:intertemporal-choice:10}). De eenvoudigste
+afwijking behoudt $\beta$ tussen twee toekomstige perioden, maar voegt een extra \omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor} toe tussen nu en
+alles wat later komt.
+
+\begin{definition}[Quasi-hyperbolische disconteringsvoet]\label{def:b2:intertemporal-choice:quasi-hyperbolic}
+Een huishouden met \emph{quasi-hyperbolische disconteringsvoet}\index{quasi-hyperbolische disconteringsvoet} rangschikt
+plannen op datum $t$ volgens
+\[
+U_t = u(c_t) + \varphi\sum_{k=1}^{T-1-t}\beta^{k}u(c_{t+k}), \qquad 0 < \varphi \le 1,\ 0 < \beta \le 1.
+\]
+Met $\varphi = 1$ is dit exponentiële disconteringsvoet.
+\end{definition}
+
+\begin{remark}
+Veel van de literatuur schrijft dit model met $\beta$ voor de factor van de \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} en $\delta$ voor de
+\omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor} op lange termijn, en noemt het het $\beta$--$\delta$-model. Dit boek houdt $\beta$ voor de
+\omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor} en $\delta$ voor afschrijving, dus de factor van de \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} is $\varphi$.
+\end{remark}
+
+\begin{definition}[Voorkeur voor het heden]\label{def:b2:intertemporal-choice:present-bias}
+Een huishouden heeft \emph{voorkeur voor het heden}\index{voorkeur voor het heden} als het het heden zwaarder weegt, ten opzichte van
+de toekomst, dan zijn eigen disconteren tussen twee toekomstige data impliceert; in het quasi-hyperbolische
+model als $\varphi < 1$.
+\end{definition}
+
+\begin{proposition}[Voorkeur voor het heden is tijdinconsistent]\label{prop:b2:intertemporal-choice:inconsistent}
+Met $\varphi < 1$ en een inwendig optimum voldoet het plan op datum 0 voor de perioden 1 en 2 aan $u'(c_1) =
+\beta(1 + r)u'(c_2)$, maar kiest het huishouden op datum 1 $u'(c_1) = \varphi\beta(1 + r)u'(c_2)$: het
+consumeert op datum 1 meer dan het had gepland.
+\end{proposition}
+
+\begin{proof}
+Op datum 0 zijn de gewichten op de perioden 1 en 2 $\varphi\beta$ en $\varphi\beta^2$, waarvan de verhouding
+$\beta$ is; het Euler-argument van \cref{prop:b2:intertemporal-choice:euler} tussen die twee perioden geeft de
+eerste vergelijking. Op datum 1 zijn de gewichten $1$ en $\varphi\beta$, waarvan de verhouding $\varphi\beta
+< \beta$ is. Omdat $u'$ dalend is, heeft de tweede vergelijking, met een kleinere rechterkant bij een gegeven
+$c_2$, een grotere $c_1$ nodig uit dezelfde middelen.
+\end{proof}
+
+Het duidelijkste symptoom is een \emph{preferentieomkering}. Bied \dal{100} op dag 10 of \dal{110} op dag
+11 aan, en neem voor de eenvoud $\beta = 1$ tussen de dagen, met $\varphi = 0.7$. Gezien vanaf dag 0 zijn beide data
+in de toekomst en dragen ze hetzelfde gewicht $0.7$: het latere, grotere bedrag wint, 77 tegen 70. Op
+dag 10 is het eerste bedrag nu en het tweede niet: 100 tegen 77, en het eerdere bedrag wint. Het
+huishouden kiest, en verandert dan van gedachten zonder nieuwe informatie.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.028cm]
+  \foreach \xo/\title/\a/\b in {0/{Gezien vanaf dag 0}/70/77, 6.4/{Gezien op dag 10}/100/77} {
+    \begin{scope}[xshift=\xo cm]
+      \draw[econ axes, <-] (0,115) -- (0,0) -- (5,0);
+      \fill[omDef!60] (1,0) rectangle (2,\a);
+      \fill[omThm!60] (3,0) rectangle (4,\b);
+      \node[above, font=\footnotesize] at (1.5,\a) {\a};
+      \node[above, font=\footnotesize] at (3.5,\b) {\b};
+      \node[below, font=\footnotesize, align=center] at (1.5,0) {\dal{100}\\dag 10};
+      \node[below, font=\footnotesize, align=center] at (3.5,0) {\dal{110}\\dag 11};
+      \node[font=\small] at (2.5,128) {\title};
+    \end{scope}
+  }
+  \node[font=\footnotesize, anchor=west] at (0.1,108) {waarde nu};
+\end{tikzpicture}
+
+{\small Een voorkeursomkering bij $\varphi = 0.7$ en $\beta = 1$ tussen dagen. Vanaf dag 0 worden de twee
+aanbiedingen beide met $0.7$ gedisconteerd, en \dal{110} op dag 11 is meer waard (77 tegenover 70). Op dag 10
+het eerste aanbod wordt niet meer gedisconteerd, en \dal{100} verslaat nu \dal{110} van morgen (100 tegenover 77).
+Bij exponentiële disconteringsvoet is de vergelijking op beide dagen dezelfde.}
+\end{omfigure}
+
+Wat het huishouden doet met zijn toekomstige zelven, hangt ervan af of het weet dat zij zullen afwijken. Een
+\emph{naïef} huishouden gelooft dat zijn toekomstige zelven het plan van vandaag zullen volgen; een \emph{gesofisticeerd}
+huishouden voorspelt hun keuzes correct en plant eromheen. Alleen het gesofisticeerde huishouden heeft een
+reden om zichzelf de handen te binden.
+
+\begin{definition}[Commitmentmechanisme]\label{def:b2:intertemporal-choice:commitment-device}
+Een \emph{commitmentmechanisme}\index{commitmentmechanisme} is een regeling, vrijwillig gekozen, die een deel van
+de toekomstige opties van een persoon wegneemt of duurder maakt: een spaarrekening waarop vóór een
+bepaalde datum niet kan worden getrokken, een contract dat geld rekent voor gemiste sessies, een deadline die vooraf is vastgesteld.
+\end{definition}
+
+\begin{proposition}[Wie betaalt voor commitment]\label{prop:b2:intertemporal-choice:commitment}
+Een huishouden met exponentiële disconteringsvoet betaalt nooit een positieve prijs voor een \omterm{def:b2:intertemporal-choice:commitment-device}{commitmentmechanisme} dat
+opties wegneemt. Een gesofisticeerd huishouden met \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} kan dat wel doen.
+\end{proposition}
+
+\begin{proof}
+Volgens \cref{prop:b2:intertemporal-choice:consistent} voeren de latere zelven van het exponentiële huishouden
+het plan van datum 0 uit, dat haalbaar is met of zonder het mechanisme; het wegnemen van opties kan alleen verkleinen wat
+haalbaar is, en een prijs verlaagt de middelen, dus daalt de nutswaarde. Voor de tweede bewering volstaat het om
+een geval te geven, dat \cref{exo:b2:intertemporal-choice:11} en het weekendprobleem uitwerken: het
+zelf van datum 1 consumeert meer dan het zelf van datum 0 wil (\cref{prop:b2:intertemporal-choice:inconsistent}),
+en een mechanisme dat het plan van datum 0 afdwingt, verhoogt de nutswaarde van het zelf van datum 0.
+\end{proof}
+
+Een vraag naar een \omterm{def:b2:intertemporal-choice:commitment-device}{commitmentmechanisme} tegen een positieve prijs weerlegt dus exponentiële disconteringsvoet, ongeacht de
+\omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor}; de volgende paragraaf rapporteert twee zulke waarnemingen.
+
+\section{Gemeten voorkeur voor het heden}\label{sec:b2:intertemporal-choice:measured}
+
+\begin{record}[Betalen om niet naar de sportschool te gaan]
+DellaVigna en Malmendier (2006) volgden de contractkeuzes en de dagelijkse aanwezigheid van 7\,752 leden van
+% ledger: b2:dm2006
+drie Amerikaanse fitnessclubs gedurende drie jaar. Leden die kozen voor een vast maandbedrag van meer dan \usd{70}
+kwamen gemiddeld 4.3 keer per maand: meer dan \usd{17} per bezoek, terwijl een kaart voor 10 bezoeken
+\usd{10} per bezoek kostte. Gemiddeld lieten zij \usd{600} van hun lidmaatschap onbenut. Maandelijkse leden waren ook
+17 procent vaker dan jaarlijkse leden geneigd om langer dan een jaar ingeschreven te blijven, hoewel het maandcontract
+meer kost, juist vanwege de optie om op te zeggen. De voornaamste verklaring van de auteurs is
+overmoed over toekomstige zelfbeheersing: leden die verwachten vaak te gaan en snel op te zeggen,
+en doen geen van beide. In de termen van dit hoofdstuk doet een naïef lid met \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} wat de gegevens laten zien.
+\end{record}
+
+\begin{record}[Inspanning vandaag of morgen]
+Augenblick, Niederle en Sprenger (2013) lieten 102 deelnemers een aantal saaie taken verdelen tussen twee
+% ledger: b2:ans2013-design
+momenten, over zeven weken: één keer per week vooraf, en opnieuw op de dag waarop het eerste moment was aangebroken. Op de
+dag verdeelden zij ongeveer 9 procent minder taken naar het heden dan zij een week eerder hadden gepland.
+% ledger: b2:ans2013-beta
+De geschatte factor voor \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} is $0.900$ (standaardfout $0.037$) voor inspanning, terwijl dezelfde
+deelnemers die kiezen tussen betalingen van geld $0.974$ laten zien (standaardfout $0.009$), vrijwel geen
+\omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden}. Toen zij gratis een mechanisme aangeboden kregen dat de kans vergrootte dat hun vooraf gemaakte verdeling telde,
+% ledger: b2:ans2013-commit
+59 procent van hen nam het aan, en juist degenen wier verdelingen \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} hadden laten zien, kozen het.
+Bijna niemand wilde er echter voor betalen: bij een prijs van 25 cent gaf 91 procent de voorkeur aan flexibiliteit.
+\end{record}
+
+\begin{model}{Quasi-hyperbolische disconteringsvoet}
+\assumes Een huishouden weegt elke toekomstige periode met een extra factor $\varphi < 1$ ten opzichte van het
+heden, en disconteert exponentieel tussen toekomstige periodes; het kan naïef of gesofisticeerd zijn ten aanzien van
+zijn toekomstige zelven.
+\predicts Voorkeursomkeringen naarmate een beloning nadert; plannen om te sparen, te sporten of te werken die niet
+worden uitgevoerd; een vraag naar \omterm{def:b2:intertemporal-choice:commitment-device}{commitmentmechanismen} onder gesofisticeerden, zelfs tegen een prijs.
+\tested Sportschoolcontracten en aanwezigheid (DellaVigna en Malmendier 2006); inspanning die vooraf en
+op de dag zelf is verdeeld, en de keuze voor commitment (Augenblick, Niederle en Sprenger 2013).
+\breaks De geschatte $\varphi$ hangt af van wat er gekozen wordt: duidelijk onder één voor inspanning, dicht bij
+één voor geld bij dezelfde mensen; en weinig mensen betalen een positieve prijs voor commitment in het
+inspanningsexperiment, dus de omvang van de vraag is klein.
+\end{model}
+
+De twee modellen zijn minder tegengesteld dan ze lijken. Exponentiële disconteringsvoet beschrijft de vorm van
+plannen op de lange termijn, en de voorspellingen ervan over consumptiegroei en de rentevoet zijn wat de rest van het
+boek gebruikt, in het hoofdstuk over activaprijzen en in de macroeconomische modellen. \omterm{def:b2:intertemporal-choice:present-bias}{Voorkeur voor het heden} beschrijft de
+kloof tussen plannen en uitvoering, die het zwaarst weegt waar kosten nu vallen en baten later.
+Geen van beide modellen zegt welke keuzes mensen \emph{zouden moeten} maken; elk voorspelt welke keuzes zij \emph{zullen}
+maken, en de hierboven genoemde records laten zien waar elke voorspelling opgaat.
+
+\section{Oefeningen}\label{sec:b2:intertemporal-choice:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:1}
+Een leerling zal dit jaar \dal{30000} verdienen, volgend jaar \dal{40000} en het jaar daarna \dal{50000}.
+De rentevoet is 4 procent. Bereken de contante waarde van deze inkomsten.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:2}
+Een huishouden leeft twee perioden, verdient $m_0 = \num{40000}$ en $m_1 = \num{42000}$ dalen, heeft $u = \ln$,
+$\beta = 0.95$ en kan lenen of uitlenen tegen $r = 5$ procent. Bereken $c_0$, $c_1$ en zijn sparen in periode 0.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:3}
+Lees de gegevens van de openingsgrafiek (de regels in het register, of de tabel van de bron van de grafiek). (a) Welk aandeel van
+zijn inkomen na belastingen besteedt de groep van 25 tot 34 jaar, en de groep van 75 jaar en ouder? (b) Uitgaven per
+persoon krijg je door te delen door het gemiddelde aantal personen in de eenheid: bepaal dit voor de jongste groep en voor de
+groep van 55 tot 64 jaar. (c) Welke vergelijking, per eenheid of per persoon, komt dichter bij wat \omterm{def:b2:intertemporal-choice:smoothing}{consumptieafvlakking} voorspelt?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:4}
+Noem twee waarnemingen die exponentiële disconteringsvoet zouden weerleggen, ongeacht de \omterm{def:b2:intertemporal-choice:discount-factor}{disconteringsfactor}. Leg vervolgens
+uit waarom een huishouden dat jong meer consumeert dan oud, het niet weerlegt.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:5}
+Een huishouden heeft CRRA-nutsfunctie met $\gamma = 2$, een \omterm{def:b2:intertemporal-choice:time-preference}{tijdsvoorkeursvoet} $\rho = 2$ procent, en
+wordt geconfronteerd met $r = 4$ procent. Bereken het groeipercentage van zijn consumptie, exact en met de benadering van
+\cref{cor:b2:intertemporal-choice:crra-growth}. Doe hetzelfde met $\gamma = 0.5$. Welk huishouden heeft
+de grotere EIS?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:6}
+Een huishouden heeft nu \dal{100000} en in de volgende periode niets, $\beta = 0.96$. De rentevoet stijgt van
+3 naar 6 procent. Voorspel het teken van de verandering in zijn sparen voor $\gamma = 2$, $1$ en $0.5$, en bereken daarna
+$c_0$ vóór en na de verandering in elk geval. Welk effect wint telkens?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:7}
+De student uit de figuren verdient nu \dal{20000} en volgend jaar \dal{60000}, met $u = \ln$, $\beta =
+0.95$, $r = 5$ procent. (a) Bereken zijn onbeperkte plan. (b) Niemand leent hem geld. Toon aan dat de grens
+bindend is door $u'(c_0)/u'(c_1)$ bij de eigendowment te vergelijken met $\beta(1 + r)$. (c) Wat consumeert hij?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:8}
+Data en Python. Laad de enquête van Brenland met \texttt{from country import load};
+\texttt{load("households")}. Groepeer de huishoudens naar de leeftijd van het hoofd in klassen van tien jaar vanaf 21,
+en bereken per klasse het gemiddelde beschikbare inkomen, de gemiddelde consumptie en hun verhouding. Schat consumptie op
+beschikbaar inkomen over de huishoudens heen met de kleinste kwadraten. Volgt consumptie het inkomen over de
+levenscyclus? Vergelijk het gemiddelde van de hoogste klasse met dat van de laagste, voor inkomen en voor consumptie, en zeg wat
+\omterm{def:b2:intertemporal-choice:smoothing}{consumptieafvlakking} zou voorspellen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:9}
+Een bank biedt een spaarrekening aan die een jaar lang niet aangesproken mag worden, tegen een vergoeding van \dal{20}. (a) Toon aan dat
+een huishouden met exponentiële disconteringsvoet hem nooit opent, wat $\beta$ ook is. (b) Een naïef huishouden met \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden}
+opent hem ook niet. Waarom niet? (c) Welke van de twee metingen van
+\cref{sec:b2:intertemporal-choice:measured} toont een vraag naar commitment, en tegen welke prijs?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:10}
+Laat een huishouden plannen op datum $t$ rangschikken volgens $\sum_{k\ge 0} D(k)\,u(c_{t+k})$, met $D(0) = 1$ en $D(k) >
+0$. Toon aan dat zijn voorkeuren \omterm{def:b2:intertemporal-choice:time-consistency}{tijdconsistent} zijn voor elke nutsfunctie $u$ en elk budget alleen als $D(k)
+= D(1)^{k}$: exponentiële disconteringsvoet is de enige tijdconsistente disconteringsvoet van deze vorm. (Vergelijk
+de marginale substitutievoet tussen de tijdstippen $t + k$ en $t + k + 1$ gezien vanuit datum 0 en vanuit datum
+$t$.)
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:11}
+Een huishouden heeft \dal{90000} om over drie perioden te besteden, geen rente ($r = 0$), $u = \ln$, $\beta = 1$
+en $\varphi = 0.5$. (a) Bereken wat het zelf van datum 1 consumeert van wat er over is, $W_1$. (b) Bereken de
+$c_0$ van het verfijnde zelf van datum 0, en het volledige pad. (c) Welke verdeling van $W_1$ zou het zelf van datum 0
+willen? (d) Toon aan dat een naïef zelf van datum 0 bij logaritmische nutsfunctie dezelfde $c_0$ kiest.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:12}
+Bereken voor de student uit \cref{exo:b2:intertemporal-choice:7} het aandeel $\lambda$ van
+zijn levensduurbronnen dat hem, zonder leengrens, hetzelfde nut zou geven als zijn beperkte plan. (Bij
+twee perioden en $u = \ln$ is het levensnut $(1 + \beta)\ln(\text{bronnen}) + $ een constante.) Druk
+de kosten van de grens uit in dalen van levensduurbronnen.
+\end{exercise}
+
+\section{Probleem: Een ingenieur in Brenmoor plant haar leven}\label{sec:b2:intertemporal-choice:problem}
+
+\begin{problem}[{Weekendprobleem --- een ingenieur in Brenmoor, de hoofdstad van Brenland, plant haar
+consumptie over drie fasen van haar leven: afvlakking, een leengrens, en een voorkeur voor het heden die een
+commitmentspaarrekening kan corrigeren}]
+\label{pb:b2:intertemporal-choice:1}
+Een ingenieur leeft drie perioden: jong, middelbare leeftijd en gepensioneerd. Zij verdient $m_0 = \num{24000}$, $m_1 =
+\num{60000}$ en $m_2 = \num{6000}$ dalen per periode, heeft $u = \ln$ en $\beta = 0.8$, en leent of
+spaart tegen $r = 25$ procent per periode. Rond bedragen af op de dichtstbijzijnde dal en nutswaarden op vier
+decimalen.
+
+\medskip
+\noindent\textbf{Deel I --- Budget en contante waarde.}
+\begin{enumerate}
+  \item Schrijf haar budget per periode uit, met vermogens $b_0$ en $b_1$ en $b_2 = 0$, en leid de
+        intertemporele budgetrestrictie af.
+  \item Bereken de contante waarde $\mathcal{M}$ van haar inkomen.
+  \item Bereken haar \omterm{def:b2:intertemporal-choice:time-preference}{tijdsvoorkeursvoet} en vergelijk die met $r$.
+  \item Als zij elke periode haar inkomen zou consumeren, wat zou haar levensnut dan zijn? Bereken de constante
+        consumptie $\bar c_h$ die hetzelfde nut geeft.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Eulervergelijking en afvlakking.}
+\begin{enumerate}[resume]
+  \item Schrijf de twee \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijkingen} uit en toon aan dat haar plan vlak is.
+  \item Bereken haar consumptie.
+  \item Bereken $b_0$ en $b_1$, en controleer dat $b_2 = 0$.
+  \item Hoeveel per periode levert afvlakking meer op dan het consumeren van haar inkomen, in constante consumptie?
+  \item De rentevoet stijgt naar 50 procent. Bereken de groeifactor van haar consumptie, de nieuwe
+        $\mathcal{M}$, en $c_0$, $c_1$, $c_2$.
+  \item Leent zij meer of minder als zij jong is na de stijging? Toon met $u = \ln$ aan dat $c_0 =
+        \mathcal{M}/(1 + \beta + \beta^2)$ bij elke rentevoet, en zeg welk effect van de rentevoet overblijft.
+  \item Zou haar plan bij $r = 25$ procent opnieuw veranderen als $\gamma$ 2 zou zijn in plaats van 1? Waarom?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- Een leengrens.}
+\begin{enumerate}[resume]
+  \item Banken lenen niet aan jongeren: $b_0 \ge 0$. Is de grens bindend?
+  \item Bereken haar beperkte plan.
+  \item Controleer de Euler-ongelijkheid van \cref{prop:b2:intertemporal-choice:constrained} tussen perioden
+        0 en 1, en de \omterm{def:b2:intertemporal-choice:euler-equation}{Euler-vergelijking} tussen 1 en 2.
+  \item Bereken haar levensnut met en zonder de grens.
+  \item Bereken de constante consumptie $\bar c$ die haar het beperkte nut geeft, de kosten van de
+        grens per periode, en de kosten ervan in dalen van levensduurbronnen.
+  \item Een kredietverstrekker biedt aan de grens op te heffen tegen een vergoeding van \dal{1000} in contante waarde. Gaat zij akkoord?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Voorkeur voor het heden en een commitmentspaarrekening.}
+\begin{enumerate}[resume]
+  \item Zij heeft nu $\varphi = 0.7$, en geen leengrens. Schrijf de gewichten op die haar zelf van datum 0 en haar
+        zelf van datum 1 aan de drie perioden toekennen.
+  \item Welke verdeling van de bronnen $W_1$ die op datum 1 overblijven, zou haar zelf van datum 0 willen?
+  \item Welke verdeling kiest haar zelf van datum 1?
+  \item Zij is verfijnd. Bereken $c_0$, $W_1$, $c_1$ en $c_2$. (Gebruik $u = \ln$: het zelf van datum 0
+        waardeert $W_1$ via $\varphi\beta(1 + \beta)\ln W_1$ tot op een constante na.)
+  \item Zou een naïeve ingenieur een andere $c_0$ kiezen? Leg uit.
+  \item Een commitmentspaarrekening laat haar $c_1$ en $c_2$ op datum 0 vastleggen. Wat kiest zij, en hoeveel
+        dalen van $W_1$ zou haar zelf van datum 0 opgeven voor de rekening?
+  \item Vergelijk de drie plannen --- exponentieel ($\varphi = 1$), met \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden} zonder de rekening,
+        met \omterm{def:b2:intertemporal-choice:present-bias}{voorkeur voor het heden}, mét de rekening --- op basis van het exponentiële nut $\ln c_0 + \beta\ln c_1 + \beta^2\ln c_2$.
+        Wat legt de rekening vast, en wat laat zij open?
+  \item Formuleer het resultaat: de kosten van de leengrens en de waarde van de commitmentspaarrekening, in
+        dalen.
+\end{enumerate}
+\end{problem}

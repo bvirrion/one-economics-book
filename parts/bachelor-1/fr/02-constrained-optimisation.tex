@@ -1,0 +1,586 @@
+\chapter{Optimisation sous contrainte}\label{ch:b1:constrained-optimisation}
+
+Un étudiant de Brenmoor dispose de soixante heures par semaine à répartir entre un travail rémunéré dans
+un café et ses études. Chaque heure de travail rapporte \dal{15}. Une bourse de \dal{200} par
+semaine est assortie d'une règle~: dès que l'étudiant gagne plus de \dal{100} par semaine,
+la bourse diminue d'un demi-dalen pour chaque dalen supplémentaire gagné, jusqu'à ce que
+il ne reste rien. Combien d'heures l'étudiant doit-il travailler~? La question a
+la forme de presque tous les problèmes de microéconomie de ce livre~: une
+personne ou une entreprise veut obtenir le plus possible de quelque chose, et une contrainte
+--- heures, revenu, terre, budget --- les empêche de tout avoir. Ce
+chapitre présente la méthode qui résout de tels problèmes, et le nombre
+qu'elle produit en chemin~: la valeur de l'assouplissement de la contrainte d'une unité.
+
+\begin{openingchart}{Heures travaillées par an par une personne en emploi, en fonction de la rémunération
+horaire du travail, 111 pays, 2019. La rémunération est exprimée en dollars de 2021 à
+parité de pouvoir d'achat, sur un axe logarithmique. Le Venezuela, à 5 cents
+l'heure dans ces données, est exclu.}{Penn World Table 11.0~; heures annuelles moyennes travaillées
+par personne occupée~; rémunération par heure = part du travail $\times$ PIB réel côté production
+PIB aux parités de pouvoir d'achat courantes $\div$ (personnes occupées $\times$ heures)}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omincomex, xlabel={Rémunération par heure (dollars, axe logarithmique)},
+  ylabel={Heures travaillées par an}, xmin=0.5, xmax=100, ymin=1200, ymax=2600,
+  height=0.55\linewidth]
+  \addplot table[x=wage, y=hours] {figdata/bachelor-1/02-constrained-optimisation/out/hours_wage.csv};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+Lorsqu'une heure de travail est mieux payée, les gens travaillent moins d'heures. La
+corrélation entre les heures et le logarithme du salaire horaire dans les 111
+pays est de $-0.53$, et la droite ajustée baisse de 162 heures par an pour
+chaque unité du logarithme, soit environ 1.6~heures par an de moins pour chaque pour cent
+de salaire en plus. % figdata: hours_wage_stats
+Dans le dixième des pays où la rémunération horaire est la plus faible (une médiane de \usd{2.20} par
+heure), le travailleur médian effectue 2064 heures par an~; dans le dixième
+des pays les mieux payés (\usd{49.48}), la médiane s'établit à 1504 heures. % figdata: hours_wage_tenths
+Aux États-Unis, à \usd{45.86} l'heure, la médiane est de 1797. % figdata: hours_wage_stats
+Un salaire plus élevé rend une heure de loisir plus coûteuse, ce qui devrait inciter
+les gens à travailler davantage, et il les rend plus riches, ce qui devrait les conduire à prendre
+davantage de loisirs. Le graphique indique que, d'un pays à l'autre, la seconde force l'emporte,
+ou que quelque chose d'autre distingue les pays riches des pays pauvres. Pour trancher,
+il faut d'abord savoir comment une personne choisit ses heures sous contrainte. C'est
+l'objet de ce chapitre, et du \cref{ch:b1:labour-supply-and-saving}
+revient au graphique avec la réponse.
+
+\begin{recall}
+Pour une fonction $f(x, y)$, la dérivée partielle $f_x = \pd{f}{x}$ est la
+dérivée par rapport à $x$, $y$ étant maintenu fixe. Le gradient $\nabla f = (f_x, f_y)$
+pointe dans la direction de la plus forte hausse. Une courbe de niveau est l'ensemble des
+points où $f$ prend une même valeur. Un point critique, où $\nabla f = 0$, est
+un candidat à un maximum sans contrainte.
+\end{recall}
+
+\section{Fonctions de deux variables}\label{sec:b1:constrained-optimisation:two-variables}
+
+Un objectif en économie dépend en général de deux grandeurs ou plus~: les
+quantités de deux biens, de deux intrants, du travail et du loisir. Ses courbes de niveau
+--- courbes d'indifférence pour un consommateur, isoquantes pour une entreprise --- portent
+l'essentiel du raisonnement, et la pente d'une courbe de niveau est le nombre le plus utilisé.
+
+\begin{proposition}[Pente d'une courbe de niveau]\label{prop:b1:constrained-optimisation:level-slope}
+\index{courbe de niveau!pente}
+Soit $f$ une fonction à dérivées partielles continues, et soit la courbe de niveau
+$f(x, y) = c$ est, au voisinage d'un point où $f_y \neq 0$, le graphe d'une
+fonction dérivable $y(x)$. Sa pente en ce point est
+\[
+y'(x) = -\frac{f_x}{f_y}.
+\]
+\end{proposition}
+
+\begin{proof}
+Le long de la courbe, $f(x, y(x)) = c$ pour tout $x$. On dérive par rapport
+à $x$ par la règle de la chaîne~: $f_x + f_y\, y'(x) = 0$. On divise par $f_y \neq 0$.
+\end{proof}
+
+Que la courbe soit le graphe d'une telle fonction dès que $f_y \neq 0$ relève du
+théorème des fonctions implicites des livres de mathématiques~; on l'admet ici.
+La proposition dit que, lorsqu'on se déplace le long d'une courbe de niveau, une petite hausse
+$\dd x$ doit être compensée par $\dd y = -(f_x/f_y)\dd x$~: le rapport des
+dérivées partielles est le taux auquel la fonction permet d'échanger une variable contre
+l'autre. Pour $f(x, y) = x^{1/2}y^{1/2}$,
+$f_x = \tfrac12 x^{-1/2}y^{1/2}$ et $f_y = \tfrac12 x^{1/2}y^{-1/2}$, donc la
+pente d'une courbe de niveau est $-y/x$. Le gradient $(f_x, f_y)$ est
+perpendiculaire à la courbe de niveau, puisqu'il est perpendiculaire au
+vecteur tangent $(1, y')$~: $f_x + f_y y' = 0$.
+
+\section{Maximum sous une contrainte d'égalité}\label{sec:b1:constrained-optimisation:equality}
+
+\begin{definition}[Maximum et minimum sous contrainte]\label{def:b1:constrained-optimisation:constrained-max}
+\index{maximum sous contrainte}\index{minimum sous contrainte}
+Soient $f$ et $g$ des fonctions de $(x, y)$ et $b$ un nombre. Un point
+$(x^*, y^*)$ avec $g(x^*, y^*) = b$ est un \emph{maximum sous contrainte} de $f$
+sous la contrainte $g = b$ si $f(x^*, y^*) \ge f(x, y)$ pour tout $(x, y)$
+vérifiant $g(x, y) = b$ (dans la région où le problème est posé). Un
+\emph{minimum sous contrainte} inverse l'inégalité. Le problème s'écrit
+$\max_{x, y} f(x, y)$ sous la contrainte $g(x, y) = b$.
+\end{definition}
+
+La première méthode est la substitution~: on exprime la contrainte en fonction d'une variable et
+maximise une fonction de l'autre, avec le calcul à une variable.
+
+\begin{example}[Substitution]\label{ex:b1:constrained-optimisation:substitution}
+Maximiser $f(x, y) = x^{1/2}y^{1/2}$ sous la contrainte $x + 2y = 12$, avec $x, y > 0$.
+La contrainte donne $x = 12 - 2y$. La racine carrée étant croissante,
+maximiser $f$ revient à maximiser $h(y) = (12 - 2y)y = 12y - 2y^2$~:
+$h'(y) = 12 - 4y = 0$ en $y = 3$, et $h'' = -4 < 0$, donc c'est le
+maximum. Alors $x = 6$ et $f^* = \sqrt{18} = 4.243$.
+\end{example}
+
+La substitution fonctionne lorsque la contrainte peut être résolue, et elle masque la
+géométrie. La géométrie est la suivante~: au point optimal sur la contrainte, la
+courbe de niveau de $f$ passant par ce point ne peut pas couper la contrainte, car si
+elle le faisait, un pas le long de la contrainte atteindrait une courbe de niveau supérieure.
+
+\begin{definition}[Condition de tangence]\label{def:b1:constrained-optimisation:tangency}
+\index{condition de tangence}
+Pour le problème de maximisation de $f$ sous la contrainte $g = b$, la \emph{condition
+de tangence} en un point est que la courbe de niveau de $f$ et la courbe de contrainte
+ont la même pente en ce point~:
+\[
+\frac{f_x}{f_y} = \frac{g_x}{g_y}.
+\]
+\end{definition}
+
+\begin{proposition}[Tangence en un optimum intérieur]\label{prop:b1:constrained-optimisation:tangency}
+\index{condition de tangence!nécessité}
+Soient $f$ et $g$ dotées de dérivées partielles continues, soit $(x^*, y^*)$
+un \omterm{def:b1:constrained-optimisation:constrained-max}{maximum sous contrainte} de $f$ sous la contrainte $g = b$ qui ne se trouve pas au bord de la
+région, et supposons que $g_y \neq 0$ et $f_y \neq 0$ en ce point. Alors la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence}
+est vérifiée en $(x^*, y^*)$.
+\end{proposition}
+
+\begin{proof}
+Au voisinage de $(x^*, y^*)$, la contrainte est le graphe d'une fonction $y(x)$ avec
+$y' = -g_x/g_y$ (\cref{prop:b1:constrained-optimisation:level-slope} appliquée
+à $g$). La fonction $h(x) = f(x, y(x))$ admet un maximum en $x^*$, point intérieur,
+donc $h'(x^*) = f_x + f_y y' = f_x - f_y g_x/g_y = 0$. On divise par
+$f_y \neq 0$~: $f_x/f_y = g_x/g_y$.
+\end{proof}
+
+Dans l'\cref{ex:b1:constrained-optimisation:substitution}, la pente de la
+courbe de niveau au point $(6, 3)$ vaut $-y/x = -1/2$ et la pente de la contrainte
+$x + 2y = 12$ vaut $-1/2$~: il y a tangence.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=13,
+  ymin=0, ymax=7, width=0.62\linewidth, height=0.44\linewidth, samples=120,
+  clip mode=individual]
+  \addplot[demand, domain=1.3:13] {9/x};
+  \addplot[demand, domain=2.6:13] {18/x};
+  \addplot[demand, domain=3.6:13] {25/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[guide] coordinates {(6,0) (6,3)};
+  \addplot[guide] coordinates {(0,3) (6,3)};
+  \addplot[only marks, mark=*, black] coordinates {(6,3)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.385) {$f = \sqrt{18}$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,1.923) {$f = 5$};
+  \node[font=\footnotesize, anchor=west] at (axis cs:13,0.692) {$f = 3$};
+  \node[font=\footnotesize, anchor=west, text=omThm] at (axis cs:4.3,6.4) {contrainte $x + 2y = 12$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Courbes de niveau de $f = x^{1/2}y^{1/2}$ (en bleu) et la contrainte
+$x + 2y = 12$ (en rouge). La courbe de niveau la plus élevée que la contrainte atteint,
+$f = \sqrt{18}$, la touche en $(6, 3)$~; la courbe $f = 5$ est hors d'atteinte.}
+\end{omfigure}
+
+\section{Méthode de Lagrange}\label{sec:b1:constrained-optimisation:lagrange}
+
+La \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence} et la contrainte forment deux équations à deux
+inconnues. La \omterm{met:b1:constrained-optimisation:lagrange}{méthode de Lagrange} les écrit sous une forme qui se généralise à
+plusieurs variables et plusieurs contraintes, et qui fournit un nombre supplémentaire.
+
+\begin{definition}[Lagrangien]\label{def:b1:constrained-optimisation:lagrangian}
+\index{lagrangien}
+Pour le problème $\max f(x, y)$ sous la contrainte $g(x, y) = b$, le
+\emph{lagrangien} est la fonction de trois variables
+\[
+\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda\bigl(g(x, y) - b\bigr),
+\]
+où la nouvelle variable $\lambda$ est le multiplicateur de Lagrange.
+\end{definition}
+
+\begin{theorem}[Conditions de Lagrange]\label{thm:b1:constrained-optimisation:lagrange}
+\index{conditions de Lagrange}
+Soient $f$ et $g$ dotées de dérivées partielles continues sur un ensemble ouvert, et soit
+$(x^*, y^*)$ un maximum (ou minimum) sous contrainte de $f$ sous la contrainte $g = b$
+en lequel $\nabla g \neq 0$. Alors il existe un nombre $\lambda^*$ tel que
+$(x^*, y^*, \lambda^*)$ est un point critique de $\mathcal L$~:
+\[
+f_x = \lambda g_x, \qquad f_y = \lambda g_y, \qquad g(x, y) = b .
+\]
+Le même résultat vaut avec $n$ variables et $m < n$ contraintes, un multiplicateur
+par contrainte, lorsque les gradients des contraintes sont linéairement
+indépendants.
+\end{theorem}
+\admitted
+
+\begin{proposition}[Lagrange et tangence]\label{prop:b1:constrained-optimisation:equivalence}
+\index{conditions de Lagrange!et tangence}
+En un point où $f_y \neq 0$ et $g_y \neq 0$, les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange} sont vérifiées
+pour un certain $\lambda$ si et seulement si la contrainte et la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence}
+sont vérifiées~; on a alors $\lambda = f_y/g_y = f_x/g_x$ (la dernière égalité lorsque $g_x \neq 0$).
+\end{proposition}
+
+\begin{proof}
+Si $f_x = \lambda g_x$ et $f_y = \lambda g_y$, alors $\lambda = f_y/g_y \neq 0$
+et $f_x/f_y = \lambda g_x/(\lambda g_y) = g_x/g_y$. Réciproquement, si
+$f_x/f_y = g_x/g_y$, on pose $\lambda = f_y/g_y$~: la seconde condition est vérifiée
+par construction, et $f_x = f_y g_x/g_y = \lambda g_x$ donne la première.
+\end{proof}
+
+\begin{method}[Résoudre un problème par la méthode de Lagrange]\label{met:b1:constrained-optimisation:lagrange}
+\index{méthode de Lagrange}
+\begin{enumerate}
+  \item Écrire le \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangien} $\mathcal L = f - \lambda(g - b)$.
+  \item Annuler ses trois dérivées partielles.
+  \item Éliminer $\lambda$ en divisant les deux premières conditions~: on obtient
+    la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence}, une relation entre $x$ et $y$.
+  \item Reporter cette relation dans la contrainte, résoudre, puis retrouver
+    $\lambda$ à partir de l'une des deux premières conditions.
+  \item Vérifier que le point est un maximum~: comparer sa valeur avec les bords
+    de la région (\cref{sec:b1:constrained-optimisation:corners}).
+\end{enumerate}
+\end{method}
+
+Pour l'\cref{ex:b1:constrained-optimisation:substitution}~: $\tfrac12\sqrt{y/x}
+= \lambda$ et $\tfrac12\sqrt{x/y} = 2\lambda$. En divisant la seconde par la
+première, $x/y = 2$, donc $x = 2y$~; la contrainte donne $4y = 12$, $y = 3$,
+$x = 6$, et $\lambda = \tfrac12\sqrt{3/6} = 0.354$. Le même point, trouvé
+sans résoudre la contrainte, et un nouveau nombre $\lambda$.
+
+\section{Le multiplicateur comme prix implicite}\label{sec:b1:constrained-optimisation:shadow}
+
+\begin{definition}[Fonction valeur]\label{def:b1:constrained-optimisation:value-function}
+\index{fonction valeur}
+La \emph{fonction valeur} du problème $\max f$ sous la contrainte $g = b$ est la
+meilleure valeur atteignable, exprimée en fonction du niveau de la contrainte~:
+$V(b) = f\bigl(x^*(b), y^*(b)\bigr)$, où $(x^*(b), y^*(b))$ est la solution
+pour ce $b$.
+\end{definition}
+
+\begin{proposition}[Le multiplicateur est la dérivée de la fonction valeur]\label{prop:b1:constrained-optimisation:shadow}
+\index{prix implicite!comme dérivée}
+Si la solution $(x^*(b), y^*(b))$ et son multiplicateur $\lambda^*(b)$ vérifient
+les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange} et que $x^*$, $y^*$ sont dérivables en $b$, alors
+\[
+V'(b) = \lambda^*(b).
+\]
+\end{proposition}
+
+\begin{proof}
+Dérivons $V(b) = f(x^*(b), y^*(b))$~:
+$V'(b) = f_x \,x^{*\prime} + f_y \,y^{*\prime}$. D'après les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange}
+cela vaut $\lambda^*(g_x x^{*\prime} + g_y y^{*\prime})$. Le crochet est la
+dérivée de $g(x^*(b), y^*(b))$, qui vaut $b$ pour tout $b$, donc le
+crochet vaut $1$.
+\end{proof}
+
+\begin{definition}[Prix implicite]\label{def:b1:constrained-optimisation:shadow-price}
+\index{prix implicite}\index{multiplicateur de Lagrange!comme prix implicite}
+Le \emph{prix implicite} d'une contrainte est la valeur de son multiplicateur de Lagrange
+à l'optimum, $\lambda^* = V'(b)$~: l'accroissement de la meilleure valeur
+atteignable de l'objectif par unité dont la contrainte est
+relâchée. Son unité est celle de l'objectif divisée par celle de la
+contrainte.
+\end{definition}
+
+Dans l'exemple, $x^* = b/2$ et $y^* = b/4$, donc
+$V(b) = \sqrt{b^2/8} = b/(2\sqrt2)$ et $V'(b) = 1/(2\sqrt 2) = 0.354$, soit le
+$\lambda$ trouvé plus haut. Relâcher la contrainte de 12 à 14 fait croître la
+valeur de $2 \times 0.354 = 0.71$, de $4.243$ à $4.950$~; ici
+l'approximation est exacte parce que $V$ est linéaire en $b$. En général $\lambda$
+donne la variation au premier ordre, $\Delta V \approx \lambda \Delta b$, comme
+toute dérivée.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=15,
+  ymin=0, ymax=8, width=0.62\linewidth, height=0.44\linewidth, samples=120]
+  \addplot[demand, domain=2.6:15] {18/x};
+  \addplot[demand, shifted, domain=3.2:15] {24.5/x};
+  \addplot[supply, domain=0:12] {(12 - x)/2};
+  \addplot[supply, shifted, domain=0:14] {(14 - x)/2};
+  \addplot[only marks, mark=*, black] coordinates {(6,3) (7,3.5)};
+  \node[font=\footnotesize, anchor=north east] at (axis cs:6,3) {$V(12) = 4.243$};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:7.2,3.6) {$V(14) = 4.950$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Le \omterm{def:b1:constrained-optimisation:shadow-price}{prix implicite}~: relâcher la contrainte de $b = 12$ à $b = 14$
+(pointillés) déplace l'optimum de $(6, 3)$ à $(7, 3.5)$ et fait croître la valeur de
+$\lambda^* \Delta b = 0.354 \times 2 = 0.71$.}
+\end{omfigure}
+
+L'unité rend le multiplicateur économiquement lisible. Si $f$ est le profit d'une
+entreprise en dalens et $b$ est un nombre d'hectares de terre, $\lambda^*$ s'exprime en dalens par hectare~: c'est
+le montant maximal que l'entreprise accepterait de payer pour louer un hectare
+supplémentaire, quel que soit le loyer de marché. Si $f$ est l'utilité et $b$ le revenu,
+$\lambda^*$ est une utilité par dalen, soit l'utilité marginale du revenu. Si la
+contrainte est une réglementation --- un plafond d'émissions, un quota --- son \omterm{def:b1:constrained-optimisation:shadow-price}{prix implicite}
+est le coût que cette réglementation représente, à la marge, pour celui qui s'y conforme.
+Le \Cref{ch:b1:comparative-statics} étend la proposition à la dérivée
+d'une \omterm{def:b1:constrained-optimisation:value-function}{fonction valeur} par rapport à n'importe quel \omterm{def:b1:models-and-data:variables}{paramètre}.
+
+\section{Coins et angles}\label{sec:b1:constrained-optimisation:corners}
+
+Les quantités en économie ne peuvent pas être négatives, et beaucoup de contraintes sont
+des inégalités~: un budget n'a pas besoin d'être entièrement dépensé, un champ
+n'a pas besoin d'être entièrement planté.
+
+\begin{definition}[Contrainte saturée]\label{def:b1:constrained-optimisation:binding}
+\index{contrainte saturée}
+Une contrainte d'inégalité $g(x, y) \le b$ est \emph{saturée} à une solution si
+elle est vérifiée avec égalité en ce point, $g(x^*, y^*) = b$, et \emph{non saturée} si
+elle est vérifiée strictement. Une contrainte non saturée a un \omterm{def:b1:constrained-optimisation:shadow-price}{prix implicite} nul~: relâcher
+un peu la contrainte ne change rien.
+\end{definition}
+
+\begin{definition}[Solutions intérieures et solutions en coin]\label{def:b1:constrained-optimisation:corner}
+\index{solution en coin}\index{solution intérieure}
+Une solution dont chaque quantité est strictement positive est une \emph{solution
+intérieure}. Une solution dans laquelle une quantité est nulle parce qu'une contrainte de
+non-négativité est \omterm{def:b1:constrained-optimisation:binding}{saturée} est une \emph{solution en coin}.
+\end{definition}
+
+En un coin, la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence} n'a pas nécessairement lieu, et elle ne l'a généralement pas.
+Prenons $f(x, y) = x + \ln y$ avec la contrainte $x + y = m$ et $x, y \ge 0$.
+La \omterm{met:b1:constrained-optimisation:lagrange}{méthode de Lagrange} donne $1 = \lambda$ et $1/y = \lambda$, donc $y = 1$ et
+$x = m - 1$. Lorsque $m < 1$, cela impose un $x$ négatif, ce qui n'est pas
+permis. La solution est le coin $x = 0$, $y = m$~: chaque dalen va à $y$,
+car la dernière unité de $y$ vaut $1/m > 1$, davantage qu'une unité de $x$.
+La règle en un coin est une inégalité~: le bien qui n'est pas acheté vaut
+moins, à la marge, que son prix exprimé en termes du bien qui est acheté.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.6,
+  ymin=0, ymax=1.6, width=0.5\linewidth, height=0.42\linewidth, samples=100]
+  \addplot[demand, domain=0:1.6] {exp(ln(0.5) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.0) - x)};
+  \addplot[demand, domain=0:1.6] {exp(ln(1.5) - x)};
+  \addplot[supply, domain=0:0.5] {0.5 - x};
+  \addplot[only marks, mark=*, black] coordinates {(0,0.5)};
+  \node[font=\footnotesize, anchor=west] at (axis cs:0.08,0.7) {coin $(0, 0.5)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Un coin~: les courbes de niveau de $x + \ln y$ (en bleu) et la contrainte
+$x + y = 0.5$ (en rouge). Tout point de la contrainte avec $x > 0$ se situe sur
+une courbe de niveau plus basse que le coin $(0, 0.5)$, où la courbe de niveau est plus
+plate que la contrainte (pente $-0.5$ contre $-1$)~: une unité de $x$ ne vaut
+là-bas que la moitié d'une unité de $y$.}
+\end{omfigure}
+
+Les conditions du premier ordre fournissent des candidats~; elles ne garantissent pas un maximum.
+Une courbe de niveau peut toucher la contrainte par le mauvais côté, comme les courbes de niveau
+de $x^2 + y^2$ touchent une droite~: là, le point de tangence est le
+\omterm{def:b1:constrained-optimisation:constrained-max}{minimum sous contrainte}. Une condition suffisante à deux variables est que les courbes de niveau
+de $f$ soient convexes vers l'origine --- les ensembles de niveau supérieurs
+$\{f \ge c\}$ sont convexes --- et que la contrainte soit une droite~; le
+test général, à l'aide d'une matrice bordée des dérivées secondes, figure dans le
+volume de mathématiques de deuxième année. Dans ce livre, les objectifs seront choisis de telle sorte que
+leurs ensembles de niveau supérieurs soient convexes, et les bords sont vérifiés à la main.
+
+Retour à l'étudiant. Avec $h$ heures de travail, le revenu hebdomadaire vaut
+$y = 15h + \max\bigl(0, 200 - 0.5\max(0, 15h - 100)\bigr)$. En dessous de
+$h = 100/15 = 6.67$ heures, chaque heure ajoute \dal{15}. De là jusqu'à ce que la bourse
+disparaisse, à $15h - 100 = 400$, soit $h = 33.33$, chaque heure ajoute
+$15 \times 0.5 = \num{7.5}$~dalens. Au-delà, \dal{15} de nouveau. Le revenu aux deux
+coudes vaut \dal{300} et \dal{500}. Représentée en fonction des heures d'étude, $60 - h$, la
+contrainte est une droite à deux coudes.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Heures d'étude par semaine}, ylabel={Revenu (dalens par semaine)},
+  xmin=0, xmax=62, ymin=0, ymax=950, width=0.68\linewidth, height=0.44\linewidth]
+  \addplot[supply, domain=60-20/3:60] {200 + 15*(60 - x)};
+  \addplot[supply, domain=60-100/3:60-20/3] {250 + 7.5*(60 - x)};
+  \addplot[supply, domain=0:60-100/3] {15*(60 - x)};
+  \addplot[guide, domain=0:60] {900 - 15*x};
+  \addplot[only marks, mark=*, black] coordinates {(53.333,300) (26.667,500)};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:53.3,300) {300};
+  \node[font=\footnotesize, anchor=south west] at (axis cs:26.7,510) {500};
+\end{axis}
+\end{tikzpicture}
+
+{\small La contrainte hebdomadaire de l'étudiant (en rouge)~: \dal{15} de l'heure, une bourse de
+\dal{200} retirée à raison d'un demi-dalen par dalen gagné au-delà de \dal{100}. Sur le segment
+médian, une heure de travail rapporte \dal{7.5}. La ligne pointillée est la
+contrainte sans bourse.}
+\end{omfigure}
+
+Un coude où la récompense d'une heure supplémentaire baisse a une prédiction nette.
+Au premier coude, où la bourse commence à être retirée, le salaire horaire
+passe de \dal{15} à \dal{7.5}. Tout étudiant qui travaillerait au-delà du coude
+à \dal{15} de l'heure, mais ne l'atteindrait pas à \dal{7.5}, s'arrête exactement là~:
+des étudiants aux goûts différents finissent au même point. Le modèle
+prédit un \emph{regroupement}~: davantage de personnes exactement à un tel coude qu'en des
+points voisins. Au second coude, où la bourse est épuisée et où le salaire horaire
+remonte à \dal{15}, la prédiction est inverse~: personne ne s'arrête là.
+
+\begin{model}{Le optimiseur sous contrainte}
+\assumes Un agent connaît son objectif et sa contrainte, et choisit le
+point de la contrainte qui maximise la valeur de l'objectif.
+\predicts À un optimum intérieur, le taux de substitution de l'agent égale celui de la
+contrainte~; une contrainte non \omterm{def:b1:constrained-optimisation:binding}{saturée} a un \omterm{def:b1:constrained-optimisation:shadow-price}{prix implicite} nul~; un coude où la
+récompense marginale baisse attire un groupe d'agents aux goûts différents.
+\tested La baisse des heures avec le salaire d'un pays à l'autre (corrélation $-0.53$
+avec le logarithme du salaire, 111 pays) y est compatible mais ne constitue pas un test~: le modèle
+ne prédit aucun signe ici. % figdata: hours_wage_stats
+Le test est le regroupement~: les déclarants américains aux revenus d'indépendant se regroupent au premier coude du
+crédit d'impôt sur les revenus du travail (voir l'encadré d'enregistrement). % ledger: b1:saez2010-firstkink
+\breaks Lorsque les agents ne connaissent pas la contrainte~: les salariés ne montrent aucun
+regroupement au même coude, et la réponse au crédit est plus forte là où la connaissance de
+son barème est plus grande (Chetty, Friedman et Saez 2013)~; % ledger: b1:saez2010-firstkink, b1:cfs2013-knowledge
+et lorsque les heures sont fixées par l'employeur, et non choisies.
+\end{model}
+
+\begin{record}[Regroupement à un coude]
+Le crédit d'impôt américain sur les revenus du travail verse aux personnes à bas revenus un crédit qui
+croît avec les revenus, puis reste constant, puis est retiré~: son barème comporte des coudes.
+En regroupant les déclarations fiscales de 1995 à 2004, Saez (2010) a constaté un net regroupement
+des revenus déclarés au premier coude, là où le crédit cesse de croître. L'élasticité
+implicite des revenus déclarés valait 0.21 pour les déclarants avec un enfant
+et 0.15 pour ceux qui en ont deux ou plus. % ledger: b1:saez2010-firstkink
+L'effet total provient des indépendants, avec des élasticités de 1.1 et
+0.8~; les déclarants aux seuls revenus salariaux ne montraient des élasticités proches de zéro. % ledger: b1:saez2010-firstkink
+Au seuil où commence l'impôt sur le revenu, le regroupement était le plus net dans les
+années 1960, avec une élasticité voisine de 0.2, et il n'y en avait aucun aux coudes
+plus élevés du barème. % ledger: b1:saez2010-bracket
+La prédiction se vérifie lorsque l'agent peut ajuster le revenu déclaré, et
+échoue lorsque les heures sont difficiles à ajuster ou que le barème n'est pas connu. Les indépendants
+déclarent leurs propres revenus~; ceux d'un salarié sont déclarés par l'employeur.
+\end{record}
+
+\section*{Exercices}\label{sec:b1:constrained-optimisation:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:read-chart}
+D'après le tableau à l'origine du graphique d'ouverture~: dans le dixième des pays aux salaires
+les plus bas, le salaire médian vaut \usd{2.20} de l'heure et les heures médianes 2064~;
+dans le dixième le plus riche, \usd{49.48} et 1504. % figdata: hours_wage_tenths
+\begin{enumerate}
+  \item De combien le salaire varie-t-il en facteur, de combien d'heures par an les heures varient-elles, et de quel pourcentage~?
+  \item Combien d'heures en moins cela représente-t-il par semaine, sur 48 semaines de travail~?
+  \item S'agit-il de la pente de l'offre de travail d'un seul travailleur~? Expliquer pourquoi en une phrase.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:substitution}
+Maximiser $xy$ sous la contrainte $2x + 3y = 24$, $x, y > 0$, par substitution. Vérifier
+la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence} sur la réponse obtenue.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:level-slope}
+Calculer la pente de la courbe de niveau de $f(x, y) = x^2 y$ passant par le point
+$(1, 2)$. De quel niveau s'agit-il, et quelle est l'équation de la courbe~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:constrained-optimisation:binding}
+La solution de $\max x^{1/2}y^{1/2}$ sous les contraintes $x + 2y \le 12$, $x \le 8$ et
+$y \le 5$ est $(6, 3)$. Quelles contraintes sont \omterm{def:b1:constrained-optimisation:binding}{saturées}, et lesquelles ont un \omterm{def:b1:constrained-optimisation:shadow-price}{prix
+implicite} nul~? Que devient la solution si la deuxième contrainte devient
+$x \le 4$~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lagrange-log}
+Maximiser $\ln x + 2\ln y$ sous la contrainte $p_1 x + p_2 y = m$ par la \omterm{met:b1:constrained-optimisation:lagrange}{méthode de
+Lagrange}. Donner $x^*$, $y^*$ et $\lambda^*$ en fonction de $p_1$, $p_2$, $m$, puis
+les évaluer pour $p_1 = 1$, $p_2 = 2$, $m = 30$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:lambda-units}
+Dans l'\cref{exo:b1:constrained-optimisation:lagrange-log}, pour $p_1 = 1$,
+$p_2 = 2$, $m = 30$~:
+\begin{enumerate}
+  \item donner l'unité de $\lambda^*$ et dire en mots ce qu'il mesure~;
+  \item prévoir, à l'aide de $\lambda^*$, la variation de la valeur maximale si $m$ passe à 40~;
+  \item calculer la variation exacte et expliquer l'écart.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:corner}
+Maximiser $x + \ln y$ sous la contrainte $x + y = 0.5$, $x, y \ge 0$. Montrer que
+la \omterm{met:b1:constrained-optimisation:lagrange}{méthode de Lagrange} donne un point non admissible, trouver la solution, et
+calculer le rapport des valeurs marginales de $y$ et de $x$ en ce point.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:student-kinks}
+Pour l'étudiant du chapitre~:
+\begin{enumerate}
+  \item calculer les heures auxquelles les deux coudes se produisent, et le revenu à ces points~;
+  \item calculer ce qu'une heure de travail ajoute au revenu sur chacun des trois segments~;
+  \item calculer le revenu hebdomadaire pour 20 heures et pour 40 heures de travail.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:constrained-optimisation:withdrawal}
+Le taux de retrait de l'allocation passe de 0.5 à 0.75, les autres règles
+restant inchangées. Prévoir, en justifiant, le sens de la variation des heures pour
+trois étudiants~: l'un qui a travaillé 5 heures, un autre 20, et un troisième 40.
+Lequel ou lesquels pourraient se retrouver à un coude~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:equivalence}
+Soient $f$ et $g$ régulières, et soit $(x^*, y^*)$ vérifiant $g = b$ avec
+$g_x \neq 0$, $g_y \neq 0$ et $f_y \neq 0$.
+\begin{enumerate}
+  \item Montrer que si les gradients $\nabla f$ et $\nabla g$ sont parallèles en $(x^*, y^*)$, les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange} sont vérifiées.
+  \item Montrer que les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange} sont vérifiées si et seulement si la courbe de niveau de $f$ et la contrainte ont une tangente commune.
+  \item Donner un exemple où les \omterm{thm:b1:constrained-optimisation:lagrange}{conditions de Lagrange} sont vérifiées en un \omterm{def:b1:constrained-optimisation:constrained-max}{minimum sous contrainte}, et le dessiner.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:dual}
+Minimiser le coût $x + 2y$ permettant d'atteindre la courbe de niveau $x^{1/2}y^{1/2} = u_0$.
+\begin{enumerate}
+  \item Résoudre par la \omterm{met:b1:constrained-optimisation:lagrange}{méthode de Lagrange}~; donner le coût minimal $C(u_0)$ et le multiplicateur $\mu^*$.
+  \item Montrer que $C'(u_0) = \mu^*$, et donner son unité.
+  \item Poser $u_0 = \sqrt{18}$. Comparer avec l'\cref{ex:b1:constrained-optimisation:substitution}, et montrer que $\mu^* = 1/\lambda^*$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:constrained-optimisation:falsify}
+Quelqu'un lit le graphique d'ouverture comme une preuve que «~lorsque le salaire augmente, un travailleur
+travaille moins parce que l'effet revenu l'emporte sur l'effet de substitution.~»
+\begin{enumerate}
+  \item À quoi ressemblerait le graphique si cette lecture était fausse et si chaque travailleur avait une courbe d'offre de travail croissante~?
+  \item Citer deux différences entre pays riches et pays pauvres, autres que le salaire, qui pourraient produire le nuage descendant.
+  \item Quel type de données, portant sur les mêmes personnes dans le temps, pourrait contredire cette lecture~?
+\end{enumerate}
+\end{exercise}
+
+\section{Problème~: une ferme avec un seul champ}\label{sec:b1:constrained-optimisation:problem}
+
+\begin{problem}[{Problème du week-end --- le loyer implicite d'un hectare}]\label{pb:b1:constrained-optimisation:farm}
+Une ferme près de Brenmoor (fictive) dispose d'un champ de 20 hectares à répartir
+entre des pommes de terre et de l'orge. Sur $x$ hectares de pommes de terre, le
+profit de la saison est de $2400\sqrt x$ dalens, et sur $y$ hectares d'orge
+$1200\sqrt y$ dalens~; les racines carrées traduisent le fait que l'exploitant
+plante d'abord la meilleure terre. L'exploitant maximise le profit total
+$\Pi(x, y) = 2400\sqrt x + 1200\sqrt y$ sous la contrainte $x + y = 20$, $x, y \ge 0$.
+
+\medskip\noindent\textbf{Partie I --- Par substitution.}
+\begin{enumerate}
+  \item Écrire le profit comme fonction de $x$ seul.
+  \item Trouver le $x$ qui annule sa dérivée, et le $y$ correspondant.
+  \item Vérifier qu'il s'agit d'un maximum, à l'aide de la dérivée seconde.
+  \item Calculer le profit maximal.
+  \item Comparer avec la plantation de tout le champ en pommes de terre, puis en orge.
+  \item Calculer le profit marginal d'un hectare de pommes de terre et d'un hectare d'orge à l'optimum. Pourquoi doivent-ils être égaux~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- Par la méthode de Lagrange.}
+\begin{enumerate}[resume]
+  \item Écrire le \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangien}.
+  \item Écrire les trois conditions.
+  \item Diviser les deux premières pour obtenir la \omterm{def:b1:constrained-optimisation:tangency}{condition de tangence}, et la résoudre en $x/y$.
+  \item Résoudre en $x$, $y$ et $\lambda$.
+  \item Tracer la contrainte et la courbe de niveau de $\Pi$ passant par l'optimum, et marquer l'optimum.
+  \item Expliquer pourquoi la \omterm{met:b1:constrained-optimisation:lagrange}{méthode de Lagrange} et la substitution doivent donner le même point ici.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- Le prix implicite de la terre.}
+\begin{enumerate}[resume]
+  \item Résoudre le problème avec $L$ hectares au lieu de 20, et montrer que la \omterm{def:b1:constrained-optimisation:value-function}{fonction valeur} est $V(L) = 6000\sqrt{L/5}$.
+  \item Calculer $V'(20)$ et le comparer à $\lambda$.
+  \item Donner l'unité de $\lambda$ et sa signification.
+  \item Un voisin propose de louer un hectare à la ferme pour \dal{250} pour la saison. La ferme, qui maximise son profit, doit-elle l'accepter~? Et à \dal{350}~?
+  \item Calculer le gain exact d'un 21\up{e} hectare, $V(21) - V(20)$, et le comparer à $\lambda$.
+  \item Le loyer implicite augmente-t-il ou diminue-t-il avec la taille du champ~? Expliquer à partir de $V(L)$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- Une seconde contrainte.}
+Les pommes de terre demandent 500 mètres cubes d'eau par hectare pendant la saison, l'orge
+100. La ferme dispose d'une allocation en eau de $W$ mètres cubes.
+\begin{enumerate}[resume]
+  \item Quelle quantité d'eau utilise le plan de la Partie II~? La contrainte d'eau est-elle \omterm{def:b1:constrained-optimisation:binding}{saturée} lorsque $W = 9000$~? Quel est alors son \omterm{def:b1:constrained-optimisation:shadow-price}{prix implicite}~?
+  \item Poser $W = 6000$. Montrer que les deux contraintes sont \omterm{def:b1:constrained-optimisation:binding}{saturées}, et trouver $x$ et $y$ à partir des deux contraintes.
+  \item Calculer le profit, et le profit perdu à cause de l'allocation en eau.
+  \item Écrire le \omterm{def:b1:constrained-optimisation:lagrangian}{lagrangien} à deux multiplicateurs, $\lambda$ pour la terre et $\mu$ pour l'eau, et ses conditions au nouveau plan.
+  \item Résoudre en $\mu$ et $\lambda$.
+  \item Énoncer le résultat du chapitre~: le loyer implicite d'un hectare lorsque l'eau est abondante et lorsqu'elle est rare, et ce que paierait la ferme pour un mètre cube d'eau supplémentaire.
+\end{enumerate}
+\end{problem}

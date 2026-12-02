@@ -1,0 +1,471 @@
+\chapter{Jogos estáticos}\label{ch:b2:static-games}
+
+Quatro pessoas recebem, cada uma, 20 fichas. Cada uma pode guardar as fichas ou colocá-las em um projeto comum; cada ficha no
+projeto paga 0.4 ficha a cada um dos quatro, inclusive a quem a colocou. Uma ficha guardada vale 1
+para o seu dono, uma ficha contribuída vale apenas 0.4; assim, qualquer que seja o comportamento dos outros, cada pessoa se dá melhor
+guardando tudo. No entanto, se os quatro contribuírem com tudo, cada um termina com 32 fichas em vez de 20. O gráfico mostra
+o que as pessoas fizeram quando jogaram esse jogo por dinheiro, dez vezes seguidas.
+
+\begin{openingchart}{Contribuição média para o projeto comum, em por cento da dotação de 20 fichas,
+  ao longo de dez períodos e no período final: grupos refeitos ao acaso a cada período (Desconhecidos) ou mantidos
+  fixos (Parceiros), sem e com a possibilidade de punir outros membros a um custo.}{Fehr e
+  Gächter (2000), Tabelas~3 e~4}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=12pt, xmin=0.5, xmax=4.5, ymin=0, ymax=100, xtick=data,
+    xticklabels={{Desconhecidos: sem punição},{Desconhecidos: com punição},{Parceiros: sem punição},{Parceiros: com punição}},
+    xticklabel style={font=\footnotesize, text width=22mm, align=center},
+    ylabel={Por cento da dotação}, grid=none, ymajorgrids, width=0.75\linewidth,
+    height=0.45\linewidth, legend columns=2,
+    legend style={at={(0.5,-0.3)}, anchor=north, font=\footnotesize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=all]
+    {figdata/bachelor-2/10-static-games/out/contrib.csv};
+  \addplot[fill=omThm!60, draw=omThm] table[x=pos, y=final]
+    {figdata/bachelor-2/10-static-games/out/contrib.csv};
+  \legend{Média de dez períodos, Período final}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:fg2000-design, b2:fg2000-t3, b2:fg2000-t4, b2:fg2000-text
+% figdata: contrib_summary (strangers 18.5 / 9.5, partners 37.5 / 16, largest 91)
+Sem punição, grupos de desconhecidos contribuíram, em média, com 18.5 por cento de suas fichas e 9.5 por
+cento no último período; grupos fixos contribuíram com 37.5 por cento, caindo para 16 por cento. Entre 53 e 75
+por cento dos jogadores não contribuíram com nada no último período. Quando os jogadores podiam pagar para reduzir
+os ganhos de outro membro depois de ver as contribuições, o padrão mudou por completo: os grupos fixos
+contribuíram, em média, com 85 por cento e, no período final, com 91 por cento.
+
+Este capítulo constrói as ferramentas para dizer o que um jogo prevê. Um \emph{jogo} é uma situação em que
+o payoff de cada pessoa depende do que os outros fazem; os jogos deste capítulo são \emph{estáticos}: todos escolhem
+uma vez, ao mesmo tempo, sem ver as escolhas dos outros. A previsão central, o \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash},
+diz que nenhum jogador ganha ao mudar sozinho a sua escolha. Para o jogo acima, ele prevê contribuições nulas
+para as quais as primeiras barras se aproximam e as últimas refutam. Ambos os resultados têm algo a ensinar:
+o primeiro sobre como os incentivos moldam as escolhas, o segundo sobre o que os payoffs escritos no
+jogo deixam de fora.
+
+\begin{recall}
+Dos volumes da escola: o dilema do prisioneiro, bens públicos e recursos comuns. Do volume do primeiro ano:
+concorrência de Cournot e de Bertrand e as funções de \omterm{def:b2:static-games:best-response}{melhor resposta} do oligopólio. Do
+\cref{ch:b2:social-choice}: o eleitor mediano.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b2:static-games:symbols}
+Os jogadores são $i = 1, \dots, n$; $S_i$ é o conjunto de estratégias do jogador $i$ e $s_i$ é uma delas; $s = (s_1, \dots,
+s_n)$ é um \omterm{def:b2:static-games:profile}{perfil de estratégias} e $s_{-i}$ são as estratégias de todos, exceto $i$; $u_i(s)$ é o payoff de $i$. Nas
+aplicações, $q_i$ é a quantidade de uma empresa, $g_i$ uma contribuição com total $G$, $y$ uma \omterm{def:b2:exchange-economies:endowment}{dotação}, $e_i$ um
+esforço de pesca com total $E$, e $f$ uma taxa.
+\end{notation}
+
+\section{A forma normal}\label{sec:b2:static-games:normal-form}
+
+\begin{definition}[Jogo na forma normal]\label{def:b2:static-games:normal-form}
+Um \emph{jogo na forma normal}\index{jogo na forma normal} consiste em um conjunto de jogadores $i = 1, \dots, n$, um conjunto de
+estratégias $S_i$ para cada jogador e, para cada jogador, uma função de payoff $u_i(s_1, \dots, s_n)$ que depende
+das estratégias de todos os jogadores.
+\end{definition}
+
+\begin{definition}[Perfil de estratégias]\label{def:b2:static-games:profile}
+Um \emph{perfil de estratégias}\index{perfil de estratégias} é uma lista $s = (s_1, \dots, s_n)$ com uma estratégia para
+cada jogador. Escrevemos $s = (s_i, s_{-i})$ para separar a estratégia do jogador $i$ das dos demais.
+\end{definition}
+
+Com dois jogadores e poucas estratégias, o jogo cabe em uma tabela: as linhas são as estratégias do primeiro jogador,
+as colunas, as do segundo, e cada célula contém os dois payoffs, o do jogador da linha primeiro. A figura mostra três
+jogos que reaparecem ao longo do capítulo.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \foreach \ox/\title/\sa/\sb/\ta/\tb/\p/\q/\r/\s in {
+      0/Dilema do prisioneiro/C/D/C/D/{3, 3}/{0, 4}/{4, 0}/{1, 1},
+      5.2/Coordination/A/B/A/B/{2, 2}/{0, 0}/{0, 0}/{1, 1},
+      10.4/Cara ou coroa/C/Co/C/Co/{1, -1}/{-1, 1}/{-1, 1}/{1, -1}} {
+    \node[font=\small\bfseries] at (\ox+1.3,1.9) {\title};
+    \node[payoff] at (\ox+0.8,0.4) {\p};
+    \node[payoff] at (\ox+2.4,0.4) {\q};
+    \node[payoff] at (\ox+0.8,-0.4) {\r};
+    \node[payoff] at (\ox+2.4,-0.4) {\s};
+    \node at (\ox-0.25,0.4) {\sa};
+    \node at (\ox-0.25,-0.4) {\sb};
+    \node at (\ox+0.8,1.1) {\ta};
+    \node at (\ox+2.4,1.1) {\tb};
+  }
+\end{tikzpicture}
+
+{\small Três \omterm{def:b2:static-games:normal-form}{jogos na forma normal}. Em cada célula, o primeiro número é o payoff do jogador da linha, o segundo
+o do jogador da coluna. No dilema do prisioneiro, D (trair) é melhor do que C (cooperar) para cada jogador,
+qualquer que seja a escolha do outro, mas ambos preferem (C, C) a (D, D). No \omterm{def:b2:static-games:coordination-game}{jogo de coordenação}, cada um quer igualar a
+escolha do outro. No jogo cara ou coroa, o jogador da linha quer igualar e o da coluna quer diferir.}
+\end{omfigure}
+
+\section{Dominância e eliminação iterativa}\label{sec:b2:static-games:dominance}
+
+\begin{definition}[Estratégia estritamente dominante]\label{def:b2:static-games:dominant}
+Uma estratégia $s_i$ é \emph{estritamente dominante}\index{estratégia estritamente dominante} para o jogador $i$ se lhe dá
+um payoff mais alto do que qualquer outra de suas estratégias, qualquer que seja o comportamento dos demais jogadores: $u_i(s_i, s_{-i}) >
+u_i(s'_i, s_{-i})$ para todo $s'_i \ne s_i$ e todo $s_{-i}$.
+\end{definition}
+
+\begin{definition}[Estratégia estritamente dominada]\label{def:b2:static-games:dominated}
+Uma estratégia $s'_i$ é \emph{estritamente dominada}\index{estratégia estritamente dominada} se alguma outra estratégia
+$s_i$ dá ao jogador $i$ um payoff mais alto, qualquer que seja o comportamento dos demais: $u_i(s_i, s_{-i}) > u_i(s'_i, s_{-i})$ para
+todo $s_{-i}$.
+\end{definition}
+
+Um jogador que maximiza seu payoff nunca joga uma \omterm{def:b2:static-games:dominated}{estratégia estritamente dominada}, qualquer que seja sua crença sobre o que
+os demais farão. No dilema do prisioneiro, C é \omterm{def:b2:static-games:dominated}{estritamente dominada} por D para cada jogador, de modo que a previsão
+é (D, D), embora ambos estivessem melhor em (C, C). O jogo de contribuições do gráfico de abertura é um
+dilema do prisioneiro com quatro jogadores e 21 estratégias cada: como uma ficha contribuída devolve 0.4 a seu
+dono, não contribuir nada domina estritamente qualquer outra escolha.
+
+Se os jogadores também souberem que os demais nunca jogam estratégias dominadas, podem ir além.
+
+\begin{definition}[Eliminação iterativa de estratégias estritamente dominadas]\label{def:b2:static-games:iesds}
+
+\emph{Eliminação iterativa de estratégias estritamente dominadas}\index{eliminação iterativa de estratégias estritamente dominadas} remove toda \omterm{def:b2:static-games:dominated}{estratégia estritamente dominada} de cada jogador, depois toda estratégia que
+está \omterm{def:b2:static-games:dominated}{estritamente dominada} no jogo que sobra, e assim por diante, até que nada mais possa ser eliminado.
+\end{definition}
+
+A listagem aplica o procedimento a um jogo com três estratégias cada, depois busca no jogo completo
+perfis em que a estratégia de cada jogador é \omterm{def:b2:static-games:best-response}{melhor resposta} à do outro, os equilíbrios da
+seção seguinte.
+
+\omcode{code/bachelor-2/10-static-games/listings/dominance.py}{1}{31}{\omterm{def:b2:static-games:iesds}{Eliminação iterativa de estratégias estritamente
+dominadas} em um jogo $3 \times 3$.}\label{lst:b2:static-games:dominance}
+
+\omoutput{code/bachelor-2/10-static-games/outputs/dominance.txt}{O jogo é resolvido por dominância iterada;
+o único sobrevivente é também o único \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} em estratégias puras.}\label{out:b2:static-games:dominance}
+
+% code: listings/dominance.py
+A coluna $C$ é eliminada primeiro: $R$ dá mais ao jogador das colunas contra qualquer linha. Eliminada $C$, $U$ vence $M$ e
+$D$ para o jogador das linhas; restando só $U$, o jogador das colunas prefere $L$. Cada rodada exige mais um nível
+de ``ela sabe que ele sabe''. Aqui são três rodadas.
+
+\section{Melhores respostas e equilíbrio de Nash}\label{sec:b2:static-games:nash}
+
+A maioria dos jogos não tem estratégias dominantes: o que é melhor para um jogador depende do que os demais fazem.
+
+\begin{definition}[Melhor resposta]\label{def:b2:static-games:best-response}
+Uma estratégia $s_i$ é uma \emph{melhor resposta}\index{melhor resposta} do jogador $i$ às estratégias
+$s_{-i}$ dos demais se $u_i(s_i, s_{-i}) \ge u_i(s'_i, s_{-i})$ para toda $s'_i \in S_i$.
+\end{definition}
+
+\begin{definition}[Equilíbrio de Nash]\label{def:b2:static-games:nash-equilibrium}
+Um \omterm{def:b2:static-games:profile}{perfil de estratégias} $s^* = (s^*_1, \dots, s^*_n)$ é um \emph{equilíbrio de Nash}\index{equilíbrio de Nash} se
+a estratégia de cada jogador é uma \omterm{def:b2:static-games:best-response}{melhor resposta} às dos demais: $u_i(s^*_i, s^*_{-i}) \ge u_i(s_i, s^*_{-i})$
+para todo jogador $i$ e toda $s_i \in S_i$.
+\end{definition}
+
+Em um \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash}, nenhum jogador ganha desviando-se sozinho. A definição nada diz sobre como os jogadores
+chegam a ele: descreve uma situação em que a expectativa de cada jogador sobre os demais está correta e ele age com base nela.
+com base nela. No dilema do prisioneiro, o único equilíbrio é (D, D). Qualquer perfil que sobreviva apenas à dominância
+iterada é um \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} (o \cref{exo:b2:static-games:10} pergunta por que os equilíbrios nunca são
+eliminados).
+
+\begin{definition}[Jogo de coordenação]\label{def:b2:static-games:coordination-game}
+Um \emph{jogo de coordenação}\index{jogo de coordenação} é um jogo com vários \omterm{def:b2:static-games:nash-equilibrium}{equilíbrios de Nash} nos quais cada
+jogador quer escolher a mesma ação que os demais, de modo que os jogadores ganham ao combinar suas escolhas.
+\end{definition}
+
+O \omterm{def:b2:static-games:coordination-game}{jogo de coordenação} da figura tem dois equilíbrios, (A, A) e (B, B), e ambos os jogadores preferem o
+primeiro; nada na definição diz qual deles será alcançado. O jogo de cara ou coroa não tem nenhum em estratégias
+puras: em toda célula algum jogador quer mudar de escolha. A existência de um \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} é garantida
+apenas quando os jogadores podem randomizar, tema do \cref{ch:b2:mixed-strategies}.
+
+\section{Concorrência por quantidades como jogo}\label{sec:b2:static-games:cournot}
+
+O modelo de Cournot do volume do primeiro ano é um jogo: os jogadores são as empresas, as estratégias são as quantidades, os
+payoffs são os lucros. Com demanda inversa $p = A - Q$, $Q = \sum_i q_i$, e custo marginal constante $c$, a empresa $i$
+obtém $(A - Q - c)q_i$, e sua \omterm{def:b2:static-games:best-response}{melhor resposta} ao total $Q_{-i}$ dos demais é $q_i = (A - c - Q_{-i})/2$.
+
+\begin{proposition}[Equilíbrio de Cournot com $n$ empresas]\label{prop:b2:static-games:cournot}
+O jogo tem um único \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash}, no qual cada empresa produz $q^* = (A - c)/(n + 1)$ e o preço é
+$p^* = (A + nc)/(n + 1)$. À medida que $n$ cresce, o preço cai em direção a $c$.
+\end{proposition}
+
+\begin{proof}
+A quantidade de cada empresa deve ser uma \omterm{def:b2:static-games:best-response}{melhor resposta}: $2q_i = A - c - Q_{-i}$, isto é, $q_i = A - c - Q$ para
+$i$. Todas as empresas produzem então a mesma quantidade $q$, e $q = A - c - nq$ dá $q^* = (A - c)/(n + 1)$. O preço é
+$A - nq^* = (A + nc)/(n + 1)$, que tende a $c$ quando $n \to \infty$.
+\end{proof}
+
+% code: exercises/solutions.py cournot
+Com $A = 100$ e $c = 10$, um monopólio vende 45 unidades a 55; duas empresas vendem 30 cada a 40; quatro empresas, 18 cada a 28;
+nove empresas, 9 cada a 19. Cada empresa ignora o fato de que sua produção reduz o preço recebido pelas demais,
+de modo que, juntas, produzem mais do que um monopólio produziria, e o preço cai com o número delas.
+
+\section{Contribuições para um bem público}\label{sec:b2:static-games:public-good}
+
+No jogo de abertura, a estratégia dominante tornava a previsão nítida. Com retornos decrescentes, a lógica é
+a mesma, mas o equilíbrio é interior. Cada uma das $n$ pessoas tem renda $y = 12$, dá $g_i$ a um bem público
+$G = \sum_j g_j$ e consome o restante; sua utilidade é $\ln(y - g_i) + \ln G$. Sua \omterm{def:b2:static-games:best-response}{melhor resposta} ao
+total $G_{-i}$ dos demais iguala $1/(y - g_i) = 1/(g_i + G_{-i})$:
+\begin{equation}\label{eq:b2:static-games:br}
+g_i = \tfrac12\,(y - G_{-i}), \quad \text{ou zero se isso for negativo.}
+\end{equation}
+
+\begin{proposition}[Subprovisão]\label{prop:b2:static-games:underprovision}
+Neste jogo, o \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} é simétrico, $g^* = y/(n + 1)$, e o total $G^* = ny/(n + 1)$ é inferior ao
+total simétrico eficiente $ny/2$ sempre que $n \ge 2$. A razão entre os dois, $2/(n + 1)$, cai à medida que o grupo cresce.
+\end{proposition}
+
+\begin{proof}
+No equilíbrio, cada $g_i$ satisfaz \eqref{eq:b2:static-games:br}, logo $2g_i + G_{-i} = y$, isto é, $g_i + G = y$:
+todas as contribuições são iguais, e $g + ng = y$ dá $g^* = y/(n + 1)$. A eficiência exige que a soma das taxas marginais
+de substituição entre o bem público e o consumo privado seja igual a 1, o custo de uma unidade do
+bem público: $\sum_i (y - g_i)/G = 1$. Com contribuições iguais, $n(y - g) = ng$, logo $g = y/2$ e o total é
+$ny/2$. A razão é $(ny/(n + 1))/(ny/2) = 2/(n + 1) < 1$ para $n \ge 2$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=13, ymin=0, ymax=13, xlabel={$g_1$}, ylabel={$g_2$},
+    xtick={0,4,6,12}, ytick={0,4,6,12}, width=0.5\linewidth, height=0.5\linewidth]
+  \addplot[omDef, very thick, domain=0:12, samples=2] {(12 - x)/2};
+  \addplot[omThm, very thick, domain=0:6, samples=2] {12 - 2*x};
+  \node[eqpoint] at (axis cs:4,4) {};
+  \node[anchor=north east, font=\footnotesize] at (axis cs:3.9,3.9) {Nash};
+  \node[eqpoint] at (axis cs:6,6) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:6.1,6.1) {eficiente};
+  \node[anchor=south, font=\footnotesize, omDef, align=center] at (axis cs:10.5,2.2) {melhor resposta do\\jogador 2};
+  \node[anchor=west, font=\footnotesize, omThm] at (axis cs:0.4,11.5) {melhor resposta do jogador 1};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:static-games:best-response}{Melhores respostas} no jogo do bem público com dois jogadores e $y = 12$. Cada reta mostra a melhor
+contribuição de um jogador, dada a do outro. Elas se cruzam no \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} (4, 4), com total de 8; o
+ponto simétrico eficiente (6, 6) tem total de 12. Cada jogador contribui menos do que a eficiência exige, porque
+considera apenas o próprio benefício que obtém do bem.}
+\end{omfigure}
+
+% code: exercises/solutions.py public_good
+Com dois jogadores, cada um contribui 4 e o total é 8, em vez de 12; com dez, cada um contribui 1.09 e o total de 10.9 é
+18 por cento do total eficiente de 60. A previsão para o jogo linear do gráfico de abertura é o caso extremo:
+zero.
+
+\begin{record}[As contribuições caem com a repetição]
+% ledger: b2:fg2000-design, b2:fg2000-t3, b2:fg2000-t4, b2:fg2000-text
+Fehr e Gächter (2000) aplicaram o jogo de abertura por dez períodos, com 24 participantes por sessão. Sem
+punição, as contribuições caíram ao longo dos períodos nos dois tratamentos, para 9.5 por cento da \omterm{def:b2:exchange-economies:endowment}{dotação} entre
+desconhecidos e 16 por cento em grupos fixos no último período, com entre 53 e 75 por cento dos
+participantes sem contribuir nada. Com a opção de punir, as taxas médias de contribuição ficaram entre 50 e
+95 por cento da \omterm{def:b2:exchange-economies:endowment}{dotação} foram mantidas, e no último período do tratamento de grupos fixos 82.5 por
+cento dos participantes contribuíram com tudo.
+\end{record}
+
+A punição custa a quem pune e beneficia o grupo, por isso é ela mesma um bem público: um jogador egoísta
+nunca pune no último período e, sabendo disso, ninguém deveria temer punição. Que a mera opção de
+punir tenha elevado tanto as contribuições sugere que os jogadores esperavam que alguns outros punissem, o que um jogador
+que se importa apenas com as próprias fichas não faria; por que isso ocorre, e como a cooperação pode ser
+sustentada entre jogadores egoístas que se reencontram, são questões para o \cref{ch:b2:repeated-games}.
+
+\begin{model}{Equilíbrio de Nash como modelo de comportamento}
+\assumes Os jogadores maximizam payoffs conhecidos, e cada um antecipa corretamente as estratégias dos outros.
+\predicts Estratégias dominadas não são jogadas; contribuições nulas em um jogo linear de bens públicos;
+subprovisão de bens públicos e sobreuso de recursos comuns, pior em grupos maiores.
+\tested Experimentos com bens públicos: as contribuições começam bem acima de zero e caem com a repetição, em direção
+mas não até a previsão (Fehr e Gächter 2000); estudos de campo sobre recursos comuns (Ostrom 1990).
+\breaks Jogadores que se importam com os payoffs dos outros ou com a equidade; a punição; grupos que escrevem e fazem cumprir
+suas próprias regras; vários equilíbrios sem nenhuma forma de escolher entre eles.
+\end{model}
+
+\section{Um recurso comum}\label{sec:b2:static-games:commons}
+
+\begin{definition}[Recurso de uso comum]\label{def:b2:static-games:common-pool}
+Um \emph{recurso de uso comum}\index{recurso de uso comum} é um recurso do qual é custoso excluir
+usuários, e cujo uso por uma pessoa reduz o que resta para os outros: um pesqueiro, uma pastagem, um aquífero.
+\end{definition}
+
+Um recurso comum é o espelho de um bem público: cada usuário impõe um custo aos outros, em vez de
+conferir um benefício. Suponha-se que $n$ barcos pesquem em um mesmo pesqueiro. O esforço de um barco $e_i$ (barco-dia) gera uma captura com valor de $A - E$
+por barco-dia, em que $E = \sum_j e_j$: quanto mais o pesqueiro é explorado, menos cada dia rende. Um barco-dia custa $c$.
+O barco $i$ obtém $e_i(A - E - c)$, e sua \omterm{def:b2:static-games:best-response}{melhor resposta} faz $A - E - e_i - c = 0$. Trata-se novamente do jogo de Cournot:
+cada barco ignora a queda no rendimento dos outros que seu esforço provoca.
+
+\begin{proposition}[Sobreuso de um recurso comum]\label{prop:b2:static-games:commons}
+No \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} simétrico, o esforço total é $E^{\mathrm{N}} = n(A - c)/(n + 1)$. O esforço que maximiza o
+lucro total dos barcos é $E^{*} = (A - c)/2$. O esforço de equilíbrio excede esse valor pelo fator $2n/(n + 1)$, e uma taxa $f =
+(A - c)(n - 1)/(2n)$ por barco-dia leva o equilíbrio a $E^*$.
+\end{proposition}
+
+\begin{proof}
+Somando as \omterm{def:b2:static-games:best-response}{melhores respostas}, $n(A - E - c) - E = 0$, logo $E^{\mathrm{N}} = n(A - c)/(n + 1)$. O lucro total $E(A - E - c)$ é
+máximo em $E^* = (A - c)/2$. A razão é $2n/(n + 1)$. Com uma taxa $f$, o equilíbrio passa a ser $n(A - c - f)/(n + 1)$;
+igualando-o a $(A - c)/2$ obtém-se $A - c - f = (A - c)(n + 1)/(2n)$, logo $f = (A - c)(n - 1)/(2n)$.
+\end{proof}
+
+Tributar o acesso é uma resposta. Atribuir o recurso a um proprietário, ou dividi-lo em cotas, são outras,
+e também deixar os usuários administrarem o recurso por conta própria. Todas exigem alguém que monitore o uso e faça cumprir as
+regras, e todas já falharam em algum ponto: uma taxa exige uma agência que conheça $A$ e $c$ e tenha motivos para fixar a
+taxa corretamente; uma cota exige que as capturas sejam contadas.
+
+\begin{record}[Recursos comuns governados pelos próprios usuários]
+% ledger: b2:ostrom1990
+Ostrom (1990) estudou \omterm{def:b2:static-games:common-pool}{recursos de uso comum}, entre eles pastagens de montanha, sistemas de irrigação e
+pesqueiros, que seus usuários haviam administrado por longos períodos com regras que eles mesmos criaram, e outros em que
+tais regras entraram em colapso. Os casos bem-sucedidos compartilhavam características: fronteiras claras de quem pode usar o recurso,
+regras adaptadas às condições locais, usuários que participam da mudança das regras, monitores responsáveis perante os
+usuários, sanções que crescem com as violações repetidas e formas baratas de resolver conflitos. O modelo da
+\cref{prop:b2:static-games:commons} não tem nenhuma dessas características; seu sobreuso é o que acontece sem elas.
+\end{record}
+
+\section{Localização}\label{sec:b2:static-games:location}
+
+\begin{definition}[Jogo de localização]\label{def:b2:static-games:location-game}
+Em um \emph{jogo de localização}\index{jogo de localização} dois ou mais vendedores (ou candidatos) escolhem posições em uma reta
+ao longo da qual se distribuem compradores (ou eleitores); cada comprador vai ao vendedor mais próximo, e o payoff de cada vendedor é
+a participação dos compradores que ele atrai.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \draw[thick] (0,0) -- (10,0);
+  \foreach \x/\l in {0/0, 10/1} \draw (\x,0.15) -- (\x,-0.15) node[below] {\l};
+  \fill[omDef] (3,0) circle (3pt) node[above=4pt] {vendedor 1 em 0.3};
+  \fill[omThm] (6,0) circle (3pt) node[above=4pt] {vendedor 2 em 0.6};
+  \draw[dashed] (4.5,0.5) node[above] {0.45} -- (4.5,-0.5);
+  \draw[<->, omDef] (0,-0.9) -- node[below] {participação 0.45} (4.5,-0.9);
+  \draw[<->, omThm] (4.5,-0.9) -- node[below] {participação 0.55} (10,-0.9);
+  \draw[->, omDef, thick] (3,1.3) -- (4.3,1.3);
+  \node[omDef, anchor=east] at (2.9,1.3) {desloca-se};
+\end{tikzpicture}
+
+{\small Dois vendedores em uma reta de compradores distribuídos uniformemente de 0 a 1. Os compradores à esquerda do ponto médio 0.45 vão ao vendedor
+1, os demais ao vendedor 2. O vendedor 1 ganha ao se deslocar em direção ao vendedor 2; o único equilíbrio tem ambos na posição do
+comprador mediano, 0.5.}
+\end{omfigure}
+
+\begin{proposition}[Dois vendedores se posicionam no comprador mediano]\label{prop:b2:static-games:location}
+Com compradores distribuídos ao longo de uma reta e dois vendedores, o único \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} coloca ambos os vendedores na
+posição do comprador mediano.
+\end{proposition}
+
+\begin{proof}
+Se os vendedores estão em posições diferentes, cada um ganha ao se deslocar em direção ao outro: mantém todos os compradores do seu
+lado externo e ganha alguns entre eles. Se ambos estão na mesma posição, afastada do comprador mediano, cada um tem
+metade dos compradores, e qualquer um pode se mover um pouco em direção ao mediano e ficar com mais da metade. Na posição mediana, cada um
+tem metade; um vendedor que se afasta fica com os compradores do seu lado do novo ponto médio, menos da metade.
+\end{proof}
+
+Com eleitores em vez de compradores, o resultado é que dois candidatos que só se importam com vencer ocupam ambos
+a posição do eleitor mediano, o correspondente do \omterm{def:b2:social-choice:median-voter}{teorema do eleitor mediano} do \cref{ch:b2:social-choice}. Com
+três vendedores não há equilíbrio em estratégias puras (veja o \cref{exo:b2:static-games:12}), e, com várias
+dimensões, como mostrou o \cref{ch:b2:social-choice}, a mediana pode não existir.
+
+\section{Exercícios}\label{sec:b2:static-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:static-games:1}
+O jogador das linhas escolhe $T$ ou $B$, o das colunas escolhe $L$, $C$ ou $R$. Payoffs: $(T, L) = (1, 0)$, $(T, C) = (1, 2)$,
+$(T, R) = (0, 1)$, $(B, L) = (0, 3)$, $(B, C) = (0, 1)$, $(B, R) = (2, 0)$. Resolva o jogo por \omterm{def:b2:static-games:iesds}{eliminação iterativa de
+estratégias estritamente dominadas}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:static-games:2}
+Encontre todos os \omterm{def:b2:static-games:nash-equilibrium}{equilíbrios de Nash} em estratégias puras do jogo com estratégias de linha $U, M, D$ e colunas $L, C, R$: linha $U$: $(3, 3)$,
+$(0, 2)$, $(1, 0)$; linha $M$: $(2, 0)$, $(2, 2)$, $(0, 1)$; linha $D$: $(0, 1)$, $(1, 0)$, $(4, 4)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:static-games:3}
+Leia o gráfico de abertura. Em quantos pontos a punição elevou a contribuição média de desconhecidos e de
+grupos fixos? Qual tratamento se aproxima mais da previsão de Nash?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:static-games:4}
+Descreva o resultado de um experimento com bens públicos que refutaria a previsão de contribuições nulas, e
+um que fosse consistente com ela, embora as contribuições sejam positivas nos primeiros períodos.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:static-games:5}
+Com $p = 100 - Q$ e $c = 10$, encontre a produção de cada empresa, o preço e o lucro de cada empresa para $n = 1, 2, 4, 9$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:static-games:6}
+No jogo do bem público com $y = 12$, encontre as contribuições de Nash e o total eficiente para $n = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:static-games:7}
+Preveja e depois calcule: como muda a razão entre o total de Nash e o total eficiente de $n = 2$ para $n = 4$ e
+para $n = 10$? Quanto cada pessoa dá?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:static-games:8}
+Dois barcos pescam em um pesqueiro com $A = 100$ e $c = 20$. Encontre o esforço de equilíbrio, o esforço eficiente, o
+excesso de uso em por cento e a taxa que o elimina.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:static-games:9}
+Descreva um teste da \cref{prop:b2:static-games:location} com dados sobre as posições dos candidatos e dos eleitores
+em muitas eleições. Que resultado iria contra ela?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:static-games:10}
+(a) Mostre que um \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} nunca é eliminado pela \omterm{def:b2:static-games:iesds}{eliminação iterativa de estratégias estritamente dominadas}.
+(b) Cada uma das $n$ pessoas tem utilidade $x_i + v(G)$, com $v$ crescente e estritamente côncava, e dá $g_i \ge 0$ da
+renda $y$. Mostre que, em todo \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} com total positivo, $v'(G^{\mathrm{N}}) = 1$, enquanto a eficiência exige
+$nv'(G^*) = 1$; conclua que $G^{\mathrm{N}} < G^*$ para $n \ge 2$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:static-games:11}
+Mostre que o jogo de cara ou coroa simultâneo não tem \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} em estratégias puras. Em seguida, construa um jogo em que cada
+jogador tenha infinitas estratégias (números em $[0, 1]$) e não exista \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} em estratégias puras.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:static-games:12}
+Três vendedores escolhem posições em $[0, 1]$, com compradores distribuídos uniformemente; um vendedor que divide a posição com outros
+reparte igualmente esses compradores. Mostre que não há \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} em estratégias puras.
+\end{exercise}
+
+\section{Problema: o pesqueiro de Kestria}\label{sec:b2:static-games:problem}
+
+\begin{problem}[{Problema de fim de semana --- cinco barcos pescam em um pesqueiro ao largo da costa de Kestria, uma economia fictícia:
+quanto eles superexploram, e qual de duas respostas, uma taxa de licença ou uma cota definida e fiscalizada pelos próprios barcos,
+restaura a captura eficiente}]
+\label{pb:b2:static-games:1}
+Um dia de esforço de barco gera uma captura no valor de $100 - E$ mil kests, em que $E$ é o esforço total de todos os barcos em uma
+temporada; um dia de barco custa 20 mil kests. Há cinco barcos.
+
+\medskip
+\noindent\textbf{Parte I --- O jogo da captura.}
+\begin{enumerate}
+  \item Escreva o lucro do barco $i$ como função de $e_i$ e do esforço dos demais $E_{-i}$.
+  \item Derive a \omterm{def:b2:static-games:best-response}{melhor resposta} do barco $i$.
+  \item Algum barco tem estratégia dominante?
+  \item Qual jogo anterior do capítulo tem a mesma estrutura?
+  \item Explique em uma frase por que um barco ignora parte do custo do seu esforço.
+  \item O que mudaria se o valor por dia de barco não dependesse de $E$?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- A captura de Nash.}
+\begin{enumerate}[resume]
+  \item Encontre o esforço de cada barco e o total no \omterm{def:b2:static-games:nash-equilibrium}{equilíbrio de Nash} simétrico.
+  \item Encontre o valor por dia de barco e o lucro de cada barco.
+  \item Encontre o lucro total dos barcos.
+  \item Verifique que nenhum barco ganha ao mudar sozinho o seu esforço.
+  \item Como mudaria o esforço total com dez barcos?
+  \item O equilíbrio é \omterm{def:b2:exchange-economies:pareto-efficient}{eficiente de Pareto} para os barcos? Explique.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- A captura eficiente.}
+\begin{enumerate}[resume]
+  \item Encontre o esforço total que maximiza o lucro total dos barcos.
+  \item Encontre o valor por dia de barco e o lucro total nesse ponto.
+  \item Em que percentual o esforço de Nash excede esse valor?
+  \item Quanto lucro total a superexploração destrói a cada temporada?
+  \item O modelo deixa de lado o futuro do estoque de peixes. Incluí-lo tornaria a superexploração pior ou melhor?
+  \item Dê nome ao resultado até aqui.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Duas respostas.}
+\begin{enumerate}[resume]
+  \item Cobra-se uma taxa de licença de $f$ por dia de barco. Encontre a taxa que torne o total de Nash igual ao
+        esforço eficiente.
+  \item Com essa taxa, encontre o lucro de cada barco e a receita da taxa.
+  \item Os barcos concordam, em vez disso, com uma cota de 8 dias de barco cada. Se os outros quatro a mantiverem, qual é o melhor
+        esforço de um barco, e quanto ele ganharia trapaceando?
+  \item Os barcos contratam um fiscal que detecta a trapaça com probabilidade de um meio. Que multa faz a cota valer?
+  \item Compare as duas respostas: o que cada uma exige saber e o que pode dar errado com cada uma?
+  \item Enuncie o resultado: a superexploração como parcela do esforço eficiente, e a taxa que restaura a
+        eficiência.
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,453 @@
+\chapter{Juegos de información incompleta}\label{ch:b2:bayesian-games}
+
+En una subasta en sobre cerrado, cada postor sabe cuánto vale el objeto para ella, pero no cuánto vale para los demás.
+La teoría de juegos predice cuánto por debajo de su valor debe pujar en una subasta de primer precio, en la que el ganador paga su propia puja:
+con valores distribuidos uniformemente entre cero y un máximo, un postor que se enfrenta a dos rivales debe pujar dos tercios de su valor,
+y uno que se enfrenta a cinco rivales, cinco sextos. El gráfico compara esa predicción con las pujas de dieciocho sujetos
+en un experimento de laboratorio.
+
+\begin{openingchart}{Puja ajustada por unidad de valor de cada uno de dieciocho sujetos en subastas de primer precio de laboratorio
+  con valores uniformes entre 0 y 30 dólares, pujando contra 2 rivales y contra 5. Las líneas discontinuas
+  son las predicciones del equilibrio neutral al riesgo, 2/3 y 5/6.}{Bajari y Horta\c{c}su (2003), Tabla~1,
+  a partir de los experimentos de Dyer, Kagel y Levin (1989)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.3, xmax=18.7, ymin=0.6, ymax=1.0, xlabel={Sujeto},
+    ylabel={Puja por dólar de valor}, xtick={1,3,...,17}, width=0.85\linewidth, height=0.45\linewidth,
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2,
+    /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=subject, y=slope3]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[only marks, mark=square*, mark size=1.8pt, omThm] table[x=subject, y=slope6]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[omDef, dashed, domain=0.3:18.7, samples=2, forget plot] {2/3};
+  \addplot[omThm, dashed, domain=0.3:18.7, samples=2, forget plot] {5/6};
+  \legend{3 postores, 6 postores}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:bh2003-design, b2:bh2003-t1
+% figdata: bids_summary (above3 18, above6 14, at6 1, below6 3, mean3 0.811, mean6 0.867)
+Con dos rivales, cada uno de los dieciocho sujetos pujó por encima de la predicción: en promedio, 81 céntimos por dólar
+de valor, frente a 67. Con cinco rivales, las pujas subieron, como se predecía, y se acercaron mucho más a ella: catorce
+sujetos pujaron por encima de 5/6, uno exactamente en ese valor y tres por debajo, con un promedio de 87 céntimos.
+
+Hasta ahora, cada jugador conocía los pagos de los demás. Los postores no los conocen; tampoco una empresa conoce los costes de su rival, ni
+un empleador la habilidad de un candidato a un puesto de trabajo. Este capítulo extiende el \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash} a juegos en los que los jugadores tienen
+información privada, lo aplica a las subastas y muestra por qué un postor que no razona sobre la información que revela
+al ganar, tiende a arrepentirse.
+
+\begin{recall}
+Procedente del \cref{ch:b2:static-games,ch:b2:dynamic-games}: \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash}, dominancia y \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos}.
+Procedente del \cref{ch:b2:expected-utility}: utilidad esperada y \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}. Del volumen del primer año:
+competencia de Cournot.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b2:bayesian-games:symbols}
+$\theta_i$ es el \omterm{def:b2:bayesian-games:type}{tipo} del jugador $i$ y $p(\cdot)$ una probabilidad. En las subastas, $n$ es el número de postores, $v_i$ el valor del postor $i$, $b_i$
+su puja y $r$ un \omterm{def:b2:expected-utility:rra}{coeficiente de aversión relativa al riesgo}. En el modelo de valor común, $V$ es el valor común, $s_i = V + \varepsilon_i$
+la señal del postor $i$ y $\bar\varepsilon$ el mayor error posible.
+\end{notation}
+
+\section{Tipos y creencias}\label{sec:b2:bayesian-games:types}
+
+\begin{definition}[Tipo]\label{def:b2:bayesian-games:type}
+El \emph{tipo}\index{tipo (de un jugador)} de un jugador es la información privada que posee al elegir: su
+valor para un objeto, su coste, su habilidad. Sus pagos pueden depender de su propio tipo y de los tipos de los demás.
+\end{definition}
+
+\begin{definition}[Creencia a priori común]\label{def:b2:bayesian-games:common-prior}
+Los jugadores comparten una \emph{creencia a priori común}\index{creencia a priori común} cuando el perfil de \omterm{def:b2:bayesian-games:type}{tipos} se extrae de una misma distribución de probabilidad
+que todos los jugadores conocen. Cada jugador forma entonces sus creencias sobre los \omterm{def:b2:bayesian-games:type}{tipos} de los demás condicionando
+esa distribución a su propio \omterm{def:b2:bayesian-games:type}{tipo}.
+\end{definition}
+
+\begin{definition}[Juego bayesiano]\label{def:b2:bayesian-games:bayesian-game}
+Un \emph{juego bayesiano}\index{juego bayesiano} consta de jugadores, sus acciones, sus \omterm{def:b2:bayesian-games:type}{tipos} posibles, una \omterm{def:b2:bayesian-games:common-prior}{creencia a priori común}
+sobre los perfiles de \omterm{def:b2:bayesian-games:type}{tipos} y unos pagos que dependen de las acciones y de los \omterm{def:b2:bayesian-games:type}{tipos}. Una estrategia es una función que
+asigna una acción a cada uno de los \omterm{def:b2:bayesian-games:type}{tipos} de un jugador.
+\end{definition}
+
+Al condicionar se usa la regla de Bayes: la probabilidad de $A$ dado $B$ es $p(A \mid B) = p(B \mid A)\,p(A)/p(B)$. Si el 30 por ciento de los
+caladeros son ricos, y un sondeo informa de «rico» para el 80 por ciento de los caladeros ricos y para el 20 por ciento de los pobres,
+un informe de «rico» eleva la probabilidad de que un caladero sea rico a $0.24/(0.24 + 0.14) = 0.63$
+(\cref{exo:b2:bayesian-games:7}). Cuando los \omterm{def:b2:bayesian-games:type}{tipos} son independientes, como en la mayor parte de este capítulo, el \omterm{def:b2:bayesian-games:type}{tipo} propio de un jugador
+no le dice nada sobre los de los demás, y sus creencias son la propia distribución a priori.
+
+\section{Equilibrio de Nash bayesiano}\label{sec:b2:bayesian-games:bne}
+
+\begin{definition}[Equilibrio de Nash bayesiano]\label{def:b2:bayesian-games:bne}
+Un \emph{equilibrio de Nash bayesiano}\index{equilibrio de Nash bayesiano} es un \omterm{def:b2:static-games:profile}{perfil de estrategias} en el que cada
+\omterm{def:b2:bayesian-games:type}{tipo} de cada jugador elige una acción que maximiza su utilidad esperada, dadas sus creencias sobre los \omterm{def:b2:bayesian-games:type}{tipos} de los demás
+y las estrategias de estos.
+\end{definition}
+
+El paso clave es que un jugador debe predecir lo que haría cada \omterm{def:b2:bayesian-games:type}{tipo} de su rival, porque no sabe a qué \omterm{def:b2:bayesian-games:type}{tipo}
+se enfrenta. Tómense dos empresas que compiten en cantidades con demanda $p = 12 - Q$. El coste unitario de la empresa 1 es 2 y
+es conocido por ambas. El coste de la empresa 2 es 4 o 2, con probabilidad un medio cada uno, y solo la empresa 2 lo conoce. Una empresa 2 de coste alto
+responde de forma óptima con $q_2^H = (12 - 4 - q_1)/2$, y una de coste bajo con $q_2^L = (12 - 2 - q_1)/2$. La empresa 1 responde de forma óptima a la
+producción \emph{esperada} de la empresa 2, $q_1 = (12 - 2 - \tfrac12 q_2^H - \tfrac12 q_2^L)/2$. Resolviendo las tres ecuaciones,
+\[
+q_1 = 3.667, \qquad q_2^H = 2.167, \qquad q_2^L = 3.167.
+\]
+Con información completa, una empresa 2 de coste alto se enfrentaría a una empresa 1 que produce 4 y produciría 2; aquí produce más,
+porque la empresa 1, insegura, produce menos de lo que produciría frente a un rival de coste alto conocido. Una empresa 2 de coste bajo produce menos
+que su producción con información completa, 3.333, por la razón contraria.
+
+\section{Subastas con valores privados}\label{sec:b2:bayesian-games:auctions}
+
+\begin{definition}[Valores privados independientes]\label{def:b2:bayesian-games:private-values}
+En una subasta con \emph{valores privados independientes}\index{valores privados independientes} el valor de cada postor
+por el objeto es su \omterm{def:b2:bayesian-games:type}{tipo}, que solo él conoce, extraído de forma independiente de una distribución que todos los postores conocen, y
+no se ve afectado por lo que saben los demás.
+\end{definition}
+
+\begin{definition}[Subasta de primer precio en sobre cerrado]\label{def:b2:bayesian-games:first-price}
+En una \emph{subasta de primer precio en sobre cerrado}\index{subasta de primer precio en sobre cerrado} cada postor presenta una sola puja
+sin ver las de los demás; el postor con la puja más alta gana y paga su propia puja.
+\end{definition}
+
+\begin{definition}[Subasta de segundo precio en sobre cerrado]\label{def:b2:bayesian-games:second-price}
+En una \emph{subasta de segundo precio en sobre cerrado}\index{subasta de segundo precio en sobre cerrado} cada postor presenta una sola
+puja sin ver las de los demás; el postor con la puja más alta gana y paga la segunda puja más alta.
+\end{definition}
+
+\begin{proposition}[Pujar por el propio valor]\label{prop:b2:bayesian-games:truthful}
+En una \omterm{def:b2:bayesian-games:second-price}{subasta de segundo precio en sobre cerrado} con valores privados, pujar por el propio valor es una estrategia débilmente dominante.
+\end{proposition}
+
+\begin{proof}
+Fijadas las pujas de los demás, sea $m$ la más alta de ellas. Un postor con valor $v$ que puja $v$ gana cuando $v > m$, obteniendo $v
+- m > 0$, y pierde en caso contrario, obteniendo 0. Pujar $b > v$ cambia el resultado solo cuando $v < m < b$: entonces gana y obtiene
+$v - m < 0$. Pujar $b < v$ lo cambia solo cuando $b < m < v$: entonces pierde una ganancia de $v - m > 0$. Su puja determina si
+gana, nunca lo que paga; por tanto, ninguna otra puja da nunca más que $v$, y cada una resulta peor para algunas pujas de los demás.
+\end{proof}
+
+En una subasta de primer precio, pujar por el propio valor garantiza un pago de cero, de modo que los postores moderan sus pujas. Con valores
+uniformes en $[0, 1]$. Se supone que los demás pujan una participación fija $k$ de sus valores. Un postor con valor $v$ que puja $b$ supera a un
+rival con probabilidad $p(k v_j < b) = b/k$, y a los $n - 1$ con probabilidad $(b/k)^{n-1}$. Maximiza $(v - b)(b/k)^{n-1}$. La
+condición de primer orden, $(n - 1)(v - b) = b$, da $b = (n - 1)v/n$, que tiene la forma supuesta, con $k = (n - 1)/n$.
+
+\begin{proposition}[Pujas de primer precio con valores uniformes]\label{prop:b2:bayesian-games:first-price-bids}
+En una subasta de primer precio con $n$ postores neutrales al riesgo cuyos valores son independientes y uniformes en $[0, 1]$, cada uno pujando
+$b(v) = (n - 1)v/n$ es un \omterm{def:b2:bayesian-games:bne}{equilibrio de Nash bayesiano}.
+\end{proposition}
+
+\begin{proof}
+Dadas las estrategias de los demás, la derivación muestra que $(n - 1)v/n$ maximiza el pago esperado del postor entre las pujas
+en $[0, k]$: el objetivo es cero en $b = 0$ y en $b = v$, y crece y luego decrece entre ambos. Una puja por encima de $k$, la más alta que hace cualquier
+rival, gana con seguridad, pero una puja inferior a $k$ también gana con seguridad y cuesta menos. Así, ningún \omterm{def:b2:bayesian-games:type}{tipo} gana desviándose.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=1.05, ymin=0, ymax=1.05, width=0.5\linewidth,
+    height=0.5\linewidth, xlabel={Valor $v$}, ylabel={Puja}, xtick={0,0.5,1}, ytick={0,0.5,1},
+    legend style={at={(1.05,0.5)}, anchor=west}]
+  \addplot[black, thick, domain=0:1, samples=2] {x};
+  \addplot[omDef, thick, domain=0:1, samples=2] {x/2};
+  \addplot[omThm, thick, dashed, domain=0:1, samples=2] {2*x/3};
+  \addplot[omMeth, thick, dashdotted, domain=0:1, samples=2] {5*x/6};
+  \legend{Segundo precio (cualquier $n$), Primer precio $n = 2$, Primer precio $n = 3$, Primer precio $n = 6$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Pujas de equilibrio con valores uniformes en $[0, 1]$. En la subasta de segundo precio, cada postor puja su valor. En la
+subasta de primer precio puja $(n - 1)/n$ de su valor: modera menos su puja cuando hay más rivales, ya que la más alta de
+ellos es probable que esté cerca de la suya.}
+\end{omfigure}
+
+Un postor con \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} modera menos su puja: una puja más alta reduce su ganancia si gana, pero hace más probable ganar,
+y valora esa certeza. Con \omterm{def:b2:expected-utility:crra}{aversión relativa al riesgo constante} $r$, la puja de equilibrio pasa a ser $(n - 1)v/(n - r)$
+(Bajari y Horta\c{c}su 2003, siguiendo a Cox, Smith y Walker 1988), de modo que una pendiente medida de las pujas frente a los valores revela $r$.
+Así se estimaron las pendientes del gráfico inicial.
+
+\section{Equivalencia de ingresos}\label{sec:b2:bayesian-games:revenue}
+
+¿Qué formato debe elegir un vendedor? En la subasta de primer precio el ganador paga su propia puja, moderada; en la
+subasta de segundo precio paga la puja no moderada de un rival. Los efectos se cancelan.
+
+\begin{definition}[Teorema de equivalencia de ingresos]\label{def:b2:bayesian-games:revenue-equivalence}
+El \emph{teorema de equivalencia de ingresos}\index{teorema de equivalencia de ingresos} es el resultado de que, con postores neutrales al riesgo
+cuyos valores son extracciones independientes de una misma distribución, todo formato de subasta en el que gane el postor con
+el valor más alto, y un postor con el valor mínimo posible espera no pagar nada, da al vendedor los mismos
+ingresos esperados.
+\end{definition}
+
+\begin{theorem}[Equivalencia de ingresos]\label{thm:b2:bayesian-games:revenue}
+Bajo los supuestos de la definición, las subastas de primer precio y de segundo precio en sobre cerrado dan los mismos
+ingresos esperados, y lo mismo hace cualquier otro formato que los cumpla.
+\end{theorem}
+
+\admitted
+
+La demostración se encuentra en el libro~3. Con valores uniformes, los dos ingresos pueden calcularse directamente. El mayor de
+$n$ valores uniformes en $[0, 1]$ tiene esperanza $n/(n + 1)$, y el segundo más alto, $(n - 1)/(n + 1)$. En la subasta de primer precio se obtiene la
+puja del ganador, $(n - 1)/n$ veces el valor más alto, cuya esperanza es $(n - 1)/(n + 1)$; en la de segundo precio, el
+segundo valor más alto, también $(n - 1)/(n + 1)$ (el \cref{exo:b2:bayesian-games:11}). El listado lo comprueba mediante simulación y añade
+postores con \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}.
+
+\omcode{code/bachelor-2/14-bayesian-games/listings/auctions.py}{1}{19}{Ingresos de las subastas de primer y de segundo precio
+simuladas con valores uniformes entre 0 y 1.}\label{lst:b2:bayesian-games:auctions}
+
+\omoutput{code/bachelor-2/14-bayesian-games/outputs/auctions.txt}{Ingresos esperados iguales; el de primer precio
+varía menos y aumenta cuando los postores tienen \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}.}\label{out:b2:bayesian-games:auctions}
+
+% code: listings/auctions.py
+Los dos formatos producen en promedio los mismos ingresos, pero no el mismo riesgo para el vendedor: el ingreso de primer precio
+varía aproximadamente la mitad, ya que depende de un solo valor y de una moderación que se reduce a medida que sube el valor. La \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}
+rompe la equivalencia: eleva las pujas en la subasta de primer precio y deja óptimo pujar por el propio valor en la
+de segundo precio, de modo que la subasta de primer precio genera más ingresos.
+
+\begin{model}{Subasta con valores privados independientes}
+\assumes Postores neutrales al riesgo, valores extraídos de forma independiente de una distribución conocida, comportamiento de equilibrio.
+\predicts Pujar por el propio valor en la subasta de segundo precio; pujas de $(n - 1)v/n$ en la subasta de primer precio con
+valores uniformes; ingresos esperados iguales.
+\tested Subastas de laboratorio con valores asignados (Dyer, Kagel y Levin 1989, según el análisis de Bajari y Horta\c{c}su
+2003).
+\breaks Pujas por encima de la predicción en subastas de primer precio, sobre todo la mayoría con pocos postores, que la \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} puede explicar;
+con valores comunes, pujas ganadoras por encima del valor del objeto (la \omterm{def:b2:bayesian-games:winners-curse}{maldición del ganador}).
+\end{model}
+
+\begin{record}[Pujas por encima de la predicción]
+% ledger: b2:bh2003-design, b2:bh2003-t1
+En los experimentos de Dyer, Kagel y Levin (1989), tres grupos de seis estudiantes de administración de empresas pujaron por un objeto cuyo
+valor para cada uno de ellos se extrajo entre 0 y 30 dólares. Cada uno presentó dos pujas, una para una subasta con 3 postores y
+otra con 6, y una moneda decidía cuál se aplicaba. Las pujas superaban la predicción neutral al riesgo: en promedio, por 2.55 dólares,
+en valor absoluto, con 3 postores, y por 0.94 con 6. Las estimaciones de la \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} que explicarían las pujas con 3
+postores son cercanas a 0.5, como en otros experimentos de subastas, pero las pujas con 6 implican mucha menos \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} en las mismas
+personas, que la \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} por sí sola no puede explicar (Bajari y Horta\c{c}su 2003).
+\end{record}
+
+\section{Valores comunes y la maldición del ganador}\label{sec:b2:bayesian-games:common}
+
+\begin{definition}[Subasta de valor común]\label{def:b2:bayesian-games:common-value}
+En una \emph{subasta de valor común}\index{subasta de valor común} el objeto vale la misma cantidad $V$ para todos los postores,
+pero ningún postor conoce $V$; cada uno dispone de una señal privada correlacionada con él, como una estimación del petróleo bajo una parcela.
+\end{definition}
+
+Supongamos que la señal del postor $i$ es $s_i = V + \varepsilon_i$, con los errores $\varepsilon_i$ independientes y uniformes en $[-\bar\varepsilon, \bar\varepsilon]$. Por sí sola, una
+señal es insesgada: el valor esperado dado $s_i$ es $s_i$. Pero un postor que gana con la puja más alta posee, si todos pujan
+de forma parecida, la señal más alta, es decir, la que tiene el mayor error. El máximo de $n$ errores de este \omterm{def:b2:bayesian-games:type}{tipo} tiene esperanza
+$\bar\varepsilon\,(n - 1)/(n + 1)$ (\cref{exo:b2:bayesian-games:12}), así que
+\[
+E[V \mid s_i = s \text{ y } s_i \text{ es la más alta}] = s - \bar\varepsilon\,\frac{n - 1}{n + 1}.
+\]
+
+\begin{definition}[Maldición del ganador]\label{def:b2:bayesian-games:winners-curse}
+La \emph{maldición del ganador}\index{maldición del ganador} es la tendencia del ganador de una \omterm{def:b2:bayesian-games:common-value}{subasta de valor común} a haber
+sobreestimado el valor del objeto, de modo que paga más de lo que vale, cuando los postores no tienen en cuenta la
+información que revela ganar.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, xmin=0.5, xmax=12.5, ymin=0, ymax=1, width=0.6\linewidth, height=0.4\linewidth,
+    xlabel={Número de postores $n$}, ylabel={Corrección, participación de $\bar\varepsilon$}, xtick={1,2,4,6,8,10,12}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, samples at={1,...,12}] {(x - 1)/(x + 1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small La cuantía en que el valor esperado de un objeto de valor común queda por debajo de la señal del ganador, expresada como participación
+del mayor error posible. Con un solo postor, ganar no revela nada; con más, el ganador tiene más probabilidad de poseer una señal
+muy por encima del valor verdadero.}
+\end{omfigure}
+
+Un postor racional puja como si su señal fuera la más alta, lo que reduce su puja, tanto más cuanto más rivales haya. En una
+subasta de valores privados, más rivales significan pujar más cerca del propio valor; en una \omterm{def:b2:bayesian-games:common-value}{subasta de valor común}, además,
+significan que ganar es una peor noticia.
+
+\begin{record}[Concesiones petrolíferas y la maldición del ganador]
+% ledger: b2:thaler1988-oil, b2:thaler1988-jar
+Los ingenieros de una compañía petrolera sostuvieron en 1971 que los ganadores de concesiones petrolíferas marinas obtenían rendimientos pobres porque eran los
+postores que más habían sobreestimado el petróleo (Capen, Clapp y Campbell 1971). Las pujas que comunicaron estaban muy dispersas: en la
+subasta de 1969 de las parcelas de Alaska North Slope, las pujas ganadoras sumaron 900 millones de dólares y la segunda más alta, 370
+millones, y la puja ganadora fue al menos el doble de la segunda en el 77 por ciento de las parcelas. Un estudio posterior de concesiones en el golfo
+de México halló que, de 18 empresas o consorcios que pujaban con frecuencia, 12 habrían ganado más reduciendo todas sus pujas,
+con un escalado óptimo mediano de 0.68 (Hendricks, Porter y Boudreau 1987). En un experimento en el aula, botes de monedas con un valor de
+8 dólares, valor que desconocían los postores, se subastaron 48 veces: la estimación media del valor de los postores fue de 5.13 dólares, pero
+la puja ganadora media fue de 10.01, lo que supuso una pérdida de 2.01 para el ganador (Bazerman y Samuelson 1983). Los tres estudios están recogidos tal como
+los resume Thaler (1988).
+\end{record}
+
+\section{Una primera mirada al equilibrio bayesiano perfecto}\label{sec:b2:bayesian-games:pbe}
+
+Cuando un jugador con información privada mueve primero, los demás pueden aprender de lo que hace. Sea un solicitante de empleo
+que es bueno o malo, con probabilidad un medio cada uno, y que sabe cuál es. Elige si obtiene un certificado,
+que cuesta 1 al solicitante bueno y 3 al malo. Un empleador ve si tiene el certificado, pero no su \omterm{def:b2:bayesian-games:type}{tipo}, y
+lo contrata con un salario de 2 o la rechaza. Contratar a un solicitante bueno vale 1 para el empleador, y uno malo, $-1$; rechazarlo
+0.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, draw, fill=white, inner sep=1.6pt] (N) at (0,0) {};
+  \node[anchor=east] at (-0.15,-0.35) {Naturaleza};
+  \node[circle, fill=black, inner sep=1.4pt] (G) at (0,1.6) {};
+  \node[circle, fill=black, inner sep=1.4pt] (P) at (0,-1.6) {};
+  \draw[thick] (N) -- node[right] {Bueno, $\tfrac12$} (G);
+  \draw[thick] (N) -- node[right] {Malo, $\tfrac12$} (P);
+  \node[above] at (G.north) {solicitante};
+  \node[below] at (P.south) {solicitante};
+  \foreach \nm/\x/\y in {GC/-3.4/1.6, PC/-3.4/-1.6, GN/3.4/1.6, PN/3.4/-1.6}
+    \node[circle, fill=black, inner sep=1.4pt] (\nm) at (\x,\y) {};
+  \draw[thick] (G) -- node[pos=0.6, above] {Certificado} (GC);
+  \draw[thick] (P) -- node[pos=0.6, below] {Certificado} (PC);
+  \draw[thick] (G) -- node[pos=0.6, above] {Ninguno} (GN);
+  \draw[thick] (P) -- node[pos=0.6, below] {Ninguno} (PN);
+  \draw[densely dashed] (GC) -- (PC);
+  \draw[densely dashed] (GN) -- (PN);
+  \node[anchor=west] at (-3.3,0) {empleador};
+  \node[anchor=east] at (3.3,0) {empleador};
+  \node[anchor=north west] at (-3.3,1.5) {$[\mu]$};
+  \node[anchor=south west] at (-3.3,-1.5) {$[1 - \mu]$};
+  \node[anchor=north east] at (3.3,1.5) {$[\mu']$};
+  \node[anchor=south east] at (3.3,-1.5) {$[1 - \mu']$};
+  \foreach \nm/\dx/\hy/\ry/\hp/\rp/\side in {
+      GC/-1.5/2.4/0.8/{$(1, 1)$}/{$(-1, 0)$}/east, PC/-1.5/-0.8/-2.4/{$(-1, -1)$}/{$(-3, 0)$}/east,
+      GN/1.5/2.4/0.8/{$(2, 1)$}/{$(0, 0)$}/west, PN/1.5/-0.8/-2.4/{$(2, -1)$}/{$(0, 0)$}/west} {
+    \path (\nm) ++(\dx,0) coordinate (end);
+    \draw[thick] (\nm) -- node[above, sloped] {contratar} (end |- 0,\hy) node[anchor=\side] {\hp};
+    \draw[thick] (\nm) -- node[below, sloped] {rechazar} (end |- 0,\ry) node[anchor=\side] {\rp};
+  }
+\end{tikzpicture}
+
+{\small El juego del certificado. La Naturaleza extrae el \omterm{def:b2:bayesian-games:type}{tipo} del solicitante; este elige un certificado o ninguno; el empleador, que solo ve
+esa elección, contrata o rechaza. Las líneas discontinuas unen los nodos que el empleador no puede distinguir, con sus creencias $\mu$
+y $\mu'$ de que el solicitante es bueno. Los pagos son primero los del solicitante y después los del empleador.}
+\end{omfigure}
+
+\begin{definition}[Equilibrio bayesiano perfecto]\label{def:b2:bayesian-games:pbe}
+Un \emph{equilibrio bayesiano perfecto}\index{equilibrio bayesiano perfecto} de un juego en el que los jugadores observan algunas
+acciones, pero no los \omterm{def:b2:bayesian-games:type}{tipos} de los demás, es un \omterm{def:b2:static-games:profile}{perfil de estrategias} junto con creencias en cada punto en que un jugador mueve
+sin conocer los \omterm{def:b2:bayesian-games:type}{tipos}, tal que la acción de cada jugador es óptima dadas sus creencias y las estrategias de los demás,
+y las creencias se derivan de las estrategias mediante la regla de Bayes siempre que esta regla sea aplicable.
+\end{definition}
+
+En un equilibrio, el solicitante bueno obtiene el certificado y el malo no. La regla de Bayes da entonces al
+empleador las creencias $\mu = 1$ y $\mu' = 0$, así que lo contrata si tiene certificado (1 es mejor que 0) y lo rechaza sin él. Cada \omterm{def:b2:bayesian-games:type}{tipo} está
+satisfecho: el solicitante bueno obtiene $2 - 1 = 1$ con certificado y 0 sin él; el malo, $2 - 3 = -1$ y 0. El
+certificado separa los \omterm{def:b2:bayesian-games:type}{tipos}, aunque no revela nada.
+
+Hay otro. Ningún \omterm{def:b2:bayesian-games:type}{tipo} obtiene el certificado, y el empleador, creyendo $\mu' = \tfrac12$, espera $\tfrac12 - \tfrac12 = 0$ de
+contratar y lo rechaza. Un certificado nunca se observa, así que la regla de Bayes no dice nada sobre $\mu$; si el empleador creyera que
+un solicitante certificado es malo con probabilidad superior a un medio, lo rechazaría también, y ningún solicitante tiene
+motivo para certificarse. Las creencias sobre acciones que nunca se realizan pueden sostener un equilibrio, y los modelos de señalización
+del \cref{ch:b2:signalling-and-screening} vuelven sobre la cuestión de qué creencias son razonables.
+
+\section{Ejercicios}\label{sec:b2:bayesian-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:1}
+Tres pujadores con valores 30, 50 y 80 participan en una subasta de segundo precio. ¿Quién gana y cuánto paga? Si sus
+valores se extraen uniformemente de $[0, 100]$, ¿qué puja cada uno en el equilibrio de primer precio, y quién gana y a qué
+precio?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:2}
+Léase el gráfico inicial. ¿Cuántos de los dieciocho sujetos pujan por encima de la predicción neutral al riesgo con tres pujadores? ¿Y con
+seis pujadores? ¿Cuál fue la puja media por dólar de valor en cada caso?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:3}
+Anticípese y, después, calcúlese: el ingreso esperado de una subasta de primer precio con valores uniformes en $[0, 1]$ y 2 pujadores, y después con 10.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:4}
+¿Qué resultado de laboratorio refutaría la predicción de que los pujadores pujan exactamente su valor en una subasta de segundo precio? ¿Qué
+resultado dejaría en pie la predicción aunque las pujas difieran de los valores?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:5}
+Rehágase el ejemplo de Cournot de la \cref{sec:b2:bayesian-games:bne} con probabilidad 0.25 de que el coste de la empresa 2 sea alto.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:6}
+Muéstrese con un ejemplo que pujar el propio valor no es una estrategia dominante en una subasta de primer precio.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:7}
+El treinta por ciento de los caladeros son ricos. Una encuesta califica de «rico» el 80 por ciento de los caladeros ricos y el 20 por
+ciento de los pobres. ¿Cuál es la probabilidad de que un caladero calificado de «rico» sea rico? ¿Y uno calificado de «pobre»?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:8}
+En el experimento de la jarra del recuadro de registro, ¿cuál fue la pérdida media del ganador? Las estimaciones de los pujadores sobre el valor fueron
+por término medio demasiado bajas; ¿por qué los ganadores pagaron aun así de más?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:9}
+Con \omterm{def:b2:expected-utility:crra}{aversión relativa al riesgo constante} $r$, la puja de primer precio es $(n - 1)v/(n - r)$. Calcúlese la puja por unidad de valor con tres
+pujadores y $r = 0.5$. ¿Qué $r$ explicaría una pendiente de 0.75 con tres pujadores?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:10}
+Derívese el equilibrio de primer precio para valores uniformes en $[0, \bar v]$ y $n$ pujadores, suponiendo una función de puja lineal, y muéstrese
+que ningún \omterm{def:b2:bayesian-games:type}{tipo} se beneficia de ninguna desviación.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:11}
+Muéstrese que el mayor de $n$ valores independientes uniformes en $[0, 1]$ tiene esperanza $n/(n + 1)$ y el segundo mayor $(n -
+1)/(n + 1)$, y deduzca que ambos formatos de subasta dan el ingreso esperado $(n - 1)/(n + 1)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:12}
+Muéstrese que el mayor de $n$ errores independientes uniformes en $[-\bar\varepsilon, \bar\varepsilon]$ tiene esperanza $\bar\varepsilon(n - 1)/(n + 1)$.
+\end{exercise}
+
+\section{Problema: subasta de la licencia de pesca de Brenland}\label{sec:b2:bayesian-games:problem}
+
+\begin{problem}[{Problema de fin de semana --- la oficina de pesca de Brenland, una economía inventada, subasta una licencia anual
+a cuatro empresas pesqueras: ¿cómo deben pujar, qué formato recauda más y cómo debe pujar una empresa cuando la
+licencia vale lo mismo para todas?}]
+\label{pb:b2:bayesian-games:1}
+El valor de la licencia para cada empresa es privado y se extrae uniformemente entre 0 y 800 mil dalens. Las empresas son neutrales al riesgo
+salvo que se indique otra cosa. Los importes están expresados en miles de dalens.
+
+\medskip
+\noindent\textbf{Parte I --- Valores y tipos.}
+\begin{enumerate}
+  \item ¿Cuál es el \omterm{def:b2:bayesian-games:type}{tipo} de una empresa en esta subasta?
+  \item ¿Cuál es la probabilidad de que una empresa dada tenga el valor más alto?
+  \item ¿Cuál es el valor más alto esperado de las cuatro?
+  \item ¿Cuál es el segundo valor más alto esperado?
+  \item ¿Cuál es la probabilidad de que una empresa con valor 600 tenga el valor más alto?
+  \item ¿Por qué es esta una subasta de valores privados?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Primer precio.}
+\begin{enumerate}[resume]
+  \item Hállese la función de puja de equilibrio.
+  \item ¿Cuánto puja una empresa con valor 600?
+  \item ¿Cuál es su pago esperado?
+  \item ¿Cuál es el ingreso esperado de la oficina?
+  \item ¿Cuánto pujaría una empresa con valor 600 si todas las empresas tuvieran \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} $r = 0.5$?
+  \item ¿Por qué ninguna empresa puja su valor?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Segundo precio.}
+\begin{enumerate}[resume]
+  \item ¿Cuánto debe pujar cada empresa?
+  \item ¿Cuál es el ingreso esperado de la oficina?
+  \item ¿Cuál es el pago esperado de una empresa con valor 600?
+  \item La desviación típica de los ingresos es 98 en la subasta de primer precio. En la de segundo precio es 160.
+    ¿Qué formato preferiría una oficina con \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}?
+  \item ¿Qué formato recauda más si las empresas tienen \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo}?
+  \item ¿En qué formato es más fácil pujar para una empresa, y por qué puede importar eso?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Un valor común.} Ahora la licencia da acceso a un caladero cuya captura vale el
+mismo importe $V$ para cada empresa. Cada empresa obtiene de su encuesta una señal $s_i = V + \varepsilon_i$, con errores independientes y uniformes entre
+$-100$ y $100$.
+\begin{enumerate}[resume]
+  \item La señal de una empresa es 500. ¿Cuál es su valor esperado de la licencia?
+  \item ¿Cuál es su valor esperado si resulta que su señal es la más alta de las cuatro?
+  \item Una empresa puja en una subasta de segundo precio como si el valor fuera su señal. ¿Cuánto espera perder, si gana
+    con la señal más alta, en comparación con pujar con la corrección?
+  \item ¿En cuánto debe reducir una empresa su estimación con ocho pujadores?
+  \item ¿Por qué crece la corrección con el número de pujadores?
+  \item Enúnciese el resultado: el ingreso esperado de ambos formatos con valores privados, y la corrección sobre una puja ingenua con
+    un valor común y cuatro pujadores.
+\end{enumerate}
+\end{problem}

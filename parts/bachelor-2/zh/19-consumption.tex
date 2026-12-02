@@ -1,0 +1,394 @@
+\chapter{消费}\label{ch:b2:consumption}
+
+美国家庭消费约占国内生产总值的三分之二（见第二张图），消费如何随收入变化
+是宏观经济学中最古老的问题之一。图表按季度展示了五十年间美国家庭的
+实际支出与税后实际收入的增长情况。
+
+\begin{openingchart}{美国实际个人消费支出与实际个人可支配收入的季度增长，
+  美国，1959Q2--2009Q3，百分比（对数变化）。}{statsmodels 自带数据（公有领域），macrodata；
+  本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.86\linewidth, height=0.42\linewidth, xmin=1959, xmax=2010, ymin=-4, ymax=6,
+    xlabel={年份}, ylabel={每季度百分比}, xtick={1960,1970,1980,1990,2000,2010},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[omThm!70, thin] table[x=t, y=dy] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \addplot[omDef, thick] table[x=t, y=dc] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \legend{可支配收入, 消费}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: growth_summary (n 202, sd_dc 0.69, sd_dy 0.9, corr 0.44, mean_dc 0.84, mean_dy 0.83)
+两者平均每季度约增长 0.8\%。但收入增长的波动更大，标准差为 0.90
+个百分点，消费则为 0.69 个百分点，两者关联较弱，相关系数为 0.44。
+家庭并非每季都花掉当季所得，而是平滑了消费。
+
+最简单的消费函数（消费为当期收入的固定比例加一个常数）无法
+解释这一现象。本章利用\cref{ch:b2:intertemporal-choice}中的家庭跨期选择，构建能够解释它的模型，
+推导模型对消费路径的预测，并加以检验。模型失效之处颇具启发：许多
+家庭在一次性支付到账后很快便将其中大部分花掉。
+
+\begin{recall}
+前面各册的内容：消费函数与边际消费倾向。
+来自\cref{ch:b2:intertemporal-choice}的内容：跨期预算约束、\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}与\omterm{def:b2:intertemporal-choice:smoothing}{消费平滑}。
+来自\cref{ch:b2:expected-utility}的内容：期望效用与边际效用的凸性。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b2:consumption:symbols}
+$c_t$ 为消费，$y_t$ 为收入，均指第 $t$ 期；$A_t$ 为第 $t$ 期期初的金融财富；$r$ 为实际利率；$\beta$ 为
+\omterm{def:b2:intertemporal-choice:discount-factor}{贴现因子}；$y^P$ 为\omterm{def:b2:consumption:permanent-income}{持久收入}；$\lambda$ 为即期消费其全部收入的家庭所获收入的份额。
+\end{notation}
+
+\section{简单消费函数与数据的对比}\label{sec:b2:consumption:keynesian}
+
+\begin{definition}[平均消费倾向]\label{def:b2:consumption:apc}
+称\emph{平均消费倾向}\index{平均消费倾向}为消费与收入之比，
+$c/y$。
+\end{definition}
+
+消费函数 $c = a + by$（$a > 0$，$0 < b < 1$）的\omterm{def:b2:consumption:apc}{平均消费倾向}为 $a/y + b$，随收入上升而下降并趋向 $b$。随着收入
+增长，一国的消费此时应在收入中所占份额下降。图表给出四个国家的家庭消费
+占国内生产总值的份额，时间跨度为半个世纪，其间美国的人均实际国内生产总值增长了 2.6 倍
+，日本增长了 2.7 倍，韩国增长了 18.7 倍（德国仅给出 1991 年起的数据，此后增长了 1.4 倍）。
+
+\begin{omchart}{家庭最终消费支出占国内生产总值的比重，%，1970 年至最新年份；德国
+  自 1991 年起，因更早的数据并非当时德国的数据。}{世界银行，
+  World Development Indicators（NE.CON.PRVT.ZS）}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.8\linewidth, height=0.42\linewidth, xmin=1970, xmax=2025, ymin=40, ymax=80,
+    xlabel={年份}, ylabel={占国内生产总值的百分比}, xtick={1970,1980,1990,2000,2010,2020},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=4, /tikz/every even column/.append style={column sep=8pt}}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omThm, thick, dashed] table[x=year, y=JPN] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omMeth, thick, dotted] table[x=year, y=KOR] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[black!60, thick, dashdotted] table[x=year, y=DEU] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \legend{美国, 日本, 韩国, 德国}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: share_summary (USA 60.3 to 67.9, JPN 44.6 to 53.1, KOR 73.5 to 48, DEU 55.5 (1991) to 53.2; gdp_ratio 2.6, 2.7, 18.7, 1.4)
+韩国该比重从 73.5\% 降至 48\%，美国则从
+60.3\% 升至 67.9\%；德国自 1991 年以来几乎没有变化。这一份额并非收入水平的稳定函数。家庭的支出
+并不只取决于当年的收入。
+
+\section{生命周期模型与持久收入模型}\label{sec:b2:consumption:pih}
+
+\begin{definition}[生命周期假说]\label{def:b2:consumption:life-cycle}
+\emph{生命周期假说}\index{生命周期假说}认为，家庭会规划整个一生的消费，
+工作期间储蓄、退休后动用积蓄，使消费跟随一生的资源，
+而不是当期收入。
+\end{definition}
+
+\begin{definition}[持久收入]\label{def:b2:consumption:permanent-income}
+家庭的\emph{持久收入}\index{持久收入}是一个不变的收入，其在剩余寿命内的
+现值等于家庭财富加上预期收入的现值。
+\end{definition}
+
+\begin{definition}[持久收入假说]\label{def:b2:consumption:pih}
+\emph{持久收入假说}\index{持久收入假说}认为，家庭消费其\omterm{def:b2:consumption:permanent-income}{持久
+收入}，因此消费对\omterm{def:b2:consumption:permanent-income}{持久收入}的变化反应充分，对预期为暂时性的收入变化
+则反应很小。
+\end{definition}
+
+两者均可由\cref{ch:b2:intertemporal-choice}中家庭的问题推出。若 $\beta(1 + r) = 1$，则\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程} $u'(c_t) =
+\beta(1 + r)u'(c_{t+1})$ 给出 $c_t = c_{t+1}$：消费水平不变，预算约束决定其水平。为简便起见，设 $r = 0$，且
+还剩 $T$ 年，则 $c = (A_0 + \sum_t y_t)/T$。
+
+设一名工人工作 40 年、每年挣得 3 万~dalen，然后退休生活 20 年，起始时
+没有财富。她每年消费 $40 \times 30/60 = 20$，工作时每年储蓄 10，退休时累积 400，并将其耗尽至
+零。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=62, ymin=0, ymax=36, width=0.62\linewidth,
+    height=0.4\linewidth, xlabel={自工作开始起的年数}, ylabel={每年（千 dalen）},
+    xtick={0,40,60}, ytick={20,30}, legend style={at={(1.03,0.5)}, anchor=west}]
+  \addplot[omThm, very thick, const plot] coordinates {(0,30) (40,0) (60,0)};
+  \addplot[omDef, very thick, dashed, domain=0:60, samples=2] {20};
+  \addplot[fill=omDef!12, draw=none, forget plot] coordinates {(0,20) (40,20) (40,30) (0,30)} -- cycle;
+  \addplot[fill=omThm!12, draw=none, forget plot] coordinates {(40,0) (60,0) (60,20) (40,20)} -- cycle;
+  \node[font=\footnotesize] at (axis cs:20,25) {储蓄};
+  \node[font=\footnotesize] at (axis cs:50,10) {负储蓄};
+  \legend{收入, 消费}
+\end{axis}
+\end{tikzpicture}
+
+{\small 生命周期。收入在四十年间为 30，退休后为零；消费稳定在 20。家庭工作时每年
+储蓄 10，退休时积累 400，并在最后二十年间逐步动用这些储蓄。}
+\end{omfigure}
+
+模型表明，边际消费倾向取决于收入变动持续的时间长短。一次性支付
+$W$ 使消费每年增加 $W/T$：若尚余五十年，则增加支付额的 2\%。持续至工作生涯结束的
+加薪所增加的消费比例，等于剩余寿命中工作所占的份额（下图中为一半，上例中为三分之二），
+而终身加薪则增加全部比例。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, ybar, bar width=18pt, width=0.55\linewidth, height=0.4\linewidth, ymin=0, ymax=1.15,
+    xmin=0.4, xmax=3.6, xtick={1,2,3}, xticklabels={一次性, 工作生涯, 终身},
+    ylabel={每 dalen 收入的消费增加}, xmajorgrids=false, nodes near coords,
+    nodes near coords style={font=\footnotesize, /pgf/number format/fixed, /pgf/number format/precision=2}]
+  \addplot[fill=omDef!50, draw=omDef] coordinates {(1,0.02) (2,0.5) (3,1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small 收入变动的边际消费倾向，适用于尚余五十年的家庭，其中
+二十五年为工作年限，$r = 0$：一次性支付、持续至工作生涯结束的加薪，以及终身加薪
+（包括养老金）。}
+\end{omfigure}
+
+\begin{model}{生命周期与持久收入}
+\assumes 家庭规划其剩余寿命内的消费，以同一利率借入与借出，并
+知道自己可以预期的收入。
+\predicts 消费比收入平滑；工作期间储蓄，退休后负储蓄；对暂时性收入的
+反应小，对\omterm{def:b2:consumption:permanent-income}{持久收入}的反应充分；可预期的一次性支付到达时不产生反应。
+\tested 消费增长比收入增长更平滑（见开篇图）；滞后收入不能预测
+消费增长，这一结论在战后美国数据中成立（霍尔 1978）。
+\breaks 一次性支付到达时，家庭在数月内即花掉大部分退税款（Johnson, Parker and
+Souleles 2006）。
+\end{model}
+
+\section{欧拉方程与随机游走}\label{sec:b2:consumption:random-walk}
+
+收入不确定时，\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}在期望意义下成立：$u'(c_t) = \beta(1 + r)E_t u'(c_{t+1})$。若 $\beta(1 + r) = 1$ 且效用为二次型，从而
+使边际效用关于消费为线性，则 $c_t = E_t c_{t+1}$。
+
+\begin{definition}[消费的随机游走假说]\label{def:b2:consumption:random-walk-hypothesis}
+消费的\emph{随机游走假说}\index{随机游走假说}认为，下一期消费的最优预测
+就是本期消费，因此消费的变动无法由任何
+今日已知的信息加以预测。
+\end{definition}
+
+\begin{proposition}[消费服从随机游走]\label{prop:b2:consumption:random-walk}
+若效用为二次型，$\beta(1 + r) = 1$，且家庭能按 $r$ 自由借贷，则 $c_{t+1} = c_t + \varepsilon_{t+1}$，其中 $\varepsilon_{t+1}$ 的均值在
+给定 $t$ 期全部信息的条件下为零。特别地，可预测的收入变动无法预测消费的变动。
+\end{proposition}
+
+\begin{proof}
+取 $u(c) = c - \tfrac{a}{2}c^2$，则 $u'(c) = 1 - ac$，\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}在 $\beta(1 + r) = 1$ 时给出 $1 - ac_t = 1 - aE_t c_{t+1}$，从而 $E_t c_{t+1} = c_t$。令 $\varepsilon_{t+1} = c_{t+1} - E_t c_{t+1}$；
+其在 $t$ 期的期望按构造为零，因此它与 $t$ 期已知的任何信息，包括
+预期的收入变动，都不相关。可预测的收入上升已计入家庭的\omterm{def:b2:consumption:permanent-income}{持久收入}，因而已体现在 $c_t$ 中。
+\end{proof}
+
+\begin{definition}[过度敏感性]\label{def:b2:consumption:excess-sensitivity}
+消费的\emph{过度敏感性}\index{过度敏感性}是指消费对收入变动的反应，
+而这些变动事先可以预测，\omterm{def:b2:consumption:random-walk-hypothesis}{随机游走假说}排除了这种反应。
+\end{definition}
+
+检验将消费增长对可预测的收入增长做回归：若部分家庭花光其
+当期收入，则收入增长中份额为 $\lambda$ 的部分传导至消费增长，即 $\Delta c_t = \mu + \lambda\Delta y_t + \varepsilon_t$。由于收入增长
+与 $\varepsilon_t$ 中的新信息相关，普通最小二乘法有偏；检验只使用收入增长中能由
+两个或更多季度之前已知的变量预测的部分，即工具变量估计。
+列表程序在开篇图的数据上运行该检验。
+
+\omcode{code/bachelor-2/19-consumption/listings/lambda_iv.py}{1}{33}{用工具变量法在美国季度数据上估计经验法则消费者的
+份额。}\label{lst:b2:consumption:lambda}
+
+\omoutput{code/bachelor-2/19-consumption/outputs/lambda_iv.txt}{估计份额约为 0.6，但
+工具变量对收入增长的预测力很弱：第一阶段的 $F$ 为 2.5。}\label{out:b2:consumption:lambda}
+
+% code: listings/lambda_iv.py
+% ledger: b2:cm1989, b2:hall1978
+估计值为 0.62，标准误为 0.20，拒绝了 $\lambda = 0$（即随机游走）。但六个工具变量只能解释
+7\% 的收入增长，$F$ 统计量为 2.5，远低于工具变量估计可靠的水平；
+弱工具会把估计值拉向最小二乘斜率，并使其标准误
+具有误导性。Campbell 与 Mankiw (1989) 认为美国证据表明约一半
+消费者会把当期收入花掉。霍尔 (1978) 曾发现滞后收入不能预测消费，但
+滞后一个季度的股价却能够预测。
+
+\section{预防性储蓄与借贷约束}\label{sec:b2:consumption:precautionary}
+
+二次型效用便于计算，但它意味着不确定性不会改变储蓄。若边际效用
+是凸的，如同任何\omterm{def:b2:expected-utility:crra}{相对风险厌恶不变}的效用函数那样，则不确定性会改变储蓄。
+
+\begin{definition}[审慎性]\label{def:b2:consumption:prudence}
+称边际效用为凸（$u''' > 0$）的家庭为\emph{审慎的}\index{审慎的}，
+即未来消费的分散会提高期望边际效用。
+\end{definition}
+
+\begin{definition}[预防性储蓄]\label{def:b2:consumption:precautionary}
+\emph{预防性储蓄}\index{预防性储蓄}是指由未来收入的不确定性所引起的额外储蓄，
+超出在相同预期收入确定时家庭会有的储蓄。
+\end{definition}
+
+考虑两期模型，取 $r = 0$，$\beta = 1$，$u = \ln c$。当期收入为 100，下一期收入也为 100。若无不确定性，家庭不储蓄。若下一期收入
+为 50 或 150，二者等可能，\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程} $1/(100 - s) = \tfrac12/(50 + s) + \tfrac12/(150 + s)$ 化为 $s^2 + 100s - 1\,250 = 0$，故 $s = 11.24$。家庭
+将其收入的 11\% 用于储蓄，尽管其预期未来收入没有改变，因为坏结果使边际效用上升
+的幅度超过好结果使之下降的幅度：$\tfrac12(1/50 + 1/150) = 0.0133$，对比 $1/100 = 0.01$。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=30, xmax=170, ymin=0, ymax=0.026, width=0.6\linewidth,
+    height=0.4\linewidth, xlabel={消费}, ylabel={边际效用 $1/c$}, xtick={50,100,150},
+    ytick={0.0067,0.01,0.0133,0.02}, yticklabels={0.0067,0.0100,0.0133,0.0200},
+    scaled y ticks=false]
+  \addplot[omDef, very thick, domain=40:170, samples=80] {1/x};
+  \draw[black!60] (axis cs:50,0.02) -- (axis cs:150,0.006667);
+  \node[eqpoint] at (axis cs:100,0.01) {};
+  \node[eqpoint] at (axis cs:100,0.013333) {};
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,0.013333);
+  \node[anchor=west, font=\footnotesize] at (axis cs:102,0.0138) {期望边际效用};
+  \node[anchor=north east, font=\footnotesize] at (axis cs:99,0.0098) {在均值处};
+\end{axis}
+\end{tikzpicture}
+
+{\small 为何不确定性会提高储蓄。边际效用为凸函数时，50 与 150 处边际效用的平均值（弦上的点）
+高于均值 100 处的边际效用。为恢复\omterm{def:b2:intertemporal-choice:euler-equation}{欧拉方程}，家庭将资源转移到未来
+即进行储蓄。}
+\end{omfigure}
+
+\omterm{def:b2:intertemporal-choice:borrowing-constraint}{借贷约束}也有类似的效应。一个收入将上升、却无法以未来收入作抵押借款的家庭，只消费其
+当期收入，每当获得额外现金便将其花掉，直至达到若能
+借款时会选择的消费水平。审慎性与\omterm{def:b2:intertemporal-choice:borrowing-constraint}{借贷约束}共同作用，使家庭持有少量储蓄存量，作为应对坏
+时期的缓冲，并使储蓄较少的家庭迅速花掉意外之财。
+
+\section{何处失效：一次性支付}\label{sec:b2:consumption:rebates}
+
+\begin{definition}[月光族家庭]\label{def:b2:consumption:hand-to-mouth}
+称\emph{月光族家庭}\index{月光族家庭}为这样一类家庭：它在每一期消费其当期
+可支配收入的全部或几乎全部，因其流动性财富很少或无法借款。
+\end{definition}
+
+\begin{record}[2001 年与 2008 年的税收返还]
+% ledger: b2:jps2006, b2:psjm2013
+2001 年及 2008 年，美国政府向家庭发放了一次性支付，各家庭获得支付的
+日期的设定与其自身情况无关，因此可以比较较早
+获得支付的家庭与较晚获得支付的家庭。2001 年，家庭在到账后
+的三个月内将返还款的 20\% 至 40\% 用于非耐用品消费，六个月内约三分之二用于消费；反应较大的是流动性财富少的
+或收入低的家庭（Johnson、Parker 与 Souleles，2006）。2008 年，家庭将其支付款的 12\% 至 30\%
+用于非耐用品消费（到账后三个月内）；若计入耐用品（主要是车辆），总计为 50\% 至 90\%
+（Parker、Souleles、Johnson 与 McClelland，2013）。依\omterm{def:b2:consumption:permanent-income}{持久收入}模型，一次性支付应在
+家庭余生中分摊，因此第一季度至多仅有百分之几被花掉。
+\end{record}
+
+若一部分比例为 $h$ 的家庭为月光族并将一次性支付全部花掉，其余家庭遵循\omterm{def:b2:consumption:permanent-income}{持久收入}模型，
+则一个季度内总体对该支付的消费倾向为 $h + (1 - h)m$，其中 $m$ 为有远见家庭的
+季度消费倾向。若剩余寿命为五十年且 $r = 0$，则 $m = 1/200 = 0.005$；20\% 至 40\% 的反应于是意味着
+20\% 至 40\% 的家庭以月光族方式生活。
+
+\begin{measure}[家庭储蓄率]
+家庭储蓄率等于可支配收入减去消费，再除以可支配收入。两者均在
+国民账户中测算，其依据为支出调查、税收记录与企业数据，因此储蓄率是
+两个大数之间的小差额：消费误差为 1\% 时，5\% 的储蓄率
+会变动近 1 个百分点。国民账户还将汽车等可使用
+数年的耐用品购买计为消费，然而购买耐用品在一定程度上也是将资源转移到未来的方式。
+\end{measure}
+
+\section{练习}\label{sec:b2:consumption:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:1}
+阅读开篇图表及其摘要。哪个序列更平滑？平滑多少？若消费函数
+为 $c = 0.9y$，则其对两个标准差及两者相关系数的预测是什么？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:2}
+一名工人将在 30 年内每年赚取 36 千 dalen，随后退休生活 15 年；她的财富为 90；$r = 0$。求
+她的消费、工作期间的储蓄以及退休时的财富。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:3}
+阅读关于返还款的记录。为何收到支付的日期与自身情况无关对这些研究至关重要？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:4}
+先预测，再计算：若对一次性支付的季度反应为 0.12，且有远见家庭的 $m = 0.005$，则
+\omterm{def:b2:consumption:hand-to-mouth}{月光族家庭}所占的比例是多少？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:5}
+在\omterm{def:b2:consumption:precautionary}{预防性储蓄}的例子中，设下一期收入为 25 或 175。求储蓄，并将其与例中的结果比较。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:6}
+某家庭经历两期，收入分别为 20 与 40，$r = 0$，且无法借款。求其当期消费，以及其
+对当期一次性支付 6、10 与 30 的反应。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:7}
+解释在以消费增长对收入增长进行回归时，普通最小二乘法为何高估或低估 $\lambda$，
+以及弱工具变量为何构成问题。程序的第一阶段 $F$ 说明了什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:8}
+修改程序，仅使用滞后的收入增长作为工具变量。报告 $\lambda$ 与第一阶段 $F$，并解释其变化。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:9}
+阅读消费份额图表。除收入水平外，给出两个理由，说明为何该份额可能在一个
+国家下降而在另一个国家上升。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:10}
+设 $r > 0$，$\beta(1 + r) = 1$ 且期限无穷，证明消费等于 $rA_t/(1 + r)$ 加上预期收入的年金价值，并
+证明一次性支付 $W$ 使每年消费增加 $rW/(1 + r)$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:11}
+证明：当 $u = \ln c$、$r = 0$ 且 $\beta = 1$ 时，两期例中的储蓄在下一期收入为 50 或 150 时满足 $s^2 + 100s - 1\,250 = 0$，
+并证明当收入为 $100 - \delta$ 或 $100 + \delta$ 时，储蓄随离散程度的增大而增加。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:12}
+证明：若比例为 $\lambda$ 的收入归于消费其当期收入的家庭，其余收入归于
+消费服从随机游走的家庭，则 $\Delta c_t = \lambda\Delta y_t + (1 - \lambda)\varepsilon_t$，并证明 $\lambda$ 是可预测收入增长的系数。
+\end{exercise}
+
+\section{问题：Brenland 家庭获得奖金}\label{sec:b2:consumption:problem}
+
+\begin{problem}[{周末问题——一个 Brenland 家庭获得奖金：它在持久收入模型下会花掉多少，
+在借贷约束下，以及在部分家庭为月光族的总体中，各花掉多少？}]
+\label{pb:b2:consumption:1}
+金额以千 dalen 计；利率为零，且家庭不进行贴现。
+
+\medskip
+\noindent\textbf{第一部分——\omterm{def:b2:consumption:permanent-income}{持久收入}。} 一个家庭还有 50 年可活，其中 25 年为工作年限，
+工作时每年收入为 30；其财富为 250。
+\begin{enumerate}
+  \item 求其终身资源。
+  \item 求其每年的消费。
+  \item 求其每个工作年份的储蓄。
+  \item 求其退休时的财富。
+  \item 求其退休后财富如何变化。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——暂时性变动与持久性变动。}
+\begin{enumerate}[resume]
+  \item 该家庭获得一次性奖金 10。消费增加多少？其边际消费倾向是多少？
+  \item 改为在其 25 个工作年份中每年获得加薪 2。消费增加多少？
+  \item 改为加薪同时使其退休收入每年增加 2。消费增加多少？
+  \item 这笔奖金 10 于支付前一年宣布。消费何时上升？
+  \item 此处的\omterm{def:b2:consumption:excess-sensitivity}{过度敏感性}会是什么样子？
+  \item 为什么第 6 题中的边际消费倾向会高估一个季度内的反应？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——\omterm{def:b2:intertemporal-choice:borrowing-constraint}{借贷约束}。} 一个年轻家庭生活两期，两期收入分别为 20 和 40，且无法
+借款。
+\begin{enumerate}[resume]
+  \item 若可以借款，它每期将消费多少？
+  \item 它现在消费多少？
+  \item 现在收到的奖金为 6 时，它会支出多少？
+  \item 奖金为 10 时呢？
+  \item 奖金为 30 时呢？
+  \item 为什么随着奖金增加，其支出倾向会下降？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——家庭群体。} Brenland 向 2\,000 个家庭中的每个家庭发放一次性支付 0.6（600~dalen）。前瞻型
+   家庭与第一部分中的家庭相同；份额为 $h$ 的家庭为\omterm{def:b2:consumption:hand-to-mouth}{月光族家庭}。
+\begin{enumerate}[resume]
+  \item 前瞻型家庭在一个季度内支出该笔支付的倾向是多少？
+  \item 若该季度总支出为支付额的 30\%，则支出金额为多少？
+  \item 这意味着份额 $h$ 为多少？
+  \item 季度反应为 20\% 至 40\% 时，意味着 $h$ 的取值范围是多少？
+  \item 若 $h$ 为二分之一，总量边际消费倾向会是多少？
+  \item 为什么财富多但缺乏流动性的家庭可能表现得像月光族？
+  \item 对于在衰退中决定是否发放此类支付的政府，$h$ 为何重要？
+  \item 写出结论：一次性支付的总量消费倾向，以及它所隐含的
+    \omterm{def:b2:consumption:hand-to-mouth}{月光族家庭}份额。
+\end{enumerate}
+\end{problem}

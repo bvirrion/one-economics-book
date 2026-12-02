@@ -1,0 +1,477 @@
+\chapter{一元回归}\label{ch:b1:simple-regression}
+
+在 PSID 样本中 1978 年收入为正的 2\,204 名男性中，
+每多受教育一年，对数收入平均高出 $0.0885$，约多 $9\%$
+的收入。 % figdata: fit
+多读一年书能否让收入提高 $9\%$？数据中的那条直线
+并不能直接说明。本章建立这条直线——最小二乘法——
+并说明如何读它、它有多精确、何时它估计的是我们想要的量，
+以及它常常不可靠的两个原因：
+\omterm{def:b1:simple-regression:toward-mean}{向均值回归}与\omterm{def:b1:simple-regression:omitted}{遗漏变量}。
+
+\begin{openingchart}{1978 年按受教育年限分组的男性对数收入均值，PSID 比较样本，
+收入为正且受教育年限为 8 至 17 年的男性（人数标在
+数据点上方），以及用全部 2\,204 名男性拟合的最小二乘直线。}{
+国家支持工作比较样本（PSID），由 LaLonde（1986）与 Dehejia 和 Wahba（1999）整理}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={受教育年限}, ylabel={对数收入}, xmin=7.5, xmax=17.5, ymin=9.3,
+  ymax=10.5, xtick={8,...,17}, width=0.66\linewidth, height=0.38\linewidth]
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+  \addplot[only marks, mark=*, mark size=2pt, omDef, nodes near coords, point meta=explicit symbolic,
+    nodes near coords style={font=\tiny, black, above=1pt}] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+各组均值随受教育年限上升，且紧贴这条直线；这条直线解释了
+$13\%$ 的男性间对数收入方差，其余部分
+是其他一切因素。 % figdata: fit
+
+\begin{recall}
+协方差、\omterm{def:b1:describing-data:correlation}{相关系数}与\omterm{def:b1:describing-data:conditional-mean}{条件均值}见\cref{ch:b1:describing-data}；
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}及其最佳预测性质，
+见\cref{ch:b1:random-variables-for-econometrics}；\omterm{def:b1:sampling-and-inference:standard-error}{标准误}与检验见\cref{ch:b1:sampling-and-inference}。
+相关不等于因果，这一点在学校里已经学过。
+\end{recall}
+
+\begin{measure}[PSID 与 CPS 样本中的收入]
+这两个样本是取自两项美国大型调查的比较组，
+并经整理以评估一项职业培训实验（LaLonde 1986；Dehejia 和
+Wahba 1999）：1974 年、1975 年与 1978 年男性的收入，以 1982 年美元计，
+并含年龄、受教育年限及其他若干特征。 % ledger: b1:lalonde1986
+% ledger: b1:nsw-1982dollars
+% ledger: b1:dehejia1999
+CPS 样本的收入有上限（见\cref{ch:b1:describing-data}）；PSID
+样本的收入则无上限。
+\end{measure}
+
+\section{条件期望函数及其最佳直线}\label{sec:b1:simple-regression:population}
+
+\begin{definition}[总体回归线]\label{def:b1:simple-regression:population-line}
+\index{总体回归线}\index{最佳线性预测量}
+称 $Y$ 关于 $X$ 的\emph{总体回归线}（或\emph{最佳线性预测量}）为
+直线 $\beta_0 + \beta_1 X$，使 $\E[(Y - b_0 - b_1X)^2]$ 在 $b_0$ 与 $b_1$ 上取最小值。
+\end{definition}
+
+\begin{proposition}[其系数]\label{prop:b1:simple-regression:population}
+$\beta_1 = \Cov(X, Y)/\Var(X)$，且 $\beta_0 = \E[Y] - \beta_1\E[X]$。
+\end{proposition}
+
+\begin{proof}
+令关于 $b_0$ 与 $b_1$ 的导数为零，得 $\E[Y - b_0 - b_1X] = 0$
+及 $\E[X(Y - b_0 - b_1X)] = 0$。由第一式得 $\beta_0$，将其代入第二式，
+$\E[X(Y - \E Y)] - b_1\E[X(X - \E X)] = 0$，即 $\Cov(X, Y) = b_1\Var(X)$。该函数在
+$(b_0, b_1)$ 上是凸的，因此上述解即为最小值点。
+\end{proof}
+
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}函数是所有预测量中最优的
+（见\cref{prop:b1:random-variables-for-econometrics:best}）；回归直线则是最好的直线。当
+\omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{条件期望}函数是一条直线时，两者重合；否则
+该直线是它的最佳线性近似，如开篇图所示。
+
+\section{最小二乘法}\label{sec:b1:simple-regression:ols}
+
+\begin{definition}[普通最小二乘估计量]\label{def:b1:simple-regression:ols}
+\index{普通最小二乘法}\index{OLS}
+样本 $(x_i, y_i)$ 中直线的\emph{普通最小二乘法}（OLS）\omterm{def:b1:sampling-and-inference:estimator}{估计量}，它使
+$\sum_i (y_i - b_0 - b_1x_i)^2$ 最小；其表达式为
+\[
+  \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x,
+\]
+即\cref{prop:b1:simple-regression:population}的样本类比。
+\end{definition}
+
+\begin{definition}[拟合值、残差]\label{def:b1:simple-regression:residual}
+\index{拟合值}\index{残差}
+第 $i$ 个观测的\emph{拟合值}为 $\hat y_i = \hat\beta_0 + \hat\beta_1x_i$；其\emph{残差}为
+$\hat u_i = y_i - \hat y_i$。
+\end{definition}
+
+\begin{proposition}[残差的性质]\label{prop:b1:simple-regression:residuals}
+$\sum_i \hat u_i = 0$ 且 $\sum_i x_i\hat u_i = 0$：\omterm{def:b1:simple-regression:residual}{残差}的均值为零，且
+与样本中的 $x$ 不相关。
+\end{proposition}
+
+\begin{proof}
+这正是最小化问题的两个一阶条件，即 $\sum_i (y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$
+及 $\sum_i x_i(y_i - \hat\beta_0 - \hat\beta_1x_i) = 0$。由于\omterm{def:b1:simple-regression:residual}{残差}之和为零，它们与 $x$ 的
+\omterm{def:b1:describing-data:correlation}{样本协方差}为 $\frac1{n-1}\sum_i x_i\hat u_i = 0$。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[scale=0.9, font=\small]
+  \draw[->] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->] (0,0) -- (0,4.4) node[above] {$y$};
+  \draw[omThm, thick] (0.3,0.9) -- (6.7,3.8) node[right] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/1.9, 2/1.2, 3/2.6, 4/2.0, 5/3.5, 6/2.9} {
+    \pgfmathsetmacro{\f}{0.9 + (\x - 0.3)*2.9/6.4}
+    \draw[gray, dashed] (\x,\y) -- (\x,\f);
+    \fill[omDef] (\x,\y) circle (2pt);
+  }
+  \node[gray, font=\scriptsize, right] at (5.05,3.0) {$\hat u_i$};
+\end{tikzpicture}
+
+{\small 最小二乘法所选的直线，使竖直距离的平方和
+（即\omterm{def:b1:simple-regression:residual}{残差}，虚线所示）尽可能小。}
+\end{omfigure}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_by_hand.py}{1}{13}{用求和式计算
+最小二乘法。}\label{lst:b1:simple-regression:by-hand}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_by_hand.txt}{斜率，以及\omterm{def:b1:simple-regression:residual}{残差}的两条性质，
+在舍入误差范围内成立。}\label{out:b1:simple-regression:by-hand}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/ols_statsmodels.py}{1}{10}{同一回归
+借助 statsmodels 完成。}\label{lst:b1:simple-regression:statsmodels}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/ols_statsmodels.txt}{系数、
+\omterm{def:b1:sampling-and-inference:standard-error}{标准误}、$t$ 统计量、$p$值以及 $95\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{置信区间}。}\label{out:b1:simple-regression:statsmodels}
+
+\section{斜率的解读}\label{sec:b1:simple-regression:reading}
+
+斜率的含义取决于每个变量以水平形式还是以对数形式进入模型。
+当 $\log y$ 与 $x$ 以水平形式进入模型时，$x$ 每增加一个单位，
+伴随约 $100\beta_1$ 个百分点的 $y$ 增长（对于较小的 $\beta_1$ 为近似值；精确值为 $100(e^{\beta_1} - 1)$）。
+当 $y$ 与 $\log x$ 进入模型时，$1\%$ 的 $x$ 增长伴随 $\beta_1/100$ 个单位的 $y$ 增加。两者都取对数时，$\beta_1$ 是
+一个弹性：$1\%$ 的 $x$ 增长伴随 $\beta_1$ 个百分点的 $y$ 增长。
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reading_slopes.py}{1}{16}{四种函数形式，
+同一对变量。}\label{lst:b1:simple-regression:reading}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reading_slopes.txt}{受教育年限每增加一年，年收入增加 1\,849 美元；
+$8.75\%$；每 $1\%$ 对应 168 美元；弹性为 $0.83$（至少受过一年教育的
+男性）。}\label{out:b1:simple-regression:reading}
+
+\section{拟合优度}\label{sec:b1:simple-regression:fit}
+
+\begin{definition}[判定系数]\label{def:b1:simple-regression:r2}
+\index{判定系数}
+\emph{判定系数}为 $R^2 = \sum_i (\hat y_i - \bar y)^2 / \sum_i (y_i - \bar y)^2 = 1 - \sum_i \hat u_i^2/\sum_i (y_i - \bar y)^2$：
+\omterm{def:b1:simple-regression:residual}{拟合值}所再现的 $y$ 样本方差的份额。在一元
+回归中，它等于 $x$ 与 $y$ 的\omterm{def:b1:describing-data:correlation}{相关系数}的平方。
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/r_squared.py}{1}{15}{用三种方式
+计算 $R^2$。}\label{lst:b1:simple-regression:r2}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/r_squared.txt}{三次得到的是同一个
+数。}\label{out:b1:simple-regression:r2}
+
+较低的 $R^2$ 说明 $x$ 未能解释 $y$ 变动的大部分，
+但这并不意味着斜率很小、估计不准或不重要。受教育年限
+解释了对数收入方差的 $13\%$，而斜率的 $t$ 统计量
+仍为 18。
+
+\section{斜率何时是无偏的？}\label{sec:b1:simple-regression:unbiased}
+
+\begin{definition}[误差项]\label{def:b1:simple-regression:error}
+\index{误差项}
+在模型 $Y = \beta_0 + \beta_1X + u$ 中，\emph{误差项} $u$ 汇集了除 $X$
+之外所有影响 $Y$ 的因素。对于第 $i$ 个观测，其误差项为 $u_i$，不可观测，\omterm{def:b1:simple-regression:residual}{残差} $\hat u_i$ 是
+它的估计。
+\end{definition}
+
+\begin{definition}[零条件均值假设]\label{def:b1:simple-regression:zcm}
+\index{零条件均值假设}
+\emph{零\omterm{def:b1:describing-data:conditional-mean}{条件均值}假设}为 $\E[u \mid X] = 0$：无论 $X$ 取何值，
+影响 $Y$ 的其他因素的平均值为零。
+\end{definition}
+
+\begin{model}{一元线性回归模型}
+\index{一元线性回归模型}
+\assumes $Y = \beta_0 + \beta_1X + u$，其中 $\E[u \mid X] = 0$；\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机样本} $(x_i, y_i)$；
+$x$ 存在一定变动。
+\predicts $\hat\beta_1$ 是 $\beta_1$ 的无偏估计，其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}见
+\cref{prop:b1:simple-regression:se}，前提是 $u$ 的方差不依赖于 $X$。
+\tested 与已发表的估计一致：对数收入的斜率
+$0.0885$ 与那些不依赖\omterm{def:b1:simple-regression:zcm}{零条件均值假设}的研究结果接近
+（见记录\emph{教育回报}，
+如下）。% ledger: b1:card1999
+\breaks 当能力或家庭背景包含在 $u$ 中，且同时影响受教育年限时
+（第三学年以工具变量处理教育回报），或
+当 $X$ 存在测量误差时（第二学年）。
+\end{model}
+
+\begin{proposition}[无偏性]\label{prop:b1:simple-regression:unbiased}
+在模型的假设下，$\E[\hat\beta_1 \mid x_1, \dots, x_n] = \beta_1$。
+\end{proposition}
+
+\begin{proof}
+将 $y_i - \bar y = \beta_1(x_i - \bar x) + (u_i - \bar u)$ 代入 $\hat\beta_1$，得
+$\hat\beta_1 = \beta_1 + \sum_i (x_i - \bar x)u_i / \sum_i (x_i - \bar x)^2$，其中用到 $\sum_i (x_i - \bar x)\bar u = 0$。给定 $x_i$ 后，
+权重为常数，由\omterm{def:b1:random-variables-for-econometrics:random-sample}{随机抽样}及
+\omterm{def:b1:simple-regression:zcm}{零条件均值假设}，$\E[u_i \mid x_1, \dots, x_n] = 0$，因此第二项的期望为零。
+\end{proof}
+
+\begin{proposition}[斜率的标准误]\label{prop:b1:simple-regression:se}
+若进一步有 $\Var(u \mid X) = \sigma^2$，则 $\Var(\hat\beta_1 \mid x) = \sigma^2/\sum_i (x_i - \bar x)^2$，且\omterm{def:b1:sampling-and-inference:standard-error}{标准误}
+的估计值为 $\sqrt{\hat\sigma^2/\sum_i (x_i - \bar x)^2}$，其中 $\hat\sigma^2 = \sum_i \hat u_i^2/(n - 2)$。
+\end{proposition}
+
+\admitted{方差由前一证明中 $\hat\beta_1$ 的表达式得出；
+$n - 2$ 以及方差随 $X$ 变化的情形
+在第二学年推导。}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/slope_se.py}{1}{14}{将公式与
+statsmodels 对照，并做两个 $t$ 检验。}\label{lst:b1:simple-regression:se}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/slope_se.txt}{斜率远离零，
+且显著低于 $0.10$。}\label{out:b1:simple-regression:se}
+
+\section{向均值回归}\label{sec:b1:simple-regression:toward}
+
+\begin{definition}[向均值回归]\label{def:b1:simple-regression:toward-mean}
+\index{向均值回归}
+\emph{向均值回归}是指：某变量在一个时点取极端值的单位，
+在另一时点的取值往往更接近均值，只要两者不完全相关：
+若方差相等，则一者对另一者的回归斜率
+为 $r < 1$。
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/toward_mean.py}{1}{16}{1978 年收入对
+1975 年收入的回归，以及 1975 年收入对 1978 年收入的回归。}\label{lst:b1:simple-regression:toward}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/toward_mean.txt}{两个斜率均小于 1；
+二者之积为 $r^2$。}\label{out:b1:simple-regression:toward}
+
+\begin{omchart}{1978 年平均收入对 1975 年平均收入，按 1975 年收入分组
+（组宽 5\,000 美元，每组不少于 20 名男性），PSID 对照样本，以及 45 度线
+（虚线）。}{National Supported Work 对照样本（PSID）}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={1975 年收入（1982 年美元）}, ylabel={1978 年平均收入（1982 年美元）}, xmin=0,
+  xmax=55000, ymin=0, ymax=55000, width=0.56\linewidth, height=0.46\linewidth, scaled ticks=false]
+  \addplot[black, dashed, sharp plot, mark=none, domain=0:55000] {x};
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=re75, y=re78, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/toward.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+两年间平均收入有所上升，但增长在最底层最大，
+而在最高的几组中，收入大多转为亏损（30\,000 美元以上的五组中有三组
+亏损）：最低一组男性的平均收入从 946 美元升至 6\,525 美元，
+最高一组则从 52\,086 美元
+降至 47\,719 美元。 % figdata: toward
+没有任何力量把他们拉回均值附近。一个人某年的收入由持久部分与暂时部分构成，
+而按 1975 年高收入挑选出的男性中，有不少人只是那一年走运，
+这种运气不会重复。把回归方向颠倒，同样的现象会反向出现：
+1975 年对 1978 年的斜率同样小于 1。
+
+\begin{record}[回归谬误]
+1933 年，一本书断言企业正在向平均水平趋同：
+按第一年数值分组的企业群体，均朝平均值靠拢。
+一篇书评回应说，若按最后一年的数值分组，各组走势
+将会发散，而检验趋同的真正标准，是
+单个企业之间方差的持续下降。弗里德曼（1992）
+引用了这篇书评，并在各国增长的比较中发现了同样的谬误，
+时隔六十年依然如此。 % ledger: b1:friedman1992
+\end{record}
+
+\section{回归不是因果}\label{sec:b1:simple-regression:cause}
+
+\begin{definition}[遗漏变量、混杂因子]\label{def:b1:simple-regression:omitted}
+\index{遗漏变量}\index{混杂因子}
+称\emph{遗漏变量}或\emph{混杂因子}为回归中被略去的变量，
+它既影响 $Y$，又与 $X$ 相关。它包含于 $u$ 中，
+破坏了\omterm{def:b1:simple-regression:zcm}{零条件均值假设}。
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm}]
+  \node (a) at (2.5,1.8) {能力};
+  \node (s) at (0,0) {受教育年限};
+  \node (y) at (5,0) {收入};
+  \draw[->, thick] (a) -- (s);
+  \draw[->, thick] (a) -- (y);
+  \draw[->, thick, omThm] (s) -- node[draw=none, below] {所求的效应} (y);
+\end{tikzpicture}
+\end{center}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/omitted.py}{1}{17}{遗漏能力：一个
+答案已知的模拟。}\label{lst:b1:simple-regression:omitted}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/omitted.txt}{真实效应为 $0.060$，
+平均估计为 $0.084$。}\label{out:b1:simple-regression:omitted}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={估计斜率}, ylabel={密度}, xmin=0.03, xmax=0.11, ymin=0, ymax=62,
+  width=0.6\linewidth, height=0.34\linewidth, scaled x ticks=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2},
+  legend style={font=\scriptsize, at={(0.98,0.96)}, anchor=north east}]
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=long, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=short, col sep=comma] {figdata/bachelor-1/32-simple-regression/out/omitted.csv};
+  \draw[black, dashed] (axis cs:0.06,0) -- (axis cs:0.06,58);
+  \legend{包含能力, 遗漏能力}
+\end{axis}
+\end{tikzpicture}
+
+{\small 基于 1\,000 个模拟样本（每个含 500 人）的斜率：回归中包含能力时，
+斜率集中于真实值 $0.060$（虚线）；遗漏能力时，集中于 $0.084$。
+% figdata: omitted_means
+}
+\end{omfigure}
+
+偏差等于\omterm{def:b1:simple-regression:omitted}{遗漏变量}对 $Y$ 的效应，乘以\omterm{def:b1:simple-regression:omitted}{遗漏变量}对 $X$ 的斜率：
+$0.10 \times 1.5/(1.5^2 + 2^2) = 0.024$。大学二年级将
+在一般情形下推导这一公式。
+
+\begin{definition}[反向因果]\label{def:b1:simple-regression:reverse}
+\index{反向因果}
+当 $Y$ 影响 $X$ 时，即存在\emph{反向因果}，此时 $Y$ 对 $X$ 的斜率
+混合了 $X$ 对 $Y$ 的效应与 $Y$ 对 $X$ 的效应。
+\end{definition}
+
+\omcode{code/bachelor-1/32-simple-regression/listings/reverse.py}{1}{12}{价格与数量
+均由两条曲线共同推动。}\label{lst:b1:simple-regression:reverse}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/reverse.txt}{斜率为 $-0.6$：既不是
+需求曲线的 $-1$，也不是供给曲线的 $+1$。}\label{out:b1:simple-regression:reverse}
+
+价格与数量由供给和需求共同决定。以其中一个对另一个回归，
+所得结果是两条曲线的混合，权重取决于哪一条曲线受到的
+冲击移动得更多。在这个市场中，供给冲击的标准差是需求冲击的两倍，
+因此数据点主要描出需求曲线，
+斜率为 $(1 - 4)/(1 + 4) = -0.6$。
+
+\omcode{code/bachelor-1/32-simple-regression/listings/cps_cap.py}{1}{22}{同一回归，
+用于封顶样本，以及以相同水平封顶的 PSID 样本。}\label{lst:b1:simple-regression:cps}
+
+\omoutput{code/bachelor-1/32-simple-regression/outputs/cps_cap.txt}{封顶使回归线变平：
+PSID 的斜率在收入被封顶于
+CPS 样本的最大值时，由 $0.0885$ 降至 $0.0621$。}\label{out:b1:simple-regression:cps}
+
+数据问题也会使斜率产生偏误。在 CPS 样本中，$30\%$ 的有收入男性
+处于调查所记录的最高值，其斜率 $0.0433$ 约为
+PSID 斜率的一半。但两个样本是不同的总体，因此
+这一比较把封顶与两者之间的其他差异混在一起。
+封顶自身的效应应在同一样本内衡量：将 PSID 男性的收入封顶于
+CPS 的最高值（该上限对其中 $40.7\%$ 的人起约束作用），斜率由
+$0.0885$ 降至 $0.0621$。被封顶的是最高收入，这些收入恰属
+受教育程度最高者，封顶使回归线变平。% computed: code/bachelor-1/32-simple-regression/outputs/cps_cap.txt
+
+\begin{record}[教育回报]
+对各个人的对数收入与受教育年限做回归，得到的斜率与
+开篇图表中的相似。Card (1999) 综述了估计因果回报的各种尝试：
+利用学制变化作为自然实验的研究发现，回报比相应的
+普通最小二乘估计高出 $20$--$40\%$；对双胞胎的研究则表明，能力偏误
+使估计向上偏倚约
+$10\%$。% ledger: b1:card1999
+\omterm{def:b1:economic-data-python:shapes}{横截面}斜率并非因果效应，但对这些研究所用的标准样本而言，
+二者相差不远。后续各册将讨论实验、工具变量与
+\omterm{def:b1:economic-data-python:shapes}{面板数据}，即这些估计背后的工具。
+\end{record}
+
+\section*{练习}\label{sec:b1:simple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:five}
+求点 $(8, 9.4)$、$(10, 9.6)$、$(12, 9.9)$、
+$(14, 10.0)$、$(16, 10.3)$ 的 \omterm{def:b1:simple-regression:ols}{OLS} 斜率与截距。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:read}
+由\cref{out:b1:simple-regression:statsmodels}，求出斜率、其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}与 $R^2$。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:interpret}
+对工资的对数与工作年限做回归，得到的斜率为 $0.06$。
+解释该斜率的含义。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:simple-regression:predict}
+预测受教育 16 年的 PSID 男性的拟合对数收入，
+以及与之对应的收入。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:residuals}
+证明带截距的 \omterm{def:b1:simple-regression:ols}{OLS} 回归的\omterm{def:b1:simple-regression:residual}{残差}
+与\omterm{def:b1:simple-regression:residual}{拟合值}不相关。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:ages}
+分别对 PSID 中 30 岁以下的男性与 40 岁以上的男性，做对数收入对
+受教育年限的回归，比较两者的斜率及其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:energy}
+以对数—对数回归估计 2019 年能源消费的收入弹性，
+利用\cref{ch:b1:comparative-statics}中的国家数据，并给出其\omterm{def:b1:sampling-and-inference:standard-error}{标准误}。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:direction}
+家庭财富既提高子女的受教育年限，又通过人脉
+提高其日后收入。预测收入对受教育年限的回归
+斜率的偏误方向。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:simple-regression:test}
+在 $5\%$ 的水平下检验 PSID 斜率是否等于 $0.10$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:derive}
+通过最小化\omterm{def:b1:simple-regression:residual}{残差}平方和推导 \omterm{def:b1:simple-regression:ols}{OLS} \omterm{def:b1:sampling-and-inference:estimator}{估计量}，
+并按自己的步骤证明\cref{prop:b1:simple-regression:unbiased}。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:product}
+证明 $y$ 对 $x$ 的斜率与 $x$ 对 $y$ 的斜率之积等于 $r^2$，
+并用此解释\cref{out:b1:simple-regression:toward}中两个斜率均小于 1 的原因。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:simple-regression:refute}
+需要什么样的证据，才能推翻将 $0.0885$ 这一斜率
+解释为一年学校教育的效应？
+\end{exercise}
+
+\section{问题：Brenland 的受教育年限与收入}\label{sec:b1:simple-regression:problem}
+
+\begin{problem}[{周末问题——Brenland 一年学校教育的回报}]\label{pb:b1:simple-regression:brenland}
+Brenland 的住户调查（虚构）记录了户主的受教育年限
+与家庭总收入。仅使用总收入为正的家庭。
+第三部分使用一个带有能力得分的模拟队列，由同一脚本
+以固定随机种子生成：真实回报为 $0.05$，能力效应为
+$0.08$。
+
+\medskip\noindent\textbf{第一部分——回归。}
+\begin{enumerate}
+  \item 有多少家庭的总收入为正？
+  \item 求受教育年限的均值与标准差。
+  \item 对总收入的对数与受教育年限做回归：求斜率与截距。
+  \item 验证\omterm{def:b1:simple-regression:residual}{残差}之和为零。
+  \item 求受教育 12 年和 16 年时的拟合对数收入。
+  \item 拟合收入从受教育 12 年增至 16 年，按几倍增长？
+  \item 求以 dalen 计的收入对受教育年限的斜率。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——解读、拟合与精度。}
+\begin{enumerate}[resume]
+  \item 解释第 3 题中的斜率。
+  \item 给出它所隐含的精确百分比。
+  \item 求 $R^2$。
+  \item 低 $R^2$ 是否意味着受教育年限对收入影响很小？
+  \item 求斜率的\omterm{def:b1:sampling-and-inference:standard-error}{标准误}与 $t$ 统计量。
+  \item 求一个 $95\%$ 的区间。
+  \item 检验斜率是否等于 $0.10$。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——隐藏的能力（模拟队列）。}
+\begin{enumerate}[resume]
+  \item 求能力对受教育年限的斜率。
+  \item 仅以受教育年限为自变量时，求对数收入对受教育年限的斜率。
+  \item 求两者同时进入回归时，受教育年限与能力的斜率。
+  \item 验证短回归斜率减去长回归斜率，
+    等于能力系数乘以第 15 题中的斜率。
+  \item 短回归斜率比真实的 $0.05$ 高出多少？
+  \item 为什么偏误是向上的？
+  \item 调查中第 3 题的斜率是否也可能以同样方式产生偏误？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——第二个变量（仅报告，不求解）。}
+\begin{enumerate}[resume]
+  \item 将户主年龄加入回归，求新的受教育年限斜率。
+  \item 求年龄的系数。
+  \item 求受教育年限与年龄的\omterm{def:b1:describing-data:correlation}{相关系数}，
+    并说明斜率为何几乎不变。
+  \item 何时加入一个变量会使斜率大幅变化？
+  \item 陈述结论。
+\end{enumerate}
+\end{problem}

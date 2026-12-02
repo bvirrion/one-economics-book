@@ -1,0 +1,425 @@
+\chapter{السلاسل الزمنية: مقرر تمهيدي}\label{ch:b2:time-series}
+
+معظم البيانات الاقتصادية الكلية سلاسل زمنية: بلد واحد يُرصد ربعًا بعد ربع. وكل مشاهدة تشبه التي سبقتها،
+والعيّنات قصيرة، وكثير من السلاسل يتذبذب دون أن يعود إلى مستوى ثابت. وقد افترضت طرق الانحدار في الفصول الأربعة
+الأخيرة مشاهدات مستقلة؛ ويبيّن هذا الفصل ما يتغيّر حين لا تكون كذلك. ويُظهر المخطط الخطر الرئيسي:
+سلسلتان لا علاقة لإحداهما بالأخرى.
+
+\begin{openingchart}{مسيرتان عشوائيتان مستقلتان مُحاكاتان من 200 خطوة (كل خطوة سحب من التوزيع الطبيعي المعياري)، والانحدار
+  لإحداهما على الأخرى: $R^2 = 0.548$، $t = -15.5$.}{محاكاة (ببذرة ثابتة)؛ حساب المؤلفين}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={الخطوة}, ylabel={المستوى},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{\foreignlanguage{arabic}{المسيرة \mbox{\textdir TLT A}}}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{\foreignlanguage{arabic}{المسيرة \mbox{\textdir TLT B}}}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+تُضيف كل مسيرة خطوة عشوائية مستقلة إلى قيمتها السابقة، وقد سُحبت الاثنتان كلٌّ على حدة. ومع ذلك فإنّ انحدار B على
+A يعطي $R^2$ قيمته 0.55 وإحصاءة $t$ قيمتها $-15.5$. وقد اختيرت هذه الحالة لتوضيح الفكرة؛ ويقيس أول برنامج في الفصل
+مدى تكرار مثل هذه النتيجة بالصدفة.
+
+\begin{recall}
+من مجلد السنة الأولى: اللوغاريتمات ومعدلات النمو، ومقدِّر المربعات الصغرى العادية، و$R^2$، والاختبارات وفترات الثقة. ومن
+\cref{ch:b2:regression-inference}: الأخطاء المعيارية المقاومة وحجم الاختبار. ومن \cref{ch:b2:business-cycles}:
+إزالة الاتجاه \omterm{def:b2:business-cycles:cyclical-component}{والمكوّن الدوري}.
+\end{recall}
+
+\section{الاتجاه والموسم}\label{sec:b2:time-series:trend}
+
+تحتوي السلسلة $y_t$، حيث $t = 1, \dots, T$، غالبًا على \emph{اتجاه}، وهو حركة بطيئة ومستمرة مثل نمو الناتج المحلي الإجمالي الحقيقي،
+وعلى \emph{موسم}، وهو نمط يتكرر كل سنة، مثل ذروة مبيعات التجزئة في ديسمبر. وتنشر الإحصاءات الرسمية
+عادةً سلاسل معدّلة موسميًّا، أُقدِّر منها الموسم وأُزيل؛ وكل السلاسل المستخدمة أدناه
+معدّلة موسميًّا. يُعالج الاتجاه بأخذ اللوغاريتمات والفروق، إذ $100\Delta\ln y_t$ هو معدل النمو
+بالنسبة المئوية، وأربعة أمثاله، في سلسلة ربعية، هو المعدل السنوي. وكان الانحراف عن الاتجاه الناعم
+هو الدورة الاقتصادية في \cref{ch:b2:business-cycles}.
+
+\section{الارتباط الذاتي}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[دالة الارتباط الذاتي]\label{def:b2:time-series:acf}
+\emph{دالة الارتباط الذاتي}\index{دالة الارتباط الذاتي} لسلسلة تعطي، عند كل فجوة $k$، الارتباط
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$ بين السلسلة ونفسها قبل $k$ فترة. وصيغتها
+على العيّنة هي $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$.
+\end{definition}
+
+\begin{omchart}{الارتباطات الذاتية على العيّنة للتضخم الأمريكي الفصلي (المعدّل سنويًّا) وللبطالة، للفجوات من 1 إلى 12
+  ربعًا، 1959--2009. الخطوط المتقطعة: $\pm1.96/\sqrt{T}$، النطاق بنسبة 95 في المئة لسلسلة بلا
+  ارتباط ذاتي.}{بيانات statsmodels macrodata (FRED و\babelsublr{Bureau of Labor Statistics})؛ حساب المؤلفين}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={الفجوة (بالأرباع)}, ylabel={الارتباط الذاتي},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{التضخم}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{البطالة}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{الارتباطات الذاتية على العيّنة، ويُحسب الارتباط عند الفجوة 1 أيضًا
+يدويًّا.}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{السلسلتان تحتفظان بذاكرة: تكاد البطالة ترتبط
+بربعها التالي ارتباطًا تامًّا.}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+للتضخم ارتباط ذاتي من الدرجة الأولى قيمته 0.64، وللبطالة 0.96، وتبقى الاثنتان فوق النطاق اثني عشر ربعًا. ويكون
+لانحدار على بيانات من هذا النوع مشاهدات مستقلة أقل بكثير مما يوحي به عدد الأرباع البالغ 203.
+
+\section{السكون}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[السكون الضعيف]\label{def:b2:time-series:stationarity}
+تكون السلسلة \emph{مستقرة ضعيفًا}\index{مستقرة ضعيفًا} إذا كان وسطها الحسابي $E[y_t]$ وتباينها $\operatorname{Var}(y_t)$
+لا يعتمدان على $t$، ويعتمد التغاير $\operatorname{Cov}(y_t, y_{t-k})$ على الفجوة $k$ وحدها.
+\end{definition}
+
+\begin{definition}[الضوضاء البيضاء]\label{def:b2:time-series:white-noise}
+\emph{الضوضاء البيضاء}\index{الضوضاء البيضاء} سلسلة $\varepsilon_t$ وسطها صفر، وتباينها ثابت $\sigma^2$، ولا
+ارتباط ذاتي لها عند أي فجوة.
+\end{definition}
+
+تعود السلسلة المستقرة إلى وسطها؛ وماضيها يفيد في التنبؤ بمستقبلها، لكن هذه الفائدة تتناقص كلما طال
+الأفق. والسلسلة ذات الاتجاه ليست مستقرة، وكذلك المسيرة العشوائية (انظر \cref{sec:b2:time-series:unit-roots}). وتحتفظ المربعات الصغرى
+وأخطاؤها المعيارية واختباراتها بسلوكها المعتاد في العيّنات الكبيرة ما دامت السلاسل المعنية
+مستقرة وتتلاشى ارتباطاتها الذاتية بسرعة كافية؛ وتفقد هذا السلوك حين لا تكون كذلك.
+
+\section{نماذج الانحدار الذاتي والمتوسط المتحرك}\label{sec:b2:time-series:arma}
+
+\begin{definition}[عملية الانحدار الذاتي]\label{def:b2:time-series:ar}
+\emph{عملية الانحدار الذاتي}\index{عملية الانحدار الذاتي} من الرتبة $p$، AR($p$)، هي $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$ حيث $\varepsilon_t$ من \omterm{def:b2:time-series:white-noise}{الضوضاء البيضاء}.
+\end{definition}
+
+\begin{definition}[عملية المتوسط المتحرك]\label{def:b2:time-series:ma}
+\emph{عملية المتوسط المتحرك}\index{عملية المتوسط المتحرك} من الرتبة $q$، MA($q$)، هي $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$ حيث $\varepsilon_t$ من \omterm{def:b2:time-series:white-noise}{الضوضاء البيضاء}.
+\end{definition}
+
+\begin{proposition}[عزوم AR(1)]\label{prop:b2:time-series:ar1}
+إذا كان $y_t = c + \phi y_{t-1} + \varepsilon_t$ مع $|\phi| < 1$ وكانت $y_t$ مستقرة، فإنّ
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+نأخذ التوقّع: $\mu = c + \phi\mu$، ومنه $\mu = c/(1 - \phi)$. ونأخذ التباين، مستعملين أنّ $\varepsilon_t$ غير مترابطة
+مع $y_{t-1}$ (الذي يعتمد على الصدمات السابقة فقط): $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. ونضرب $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ في $y_{t-k} - \mu$ ونأخذ التوقّع: $\gamma_k = \phi\gamma_{k-1}$ من أجل $k
+\ge 1$، ومنه $\gamma_k = \phi^k\gamma_0$ و$\rho_k = \phi^k$.
+\end{proof}
+
+تتلاشى صدمة \babelsublr{AR(1)} بشكل هندسي: بعد $h$ فترة يبقى منها جزء مقداره $\phi^h$، ويزول نصفه بعد
+$\ln 0.5/\ln\phi$ فترة، وهذا هو \emph{نصف العمر} للصدمة. أمّا \babelsublr{MA(1)} فلا يتذكّر إلّا فترة واحدة: $\rho_1 = \theta/(1 +
+\theta^2)$ و$\rho_k = 0$ من أجل $k \ge 2$ (التمرين 10). يُقدَّر نموذج AR بالمربعات الصغرى، وذلك بانحدار $y_t$ على فجواته الذاتية.
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{\babelsublr{AR(1)} و\babelsublr{AR(2)} لمعدل البطالة في الولايات المتحدة، بطريقة المربعات الصغرى وبواسطة
+\babelsublr{AutoReg} من \babelsublr{statsmodels}.}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{تتفق الطريقتان. معامل \babelsublr{AR(1)} قريب من الواحد؛
+ويتميّز \babelsublr{AR(2)} بفجوة ثانية سالبة كبيرة.}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+معامل \babelsublr{AR(1)} البالغ 0.988 يعني أنّ نصف العمر 58 ربعًا، أي أكثر من أربع عشرة سنة، وهو ليس توصيفًا موثوقًا
+لكيفية تعافي البطالة من الركود. أمّا \babelsublr{AR(2)} فيروي قصة أخرى: ارتفاع البطالة يتبعه
+مزيد من الارتفاع ($\phi_1 = 1.64$)، ثم انخفاض ($\phi_2 = -0.68$، $t = -12.9$)، وهي الحدبة التي يُحدثها الركود
+وتعافيه. ومعامل قريب من الواحد إلى هذا الحد يطرح أيضًا السؤال الذي يتناوله القسم التالي.
+
+\section{جذور الوحدة والانحدار الزائف}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[جذر الوحدة]\label{def:b2:time-series:unit-root}
+تمتلك السلسلة \emph{جذر الوحدة}\index{جذر الوحدة} إذا كانت انحدارًا ذاتيًّا يكون مجموع معاملاته مساويًا للواحد؛ وأبسط
+حالاتها هي المسير العشوائي $y_t = y_{t-1} + \varepsilon_t$. لا تتلاشى صدماته أبدًا، ويزداد تباينه مع $t$.
+\end{definition}
+
+\begin{definition}[الانحدار الزائف]\label{def:b2:time-series:spurious}
+\emph{الانحدار الزائف}\index{الانحدار الزائف} هو انحدار بين سلاسل ذات جذور وحدة يُظهر معامل تحديد $R^2$ كبيرًا
+وإحصاءات $t$ معنوية، رغم أنّ السلاسل غير مترابطة.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{ألفا زوج من المسيرات العشوائية المستقلة،
+منحدرةً في المستويات وفي الفروق.}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{في المستويات، يرفض اختبار حجمه 5 في المئة الفرضية الصفرية في 84 في المئة
+من الحالات؛ وفي الفروق، 6 في المئة.}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+في المستويات يرفض اختبار $t$ فرضية عدم وجود علاقة، وهي صحيحة، في 84 في المئة من العينات، ويبلغ وسيط $R^2$
+0.17. وتكون البواقي لمثل هذا الانحدار نفسها مسيرًا عشوائيًّا، وتفترض صيغ الخطأ المعياري
+أنّها ليست كذلك. وفي الفروق، حيث تكون كل سلسلة هي ضوضاء بيضاء، يرفض الاختبار في 5.9 في المئة من الحالات، كما ينبغي.
+
+\begin{definition}[اختبار ديكي–فولر]\label{def:b2:time-series:dickey-fuller}
+\emph{اختبار ديكي–فولر}\index{اختبار ديكي–فولر} يختبر الفرضية الصفرية القائلة بوجود \omterm{def:b2:time-series:unit-root}{جذر الوحدة}، وذلك بانحدار $\Delta y_t$
+على ثابت (وربما اتجاه عام)، و$y_{t-1}$، وفجوات $\Delta y_t$؛ والإحصائية هي نسبة $t$ لمعامل
+على $y_{t-1}$، وتُقارَن بالقيم الحرجة المشتقة في ظلّ فرضية \omterm{def:b2:time-series:unit-root}{جذر الوحدة} الصفرية، وهي أكثر سلبيةً من قيم
+التوزيع الطبيعي.
+\end{definition}
+
+في ظل \omterm{def:b2:time-series:unit-root}{جذر الوحدة} لا تتبع نسبة $t$ التوزيع المعتاد: القيمة الحرجة عند 5 في المئة نحو $-2.9$ مع ثابت
+و$-3.4$ مع ثابت واتجاه عام، مقابل $-1.65$ لاختبار طبيعي أحادي الجانب. والصيغة التي تتضمّن فجوات
+$\Delta y_t$ تُسمّى الموسَّعة.
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{اختبارات ديكي–فولر الموسّعة على لوغاريتم الناتج المحلي الإجمالي الحقيقي في الولايات المتحدة (مع
+اتجاه عام) وعلى معدل النمو.}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{لا يُرفَض \omterm{def:b2:time-series:unit-root}{جذر الوحدة} في مستوى لوغاريتم الناتج المحلي الإجمالي، ويُرفَض بوضوح
+في معدل نموّه.}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+يعطي لوغاريتم الناتج المحلي الإجمالي الحقيقي $-2.38$، وهو لا يبلغ القيمة الحرجة $-3.43$: لا تسمح البيانات برفض \omterm{def:b2:time-series:unit-root}{جذر الوحدة} حول اتجاه عام.
+أمّا معدل نموّه فيعطي $-6.97$، وهو يتجاوز $-2.88$ بكثير. للاختبار قوة منخفضة: فهو كثيرًا ما يخفق في رفض \omterm{def:b2:time-series:unit-root}{جذر الوحدة} في سلاسل
+مستقرّة لكنّها ممتدّة الأثر، ولا تحسم 50 سنة من البيانات الفصلية السؤال إلّا نادرًا. والدرس العملي
+أضيق: الانحدار في المستويات لسلاسل ممتدّة الأثر يحتاج إلى سبب موثوق، والانحدارات في معدلات النمو
+هي الخيار الافتراضي الأكثر أمانًا.
+
+\section{الفجوات الزمنية الموزعة}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[نموذج الفجوات الزمنية الموزعة]\label{def:b2:time-series:distributed-lag}
+\emph{نموذج الفجوات الزمنية الموزعة}\index{نموذج الفجوات الزمنية الموزعة} يربط $y_t$ بالقيم الحالية والماضية لمتغيّر تفسيري:
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$.
+\end{definition}
+
+\begin{definition}[المضاعف الديناميكي]\label{def:b2:time-series:dynamic-multiplier}
+في \omterm{def:b2:time-series:distributed-lag}{نموذج الفجوات الزمنية الموزعة}، \emph{المضاعف الديناميكي}\index{المضاعف الديناميكي} عند الأفق $h$ هو $\beta_h$، أي الأثر
+على $y_{t+h}$ لتغيّر قدره وحدة واحدة في $x_t$ وحده؛ و\emph{مضاعف الأجل الطويل} هو $\beta_0 + \beta_1 + \dots + \beta_q$،
+أي أثر تغيّر دائم قدره وحدة واحدة في $x$.
+\end{definition}
+
+إذا أدّى ارتفاع نقطة مئوية واحدة في معدل الضريبة إلى خفض المبيعات بمقدار 0.2 في المئة في الربع نفسه، و0.3 في الربع التالي، و0.1 في الذي يليه،
+تكون المضاعفات الديناميكية $-0.2$ و$-0.3$ و$-0.1$، ويبلغ أثر الارتفاع الدائم على الأجل الطويل $-0.6$
+في المئة. ولا تكون للمعاملات قراءة سببية إلّا إذا كان $x$ غير مرتبط بالخطأ عند جميع الفجوات المتقدّمة والمتأخّرة،
+أي الشروط الواردة في \cref{ch:b2:causality-and-experiments} مصوغةً بلغة الزمن؛ ولأنّ $u_t$ عادةً ما يكون مترابطًا ذاتيًّا، تحتاج الأخطاء المعيارية
+إلى التصحيح الوارد في \cref{sec:b2:time-series:hac}.
+
+\section{التنبؤ وكيفية تقييمه}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[التنبؤ خارج العينة]\label{def:b2:time-series:oos}
+يُجرى \emph{التنبؤ خارج العينة}\index{التنبؤ خارج العينة} للمتغيّر $y_{t+h}$ بنموذج مُقدَّر على البيانات
+المتاحة عند التاريخ $t$ فقط؛ و\emph{شبه خارج العينة} إجراءٌ يكرّر ذلك لكل $t$ في فترة ماضية، مع إعادة تقدير
+النموذج في كلّ مرّة، ويقارن التنبؤات بما حدث فعلًا.
+\end{definition}
+
+\begin{definition}[الجذر التربيعي لمتوسط مربع خطأ التنبؤ]\label{def:b2:time-series:rmse}
+\emph{الجذر التربيعي لمتوسط مربع خطأ التنبؤ}\index{الجذر التربيعي لمتوسط مربع خطأ التنبؤ} للتنبؤات $\hat y_{t+h}$ هو
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$ عبر $m$ من التنبؤات المُنجَزة.
+\end{definition}
+
+يُجمِّل توفيقُ النموذج داخل عيّنته صورتَه: فقد اختير ليلائم تلك البيانات. والاختبار الصادق هو الاختبار خارج العينة، مقارنةً
+بمعيار مرجعي بسيط. وبالنسبة إلى التضخم، يكون المعيار هو \emph{المسير العشوائي}: التضخم في الأرباع الأربعة القادمة
+يساوي التضخم في الأرباع الأربعة الماضية.
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{في كل ربع منذ 1985، تنبؤ انحداري للتضخم
+بعد أربعة أرباع، مع إعادة تقدير النموذج على البيانات المتاحة آنذاك، مقارنةً بالمسير العشوائي.}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{يفوز المسير العشوائي.}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{التضخم في أسعار المستهلك في الولايات المتحدة على مدى أربعة أرباع، 1986--2009، وتنبؤاته المُنجَزة قبل أربعة أرباع:
+  بالانحدار على التضخم الماضي، مع إعادة تقدير النموذج في كل ربع، وبالمسير العشوائي (تضخم الأرباع الأربعة الماضية)، بالمئة.}
+  {\babelsublr{statsmodels macrodata (FRED)}؛ حساب المؤلفين}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={بالمئة},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{الفعلي}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{الانحدار}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{المسير العشوائي}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+يخطئ الانحدار بمقدار 1.77 نقطة في الجذر التربيعي لمتوسط المربعات على 95 تنبؤًا، ويخطئ المسير العشوائي بمقدار 1.62. وتقع تنبؤات الانحدار
+فوق القيمة الفعلية في المتوسط (بمتوسط خطأ قدره $-0.72$): فقد قُدِّر على بيانات تتضمّن التضخم المرتفع في سبعينيات القرن العشرين،
+فيستمر في التنبؤ بعودة إلى متوسط أعلى لم يتحقق. ويخطئ الاثنان في تقدير انخفاض 2009 بعدة نقاط.
+
+\begin{record}[تنبؤات التضخم مقابل المسير العشوائي]
+% ledger: b2:atkeson-ohanian2001
+قارن أتكيسون وأوهانيان (2001) ثلاث مجموعات من تنبؤات التضخم بُنيت على العلاقة بين التضخم
+والبطالة (نموذج من الكتب الدراسية، ونموذجان من نوع كان شائعًا آنذاك في البحوث، وتنبؤات مجلس الاحتياطي الفيدرالي)
+بالتنبؤ الساذج الذي يفترض أنّ التضخم في السنة القادمة يساوي التضخم في السنة الماضية، وذلك على مدى 15 سنة سابقة.
+ولم يكن أيٌّ منها أدقّ من التنبؤ الساذج، ولم تتنبّأ باتجاه تغيّر التضخم
+بدقة أفضل من رمية عملة.
+\end{record}
+
+\section{ما الذي تعنيه سببية غرانجر وما الذي لا تعنيه}\label{sec:b2:time-series:granger}
+
+\begin{definition}[سببية غرانجر]\label{def:b2:time-series:granger}
+يُقال إنّ السلسلة $x$ \emph{يسبّب بمعنى غرانجر}\index{سببية غرانجر} السلسلة $y$ إذا ساعدت القيم الماضية للسلسلة $x$ في التنبؤ بالقيمة $y_t$ بمعلومية القيم الماضية للسلسلة $y$؛
+والاختبار هو اختبار $F$ لفرضية أنّ معاملات الفترات المتباطئة للمتغيّر $x$ كلّها تساوي صفرًا في انحدار $y_t$
+على الفترات المتباطئة للسلسلة $y$ و$x$.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{هل يساعد نموّ عرض النقود في التنبؤ بالتضخم، والعكس؟
+أربع فترات متباطئة لكل منهما.}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{لا يرفض أيٌّ من الاختبارين عند 5 بالمئة.}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+مع أربعة فترات متباطئة ربعية، لا يساعد نموّ عرض النقود في التنبؤ بالتضخم عند مستوى 5 بالمئة ($p = 0.076$)، ولا يساعد
+التضخم في التنبؤ بنموّ عرض النقود ($p = 0.213$). فالاسم يَعِد بأكثر مما يقدّمه الاختبار. \omterm{def:b2:time-series:granger}{وسببية غرانجر} تتعلّق بالتنبؤ،
+لا بالآثار بالمعنى الوارد في \cref{ch:b2:causality-and-experiments}: فالمتغيّر الذي يستجيب لتوقعات المستقبل، كسعر أصل،
+قد يتنبأ بنتيجة لا يسبّبها، والسياسة التي تُعادل الصدمات قد تسبّب نتيجة دون أن تتنبأ بها.
+والاختبار يجيب عن سؤال تنبؤي؛ وبالنسبة إلى ذلك السؤال هو
+الاختبار الصحيح.
+
+\section{الارتباط التسلسلي في الانحدارات}\label{sec:b2:time-series:hac}
+
+عندما تكون أخطاء الانحدار مرتبطة ذاتيًا، يبقى المقدّر بالمربعات الصغرى غير متحيّز إذا كانت المتغيّرات المستقلة غير مرتبطة بالأخطاء،
+لكن الخطأ المعياري الكلاسيكي \omterm{def:b2:regression-inference:robust-se}{والخطأ المعياري المقاوم لعدم تجانس التباين} خاطئان كلاهما: فهما يتجاهلان أنّ الأخطاء المتجاورة تتحرّك معًا.
+والبيانات المتداخلة تجعل المشكلة حتمية: فالتغيّر في التضخم خلال الأرباع الأربعة القادمة، المقاس في كل ربع،
+يشترك في ثلاثة أرباع مع جاره.
+
+\begin{definition}[الخطأ المعياري HAC]\label{def:b2:time-series:hac}
+\emph{الخطأ المعياري HAC}\index{الخطأ المعياري HAC} (متسق مع \omterm{def:b2:regression-inference:homoskedasticity}{عدم تجانس التباين} والارتباط الذاتي) يستبدل الحدّ الأوسط
+من صيغة الغلاف بالمقدار $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$ مع الأوزان $w_j = 1 - j/(L + 1)$؛ وهذا هو مقدّر نيوي--ويست.
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{التغيّر في التضخم خلال الأرباع الأربعة القادمة مقابل
+البطالة الآن: الأخطاء المعيارية الكلاسيكية وأخطاء نيوي--ويست.}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{البواقي مرتبطة ذاتيًا بقوة، والخطأ المعياري
+الصادق أكبر بنسبة 60 بالمئة.}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+الميل يساوي $-0.29$: فارتفاع البطالة يتبعه انخفاض في التضخم. وللبواقي ارتباط ذاتي أوّل
+قدره 0.78، والخطأ المعياري لنيوي--ويست، وقدره 0.151، يساوي 1.6 مرة الخطأ الكلاسيكي البالغ 0.095. وتنخفض إحصاءة $t$ من $-3.0$ إلى
+$-1.9$: دالّة إحصائيًا عند 5 بالمئة بالخطأ المعياري الخاطئ، لكنها لا تبلغ ذلك بالخطأ الصحيح.
+
+\begin{model}{نموذج \babelsublr{AR(1)}}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$ مع $|\phi| < 1$ وصدمات ضوضاء بيضاء: تعود السلسلة إلى متوسط
+ثابت، وتتلاشى الصدمة بمقدار المعامل $\phi$ في كل فترة.
+\predicts الارتباطات الذاتية $\phi^k$؛ وتنبؤ يتحرّك من آخر قيمة نحو المتوسط $c/(1 - \phi)$؛ وفترات
+التنبؤ تتّسع مع الأفق نحو التشتّت الخاص بالسلسلة.
+\tested تتلاءم البطالة الأمريكية مع \babelsublr{AR(1)} بمعامل $\phi = 0.988$ ونصف العمر البالغ 58 ربعًا، وهو أمر يتعارض مع انتعاشاتها؛ ويلائم \babelsublr{AR(2)}
+قمّتها أفضل بكثير. ولم تكن تنبؤات التضخم المبنية على انحدارات على التضخم الماضي أفضل من المسير العشوائي
+للفترة 1986 إلى 2009، كما وجد أتكيسون وأوهانيان (2001) في نماذج أغنى.
+\breaks عندما يتحوّل المتوسط (التضخم في سبعينيات القرن العشرين وما بعد 1985) أو تكون للسلسلة جذر وحدة، فإنّ $\phi$ المقدّر
+والمتوسط المستنتج يصفان العينة لا المستقبل؛ والعينات القصيرة لا تستطيع تمييز قيمة $\phi$ الكبيرة من \omterm{def:b2:time-series:unit-root}{جذر الوحدة}.
+\end{model}
+
+\section{تمارين}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+اقرأ المخطط الافتتاحي. لو لم يُعرف شيء عن كيفية صنع المسارات، فماذا يقترح الانحدار؟
+ولماذا يكون الاقتراح خاطئًا؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+من مخطط \omterm{def:b2:time-series:acf}{دالة الارتباط الذاتي}، أعطِ الارتباط الذاتي الأوّل والثاني عشر للتضخم وللبطالة، والنطاقَ الفاصل.
+أيّ السلسلتين أكثر ثباتًا في ارتباطها الزمني؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+لنموذج الفجوات الزمنية الموزّعة الذي تبلغ معاملاته $\beta_0 = 0.4$، و$\beta_1 = 0.3$، و$\beta_2 = 0.2$، و$\beta_3 = 0.1$.
+أعطِ المضاعفات الديناميكية ومضاعف الأجل الطويل.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+يتنبأ سعر السهم بالناتج المحلي الإجمالي للربع القادم. هل يسبّب سعر السهم الناتج المحلي الإجمالي بمعنى غرانجر؟ وهل يسبّبه بالمعنى الحرفي؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+لنموذج \babelsublr{AR(1)} حيث $\phi = 0.5$، و$c = 1$، و$\sigma = 1$: أعطِ المتوسط والتباين والارتباطات الذاتية الثلاثة الأولى
+ونصف عمر الصدمة.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+من مخرجات \babelsublr{AR(1)} لمعدل البطالة، احسب المتوسط الضمني ونصف العمر. قارن المتوسط الضمني بمتوسط العينة
+لمعدل البطالة (5.9 في المئة). ما الذي يفسّر الفجوة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(د)} أضِفْ معدل البطالة عند تاريخ التنبؤ إلى انحدار التنبؤ الوارد في الشيفرة المعروضة، وكرّرْ
+التمرين. هل ينخفض \omterm{def:b2:time-series:rmse}{الجذر التربيعي لمتوسط مربع خطأ التنبؤ}؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+لماذا يرفض الانحدار في الفروق للشيفرة المعروضة الخاصة بالمسار العشوائي عند المعدل الاسمي، بينما
+لا يرفض الانحدار في المستويات؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+من مخرجات HAC، احسب إحصاءة $t$ للميل بكل خطأ معياري. أيّ استنتاج يتغيّر عند
+مستوى المعنوية 5 في المئة، وأيّهما لا يتغيّر؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+بالنسبة إلى \omterm{def:b2:time-series:ma}{عملية المتوسط المتحرك} \babelsublr{MA(1)} $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$، اشتقّ التباين والارتباطات الذاتية. أيّ
+قيمة للمعامل $\theta$ تعطي أكبر ارتباط ذاتي من الرتبة الأولى؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+لمسار عشوائي يبدأ من $y_0 = 0$، بيّن أنّ $\operatorname{Var}(y_t) = t\sigma^2$ وأنّ ارتباط $y_t$
+مع $y_{t-k}$ يساوي $\sqrt{(t - k)/t}$. لماذا ينفي ذلك الاستقرار؟
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+لنموذج \babelsublr{AR(1)} تكون قيم $c$ و$\phi$ و$\sigma$ معلومة، اشتقّ التنبؤ بعد $h$ خطوة $E[y_{t+h} \mid y_t]$ وتباين
+خطأ التنبؤ. إلى ماذا يميل كلٌّ منهما كلّما كبر $h$؟
+\end{exercise}
+
+\section{مسألة: تضخّم Brenland}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- تضخّم Brenland: معدلات النمو والارتباط الذاتي، ونموذج \babelsublr{AR(1)}، واختبار \omterm{def:b2:time-series:unit-root}{جذر الوحدة}،
+وتنبؤ لمدة سنتين}]
+\label{pb:b2:time-series:1}
+الرقم القياسي لأسعار المستهلك في Brenland للفترة 2000--2025 يرد في الحسابات القومية للبلد (\texttt{accounts}، العمود
+\texttt{cpi}، 2015 = 100). استخدم التضخم السنوي $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$، للفترة 2001--2025.
+
+\medskip
+\noindent\textbf{الجزء الأول --- معدلات النمو والارتباط الذاتي.}
+\begin{enumerate}
+  \item كم عدد مشاهدات $\pi_t$؟
+  \item أعطِ المتوسط والانحراف المعياري للتضخم.
+  \item في أيّ سنة بلغ التضخم أعلى مستوى، وما مقداره؟
+  \item أعطِ التضخم في 2025.
+  \item أعطِ الارتباط الذاتي الأوّل في العينة.
+  \item هل يقع خارج نطاق 95 في المئة الخاص \omterm{def:b2:time-series:white-noise}{بالضوضاء البيضاء}؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثاني --- نموذج \babelsublr{AR(1)}.}
+\begin{enumerate}[resume]
+  \item قدّر $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$ بطريقة المربعات الصغرى، وأعطِ $c$ و$\phi$.
+  \item أعطِ الخطأ المعياري للمعامل $\phi$ وإحصاءة $t$ الخاصة به مقابل الصفر.
+  \item أعطِ المتوسط الضمني وقارنه بمتوسط العينة.
+  \item أعطِ نصف عمر صدمة التضخم.
+  \item أعطِ الانحراف المعياري للبواقي.
+  \item ماذا يقول نموذج \babelsublr{AR(1)} عن الارتفاع الحادّ في 2022؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثالث --- اختبار \omterm{def:b2:time-series:unit-root}{جذر الوحدة}.}
+\begin{enumerate}[resume]
+  \item اكتب انحدار ديكي–فولر بحدٍّ ثابت وبدون فترات إبطاء.
+  \item أعطِ الإحصاءة.
+  \item أعطِ القيمة الحرجة عند 5 في المئة لهذه العينة.
+  \item هل يُرفض \omterm{def:b2:time-series:unit-root}{جذر الوحدة} عند 5 في المئة؟ وعند 10 في المئة؟
+  \item كيف يمكن أن يفشل التقدير $\hat\phi = 0.48$ في رفض $\phi = 1$؟
+  \item ماذا يعني ذلك بالنسبة إلى الجزء الرابع؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الرابع --- تنبؤ وفترة الثقة الخاصة به.}
+\begin{enumerate}[resume]
+  \item تنبّأ بالتضخم لعام 2026.
+  \item تنبّأ بالتضخم لعام 2027.
+  \item أعطِ الخطأ المعياري لكلّ تنبؤ، متجاهلًا عدم اليقين في $c$ و$\phi$.
+  \item أعطِ فترة الثقة 95 في المئة لعام 2027.
+  \item لماذا تكون فترة 2027 أوسع من فترة 2026، وإلى أيّ عرض تميل؟
+  \item ماذا يعطي تنبؤ المسار العشوائي لعام 2027؟
+  \item اذكر النتيجة: مدى استمرارية نموذج \babelsublr{AR(1)}، ونصف عمر صدمة التضخم، والتنبؤ لمدة سنتين
+  مع فترة الثقة الخاصة به.
+\end{enumerate}
+\end{problem}

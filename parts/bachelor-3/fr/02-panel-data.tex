@@ -1,0 +1,612 @@
+\chapter{Données de panel}\label{ch:b3:panel-data}
+
+Les pays riches émettent davantage de dioxyde de carbone par habitant. Sur 200 pays,
+un pays dont le revenu par habitant est supérieur d'un point logarithmique émet, en moyenne,
+2.7 tonnes de plus par habitant. % figdata: co2_stats (between 2.71597)
+Suivons plutôt chaque pays dans le temps~: la pente se réduit alors à
+environ une tonne. % figdata: co2_stats (within 0.999459)
+Les deux nombres proviennent des mêmes 6\,419~observations. Le premier compare
+les pays entre eux~; le second compare chaque pays à lui-même, à d'autres années.
+Ils diffèrent parce que les pays diffèrent de multiples façons fixes --- charbon
+sous terre, hiver rigoureux, ville construite autour de la voiture --- qui vont de pair
+avec à la fois leur revenu et leurs émissions. Un jeu de données qui suit les mêmes unités
+dans le temps peut éliminer ces différences fixes, sans les mesurer. Ce chapitre
+porte sur la manière de procéder, à quel prix, et sur ce que la méthode ne peut pas supprimer.
+
+\begin{openingchart}{Émissions de dioxyde de carbone par habitant en fonction du revenu par
+habitant, 1990--2022, 200 pays. À gauche~: entre pays, chaque point étant la moyenne d'un pays
+sur les années (PIB par habitant en dollars constants de 2015, échelle
+logarithmique). À droite~: à l'intérieur des pays, chaque point étant la moyenne d'un
+vingtième des 6\,419~observations pays-année, après retrait de la moyenne propre à chaque pays. Droites~:
+ajustements par moindres carrés. Palaos, à 104 tonnes, se situe au-dessus de l'échelle du panneau de gauche.}% figdata: between (PLW 104.489)
+{Banque mondiale, World Development Indicators
+(EN.GHG.CO2.PC.CE.AR5, tonnes de CO$_2$ par habitant~; NY.GDP.PCAP.KD)~; notre
+calcul}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.47\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={PIB par habitant (2015 \$, échelle logarithmique)}, ylabel={CO$_2$ par habitant (tonnes)},
+  title={\small Entre pays}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.47\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={Revenu logarithmique, moins la moyenne du pays}, ylabel={CO$_2$, moins la moyenne du pays},
+  title={\small À l'intérieur des pays},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Le panneau de gauche correspond à la coupe transversale familière. Les riches producteurs de pétrole se situent nettement
+au-dessus de la droite, et plusieurs pays riches dotés d'énergie nucléaire ou hydroélectrique
+se situent en dessous. Le panneau de droite retire à chaque pays son revenu moyen et ses émissions moyennes, de sorte qu'un pays
+ne se compare jamais qu'à lui-même~: une année où il était 10~\% plus riche que sa propre moyenne
+est comparée à ses propres émissions moyennes. Cette pente, 1.0, est inférieure à la moitié de la pente
+observée entre pays, 2.7. % figdata: co2_stats
+Remarquez l'échelle horizontale du panneau de droite. La quasi-totalité de la variation du
+revenu se situe entre pays. Ce qui reste à l'intérieur d'eux forme une bande de quelques
+dixièmes de point logarithmique, et la pente intra-pays n'est estimée qu'à partir de
+cette bande
+étroite.
+
+\begin{recall}
+Le volume de première année a introduit les données de panel comme une structure de données~: les mêmes unités
+observées à plusieurs dates. Le volume de deuxième année a démontré le théorème de Frisch--Waugh--Lovell (le
+coefficient de $x$ dans une régression sur $x$ et $W$ est la pente de $y$ sur la
+partie de $x$ que $W$ ne prédit pas), établi le biais de variable omise, et
+défini les écarts-types robustes par grappes ainsi que le facteur de Moulton.
+Le \Cref{ch:b3:instrumental-variables} a rencontré un \omterm{def:b3:instrumental-variables:endogenous}{régresseur endogène} et un remède,
+l'instrument.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b3:panel-data:symbols}
+Une unité (un pays, une entreprise) est $i = 1, \dots, n$ et une période $t = 1, \dots, T$~;
+ici $T$ désigne la longueur du panel, et non les impôts. L'effet individuel est $a_i$ et un effet de
+période $\mu_t$. Une barre au-dessus d'une variable désigne sa moyenne sur les périodes d'une même unité,
+$\bar x_i = \frac1T \sum_t x_{it}$, et un double point désigne
+l'écart à cette moyenne, $\ddot x_{it} = x_{it} - \bar x_i$.
+\end{notation}
+
+\section{Les mêmes unités dans le temps}\label{sec:b3:panel-data:units}
+
+Le modèle de ce chapitre s'écrit
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+L'effet individuel $a_i$ regroupe tout ce qui concerne l'unité $i$, ne change pas
+au fil du panel et affecte $y$. Il n'est pas observé. Il peut être corrélé à
+$x$, et dans la plupart des applications il l'est~: c'est précisément la raison d'utiliser un panel.
+La condition portant sur $u_{it}$, appelée exogénéité stricte, signifie que l'erreur
+restante n'est liée au régresseur à aucune période, passée ou future.
+
+\begin{definition}[Régression empilée]\label{def:b3:panel-data:pooled}
+\index{régression empilée}
+La \emph{régression empilée} est la régression par moindres carrés ordinaires de $y_{it}$ sur $x_{it}$ (et une
+constante) sur l'ensemble des $nT$ observations, sans tenir compte de l'unité dont chacune provient.
+\end{definition}
+
+La \omterm{def:b3:panel-data:pooled}{régression empilée} laisse $a_i$ dans son erreur. D'après la formule de la variable omise,
+sa pente converge vers $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$. La figure
+ci-dessous montre le phénomène avec trois unités~: au sein de chaque unité la relation a
+une pente $\beta$, mais les unités à $x$ élevé ont aussi un $a_i$ élevé, et la
+droite empilée, plus pentue que chacune d'elles, relie les nuages.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {régression empilée};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {unité 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {unité 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {unité 3};
+\end{tikzpicture}
+\par\smallskip{\small Trois unités de même pente et d'ordonnées à l'origine
+$a_i$ différentes. Les unités à $x$ plus grand ont un $a_i$ plus grand, de sorte que la
+droite empilée (en pointillés) est plus pentue que la pente à l'intérieur de chaque unité.}
+\end{omfigure}
+
+\section{Effets fixes}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[Effet fixe individuel, estimateur within]\label{def:b3:panel-data:within}
+\index{effet fixe individuel}\index{estimateur within}
+Dans le modèle~\eqref{eq:b3:pd:model}, traiter $a_i$ comme un paramètre à estimer
+pour chaque unité en fait un \emph{effet fixe individuel}. L'\emph{estimateur within}
+(ou estimateur à effets fixes) de $\beta$ est la pente des MCO de la série des écarts
+$\ddot y_{it}$ sur la série des écarts $\ddot x_{it}$~:
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+En moyennant le modèle~\eqref{eq:b3:pd:model} sur $t$, on obtient $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$~; en le retranchant du modèle, on élimine $a_i$~:
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$. Sous l'exogénéité stricte,
+$\ddot u_{it}$, qui contient $\bar u_i$ et donc les erreurs de toutes les périodes,
+n'est pas corrélé à $\ddot x_{it}$, et l'\omterm{def:b3:panel-data:within}{estimateur within} est convergent lorsque
+$n$ croît. Quelle que soit la valeur de $a_i$, et quelle que soit sa relation avec $x$, il disparaît.
+
+\begin{proposition}[Estimateur within et indicatrices d'unité]\label{prop:b3:panel-data:dummies}
+L'\omterm{def:b3:panel-data:within}{estimateur within} est égal au coefficient de $x_{it}$ dans la régression par MCO de
+$y_{it}$ sur $x_{it}$ et $n$ indicatrices d'unité $d^{(1)}_{it}, \dots, d^{(n)}_{it}$,
+où $d^{(j)}_{it} = 1$ si $i = j$.
+\end{proposition}
+
+\begin{proof}
+Par le théorème de Frisch--Waugh--Lovell, le coefficient de $x$ est la pente de $y$
+sur le résidu de $x$ après une régression de $x$ sur les indicatrices. Régresser sur les
+indicatrices revient à ajuster une constante par unité, et la constante des moindres carrés pour l'unité $i$
+est la moyenne de l'unité, $\bar x_i$. Le résidu vaut $x_{it} - \bar x_i = \ddot
+x_{it}$. Le théorème permet aussi de remplacer $y$ par son propre résidu, $\ddot
+y_{it}$, de sorte que le coefficient vaut $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$.
+\end{proof}
+
+Les indicatrices donnent la même pente avec $n$ paramètres de plus~; la transformation within
+la donne sans eux. Dans les deux cas, les degrés de liberté de la variance résiduelle sont
+$nT - n - 1$, un point que les logiciels qui utilisent la transformation doivent
+prendre en compte.
+
+\begin{definition}[Estimateur en différences premières]\label{def:b3:panel-data:first-difference}
+\index{estimateur en différences premières}
+L'\emph{estimateur en différences premières} de $\beta$ est la pente des MCO de $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ sur $\Delta x_{it} = x_{it} - x_{i,t-1}$, pour $t =
+2, \dots, T$.
+\end{definition}
+
+La différenciation élimine également $a_i$. Avec deux périodes, les deux estimateurs sont
+identiques (\cref{exo:b3:panel-data:10}). Avec davantage de périodes, ils pondèrent les données
+différemment et sont tous deux convergents sous l'exogénéité stricte~; ils diffèrent lorsque
+les erreurs sont autocorrélées, lorsque $x$ est mesuré avec erreur et lorsque
+le modèle est mal spécifié. Un écart entre eux mérite d'être examiné.
+
+\begin{definition}[Effets fixes à deux dimensions]\label{def:b3:panel-data:twfe}
+\index{effets fixes à deux dimensions}
+Le modèle à \emph{effets fixes à deux dimensions} ajoute un effet temporel au
+modèle~\eqref{eq:b3:pd:model}~: $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$.
+Il s'estime avec des indicatrices d'unité et de période ou, dans un panel cylindré, par la
+pente de $y_{it} - \bar y_i - \bar y_t + \bar y$ sur la même transformation de $x$.
+\end{definition}
+
+Le \Cref{lst:b3:panel-data:co2} calcule les pentes qui sous-tendent le graphique d'ouverture.
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{Pentes empilées, entre, within, indicatrices et à deux dimensions, sur les indicateurs du développement dans le monde.}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{Tonnes de CO$_2$ par habitant par point logarithmique de revenu.}\label{out:b3:panel-data:co2}
+
+Les pentes empilée et entre sont proches, 2.756 et 2.716, parce que l'essentiel de la
+variation est entre pays~; seulement 3.6~\% de la variance du logarithme du revenu est
+intra-pays. % output: pooled_vs_within
+La pente within et la pente avec 200 indicatrices de pays coïncident à tous les chiffres
+affichés, 0.999, comme l'exige la \cref{prop:b3:panel-data:dummies}. Ajouter des effets
+annuels la double, à 2.068. % output: pooled_vs_within
+Les effets annuels retirent ce que tous les pays ont en commun d'une année à l'autre~: le revenu
+mondial a progressé sur la période, tandis que quelques grands pays riches émetteurs réduisaient
+leurs émissions par habitant, de sorte qu'une trajectoire temporelle commune tirait la pente
+within à un seul sens vers le bas. Quelle pente répond à quelle question est l'objet de
+la \cref{sec:b3:panel-data:identifying}.
+
+\begin{model}{Le modèle à effets fixes}
+\assumes Chaque unité a un niveau inobservé constant $a_i$, éventuellement corrélé
+avec $x$~; la pente $\beta$ est la même pour toutes les unités~; l'erreur restante est
+non corrélée au régresseur à chaque période (exogénéité stricte).
+\predicts Les \omterm{def:b3:panel-data:within}{estimateurs within} et en différences premières coïncident, à l'erreur
+d'échantillonnage près~; ajouter des variables fixes pour chaque unité ne change rien~;
+régresser $y$ sur les valeurs futures de $x$ n'apporte rien une fois $x$ courant inclus.
+\tested Pas une fois pour toutes~: ses prédictions sont vérifiées dans chaque application,
+en comparant les estimations within, en différences premières et à deux dimensions, et par le
+test de l'avance de l'\cref{exo:b3:panel-data:12}. L'une de ses hypothèses de travail a été
+testée sur des données réelles et s'est révélée fausse~: des erreurs indépendantes dans le temps. Dans
+les panels d'État sur les salaires des femmes, les lois placebo sont ressorties significatives
+bien plus souvent que 5~\% (\cref{sec:b3:panel-data:clustering}~; Bertrand, Duflo et Mullainathan 2004). % ledger: b3pd:bdm04.placebo
+\breaks Lorsque le facteur de confusion varie dans le temps (un nouveau directeur, une politique
+qui suit le cycle conjoncturel)~; lorsque le $x$ d'aujourd'hui réagit au $u$ d'hier (rétroaction,
+comme dans un panel dynamique, \cref{sec:b3:panel-data:dynamic})~; lorsque la pente diffère selon
+les unités, auquel cas l'\omterm{def:b3:panel-data:within}{estimateur within} est une moyenne pondérée des pentes des unités, pondérées par
+la variance de $x$ de chaque unité.
+\end{model}
+
+\section{Effets aléatoires}\label{sec:b3:panel-data:random-effects}
+
+L'estimateur à effets fixes jette la variation entre unités, qui constitue l'essentiel
+des données. Si l'on savait que $a_i$ est non corrélé à $x$, il n'y aurait rien à jeter~:
+la \omterm{def:b3:panel-data:pooled}{régression empilée} serait convergente, mais ses erreurs $a_i +
+u_{it}$ seraient corrélées au sein de chaque unité, et un meilleur estimateur exploiterait
+cette structure.
+
+\begin{definition}[Estimateur à effets aléatoires]\label{def:b3:panel-data:random-effects}
+\index{estimateur à effets aléatoires}
+Dans le modèle~\eqref{eq:b3:pd:model}, supposons que $a_i$ a pour variance $\sigma_a^2$, que $u_{it}$
+a pour variance $\sigma_u^2$, et que les deux sont non corrélés entre eux et avec
+$x$. L'\emph{estimateur à effets aléatoires} est la pente des MCO après quasi-démoyennisation,
+$y_{it} - \theta \bar y_i$ sur $x_{it} - \theta \bar x_i$ (avec une constante), où
+$\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$, les variances étant
+remplacées par des estimations.
+\end{definition}
+
+Le poids $\theta$ varie de 0, lorsqu'il n'y a pas d'effet individuel et que les effets aléatoires
+reviennent à la \omterm{def:b3:panel-data:pooled}{régression empilée}, à 1, lorsque l'effet individuel domine et que les effets
+aléatoires coïncident avec l'\omterm{def:b3:panel-data:within}{estimateur within}. C'est l'estimateur par moindres carrés
+généralisés pour cette structure d'erreurs.
+\admitted
+La démonstration selon laquelle la quasi-démoyennisation rend les erreurs composées non corrélées
+et de variances égales est un calcul portant sur la matrice de covariance $T \times T$
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$, que l'on trouve dans les ouvrages avancés
+d'économétrie des données de panel.
+
+\begin{proposition}[Quand les effets aléatoires sont convergents]\label{prop:b3:panel-data:re}
+Sous exogénéité stricte de $u$, et avec $\theta < 1$, l'\omterm{def:b3:panel-data:random-effects}{estimateur à effets aléatoires}
+est convergent si $\Cov(a_i, x_{it}) = 0$ et, en général, non convergent
+dans le cas contraire.
+\end{proposition}
+
+\begin{proof}
+Après quasi-démoyennisation, l'erreur du modèle transformé vaut $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$. Les termes en $u$ sont non corrélés avec le régresseur transformé
+$x_{it} - \theta \bar x_i$ par exogénéité stricte. Le terme $(1 -
+\theta)a_i$ est non corrélé avec lui si et seulement si $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$, ce qui est vrai lorsque $a_i$ est non corrélé avec $x$ à chaque période. Dans le cas
+contraire, l'erreur transformée est corrélée au régresseur transformé
+et la formule du biais de variable omise donne un biais proportionnel à $1 - \theta$.
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{Effets aléatoires contre effets fixes, avec et sans effet individuel corrélé.}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{Pente vraie égale à 1 dans les deux panels.}\label{out:b3:panel-data:re}
+
+Avec un effet individuel sans lien avec $x$, les deux estimateurs retrouvent la vraie valeur, soit 0.996
+et 0.999. Lorsque la corrélation vaut 0.45, l'estimation à effets fixes reste à
+1.003 et les effets aléatoires passent à 1.149. % output: random_effects
+La comparaison relève de la logique du test de Hausman~: sous l'hypothèse nulle que $a_i$ est
+sans lien avec $x$, les deux estimations convergent vers la même valeur, et un écart important
+conduit à rejeter les effets aléatoires. En économie d'observation, l'hypothèse nulle
+tient rarement. Un compromis utile, dû à Mundlak (1978), ajoute les moyennes
+par unité $\bar x_i$ à une régression à effets aléatoires~; le coefficient de $x_{it}$ est alors
+exactement l'estimation within, et le coefficient de $\bar x_i$ mesure à quel point
+les comparaisons entre et à l'intérieur des unités divergent.
+
+\section{Quelle variation identifie le coefficient}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[Variation identifiante]\label{def:b3:panel-data:identifying-variation}
+\index{variation identifiante}
+La \emph{variation identifiante} d'un estimateur est la part de la variation
+du régresseur que l'estimateur utilise~: la variation qui reste dans $x$ après
+retrait des effets fixes et des contrôles, ce qui, par le théorème de Frisch--Waugh--Lovell,
+est tout ce dont dépend la pente.
+\end{definition}
+
+La définition transforme un fait statistique en une question sur le monde. La
+pente within du graphique d'ouverture n'utilise que les 3.6~\% de la variation du revenu qui
+se produit à l'intérieur des pays sur trois décennies~: % output: pooled_vs_within
+booms, récessions et trois décennies de croissance. Sa comparaison oppose un
+pays dans une bonne année à ce même pays dans une mauvaise, et les émissions d'une mauvaise
+année baissent pour des raisons liées à l'énergie consommée pendant une récession,
+et non au changement lent de la technologie que reflète la pente entre pays. Les deux
+pentes répondent à des questions différentes, et aucune n'est l'effet de long terme
+d'un enrichissement sur les émissions.
+
+\begin{measure}[Ce qu'absorbe un effet fixe]
+Un \omterm{def:b3:panel-data:within}{effet fixe individuel} absorbe toute variable constante à l'intérieur de l'unité
+sur le panel~: la géographie, le climat, l'origine juridique, la dotation énergétique, l'année de
+création d'une entreprise. Leurs coefficients ne peuvent pas être estimés avec des effets individuels,
+et une régression qui en affiche un rapporte du bruit ou une colinéarité que le logiciel
+a résolue silencieusement. Un effet temporel absorbe tout ce qui est commun à toutes
+les unités à une période~: les prix mondiaux, les récessions mondiales, un changement de
+méthode d'enquête. Ce qui reste --- la \omterm{def:b3:panel-data:identifying-variation}{variation identifiante} --- est souvent faible~: 3.6~\%
+de la variance du logarithme du revenu dans le graphique d'ouverture. % output: pooled_vs_within
+Deux conséquences en découlent. L'erreur de mesure, qui est surtout du bruit intra-unité,
+devient une part plus grande de ce qui reste, si bien que le biais d'atténuation est plus fort
+dans l'estimation within que dans l'estimation empilée. Et les écarts-types d'une
+estimation à effets fixes sont plus grands, en toute honnêteté, car l'information est moindre.
+\end{measure}
+
+\section{Erreurs qui évoluent ensemble~: regroupement dans les panels}\label{sec:b3:panel-data:clustering}
+
+Dans un panel, les erreurs d'une unité sont rarement indépendantes d'une année à l'autre. Une
+entreprise qui connaît une bonne année tend à en connaître une bonne l'année suivante, et le niveau
+des salaires d'un État dérive lentement. Lorsque le régresseur est lui aussi persistant --- une loi
+qui s'active et reste en vigueur --- les observations d'une même unité apportent beaucoup moins
+d'information que leur nombre ne le laisse penser. Les écarts-types classiques et ceux robustes
+à l'hétéroscédasticité supposent tous deux des observations indépendantes~; les écarts-types robustes
+par grappes, regroupés par unité, admettent toute corrélation au sein d'une unité et aucune entre
+unités.
+
+\begin{record}[Lois placebo]
+Bertrand, Duflo et Mullainathan (2004) ont utilisé des données par État sur les salaires des femmes
+issues de la Current Population Survey, sur une vingtaine d'années, et ont attribué
+des lois au hasard aux États et aux dates. Les lois étaient fictives et ne pouvaient avoir aucun
+effet. Estimées avec des effets d'État et des effets temporels et des écarts-types
+conventionnels, jusqu'à 45~\% de ces lois placebo avaient un «~effet~» significatif à
+5~\%. % ledger: b3pd:bdm04.placebo
+Le regroupement des écarts-types par État, ou la réduction des données de chaque État à une
+période avant et une période après, ramenait le taux de rejet près du seuil nominal de 5~\%
+lorsque le nombre d'États était élevé. L'article a changé la règle par défaut~: dans un panel,
+il faut regrouper au niveau auquel le traitement est attribué.
+\end{record}
+
+Le \Cref{lst:b3:panel-data:cluster} reprend l'expérience sur des données simulées, avec
+50 États, 20 années et des erreurs dont la persistance vaut 0.8.
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{Lois placebo sur un panel simulé~; \texttt{ols\_cluster} renvoie les trois types d'écart-type.}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 lois placebo.}\label{out:b3:panel-data:cluster}
+
+Les écarts-types conventionnels et robustes rejettent le vrai zéro dans environ 40~\% des
+échantillons~; les erreurs regroupées, dans 6.6~\%. % output: cluster_sim
+(Le listing divise par $n - 1$ et non par les $n - 70$ degrés de liberté qui restent
+une fois retirées les moyennes par État et par année, ce qui rend les erreurs conventionnelles et
+robustes environ 3.5~\% trop petites et flatte un peu leurs taux de rejet~; le
+taux regroupé n'en est guère affecté.)
+Le regroupement n'est pas gratuit~: il exige beaucoup de grappes, puisque sa justification est
+asymptotique en nombre de grappes. Avec moins d'une trentaine ou d'une quarantaine de grappes,
+les écarts-types regroupés sont eux-mêmes trop petits, et l'on recourt à des méthodes qui rééchantillonnent
+des grappes entières à la place.
+
+\section{Panels dynamiques}\label{sec:b3:panel-data:dynamic}
+
+Beaucoup de variables économiques dépendent de leur propre passé~: l'emploi de cette année dépend de celui de l'année
+précédente, et le revenu de cette année dépend de celui de l'année précédente. Le modèle naturel s'écrit
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+Ici l'exogénéité stricte ne peut pas tenir~: le régresseur $y_{i,t-1}$ dépend de
+$u_{i,t-1}$, qui figure dans $\bar u_i$, lui-même présent dans l'erreur
+centrée.
+
+\begin{definition}[Biais de panel dynamique]\label{def:b3:panel-data:nickell}
+\index{biais de panel dynamique}
+Le \emph{biais de panel dynamique} (biais de Nickell) est le défaut de convergence, lorsque $n$ croît
+avec $T$ fixe, de l'\omterm{def:b3:panel-data:within}{estimateur within} de $\rho$ dans un modèle avec une variable dépendante retardée
+et des \omterm{def:b3:panel-data:within}{effets fixes individuels}.
+\end{definition}
+
+Pour $T$ grand, le biais vaut approximativement $-(1 + \rho)/(T - 1)$ (Nickell, 1981).
+\admitted
+L'expression exacte est un rapport de deux sommes de séries géométriques~; sa
+démonstration, ainsi que l'approximation, figure dans l'article de Nickell. Le graphique présente une
+simulation.
+
+\begin{omchart}{Estimation within de la persistance dans un panel dynamique à effets fixes
+individuels, en fonction du nombre de périodes (valeur vraie $\rho = 0.5$~; 500 unités~; moyenne de
+200 panels simulés). En tirets~: l'approximation $\rho - (1+\rho)/(T-1)$.}{données
+simulées, script à germe fixé du chapitre}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Périodes dans le panel, $T$}, ylabel={$\rho$ estimé},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{estimation within, approximation, valeur vraie}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Avec cinq périodes, l'estimation vaut 0.168 au lieu de 0.5~; avec trente, 0.448.
+% figdata: nickell
+Dans un panel de pays sur plusieurs décennies, le biais est faible~; dans un panel d'entreprises sur
+cinq ans, il en représente l'essentiel. Le remède est l'outil du
+\cref{ch:b3:instrumental-variables}. En différences premières, $\Delta y_{i,t-1}$ est
+corrélée à $\Delta u_{it}$ par l'intermédiaire de $u_{i,t-1}$, mais $y_{i,t-2}$, daté
+antérieurement à cette erreur, ne l'est pas~: sous l'hypothèse d'absence de corrélation sérielle de $u$, le niveau deux
+périodes plus tôt est un instrument valide pour la différence retardée. Les estimateurs construits
+sur cette idée, qui utilisent chaque niveau antérieur comme instrument, sont courants dans
+les panels dynamiques, et leurs problèmes d'\omterm{def:b3:instrumental-variables:weak}{instruments faibles} lorsque $\rho$ est proche
+de 1.
+
+\section{Exercices}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+Lire le graphique d'ouverture.
+\begin{enumerate}
+\item Donner les pentes between et within, en tonnes par habitant et par point de logarithme,
+et dire quelle comparaison chacune effectue.
+\item Donner deux caractéristiques d'un pays qui sont à peu près fixes sur trois
+décennies et qui font croître à la fois son revenu et ses émissions.
+\item L'axe horizontal du panneau de droite va de $-0.8$ à $0.8$. Pourquoi est-il
+beaucoup plus étroit que l'étendue des logarithmes des revenus dans le panneau de gauche~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+L'unité A a $(x, y) = (1, 2), (2, 4), (3, 5)$ sur trois années, et l'unité B a
+$(4, 9), (5, 10), (6, 12)$.
+\begin{enumerate}
+\item Calculer la pente de la \omterm{def:b3:panel-data:pooled}{régression empilée}.
+\item Calculer les écarts à la moyenne de chaque unité et la pente within.
+\item Tracer les six points et expliquer la différence entre les deux pentes.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+Pour les données de l'\cref{exo:b3:panel-data:2}, calculer les différences premières et
+la pente en différences premières, sans constante. Pourquoi la pente ne peut-elle pas être
+estimée avec une constante sur ces données~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+Le modèle à effets fixes suppose que l'effet individuel est constant sur tout le panel.
+Décrire deux résultats, obtenus à partir de données calculables sur le panel du graphique
+d'ouverture, qui montreraient que cette hypothèse ne tient pas.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+En utilisant le panel défini dans le \cref{lst:b3:panel-data:co2} et les fonctions auxiliaires
+\texttt{twoway\_demean} et \texttt{ols\_cluster}, estimer la pente within avec les seuls effets pays et avec effets pays et années,
+chacune avec des écarts-types conventionnels
+et des écarts-types regroupés par pays.
+\begin{enumerate}
+\item Donner les quatre écarts-types et le rapport entre écarts-types regroupés et conventionnels.
+\item De combien la moyenne entre pays du logarithme du revenu a-t-elle augmenté entre 1990
+et 2022~? Utiliser ce résultat pour expliquer pourquoi les effets annuels modifient la pente.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+Supposer que, parmi les pays, les plus riches disposent de technologies plus propres pour
+des raisons qui ne varient pas sur le panel, de sorte que $\Cov(\bar x_i, a_i) < 0$ dans une
+régression des émissions sur le logarithme du revenu.
+\begin{enumerate}
+\item Dans quel sens la pente between est-elle biaisée~?
+\item La pente between du graphique d'ouverture dépasse sa pente within. Cela est-il
+compatible avec ce seul scénario~? Quel autre mécanisme doit-il être à l'œuvre~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+Dans l'\cref{exo:b3:panel-data:5}, la pente within a un écart-type estimé conventionnel
+de 0.122 et un écart-type robuste par grappes de 0.265.
+\begin{enumerate}
+\item Calculer le rapport des deux variances (l'effet de plan).
+\item En divisant les 6\,419 observations pays-année par l'effet de plan, on obtient un
+nombre «~effectif~» d'observations indépendantes. Le calculer.
+\item Donner un intervalle de confiance à 95~\% pour la pente within, pour chacun des
+deux écarts-types estimés.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+Dans la \cref{out:b3:panel-data:re}, l'écart entre les estimations à effets aléatoires et à effets fixes est
+de 0.003 dans le premier panel et de 0.146 dans le second.
+\begin{enumerate}
+\item Laquelle des deux estimations se déplace lorsque l'\omterm{def:b3:panel-data:within}{effet fixe individuel} devient corrélé à $x$, et
+pourquoi l'autre ne bouge pas~?
+\item Le poids $\theta$ vaut 0.610 dans le premier panel. Calculer
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$ et la comparer à la valeur vraie
+lorsque $\sigma_u^2 = \sigma_a^2 = 1$ et $T = 6$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+Reprendre le \cref{lst:b3:panel-data:co2} avec l'indice synthétique de fécondité
+(\texttt{SP.DYN.TFRT.IN}) à la place des émissions, pour 1990--2022.
+\begin{enumerate}
+\item Donner les pentes between et within.
+\item Contrairement aux émissions, les deux pentes sont proches. Que suggère cela quant
+aux différences fixes entre les pays, pour cette variable~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+Montrer que, pour $T = 2$, l'\omterm{def:b3:panel-data:within}{estimateur within} et l'\omterm{def:b3:panel-data:first-difference}{estimateur en différences premières}
+(sans constante) sont égaux.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+Simuler le panel dynamique de la \cref{sec:b3:panel-data:dynamic} avec $\rho = 0.5$
+et 500 unités, pour $T = 5$, 10 et 20.
+\begin{enumerate}
+\item Donner la moyenne de l'estimation within sur 200 panels et son biais.
+\item Comparer ce biais à $-(1 + \rho)/(T - 1)$. Pour quels $T$ l'approximation
+est-elle bonne~?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+L'exogénéité stricte peut être mise en défaut par une rétroaction~: un choc sur $y$ cette année modifie
+$x$ l'année suivante.
+\begin{enumerate}
+\item Montrer qu'en présence de rétroaction, $\ddot x_{it}$ est corrélé à $\ddot u_{it}$
+même lorsque $x_{it}$ n'est pas corrélé à $u_{it}$.
+\item Proposer un test~: ajouter la variable avancée $x_{i,t+1}$ à la régression within. Sous
+l'exogénéité stricte, quel doit être son coefficient~? Sous rétroaction, quel signe
+s'attend-on à observer si $u$ fait augmenter les $x$ futurs~?
+\end{enumerate}
+\end{exercise}
+
+\section{Problème~: quinze ans des entreprises du Brenland}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{Problème du week-end --- quinze ans des entreprises du Brenland}]\label{pb:b3:panel-data:firms}
+Le Brenland (fictif) tient un registre de 300 entreprises manufacturières, observées chaque
+année de 2011 à 2025~: 4\,500 observations entreprise-année. Pour chacune, il enregistre le
+logarithme de la production $y_{it}$ et du capital $k_{it}$. La qualité de la
+gestion d'une entreprise, $m_i$, n'est pas enregistrée~; elle accroît la production avec un coefficient de 0.5
+par écart-type et est identique chaque année. En 2018, une subvention à la formation
+a été accordée à 100 entreprises, choisies par un comité qui jugeait, entre autres
+choses, la qualité de leur gestion~; $s_{it} = 1$ pour ces entreprises à partir de 2018. Le
+tableau présente les estimations d'un statisticien, avec des écarts-types estimés calculés
+deux fois~: comme si toutes les observations entreprise-année étaient indépendantes, puis en regroupant par entreprise. Dans le
+registre, la variance de $k_{it}$ vaut 0.8675 et sa covariance avec $m_i$ est
+0.9512. % figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={Modèle}, column type=l, string replace={first difference}{différences premières}, string replace={pooled}{régression empilée}, string replace={pooled with subsidy}{régression empilée avec subvention}, string replace={two-way}{effets fixes à deux dimensions}},
+  columns/coef/.style={column name={Variable}, column type=c},
+  columns/estimate/.style={column name={Estimation}, column type=c},
+  columns/se_iid/.style={column name={é.-t. (iid)}, column type=c},
+  columns/se_cluster/.style={column name={é.-t. (par grappes)}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+Ici «~within~» utilise les effets fixes d'entreprise, «~à deux dimensions~» les effets fixes d'entreprise et d'année, et
+«~différences premières~» régresse $\Delta y$ sur $\Delta k$.
+
+\medskip\noindent\textbf{Partie I --- la régression empilée.}
+\begin{enumerate}
+\item Interpréter en mots le coefficient de $k$ dans la \omterm{def:b3:panel-data:pooled}{régression empilée}, comme une élasticité.
+\item Utiliser la formule du biais de variable omise, ainsi que la variance et
+la covariance du registre, pour prédire la limite en probabilité de la pente empilée, si l'élasticité
+vraie vaut 0.30.
+\item Comparer cette prédiction à l'estimation de la \omterm{def:b3:panel-data:pooled}{régression empilée}.
+\item Pourquoi le statisticien ne peut-il pas simplement ajouter la qualité de la gestion à la
+régression~?
+\item Si les entreprises mieux gérées utilisaient moins de capital, dans quel sens
+l'estimation empilée serait-elle biaisée~?
+\item Calculer le rapport entre l'écart-type robuste par grappes et l'écart-type iid de la
+pente empilée. Un écart-type estimé précis est-il une raison de faire confiance à l'estimation~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- within et différences premières.}
+\begin{enumerate}[resume]
+\item Interpréter l'estimation within et préciser quelles comparaisons elle utilise.
+\item Les estimations within et en différences premières diffèrent d'environ 0.05. Donner deux
+raisons pour lesquelles elles peuvent différer.
+\item L'estimation à deux dimensions est plus proche de 0.30 que l'estimation within. Que
+retire l'effet d'année~?
+\item Donner un intervalle de confiance à 95~\% pour le coefficient de $k$ à deux dimensions, avec
+l'écart-type robuste par grappes.
+\item Quelle part de la variation du capital identifie l'estimation à deux dimensions~?
+\item Un consultant a conseillé certaines entreprises à partir de 2015 et, affirme-t-elle, a fait augmenter à la fois leur
+capital et leur production. L'estimation à deux dimensions resterait-elle convergente~?
+Expliquer.
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- la subvention à la formation.}
+\begin{enumerate}[resume]
+\item Pourquoi l'estimation empilée de l'effet de la subvention est-elle probablement biaisée
+à la hausse~?
+\item Comparer les estimations empilée et à deux dimensions de l'effet de la subvention.
+\item Convertir l'estimation à deux dimensions en variation en pourcentage de la production.
+\item Avec des effets fixes d'entreprise et d'année, quelle comparaison identifie l'effet
+de la subvention~?
+\item Quelle condition doivent vérifier les trajectoires de production des entreprises traitées et non traitées pour
+que cette comparaison donne l'effet de la subvention~?
+\item Comment utiliser les années 2011--2017 pour vérifier cette hypothèse~?
+\item Supposer que le panel ait retenu des entreprises dont la production venait de baisser. Dans quel
+sens l'estimation à deux dimensions serait-elle biaisée~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- les écarts-types.}
+\begin{enumerate}[resume]
+\item Calculer le rapport entre l'écart-type robuste par grappes et celui, iid, de
+l'estimation à deux dimensions de la subvention, ainsi que son carré.
+\item Donner les intervalles de confiance à 95~\% de l'effet de la subvention avec chaque
+écart-type.
+\item Pourquoi l'écart-type iid est-il trop petit ici~? Nommer les deux caractéristiques des
+données qui se combinent.
+\item Si l'effet de plan (le carré obtenu à la question~20) vaut $1 + (T - 1)\rho$
+avec $T = 15$, quelle corrélation $\rho$ cela implique-t-il~?
+\item Combien d'années-entreprises indépendantes vaut le panel pour ce coefficient~?
+\item Énoncer les deux résultats de ce problème, chacun accompagné de son intervalle de confiance à 95~\%
+robuste par grappes.
+\end{enumerate}
+\end{problem}

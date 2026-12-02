@@ -1,0 +1,369 @@
+\chapter{Regressão múltipla}\label{ch:b2:multiple-regression}
+
+Uma regressão com um regressor compara pessoas que diferem nesse regressor e, em geral, em muitos outros aspectos. Acrescentar
+regressores compara pessoas que diferem no primeiro e são iguais nos demais. Este capítulo escreve o modelo em forma
+matricial, deriva o estimador de mínimos quadrados, mostra o que significa exatamente ``manter as demais constantes'', e mede o que
+acontece com um coeficiente quando se deixa uma variável de fora. O gráfico mostra a questão com dados reais: o retorno estimado de um ano
+de escolaridade à medida que a comparação se faz entre pessoas mais parecidas.
+
+\begin{openingchart}{Efeito estimado de um ano de escolaridade sobre o logaritmo do salário em 1978, em por cento, à medida que os controles são acrescentados um
+  de cada vez, com intervalos de confiança de 95 por cento; homens americanos com salário positivo em 1975 e 1978 (13\,055 homens).}{CPS
+  amostra de comparação de LaLonde (1986), conforme distribuída por Dehejia e Wahba; cálculo dos autores}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, xmin=-0.5, xmax=6.5, ymin=0, ymax=6.5,
+    xtick={0,...,6}, xticklabels={{nenhum},{+ idade},{+ idade²},{+ negro},{+ hispânico},{+ casado},{+ log renda 1975}},
+    xticklabel style={rotate=30, anchor=north east, font=\scriptsize}, ylabel={Por cento ao ano}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
+    table[x=step, y=b, y error plus expr=\thisrow{hi}-\thisrow{b}, y error minus expr=\thisrow{b}-\thisrow{lo}]
+    {figdata/bachelor-2/30-multiple-regression/out/steps.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: steps (4.10, 5.22, 3.99, 3.82, 3.71, 3.83, 2.04)
+Sem controle algum, um ano de escolaridade está associado a um logaritmo do salário 4.10 por cento maior. Acrescentar a idade eleva a estimativa para 5.22;
+acrescentar a idade ao quadrado a leva a 3.99; raça e casamento pouco a alteram; acrescentar os salários de 1975 reduz a estimativa à metade, para 2.04. Cada
+número é uma resposta correta a uma pergunta diferente. Qual pergunta é a certa não é questão de estatística, e a
+última etapa é um alerta retomado no \cref{ch:b2:specification}.
+
+\begin{recall}
+Do livro~1: o estimador de mínimos quadrados ordinários com um regressor, valores ajustados e resíduos, o
+termo de erro, a hipótese de média condicional nula, $R^2$, a variável omitida, estimadores, erros padrão e intervalos de
+confiança. Da matemática: matrizes, a transposta, a inversa, o posto e a projeção ortogonal.
+\end{recall}
+
+\section{O modelo em forma matricial}\label{sec:b2:multiple-regression:model}
+
+\begin{definition}[Modelo de regressão múltipla]\label{def:b2:multiple-regression:model}
+O \emph{modelo de regressão múltipla}\index{modelo de regressão múltipla} escreve um resultado como uma função linear de vários
+regressores mais um erro: $y_i = \beta_0 + \beta_1x_{i1} + \dots + \beta_{k-1}x_{i,k-1} + u_i$, $i = 1, \dots, n$.
+\end{definition}
+
+\begin{definition}[Matriz de regressores]\label{def:b2:multiple-regression:regressor-matrix}
+A \emph{matriz de regressores}\index{matriz de regressores} $X$ é a matriz $n \times k$ cuja linha $i$ é $(1, x_{i1}, \dots,
+x_{i,k-1})$: uma linha por observação, uma coluna por regressor, a primeira coluna formada por uns.
+\end{definition}
+
+Com $y$ e $u$ os vetores $n$ de resultados e de erros e $\beta$ o vetor $k$ de coeficientes, o modelo é
+$y = X\beta + u$. Três hipóteses fazem de $\beta$ o objeto que os mínimos quadrados estimam: o modelo é linear em $\beta$; $X$
+tem posto de coluna completo $k$, de modo que nenhuma coluna seja combinação linear das demais; e $E[u \mid X] = 0$, de modo que os
+erros tenham média zero qualquer que sejam os regressores. O coeficiente $\beta_j$ é, então, a variação da média condicional de
+$y$ quando $x_j$ aumenta uma unidade e os demais regressores são mantidos fixos.
+
+\section{O estimador de mínimos quadrados}\label{sec:b2:multiple-regression:ols}
+
+Os mínimos quadrados escolhem $b$ para minimizar a soma dos quadrados dos resíduos $(y - Xb)'(y - Xb) = y'y - 2b'X'y + b'X'Xb$. Ao igualar
+o gradiente $-2X'y + 2X'Xb$ a zero, obtêm-se as seguintes equações.
+
+\begin{definition}[Equações normais]\label{def:b2:multiple-regression:normal-equations}
+As \emph{equações normais}\index{equações normais} dos mínimos quadrados são $X'Xb = X'y$; quando $X$ tem posto de coluna completo,
+$X'X$ é invertível e elas têm a solução única $\hat\beta = (X'X)^{-1}X'y$.
+\end{definition}
+
+As \omterm{def:b2:multiple-regression:normal-equations}{equações normais} dizem $X'(y - X\hat\beta) = X'e = 0$: o vetor de resíduos $e$ é ortogonal a cada coluna de $X$. Assim
+o vetor ajustado $\hat y = X\hat\beta$ é a projeção ortogonal de $y$ sobre o espaço gerado pelas colunas de $X$, e
+$e$ é o que sobra, em ângulo reto com esse espaço. Com uma coluna de uns em $X$, os resíduos somam zero.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small}]
+  \fill[omDef!10] (0,0) -- (6,0) -- (7.5,1.8) -- (1.5,1.8) -- cycle;
+  \node at (6.2,1.45) {colunas de $X$};
+  \draw[->, thick] (2,0.6) -- (4.6,1.1) node[midway, below] {$\hat y = X\hat\beta$};
+  \draw[->, thick, omDef] (2,0.6) -- (4.6,3.6) node[midway, above left] {$y$};
+  \draw[->, thick, omThm] (4.6,1.1) -- (4.6,3.6) node[midway, right] {$e = y - \hat y$};
+  \draw (4.6,1.35) -- (4.38,1.31) -- (4.38,1.06);
+\end{tikzpicture}
+
+{\small Mínimos quadrados como projeção. O vetor ajustado é o ponto do espaço das colunas mais próximo de $y$; o resíduo é
+ortogonal ao espaço das colunas, o que dizem as \omterm{def:b2:multiple-regression:normal-equations}{equações normais}.}
+\end{omfigure}
+
+As listagens usam a amostra de comparação do CPS descrita no quadro. A primeira a carrega; a segunda resolve as
+\omterm{def:b2:multiple-regression:normal-equations}{equações normais} com numpy e compara o resultado com statsmodels.
+
+\begin{measure}[A amostra de comparação]
+% ledger: b2:nsw-cps, b1:lalonde1986, b1:dehejia1999; figdata: sample (share capped 0.259)
+LaLonde (1986) perguntou se métodos econométricos aplicados a dados de pesquisas poderiam reproduzir o que um experimento de campo havia encontrado
+sobre um programa de treinamento. Para isso, construiu amostras de comparação de homens a partir de duas pesquisas americanas, a Current Population
+Survey e o Panel Study of Income Dynamics. Dehejia e Wahba (1999) reexaminaram as mesmas amostras e as distribuem;
+a do CPS tem 15\,992 homens, com idade, escolaridade, raça, estado civil, se possuem diploma do ensino médio e
+seus salários em 1974, 1975 e 1978. No arquivo, 25.9 por cento dos homens têm salário de 1978 igual ao maior valor,
+25\,564.7: salários acima de certo nível foram registrados nesse nível, de modo que o topo da distribuição fica truncado. Este capítulo
+usa os 13\,055 homens com salário positivo em 1975 e 1978. Excluir os homens sem salário em 1978 seleciona pelo
+próprio resultado, de modo que os coeficientes descrevem homens que trabalham, e não todos os homens; o experimento em si retorna no \cref{ch:b2:causality-and-experiments}.
+\end{measure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/load_cps.py}{1}{18}{\omterm{def:b2:insurance-and-risk-sharing:loading}{Carregamento} da amostra de comparação e da
+amostra de regressão.}\label{lst:b2:multiple-regression:load}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/load_cps.txt}{Um quarto dos homens está no teto dos salários; a
+amostra de regressão mantém 13\,055 homens.}\label{out:b2:multiple-regression:load}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ols_by_hand.py}{1}{25}{As \omterm{def:b2:multiple-regression:normal-equations}{equações normais} resolvidas com numpy,
+comparadas com statsmodels.}\label{lst:b2:multiple-regression:ols}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ols_by_hand.txt}{Os mesmos coeficientes em ambos os casos; os resíduos
+são ortogonais a cada coluna.}\label{out:b2:multiple-regression:ols}
+
+% code: listings/ols_by_hand.py
+Mantidos fixos a idade, a raça e o casamento, um ano de escolaridade está associado a salários 3.83 por cento maiores; homens casados ganham 26.3
+pontos logarítmicos a mais do que homens não casados da mesma idade, escolaridade e raça. A idade entra com coeficiente positivo e um
+negativo no seu quadrado: os salários crescem com a idade a uma taxa decrescente.
+
+\section{Particionamento}\label{sec:b2:multiple-regression:fwl}
+
+O que o ``manter os outros fixos'' faz com os dados? Separe os regressores em $x$, o de interesse, e $W$, os demais
+(com a coluna de uns), de modo que $y = x\beta_1 + W\gamma + u$.
+
+\begin{definition}[Teorema de Frisch--Waugh--Lovell]\label{def:b2:multiple-regression:fwl}
+O \emph{teorema de Frisch--Waugh--Lovell}\index{Frisch--Waugh--Lovell theorem} afirma que o coeficiente de mínimos quadrados
+sobre $x$ na regressão de $y$ em $x$ e $W$ é igual ao coeficiente na regressão de $\tilde y$ em $\tilde x$, onde
+$\tilde y$ e $\tilde x$ são os resíduos das regressões de $y$ e de $x$ em $W$.
+\end{definition}
+
+\begin{proposition}[Frisch--Waugh--Lovell]\label{prop:b2:multiple-regression:fwl}
+Sejam $M = I - W(W'W)^{-1}W'$, $\tilde x = Mx$ e $\tilde y = My$. Então, o coeficiente sobre $x$ na regressão de $y$ em
+$(x, W)$ é $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x = \tilde x'y/\tilde x'\tilde x$.
+\end{proposition}
+
+\begin{proof}
+$M$ é simétrica, $MM = M$ e $MW = 0$. Escreva-se $y = x\hat\beta_1 + W\hat\gamma + e$, com $e$ ortogonal a $x$ e a
+cada coluna de $W$. Então $Me = e$, pois $e$ já é ortogonal a $W$. Multiplicando por $M$: $My = Mx\hat\beta_1 + e$.
+Multiplicando por $x'$: $x'My = x'Mx\,\hat\beta_1 + x'e = x'Mx\,\hat\beta_1$. Como $x'My = (Mx)'(My) = \tilde x'\tilde y$ e
+$x'Mx = \tilde x'\tilde x$, segue $\hat\beta_1 = \tilde x'\tilde y/\tilde x'\tilde x$; e $\tilde x'\tilde y = \tilde x'My =
+(M\tilde x)'y = \tilde x'y$.
+\end{proof}
+
+O coeficiente sobre a escolaridade usa apenas a variação da escolaridade que a idade, a raça e o casamento não
+explicam. O restante da variação é descartado.
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/fwl.py}{1}{29}{Particionar os controles produz o mesmo
+coeficiente da regressão longa.}\label{lst:b2:multiple-regression:fwl}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/fwl.txt}{Três caminhos, um único coeficiente; os controles removem
+um oitavo da variância da escolaridade.}\label{out:b2:multiple-regression:fwl}
+
+\section{A fórmula do viés de variável omitida}\label{sec:b2:multiple-regression:ovb}
+
+\begin{definition}[Viés de variável omitida]\label{def:b2:multiple-regression:ovb}
+O \emph{viés de variável omitida}\index{omitted-variable bias} é a diferença entre o coeficiente de um regressor em uma
+regressão que deixa de fora uma variável e o coeficiente na regressão que a inclui.
+\end{definition}
+
+Seja a regressão longa $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ e a curta a que deixa $z$ de fora. Seja
+$\hat\delta$ o coeficiente sobre $x$ quando $z$ é regredido em $x$ e $W$. Então, exatamente em qualquer amostra,
+\begin{equation}\label{eq:b2:multiple-regression:ovb}
+\hat\beta_1^{\text{curto}} = \hat\beta_1^{\text{longo}} + \hat\gamma\,\hat\delta.
+\end{equation}
+Prova: regrida os dois lados de $y = x\hat\beta_1 + W\hat\beta_W + z\hat\gamma + e$ em $x$ e $W$. Os mínimos quadrados são
+lineares no resultado; a regressão de $x$ e de $W$ sobre si mesmos dá coeficiente igual a um sobre si mesmos, $e$ é
+ortogonal a $x$ e a $W$, de modo que seus coeficientes são nulos, e $z$ dá $\hat\delta$ sobre $x$ (Exercício 11).
+
+A fórmula precisa apenas de dois sinais: o efeito da variável omitida sobre o resultado e a sua associação com o
+regressor.
+
+\begin{omfigure}
+\begin{tabular}{lcc}
+\toprule
+ & $z$ e $x$ positivamente associados ($\delta > 0$) & negativamente associados ($\delta < 0$) \\
+\midrule
+$z$ eleva $y$ ($\gamma > 0$) & coeficiente curto alto demais & coeficiente curto baixo demais \\
+$z$ reduz $y$ ($\gamma < 0$) & coeficiente curto baixo demais & coeficiente curto alto demais \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small O \omterm{def:b2:signalling-and-screening:signal}{sinal} do \omterm{def:b2:multiple-regression:ovb}{viés de variável omitida} $\gamma\delta$. Incluir a idade no gráfico de abertura elevou a estimativa:
+os salários crescem com a idade, e os homens mais velhos da amostra têm menos escolaridade.}
+\end{omfigure}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/ovb.py}{1}{28}{A fórmula do \omterm{def:b2:multiple-regression:ovb}{viés de variável omitida} verificada na
+amostra.}\label{lst:b2:multiple-regression:ovb}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/ovb.txt}{Incluindo os rendimentos de 1975: $0.020429 + 0.399801 \times 0.044806
+= 0.038343$.}\label{out:b2:multiple-regression:ovb}
+
+% code: listings/ovb.py
+Um homem com rendimentos 1 por cento maiores em 1975, com a mesma escolaridade, idade, raça e casamento, ganha 0.40 por cento a mais em
+1978; e um ano de escolaridade está associado a rendimentos de 1975 4.5 por cento maiores. O produto, 1.8 pontos, é a parte do
+coeficiente da escolaridade que os rendimentos de 1975 absorvem. Se essa parte deve ser absorvida é outra questão: os rendimentos de 1975 são
+eles próprios em parte resultado da escolaridade, de modo que controlar por eles remove parte do efeito que se mede.
+
+\section{Regressores quase colineares}\label{sec:b2:multiple-regression:collinearity}
+
+\begin{definition}[Colinearidade perfeita]\label{def:b2:multiple-regression:collinearity}
+Os regressores são \emph{perfeitamente colineares}\index{perfect collinearity} quando uma coluna de $X$ é uma combinação
+linear exata das demais; $X$ tem então posto menor que $k$, $X'X$ é singular, e os coeficientes não são identificados.
+\end{definition}
+
+Um caso comum é um conjunto completo de variáveis indicadoras com uma constante: uma indicadora para homens casados, outra
+para homens não casados e a coluna de uns, que é a soma das duas. A quase colinearidade não é uma falha das hipóteses, mas custa precisão.
+Sob as hipóteses do \cref{ch:b2:regression-inference}, com $R_j^2$ o $R^2$ da regressão de $x_j$ sobre os
+demais regressores e $s_j^2$ a variância amostral de $x_j$,
+\begin{equation}\label{eq:b2:multiple-regression:var}
+\operatorname{Var}(\hat\beta_j \mid X) = \frac{\sigma^2}{ns_j^2(1 - R_j^2)}.
+\end{equation}
+A fórmula decorre do \omterm{def:b2:multiple-regression:fwl}{teorema de Frisch--Waugh--Lovell}: $\hat\beta_j$ é uma regressão sobre $\tilde x_j$, cuja soma dos
+quadrados é $ns_j^2(1 - R_j^2)$ (Exercício 12).
+
+\begin{definition}[Fator de inflação da variância]\label{def:b2:multiple-regression:vif}
+O \emph{fator de inflação da variância}\index{variance inflation factor} do regressor $j$ é $1/(1 - R_j^2)$: o fator pelo
+qual a variância de $\hat\beta_j$ excede o que seria se $x_j$ não fosse correlacionado com os demais regressores.
+\end{definition}
+
+\omcode{code/bachelor-2/30-multiple-regression/listings/collinearity.py}{1}{20}{Regressores simulados com correlação
+crescente, e um desenho exatamente colinear.}\label{lst:b2:multiple-regression:collinearity}
+
+\omoutput{code/bachelor-2/30-multiple-regression/outputs/collinearity.txt}{O erro padrão cresce com a correlação
+aproximadamente como a raiz quadrada do FIV; com um múltiplo exato, a matriz perde um posto.}\label{out:b2:multiple-regression:collinearity}
+
+% code: listings/collinearity.py
+Com correlação de 0.99, o \omterm{def:b2:multiple-regression:vif}{fator de inflação da variância} é 48.5 e o erro padrão de $\hat\beta_1$ é 0.311, cerca de
+sete vezes o 0.045 dos regressores não correlacionados; a estimativa em si continua não viesada. A quase colinearidade é uma escassez
+de informação sobre os efeitos separados, não um erro a ser corrigido; os remédios são mais dados ou uma pergunta que
+não precise dos efeitos separados.
+
+\section{Ajuste}\label{sec:b2:multiple-regression:fit}
+
+O $R^2$ de uma regressão múltipla é $1 - e'e/\sum_i(y_i - \bar y)^2$, como no caso de um único regressor. Acrescentar um regressor nunca
+reduz o $R^2$, pois os mínimos quadrados sempre poderiam fazer o novo coeficiente igual a zero.
+
+\begin{definition}[R-quadrado ajustado]\label{def:b2:multiple-regression:adjusted-r2}
+O \emph{R-quadrado ajustado}\index{R-quadrado ajustado} é $\bar R^2 = 1 - \frac{e'e/(n - k)}{\sum_i(y_i - \bar y)^2/(n -
+1)} = 1 - (1 - R^2)\frac{n - 1}{n - k}$; ele pode cair quando um regressor é acrescentado.
+\end{definition}
+
+% code: listings/ols_by_hand.py; figdata: steps
+Na listagem, o $R^2$ é 0.1181 e o $\bar R^2$ 0.1177: com 13\,055 observações e sete coeficientes, a correção é
+minúscula. Nenhum desses números diz se o coeficiente de escolaridade é o efeito da escolaridade. Acrescentar a renda de 1975 eleva
+o $R^2$ de 0.118 para 0.254 e leva o coeficiente de escolaridade de 3.83 para 2.04; um ajuste melhor não é uma resposta melhor a uma
+pergunta causal.
+
+\begin{model}{O modelo de regressão linear}
+\assumes A média condicional do resultado é linear nos regressores; a \omterm{def:b2:multiple-regression:regressor-matrix}{matriz de regressores} tem posto pleno de colunas; o
+erro tem média nula dados os regressores.
+\predicts Os mínimos quadrados estimam cada coeficiente sem viés: a variação na média do resultado quando um regressor aumenta
+em uma unidade e os demais são mantidos fixos.
+\tested A linearidade pode ser verificada contra formas mais flexíveis (veja o \cref{ch:b2:specification}); a hipótese de média condicional nula
+não pode ser testada a partir dos resíduos, que são ortogonais aos regressores por construção, mas pode ser testada
+contra um experimento, como fez LaLonde (veja o \cref{ch:b2:causality-and-experiments}).
+\breaks Quando uma variável que afeta o resultado e é correlacionada com um regressor é omitida, o coeficiente absorve
+o seu efeito, na quantidade $\gamma\delta$; e quando um controle é ele próprio um resultado do regressor, mantê-lo fixo
+remove parte do efeito.
+\end{model}
+
+\section{Exercícios}\label{sec:b2:multiple-regression:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:1}
+Leia o gráfico de abertura. Dê a estimativa sem controle, após acrescentar a idade e com todos os controles. Qual passo único
+altera mais a estimativa?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:2}
+Um quarto dos homens tem renda de 1978 no teto. O que o teto faz com as diferenças medidas no logaritmo da renda
+entre homens com muita escolaridade e homens com pouca?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:3}
+Calcule $\bar R^2$ a partir de $R^2 = 0.1181$, $n = 13\,055$ e $k = 7$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:multiple-regression:4}
+A renda de 1975 é medida depois de a maioria dos homens ter concluído os estudos. Por que controlar por ela pode ser um erro? O que
+mostraria que um controle é ruim?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:5}
+À mão: com cinco observações, $x = (1, 2, 3, 4, 5)$, $d = (0, 0, 1, 1, 1)$ e $y = (4, 4, 9, 13, 14)$, regrida $y$ sobre
+uma constante, $x$ e $d$. Escreva $X'X$ e $X'y$, resolva as \omterm{def:b2:multiple-regression:normal-equations}{equações normais} e calcule $R^2$ e $\bar R^2$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:6}
+Preveja e depois calcule: acrescentar a idade eleva o coeficiente de escolaridade de 4.10 para 5.22. A correlação entre idade e
+escolaridade na amostra é $-0.15$; a idade tem coeficiente 0.0192 na regressão longa, e a regressão da idade sobre a
+escolaridade tem inclinação $-0.585$. Verifique a fórmula do \omterm{def:b2:multiple-regression:ovb}{viés de variável omitida}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:7}
+\textbf{(D)} (a) Com a pesquisa domiciliar de Brenland, regrida o logaritmo da renda bruta dos chefes com renda positiva sobre anos
+de escolaridade e depois acrescente a idade e o quadrado da idade. (b) Com a amostra da CPS, acrescente \texttt{nodegree} à regressão da
+listagem \texttt{ols\_by\_hand.py}. O que acontece com o coeficiente de escolaridade, com o seu erro padrão e com o seu
+\omterm{def:b2:multiple-regression:vif}{fator de inflação da variância}?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:8}
+Altere $n$ para 2000 na listagem de colinearidade. Por qual fator os erros padrão deveriam cair? Compare com a saída.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:multiple-regression:9}
+Uma regressão inclui uma constante, um indicador para homens casados e um indicador para homens solteiros. Mostre que $X$ não
+tem posto pleno de colunas. Dê duas maneiras de corrigir isso e diga o que os coeficientes significam então.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:10}
+Mostre que $M = I - W(W'W)^{-1}W'$ é simétrica e idempotente, que $MW = 0$ e que $My$ é o vetor de resíduos da
+regressão de $y$ sobre $W$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:11}
+Prove \eqref{eq:b2:multiple-regression:ovb} por completo.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:multiple-regression:12}
+Usando o \omterm{def:b2:multiple-regression:fwl}{teorema de Frisch--Waugh--Lovell} e $\operatorname{Var}(u \mid X) = \sigma^2I$, derive
+\eqref{eq:b2:multiple-regression:var}.
+\end{exercise}
+
+\section{Problema: pesquisa domiciliar de Brenland}\label{sec:b2:multiple-regression:problem}
+
+\begin{problem}[{Problema de fim de semana --- pesquisa domiciliar de Brenland: matrizes, o retorno da educação com controles,
+partialização e viés de variável omitida, e a colinearidade entre idade e experiência}]
+\label{pb:b2:multiple-regression:1}
+A pesquisa domiciliar de Brenland de 2025 tem 2\,000 domicílios; 1\,922 chefes têm renda bruta positiva. Seja $y_i$ o logaritmo da
+renda bruta do chefe $i$, $s_i$ os seus anos de escolaridade e $a_i$ a sua idade.
+
+\medskip
+\noindent\textbf{Parte I --- Matrizes.}
+\begin{enumerate}
+  \item Escreva a \omterm{def:b2:multiple-regression:regressor-matrix}{matriz de regressores} da regressão de $y$ sobre uma constante, $s$, $a$ e $a^2$: seu tamanho e uma linha típica.
+  \item Qual é o tamanho de $X'X$? E de $X'y$?
+  \item O que conta o primeiro elemento de $X'X$? E o primeiro elemento de $X'y$?
+  \item Por que $X'X$ deve ser invertível para que o estimador exista?
+  \item O que diz a primeira equação normal sobre os resíduos?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Retorno da educação com controles.}
+\begin{enumerate}[resume]
+  \item Regrida $y$ sobre uma constante e $s$. Dê o coeficiente de $s$ e o $R^2$.
+  \item Acrescente $a$ e $a^2$. Dê o coeficiente de $s$, seu intervalo de confiança de 95 por cento, o $R^2$ e o $\bar R^2$.
+  \item Interprete o coeficiente de $s$ na regressão longa.
+  \item Em que idade a renda prevista é maior, mantendo a escolaridade fixa?
+  \item Por que o coeficiente de $s$ quase não se move?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Partialização e viés de variável omitida.}
+\begin{enumerate}[resume]
+  \item Regrida $s$ sobre uma constante, $a$ e $a^2$, e guarde o resíduo $\tilde s$. Compare as variâncias de $s$ e de $\tilde s$.
+  \item Regrida $y$ sobre $\tilde s$. Que coeficiente você obtém?
+  \item Dê $\delta_a$ e $\delta_{a^2}$, os coeficientes de $s$ quando $a$ e $a^2$ são regredidos sobre uma constante e $s$.
+  \item Escreva o coeficiente curto como o coeficiente longo mais o viés, com duas variáveis omitidas.
+  \item Calcule o viés e verifique a identidade.
+  \item Por que $\delta_a$ e $\delta_{a^2}$ diferem tanto em tamanho e, ainda assim, dão um viés próximo de zero?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Colinearidade entre idade e experiência.}
+\begin{enumerate}[resume]
+  \item Defina a experiência como $a - s - 6$. Regrida $y$ sobre uma constante, $s$, $a$ e a experiência. O que dá errado?
+  \item Dê o posto da \omterm{def:b2:multiple-regression:regressor-matrix}{matriz de regressores}.
+  \item Quais combinações dos coeficientes ainda podem ser estimadas?
+  \item Dê os \omterm{def:b2:multiple-regression:vif}{fatores de inflação da variância} de $s$, $a$ e $a^2$ na regressão da Parte II.
+  \item Por que o \omterm{def:b2:multiple-regression:vif}{fator de inflação da variância} alto de $a$ e $a^2$ não é problema para o coeficiente de $s$?
+  \item Com metade da amostra, por qual fator o erro padrão do coeficiente de escolaridade cresceria?
+  \item Se a habilidade elevasse a renda e fosse positivamente correlacionada com a escolaridade, em que sentido o estimador seria viesado?
+  \item Controlar pelas horas trabalhadas poderia corrigir esse viés? Poderia criar outro?
+  \item Enuncie o resultado: o retorno da educação com seu intervalo, e o tamanho do \omterm{def:b2:multiple-regression:ovb}{viés de variável omitida} da idade.
+\end{enumerate}
+\end{problem}

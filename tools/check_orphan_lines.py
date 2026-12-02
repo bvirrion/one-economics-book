@@ -84,10 +84,18 @@ def strip_math(s: str) -> str:
 def prose_words(line: str):
     """Lowercase word tokens of a line, with mathematics and macros removed."""
     s = strip_math(line)
+    # an upright subscript inside a multi-line display (\mathrm{after}) is mathematics, checked by the twin gate
+    # (economics Year 3 fr, 2026-11-26)
+    s = re.sub(r"\\(?:mathrm|mathtt|text|textrm|operatorname)\s*\{[^{}]*\}", " ", s)
     # quantity macros are mathematics, not prose
     s = re.sub(r"\\(?:qty|num|unit)\s*(\{[^{}]*\}){1,2}", " ", s)
     # a graphics/input path is a filename, not prose: "photo-first-transistor"
     # made `first` fire on a correct Spanish line
+    # code paths, code spans and PDF bookmark strings are not prose (CS grade 6/7 fr, 2026-11-26)
+    s = re.sub(r"\\(?:omoutput|omcode|omcodes)\s*(\[[^\]]*\])?\s*\{[^{}]*\}", " ", s)
+    s = re.sub(r"\\(?:code|texttt)\{(?:[^{}\\]|\\.|\{[^{}]*\})*\}", " ", s)
+    s = re.sub(r"\\(?:omdrill|ompassage\s*\{[^{}]*\})\s*\{[^{}]*\}", " ", s)  # typing drills and passages: locked
+    s = re.sub(r"\\texorpdfstring\{(?:[^{}]|\{[^{}]*\})*\}\{[^{}]*\}", " ", s)
     s = re.sub(r"\\(?:includegraphics|input|includepdf)\s*(\[[^\]]*\])?\s*"
                r"\{[^{}]*\}", " ", s)
     s = re.sub(r"\[[^\]]*=[^\]]*\]", " ", s)          # option groups (width=..)
@@ -110,6 +118,10 @@ def interesting(line: str) -> bool:
         return False
     if re.match(r"^\\(begin|end)\{", t):
         return False
+    # pgfplotstable options and its data file are code; a `column name=` value is checked by the twin
+    # gate's report instead (economics grade 12 fr, 2026-11-26)
+    if re.search(r"\\pgfplotstabletypeset|columns/[^/]+/\.style|every (?:head|last) row|col sep=|^\s*\[\w[\w.-]*(?:,|\s*\[|\s*$)|where n children|for tree=|columns=\{|fixed zerofill|precision=\d|^\s*\{[\w./-]+\.(?:csv|dat)\}\s*\]?\s*$", t):
+        return False
     return bool(prose_words(t))
 
 
@@ -122,7 +134,7 @@ def interesting(line: str) -> bool:
 # printed exactly as English prints it, that a line break happens to isolate.
 # Shared by every language (Earth and space Book 3, 2026-10-28; first met in
 # nl). Add the exact stripped line here, never a word.
-_TITLE_LINES = {"\\emph{A Delineation of the Strata of England and Wales, with part of"}
+_TITLE_LINES = {"\\emph{A Delineation of the Strata of England and Wales, with part of", "[, label={above:Entrant}"}  # a game-tree node label: French and English both say Entrant (economics Year 2 fr)
 ALLOWED_ORPHAN_LINES = {lang: _TITLE_LINES
                         for lang in ("fr", "nl", "es", "pt", "hi", "ar", "id")}
 

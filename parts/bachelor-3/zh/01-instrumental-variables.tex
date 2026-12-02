@@ -1,0 +1,1055 @@
+\chapter{工具变量}\label{ch:b3:instrumental-variables}
+
+贸易更多的国家更富裕。2019 年，在 157 个国家中，
+一条以每名工人产出的对数对贸易份额的对数所拟合的最小二乘直线表明，
+贸易增加百分之十，伴随着
+产出约增加百分之八。 % output: ex08_no_population (OLS 0.833)
+没有人能把这一斜率读作贸易的效应。富裕国家能够负担
+港口、道路以及使贸易更便宜的制度，因此收入可能
+导致贸易的程度不亚于贸易导致收入，凡是使一国生产率高的因素，
+也可能使它同样开放。第~2~册在单一
+方程中遇到过同样的陷阱，并称之为遗漏变量偏误。本章讨论的是
+解决它最古老的办法：找到一个能推动原因、
+且只通过唯一渠道影响结果的东西。就贸易而言，这样的东西可以是地理。
+一个国家无法选择它与邻国的距离，距离、
+人口与共同边界能很好地预测哪两国之间会发生贸易。
+
+\begin{openingchart}{第一阶段：仅由地理与人口经引力回归所预测的
+贸易份额（横轴），与货物和服务的实际贸易份额（纵轴）相对照，
+2019 年，157 个国家，两者均以占国内生产总值的百分比计，采用对数刻度。
+直线是一个对数对另一个对数的最小二乘拟合。}{CEPII Gravity database（BACI 流量、
+按人口加权的距离、接壤、人口）；
+世界银行，World Development Indicators（NE.TRD.GNFS.ZS）；
+Penn World Table 11.0（国家覆盖范围）；
+本文引力拟合}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, xlabel={由地理预测的贸易份额（占国内生产总值的\%，对数刻度）},
+  ylabel={实际贸易份额（占国内生产总值的\%，对数刻度）}, xmin=1, xmax=1000, ymin=10, ymax=1000,
+  xtick={1,10,100,1000}, ytick={10,100,1000}, log ticks with fixed point,
+  height=0.6\linewidth]
+  \addplot table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=built, y=trade] {figdata/bachelor-3/01-instrumental-variables/out/first_stage_line.csv};
+  \node[font=\footnotesize, anchor=east] at (axis cs:470,80) {刚果};
+  \node[font=\footnotesize, anchor=west] at (axis cs:2.4,118) {斐济};
+  \node[font=\footnotesize, anchor=west] at (axis cs:21,330) {新加坡};
+  \node[font=\footnotesize, anchor=north] at (axis cs:5.1,25) {美国};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+每个点代表一个国家。横轴位置并不是对贸易的度量：
+它是一个只知道距离、边界和人口的回归对该国
+贸易所作的预测。纵轴位置则是该国实际发生的
+贸易。数据点云向上倾斜。若一国的地理条件预测其贸易多百分之十，
+则该国实际贸易平均约多 2.4\%
+% figdata: first_stage_stats (slope 0.235)
+（斜率 0.235，标准误 0.058），该斜率的 $F$ 统计量为
+16.7。 % figdata: first_stage_stats
+数据点分布很散：斐济远离各方，其贸易超过地理所预测的水平，
+而新加坡与中国香港的贸易则多得多，因为它们转口
+经由其港口的货物。刚果则是另一极端：其首都
+与金沙萨隔河相望，因此其预测份额极大。
+% figdata: first_stage (COG 490, FJI 2.3, SGP 20, USA 5.1)
+这一向上的斜率是\omterm{def:b3:instrumental-variables:instrument}{工具变量}所需两个条件中的第一个。第二个
+无法在任何图中看出，本章大部分内容都围绕它展开。
+
+\begin{recall}
+第~2~册写出了多元回归 $y = X\beta + u$，求解了
+正规方程 $\hat\beta = (X'X)^{-1}X'y$，并证明了 OLS
+在 $\E[u \mid X] = 0$ 时是一致的。当一个重要的解释变量留在误差项中时，
+则 $\plim \hat\beta_1 = \beta_1 + \gamma\,\Cov(x, a)/\Var(x)$，
+即遗漏变量偏误。它还定义了潜在结果 $Y_i(1)$ 与
+$Y_i(0)$、平均处理效应、选择偏误、自然实验，
+经典测量误差及其衰减偏误、$F$ 统计量以及
+异方差稳健标准误。第~1~册提出了
+识别问题：一团价格与数量的数据点并不是一条曲线。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:instrumental-variables:symbols}
+本章中 $z$ 为\omterm{def:b3:instrumental-variables:instrument}{工具变量}，$Z$ 为\omterm{def:b3:instrumental-variables:instrument}{工具变量}矩阵，$\ell$
+为 $Z$ 的列数，$W$ 为外生控制变量矩阵（不是名义
+工资）。\omterm{def:b3:instrumental-variables:tsls}{第一阶段}系数记为 $\pi$，而 $\pi_c$、$\pi_d$
+是遵从类型的份额：它们都不是通货膨胀。$D_i$ 是一个二值
+处理变量（图中曲线 $D$ 仍是需求曲线）；$s$ 为
+受教育年限，$a$ 为能力。在供求例子中，$\alpha_0$、
+$\alpha_1$、$\gamma_0$ 与 $\gamma_1$ 是曲线的系数，而不是资本份额。
+\end{notation}
+
+\section{内生解释变量}\label{sec:b3:instrumental-variables:endogenous}
+
+本节始终采用如下简单线性回归模型
+\begin{equation}\label{eq:b3:iv:model}
+  y_i = \beta_0 + \beta_1 x_i + u_i, \qquad i = 1, \dots, n,
+\end{equation}
+其中各次抽样相互独立且同分布。系数 $\beta_1$
+是一个因果效应，指 $y$ 因 $x$ 每变动一个单位
+而发生的变化，假定 $u$ 保持不变。问题在于 OLS 能否恢复它。
+
+\begin{definition}[内生解释变量]\label{def:b3:instrumental-variables:endogenous}
+\index{内生解释变量}
+在模型~\eqref{eq:b3:iv:model} 中，解释变量 $x$ 为\emph{内生
+解释变量}，当 $\Cov(x_i, u_i) \neq 0$ 时；它为外生解释变量，当
+$\Cov(x_i, u_i) = 0$ 时。
+\end{definition}
+
+这一术语借自第~1~册的模型，在那里，内生
+变量是模型求解的对象。这里的含义更窄：一个
+与误差项相关的解释变量。两种含义在三种
+经典情形中的第一种相遇。
+
+\begin{enumerate}
+\item \textbf{联立性。}在市场中，价格与数量都由供求
+共同决定。以数量对价格回归，混合了两条
+曲线，这正是第~1~册中识别问题在
+回归中的表现。\cref{sec:b3:instrumental-variables:tsls} 的末尾
+对此作了说明。
+\item \textbf{遗漏变量。}工人的能力既提高她的受教育年限，
+也提高她的工资。若能力未被度量，它便留在 $u$ 中，受教育年限
+与 $u$ 相关。这就是能力偏误。
+\item \textbf{测量误差。}若受教育年限以经典
+测量误差记录，则记录值与以记录值为解释变量的
+回归误差相关，OLS 估计向零衰减。
+\end{enumerate}
+
+在每种情形下，OLS 都收敛到错误的数值。设 $\hat\beta_1 =
+\widehat{\Cov}(x, y)/\widehat{\Var}(x)$，则
+\[
+  \plim \hat\beta_1^{\mathrm{OLS}} = \beta_1 + \frac{\Cov(x, u)}{\Var(x)},
+\]
+其中第二项即为偏误。无论样本多大，都无法消除它：样本
+增大只会使对错误数值的估计更加精确。
+
+\subsection*{一个模拟的小镇}
+
+当真实情况已知时，模拟可以显示问题的大小。在
+\cref{lst:b3:instrumental-variables:data} 中，能力 $a$ 是一个标准正态
+变量，经济学家从未看到它。受教育年限为十二年，加上能力每高一个标准差
+多一年，在大学附近长大的人再多 $0.8$ 年，
+最后加上噪声。对数工资每多一年学校教育上升 $0.08$，
+这是真实收益率；能力每高一个标准差，对数工资上升 $0.10$。
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/schooling_data.py}{1}{12}{模拟的小镇。能力被抽取、用于生成数据，随后在回归中被隐藏。}\label{lst:b3:instrumental-variables:data}
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/ability_bias.py}{1}{16}{模拟小镇上的 OLS 回归，以及遗漏变量公式。}\label{lst:b3:instrumental-variables:ability}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/ability_bias.txt}{OLS 高估的收益率超过一半。}\label{out:b3:instrumental-variables:ability}
+
+OLS 斜率为 0.1259，真实值为 0.08。 % output: ability_bias
+第~2~册中的公式可以预测这一差距。受教育年限的方差为
+$0.8^2 \times 0.25 + 1 + 1 = 2.16$，它与能力的协方差为 1，因此
+OLS 的极限为 $0.08 + 0.10/2.16 \approx 0.126$。加入更多控制变量的回归
+并不会有帮助，除非其中之一恰好是能力本身。真正有帮助的是
+这样一个变量：它推动受教育年限的变化，而其原因与
+能力毫无关系。在这个小镇里，按构造，
+在大学附近长大正是这样的变量。
+
+\section{工具变量与沃尔德估计量}\label{sec:b3:instrumental-variables:instrument}
+
+\begin{definition}[工具变量]\label{def:b3:instrumental-variables:instrument}
+\index{工具变量}\index{相关性条件}\index{排他性约束}
+在模型~\eqref{eq:b3:iv:model} 中，称变量 $z$ 为 $x$ 的\emph{工具
+变量}（简称工具），若它满足两个条件：
+\begin{enumerate}
+\item \emph{相关性条件}：$\Cov(z_i, x_i) \neq 0$；
+\item \emph{排他性约束}：$\Cov(z_i, u_i) = 0$。工具
+与 $y$ 的其他每一个原因都不相关，因此它对 $y$ 的影响
+只能通过 $x$ 起作用。
+\end{enumerate}
+\end{definition}
+
+相关性是关于两个可观测变量的陈述，可以检验；
+开篇的图表正是对地理位置做了这项检验。\omterm{def:b3:instrumental-variables:instrument}{排他性约束}则是
+关于 $u$ 的陈述，而这一变量从未被观测。它依靠论证，而非检验，
+该方法的每一项应用都取决于这一论证是否成立。这一论证
+包含两个方面：工具必须近似于随机分配，
+从而与未观测的原因不相关；并且它自身不能有
+通向 $y$ 的路径。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  var/.style={draw, thick, circle, minimum size=10mm}]
+  \node[var] (z) at (0,0) {$z$};
+  \node[var] (x) at (3,0) {$x$};
+  \node[var] (y) at (6,0) {$y$};
+  \node[var, dashed] (u) at (4.5,2) {$u$};
+  \draw[->, thick] (z) -- node[below] {相关性} (x);
+  \draw[->, thick] (x) -- node[below] {$\beta_1$} (y);
+  \draw[->, thick, dashed] (u) -- (x);
+  \draw[->, thick, dashed] (u) -- (y);
+  \draw[->, thick, omDebate, dotted] (z) to[bend right=40] node[below] {无直接路径} (y);
+  \draw[omDebate, thick] (2.85,-1.25) -- (3.15,-0.95) (2.85,-0.95) -- (3.15,-1.25);
+  \draw[omDebate, thick, dotted] (z) -- node[above left] {无联系} (u);
+  \draw[omDebate, thick] (2.1,0.85) -- (2.4,1.15) (2.1,1.15) -- (2.4,0.85);
+\end{tikzpicture}
+\par\smallskip{\small 工具 $z$ 推动 $x$；未观测的 $u$ 同时推动
+$x$ 和 $y$。\omterm{def:b3:instrumental-variables:instrument}{排他性约束}去掉了两条交叉的连线：$z$
+与 $u$ 无关，且 $z$ 对 $y$ 的影响只经由 $x$。}
+\end{omfigure}
+
+\begin{proposition}[工具变量估计量的一致性]\label{prop:b3:instrumental-variables:consistency}
+设 $z$ 为模型~\eqref{eq:b3:iv:model} 中 $x$ 的\omterm{def:b3:instrumental-variables:instrument}{工具变量}，且令
+\[
+  \hat\beta_1^{\mathrm{IV}} = \frac{\sum_i (z_i - \bar z)(y_i - \bar y)}{\sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+则 $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1$。若\omterm{def:b3:instrumental-variables:instrument}{排他性约束}
+不成立，则 $\plim \hat\beta_1^{\mathrm{IV}} = \beta_1 + \Cov(z, u)/\Cov(z, x)$。
+\end{proposition}
+
+\begin{proof}
+在分子中代入 $y_i - \bar y = \beta_1 (x_i - \bar x) + (u_i - \bar u)$，
+得：
+\[
+  \hat\beta_1^{\mathrm{IV}} = \beta_1 + \frac{\frac1n \sum_i (z_i - \bar z)(u_i - \bar u)}{\frac1n \sum_i (z_i - \bar z)(x_i - \bar x)}.
+\]
+由大数定律，样本协方差依概率收敛于
+$\Cov(z, u)$ 和 $\Cov(z, x)$。由\omterm{def:b3:instrumental-variables:instrument}{相关性条件}，后者不为零，因此
+该比值收敛于 $\Cov(z, u)/\Cov(z, x)$（两个极限的
+连续函数）。在\omterm{def:b3:instrumental-variables:instrument}{排他性约束}下，它为零。
+\end{proof}
+
+命题的第二句话最值得记住。\omterm{def:b3:instrumental-variables:instrument}{排他性约束}不成立时的
+偏离量 $\Cov(z, u)$，要除以\omterm{def:b3:instrumental-variables:tsls}{第一阶段}的强度
+$\Cov(z, x)$。若工具很强，轻微的违背
+造成的危害也很小。若工具很弱，同样轻微的违背会被放大，
+\cref{sec:b3:instrumental-variables:weak} 将再次讨论这一点。
+
+当工具只取两个值时，例如一项录取机会、一次抽签，或出生日期
+在某一截止日之前或之后，估计量便具有简单的形式。
+
+\begin{definition}[沃尔德估计量]\label{def:b3:instrumental-variables:wald}
+\index{沃尔德估计量}
+当工具 $z$ 为二元变量时，\emph{沃尔德估计量}为
+两组之间平均结果之差
+与平均解释变量之差的比值：
+\[
+  \hat\beta^{\mathrm{W}} = \frac{\bar y_1 - \bar y_0}{\bar x_1 - \bar x_0},
+\]
+其中 $\bar y_k$ 与 $\bar x_k$ 为
+$z = k$ 的观测中的样本均值。
+\end{definition}
+
+\begin{proposition}[沃尔德估计量即工具变量估计量]\label{prop:b3:instrumental-variables:wald}
+工具为二元变量时，$\hat\beta^{\mathrm{W}} = \hat\beta_1^{\mathrm{IV}}$。
+\end{proposition}
+
+\begin{proof}
+设 $n_1$ 个观测满足 $z = 1$，$n_0$ 个满足 $z = 0$，并令 $f = n_1/n$，
+于是 $\bar z = f$。对任一变量 $\xi$，
+\[
+  \sum_i (z_i - \bar z)(\xi_i - \bar\xi) = \sum_i (z_i - f) \xi_i = (1 - f)\,n_1 \bar\xi_1 - f\, n_0 \bar\xi_0
+  = n f (1 - f)(\bar\xi_1 - \bar\xi_0),
+\]
+其中用到 $\sum_i (z_i - f) = 0$，再由 $(1-f) n_1 = n f (1 - f)$ 与 $f n_0 = n f
+(1 - f)$。对 $\xi = y$ 与 $\xi = x$ 分别应用上式；因子 $nf(1-f)$ 在
+比值中约去。
+\end{proof}
+
+\begin{example}[由四个均值得到教育收益率的沃尔德估计]\label{ex:b3:instrumental-variables:ak}
+在美国，儿童通常须在其六岁所在的日历年开始上学，
+并可在十六岁或十七岁生日时离校。
+因此，一月出生的儿童达到离校年龄时的受教育年限，
+比十二月出生的儿童略少。安格里斯特与克鲁格（1991）以
+出生季度作为受教育年限的\omterm{def:b3:instrumental-variables:instrument}{工具变量}。他们公布的
+1930--1939 年出生的 327\,509 名男性（取自 1980 年人口普查）的均值如下：
+% ledger: b3iv:ak91.panelB
+\begin{center}
+\begin{tabular}{lccc}
+  & 第 1 季度出生 & 第 2--4 季度出生 & 差值（标准误） \\ \hline
+  对数周工资 & 5.8916 & 5.9027 & $-0.01110$（0.00274） \\
+  受教育年限 & 12.6881 & 12.7969 & $-0.1088$（0.0132） \\ \hline
+\end{tabular}
+\end{center}
+沃尔德估计为 $(-0.01110)/(-0.1088) = 0.1020$：多接受一年教育，
+周工资的对数约上升十个对数点。作者报告
+其标准误为 0.0239，与 OLS 估计值 0.0709（0.0003）相比，
+样本相同。 % ledger: b3iv:ak91.panelB
+该比值只用到两个差值。所有影响工资且在出生日期上均匀分布的不可观测因素，
+都在两个差值中相互抵消。
+\end{example}
+
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计值比 OLS 大而非小，尽管
+能力偏误会把 OLS 推高。有两种相互竞争的解释。报告的受教育年限中的
+测量误差会把 OLS 拉低，\omterm{def:b3:instrumental-variables:instrument}{工具变量}也纠正了这一点。另一种
+解释是，受义务教育法影响而一旦允许便离校的男性，
+每多读一年的收益高于一般男性。
+\Cref{sec:b3:instrumental-variables:late} 将第二种解释精确化。
+
+\section{两阶段最小二乘法}\label{sec:b3:instrumental-variables:tsls}
+
+实际应用中很少只有一个\omterm{def:b3:instrumental-variables:instrument}{工具变量}且没有控制变量。将模型写成
+矩阵形式，
+\begin{equation}\label{eq:b3:iv:matrix}
+  y = X\beta + u,
+\end{equation}
+其中 $X$ 为 $n \times k$ 矩阵，包含常数项、外生控制变量与
+\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}。令 $Z$ 为 $n \times \ell$ 矩阵，包含常数项、
+相同的外生控制变量（每个控制变量自身即为其工具）以及排除在外的
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}，即出现在 $Z$ 中而不在 $X$ 中的变量。定义中的条件
+化为 $\E[Z'u] = 0$（排他性与
+控制变量的外生性）以及 $\operatorname{rank} \E[Z'X] = k$（相关性），要求
+$\ell \geq k$：排除在外的\omterm{def:b3:instrumental-variables:instrument}{工具变量}个数至少与\omterm{def:b3:instrumental-variables:endogenous}{内生
+解释变量}个数相同。当 $\ell = k$ 时模型恰好识别；当 $\ell > k$ 时
+模型过度识别。记 $P_Z = Z(Z'Z)^{-1}Z'$，即向 $Z$ 的
+列空间投影的矩阵；它是对称幂等的，$P_Z' = P_Z = P_Z^2$。
+
+\begin{definition}[第一阶段、简化式与两阶段最小二乘法]\label{def:b3:instrumental-variables:tsls}
+\index{第一阶段}\index{简化式}\index{两阶段最小二乘法}
+对工具为 $Z$ 的模型~\eqref{eq:b3:iv:matrix}：
+\begin{enumerate}
+\item \emph{第一阶段}是将每个\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}对
+$Z$ 的全部列作回归；其拟合值为 $\hat X = P_Z X$（$X$ 中的外生列
+即其自身的拟合值）；
+\item \emph{简化式}是将 $y$ 对
+$Z$ 的全部列作回归；
+\item \emph{两阶段最小二乘法}（2SLS）估计量为
+\[
+  \hat\beta^{\mathrm{2SLS}} = (X' P_Z X)^{-1} X' P_Z y .
+\]
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[两阶段最小二乘法的作用]\label{prop:b3:instrumental-variables:tsls}
+\begin{enumerate}
+\item $\hat\beta^{\mathrm{2SLS}}$ 是将 $y$ 对
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段}拟合值 $\hat X$ 作 OLS 回归时的系数。
+\item 若 $\ell = k$ 且 $Z'X$ 可逆，则 $\hat\beta^{\mathrm{2SLS}} =
+(Z'X)^{-1} Z'y$；当只有一个解释变量且含常数项时，它即为
+\cref{prop:b3:instrumental-variables:consistency} 中的估计量。
+\item 若 $\E[Z'u] = 0$ 且秩条件成立，则 $\hat\beta^{\mathrm{2SLS}}$
+是一致的。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) 将 $y$ 对 $\hat X$ 作 OLS 回归，其系数为 $(\hat X'\hat X)^{-1}\hat X' y$。由于 $P_Z$
+对称且幂等，$\hat X'\hat X = X'P_Z'P_Z X = X'P_Z X$，$\hat X' y =
+X'P_Z y$。
+(2) 当 $\ell = k$ 时，$Z'X$ 为方阵且可逆，因此
+$X'P_Z X = X'Z(Z'Z)^{-1}Z'X$ 的逆为 $(Z'X)^{-1}(Z'Z)(X'Z)^{-1}$。
+乘以 $X'P_Z y = X'Z(Z'Z)^{-1}Z'y$：因子 $(X'Z)^{-1}X'Z$ 与
+$(Z'Z)(Z'Z)^{-1}$ 相互约去，剩下 $(Z'X)^{-1}Z'y$。取 $Z = [\mathbf 1, z]$
+与 $X = [\mathbf 1, x]$，解方程组 $Z'(y - Xb) = 0$ 即得
+协方差之比。
+(3) 代入 $y = X\beta + u$：
+\[
+  \hat\beta^{\mathrm{2SLS}} - \beta = \Bigl[\tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'X}{n}\Bigr]^{-1}
+  \tfrac{X'Z}{n}\bigl(\tfrac{Z'Z}{n}\bigr)^{-1}\tfrac{Z'u}{n}.
+\]
+每个样本矩依概率收敛于其期望：$Z'u/n \to \E[z_i u_i] = 0$，
+由秩条件，方括号中的矩阵依概率收敛于
+一个可逆的极限。乘积收敛于零。
+\end{proof}
+
+这一名称来自第 (1) 部分：先将每个\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}对
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}回归，再将 $y$ 对拟合值回归。若照字面去做，第二步
+给出正确的系数，却得到错误的标准误，因为它的
+残差是 $y - \hat X\hat\beta$，而模型的误差是 $y -
+X\beta$，其中用的是实际的解释变量。在同方差条件下，方差
+由下式估计
+\[
+  \widehat{\Var}\bigl(\hat\beta^{\mathrm{2SLS}}\bigr) = \hat\sigma^2 (\hat X'\hat X)^{-1},
+  \qquad \hat\sigma^2 = \frac{1}{n - k}\sum_i \bigl(y_i - x_i'\hat\beta^{\mathrm{2SLS}}\bigr)^2,
+\]
+异方差稳健的版本则将 $\hat\sigma^2 \hat X'\hat X$
+替换为 $\sum_i \hat u_i^2 \hat x_i \hat x_i'$，并置于第~2~册中的夹心式结构内。
+该估计量渐近正态，方差如上。
+\admitted
+证明可仿照第~2~册中 OLS 的证明，以 $\hat X$ 代替
+$X$；计量经济学的研究生教材会给出该证明，
+并列明关于 $Z$ 的矩所满足的条件。
+
+\Cref{lst:b3:instrumental-variables:tsls} 在模拟的小镇上用手工方式计算了全部结果，
+以附近的大学作为\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/tsls_by_hand.py}{1}{32}{Wald 比、矩阵形式的\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}、两个标准误以及\omterm{def:b3:instrumental-variables:tsls}{第一阶段}的 $F$ 统计量。}\label{lst:b3:instrumental-variables:tsls}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/tsls_by_hand.txt}{\omterm{def:b3:instrumental-variables:instrument}{工具变量}消除了能力偏误；朴素的第二阶段则错误地表述了标准误。}\label{out:b3:instrumental-variables:tsls}
+
+四组均值给出\omterm{def:b3:instrumental-variables:tsls}{第一阶段}为 0.7811 年，\omterm{def:b3:instrumental-variables:tsls}{简化式}为
+0.0610 对数点。两者之比 0.0781 也是 2SLS 的斜率，打印出的每一位数字都相同，
+正如\cref{prop:b3:instrumental-variables:tsls}所说的那样。它与真实值 0.08 的差距
+在一个标准误（0.0081）之内，而 OLS 给出的是 0.1259。
+% output: tsls_by_hand, ability_bias
+朴素标准误为 0.0091，其误差约占八分之一。% output: tsls_by_hand
+在真实数据中，这一差距的方向可能任意，且可能大得多；没有任何应用论文会报告它，
+读者也不应当用两个字面步骤去计算 2SLS。
+
+\subsection*{工具变量多于解释变量}
+
+当 $\ell > k$ 时，每 $k$ 个\omterm{def:b3:instrumental-variables:instrument}{工具变量}构成的子集各自给出一个恰好识别的估计，
+2SLS 则将它们合并，每个\omterm{def:b3:instrumental-variables:instrument}{工具变量}的权重取决于它对解释变量的预测能力。
+若所有\omterm{def:b3:instrumental-variables:instrument}{工具变量}都有效，这些估计之间的差异仅来自抽样误差。
+过度识别检验（Sargan 检验）检验的正是这一点：它将 2SLS 残差
+对 $Z$ 回归，并将 $n R^2$
+与 $\chi^2_{\ell - k}$ 分布作比较。该检验可以拒绝彼此不一致的一组\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+但它永远不能接受\omterm{def:b3:instrumental-variables:instrument}{排他性约束}：若所有\omterm{def:b3:instrumental-variables:instrument}{工具变量}共享同一种违背，
+它们会一致地给出同一个错误的数字。
+该检验还假设每个\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计的是同一效应，
+而\cref{sec:b3:instrumental-variables:late}将放弃这一假设。
+
+\subsection*{供给与需求中的联立性}
+
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}最古老的用途出现在第~1~册的市场中。需求曲线
+$q = \alpha_0 - \alpha_1 p + u^d$ 与供给曲线 $q = \gamma_0 +
+\gamma_1 p + \delta h + u^s$ 同时成立，其中 $h$ 为种植地区的天气，
+二者联立求解价格与数量。两个方程中的价格都同时依赖两种误差，
+因此价格在任一方程中都是\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}。天气使供给曲线移动，
+而且只是天气，别无其他影响。它被排除在需求方程之外，
+并且与价格相关。它所产生的均衡
+沿着固定的需求曲线滑动，而好季节与坏季节之间，数量变化与价格变化之比，
+即 Wald 比，就是需求的斜率，
+$-\alpha_1$。供给的移动变量识别需求；
+需求的移动变量则可识别供给。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.9]
+  \draw[econ axes] (0,5.2) node[above] {$p$} |- (7,0) node[right] {$q$};
+  \draw[demand] (0.6,4.8) -- (6.4,0.6) node[right] {$D$};
+  \draw[supply] (0.6,0.6) -- (5.4,4.8) node[above] {$S$（坏季节）};
+  \draw[supply, shifted] (1.9,0.3) -- (6.6,4.4) node[right] {$S'$（好季节）};
+  \coordinate (A) at (3.226,2.898);
+  \coordinate (B) at (4.129,2.244);
+  \node[eqpoint] at (A) {};
+  \node[eqpoint] at (B) {};
+  \draw[guide] (A) -- (A |- 0,0) node[below] {$q_0$};
+  \draw[guide] (B) -- (B |- 0,0) node[below] {$q_1$};
+  \draw[guide] (A) -- (A -| 0,0) node[left] {$p_0$};
+  \draw[guide] (B) -- (B -| 0,0) node[left] {$p_1$};
+  \draw[phase arrow] (3.45,2.62) -- (3.98,2.25);
+\end{tikzpicture}
+\par\smallskip{\small 天气使供给从 $S$ 移至 $S'$，而需求保持不变，因此两个均衡点都位于需求曲线上。
+比值 $(q_1 - q_0)/(p_1 - p_0)$ 即其斜率；
+若在两条曲线都发生移动的季节里对 $q$ 关于 $p$ 作回归，
+所得结果既不是这条需求曲线，也不是那条供给曲线。}
+\end{omfigure}
+
+\section{弱工具变量}\label{sec:b3:instrumental-variables:weak}
+
+\Cref{prop:b3:instrumental-variables:consistency} 是关于极限的结论。
+在有限样本中，\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计量的分母，即 $z$ 与 $x$ 的样本协方差，
+本身也带有噪声。当其真值较小时，
+噪声便占据主导。
+
+\begin{definition}[弱工具变量]\label{def:b3:instrumental-variables:weak}
+\index{弱工具变量}
+若\omterm{def:b3:instrumental-variables:tsls}{第一阶段}对\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}的解释力如此之弱，
+以至于 2SLS 估计量的抽样分布明显偏离其正态近似，则称\omterm{def:b3:instrumental-variables:instrument}{工具变量}为\emph{弱\omterm{def:b3:instrumental-variables:instrument}{工具变量}}。
+在实践中，若\omterm{def:b3:instrumental-variables:tsls}{第一阶段}中被排除的\omterm{def:b3:instrumental-variables:instrument}{工具变量}的 $F$ 统计量较小，
+则称该\omterm{def:b3:instrumental-variables:instrument}{工具变量}为弱的；
+\emph{度量方式}一节给出了相应的阈值。
+\end{definition}
+
+这一机制在恰好识别的情形中一目了然。将\omterm{def:b3:instrumental-variables:tsls}{第一阶段}写为
+$x = \pi z + v$，其中误差 $v$ 与 $u$ 相关（正是这种相关使
+$x$ 成为内生的）。\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计减去真值等于
+$\widehat{\Cov}(z, u) / (\pi \widehat{\Var}(z) + \widehat{\Cov}(z, v))$。
+当 $\pi$ 较小时，项 $\pi\widehat{\Var}(z)$ 与噪声 $\widehat{\Cov}(z, v)$ 相比已不再很大，
+且分子中的噪声与分母中的噪声
+相关，因为 $u$ 与 $v$ 相关。该比值于是
+趋向于 $\Cov(u, v)/\Var(v)$，即 OLS 的偏误。\omterm{def:b3:instrumental-variables:weak}{弱工具变量}并不仅仅增加噪声，
+它会把估计拉回到它本应消除的那种偏误上，
+而其通常的标准误并不会对此发出警告。
+\admitted
+精确的表述使用一种渐近理论，其中 $\pi$ 随 $n$ 缩小
+（Staiger 与 Stock，1997），该理论超出本书范围；
+下面的模拟将展示这一结果。
+
+\Cref{lst:b3:instrumental-variables:weak} 将真实效应设为零，将
+$u$ 与 $v$ 的相关系数设为 0.8，$n = 200$，并选取 $\pi$，使
+预期\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 分别为 2、10 或 50。实验对每种情形重复 2\,000
+次。
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/weak_iv.py}{1}{27}{每种\omterm{def:b3:instrumental-variables:tsls}{第一阶段}强度下各 2\,000 个样本。}\label{lst:b3:instrumental-variables:weak}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/weak_iv.txt}{当 $F$ 接近 2 时，中位数估计值已朝 OLS 方向移动约三分之一的路程；5~\% 检验拒绝真值的频率是其声称值的两倍。}\label{out:b3:instrumental-variables:weak}
+
+当 $F$ 为 2 时，2SLS 估计的中位数为 0.266，约为从真值零
+到 OLS 均值 0.796 之间路程的三分之一；5~\% 检验拒绝真值的
+样本占 10.7~\%。当 $F$ 为 50 时，中位数为 0.004，
+拒绝率为 4.5~\%。 % output: weak_iv
+只用一个\omterm{def:b3:instrumental-variables:instrument}{工具变量}时，中位数仅在\omterm{def:b3:instrumental-variables:instrument}{工具变量}很弱时才会移动。
+离散程度才是更大的损害：下图显示
+分布会变得多宽。
+
+\begin{omchart}{真实效应为零时，2SLS 估计量在三种第一阶段强度下的
+抽样分布（共 4\,000 个模拟样本，每个含 200 个观测；
+估计值的密度按宽度 0.05 的组距计算）。同一批样本的 OLS 估计
+值集中在 0.77 附近。}{模拟数据，本章的固定随机种子脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={2SLS 估计值（真值为 0）}, ylabel={密度},
+  xmin=-1, xmax=1.5, ymin=0, ymax=3.2, legend pos=north east,
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  height=0.5\linewidth]
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f2] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f10] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \addplot+[no marks, const plot mark mid] table[x=mid, y=f50] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_density.csv};
+  \legend{$F \approx 2$, $F \approx 10$, $F \approx 50$}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+当 $F \approx 50$ 时，估计值紧密地聚集在零附近。当 $F \approx 2$
+时，估计值散布于整个窗口之内乃至之外，在零与
+OLS 值之间形成一个隆起；其中 27~\% 完全落在窗口之外（相比之下，
+$F \approx 10$ 时为 6~\%），因为分母可能接近零。检验问题是最实际的隐患。第二张图
+在十一种强度下重复实验，记录名义检验水平为
+5~\% 的检验拒绝真值的频率。
+
+\begin{omchart}{2SLS 之后，对真值的名义水平为 5~\% 的 $t$ 检验的
+实际检验水平，作为预期第一阶段 $F$ 的函数（每种强度下 4\,000 个
+模拟样本，共十一种强度；横轴为对数刻度）。虚线为
+5~\%。}{模拟数据，本章的固定随机种子脚本}
+\begin{tikzpicture}
+\begin{semilogxaxis}[omrecord, xlabel={预期第一阶段 $F$（对数刻度）},
+  ylabel={拒绝真值的检验比例（\%）}, xmin=1, xmax=100, ymin=0, ymax=16,
+  xtick={1,2,5,10,20,50,100}, log ticks with fixed point, height=0.45\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=F, y expr=100*\thisrow{reject}] {figdata/bachelor-3/01-instrumental-variables/out/weak_iv_size.csv};
+  \addplot[guide, thick, domain=1:100, samples=2] {5};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{omchart}
+
+拒绝率在 $F = 1.5$ 时为 13.9~\%，在 $F = 10$ 时为 7.0~\%，它
+只有当 $F$ 达到数十时才达到名义水平 5~\%。
+% figdata: weak_iv_size
+它下降的速度取决于 $u$ 与 $v$ 的相关系数，本例中该系数为
+0.8；相关系数较小时，检验的扭曲程度较轻。读者
+无法在真实数据中得知这一相关系数，因此下面的阈值按
+最坏情形设定。
+
+\begin{measure}[第一阶段 $F$ 统计量]
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 统计量检验，\omterm{def:b3:instrumental-variables:tsls}{第一阶段}中被排除的\omterm{def:b3:instrumental-variables:instrument}{工具变量}的系数
+是否全为零；只有一个\omterm{def:b3:instrumental-variables:instrument}{工具变量}时，它等于该系数的
+$t$ 统计量的平方。目前有三种阈值在使用。
+\begin{itemize}
+\item \textbf{经验法则。} Staiger 与 Stock（1997）建议，
+当 $F < 10$ 时将\omterm{def:b3:instrumental-variables:instrument}{工具变量}称为\omterm{def:b3:instrumental-variables:weak}{弱工具变量}。 % ledger: b3iv:sy.rule
+\item \textbf{临界值。} Stock 与 Yogo（2005）列出了名义 5~\% 检验的实际水平
+不超过所选水平所需的 $F$ 值。在一个\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}、一个\omterm{def:b3:instrumental-variables:instrument}{工具变量}的情形下，
+实际检验水平至多为 10~\% 时，需要
+$F > 16.38$；至多为 15~\% 时需要 $F > 8.96$；至多为 20~\% 时，$F > 6.66$；至多为 25~\% 时，$F > 5.53$。 % ledger: b3iv:sy.crit
+\item \textbf{$tF$ 程序。} Lee、McCrary、Moreira 与 Porter（2022）
+证明，只有当 $F > 104.7$ 时，通常的 1.96 在 5~\% 水平下才有效；
+并且，若研究者仍以 10 作为阈值，则须用 3.43 代替 1.96。
+% ledger: b3iv:lmmp22.tf
+\end{itemize}
+在误差为异方差或聚类时，$F$ 本身必须是稳健的；经典
+的 $F$ 可能高估强度。超过所有阈值的 $F$ 并不
+能使\omterm{def:b3:instrumental-variables:instrument}{工具变量}有效。它只说明\omterm{def:b3:instrumental-variables:tsls}{第一阶段}
+不是问题所在。
+\end{measure}
+
+\begin{record}[出生季度，再检验]
+Angrist 与 Krueger（1991）还用许多\omterm{def:b3:instrumental-variables:instrument}{工具变量}做了回归：
+出生季度分别与出生年份和出生州交互，
+共至多 180 个被排除的\omterm{def:b3:instrumental-variables:instrument}{工具变量}。Bound、Jaeger 与 Baker（1995）
+再考察了这些回归。使用 28 个\omterm{def:b3:instrumental-variables:instrument}{工具变量}并控制同一年内的年龄时，
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段}的 $F$ 为 1.613，IV 估计值为 0.060（0.029），接近
+OLS 估计值 0.063；仅用三个季度虚拟变量时，$F$ 为 13.486，
+估计值为 0.142（0.033）。 % ledger: b3iv:bjb95.t1
+随后，他们将真实的出生季度替换为随机抽取的值，共进行 500 次。
+由构造可知，这些\omterm{def:b3:instrumental-variables:instrument}{工具变量}不含任何信息，此时平均估计值
+为 0.061，报告的平均标准误为 0.039，这些估计值看上去
+合理，实则是披着外衣的 OLS 偏误。 % ledger: b3iv:bjb95.t3
+如今，这一教训已成为每篇应用论文的常识：报告\omterm{def:b3:instrumental-variables:tsls}{第一阶段}，并
+只有当每个新增\omterm{def:b3:instrumental-variables:instrument}{工具变量}都能增强\omterm{def:b3:instrumental-variables:tsls}{第一阶段}时，才增加\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+\end{record}
+
+\section{局部平均处理效应}\label{sec:b3:instrumental-variables:late}
+
+\cref{sec:b3:instrumental-variables:endogenous}中的模型给每个人
+相同的 $\beta_1$。多数处理并非如此：读一年大学
+对某些人的收益高于另一些人，而预期收益高的人
+更可能去上大学。效应不相等时，\omterm{def:b3:instrumental-variables:instrument}{工具变量}究竟估计的是
+什么？答案用到第~2~册中的潜在结果，
+对于二元处理 $D_i$（上大学）和二元\omterm{def:b3:instrumental-variables:instrument}{工具变量} $Z_i$（一项
+录取机会）。每个人有两个潜在结果 $Y_i(1)$ 与 $Y_i(0)$，以及两个
+潜在处理：$D_i(1)$ 表示若获得录取机会她是否会去上大学，以及 $D_i(0)$，
+表示若未获得录取机会她是否会去上大学。实际观测到的处理为 $D_i = D_i(Z_i)$，
+实际观测到的结果为 $Y_i = Y_i(D_i)$。
+
+\begin{definition}[遵从类型与单调性]\label{def:b3:instrumental-variables:compliance}
+\index{遵从者}\index{永远接受者}\index{永不接受者}\index{违抗者}\index{单调性}
+当\omterm{def:b3:instrumental-variables:instrument}{工具变量}与处理均为二元变量时，每个人恰属于下列四种类型之一，
+类型由数对 $(D_i(0), D_i(1))$ 决定：
+\begin{itemize}
+\item 一个\emph{遵从者}满足 $D_i(0) = 0$ 且 $D_i(1) = 1$：当且仅当
+获得录取机会时才接受处理；
+\item 一个\emph{永远接受者}满足 $D_i(0) = D_i(1) = 1$；
+\item 一个\emph{永不接受者}满足 $D_i(0) = D_i(1) = 0$；
+\item 一个\emph{违抗者}满足 $D_i(0) = 1$ 且 $D_i(1) = 0$：当且仅当
+未获得录取机会时才接受处理。
+\end{itemize}
+当不存在违抗者时，\omterm{def:b3:instrumental-variables:instrument}{工具变量}满足\emph{单调性}：
+$D_i(1) \geq D_i(0)$ 对每个 $i$ 成立。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, every node/.style={font=\small},
+  cell/.style={draw, thick, minimum width=34mm, minimum height=12mm, align=center}]
+  \node[cell, fill=omDef!10] at (0,0) {永不接受者};
+  \node[cell, fill=omThm!14] at (3.4,0) {遵从者};
+  \node[cell, fill=omDebate!12] at (0,-1.2) {违抗者 \\（已排除）};
+  \node[cell, fill=omMeth!12] at (3.4,-1.2) {永远接受者};
+  \node at (0,0.95) {$D_i(1) = 0$};
+  \node at (3.4,0.95) {$D_i(1) = 1$};
+  \node[anchor=east] at (-1.8,0) {$D_i(0) = 0$};
+  \node[anchor=east] at (-1.8,-1.2) {$D_i(0) = 1$};
+\end{tikzpicture}
+\par\smallskip{\small 四种遵从类型。列：获得录取机会时是否接受处理？
+行：未获得录取机会时是否接受处理？\omterm{def:b3:instrumental-variables:compliance}{单调性}使左下角的格子为空。}
+\end{omfigure}
+
+观测数据从不揭示一个人的类型：未获得录取机会却接受处理的人是
+\omterm{def:b3:instrumental-variables:compliance}{永远接受者}，获得录取机会却未接受处理的人是\omterm{def:b3:instrumental-variables:compliance}{永不接受者}，但
+获得录取机会而接受处理的人可能是\omterm{def:b3:instrumental-variables:compliance}{遵从者}，也可能是\omterm{def:b3:instrumental-variables:compliance}{永远接受者}。
+各类型的份额仍是可识别的。
+
+\begin{theorem}[局部平均处理效应定理]\label{thm:b3:instrumental-variables:late}
+假设
+\begin{enumerate}
+\item （独立性）$Z_i$ 独立于 $(Y_i(1), Y_i(0), D_i(1), D_i(0))$；
+\item （排他性）\omterm{def:b3:instrumental-variables:instrument}{工具变量}仅通过
+处理影响结果，记号 $Y_i(d)$ 中不含 $z$，即已假定这一点；
+\item （相关性）$\E[D_i \mid Z_i = 1] \neq \E[D_i \mid Z_i = 0]$；
+\item （\omterm{def:b3:instrumental-variables:compliance}{单调性}）$D_i(1) \geq D_i(0)$ 对每个 $i$ 成立。
+\end{enumerate}
+则
+\[
+  \frac{\E[Y_i \mid Z_i = 1] - \E[Y_i \mid Z_i = 0]}{\E[D_i \mid Z_i = 1] - \E[D_i \mid Z_i = 0]}
+  = \E\bigl[Y_i(1) - Y_i(0) \,\big|\, D_i(1) > D_i(0)\bigr],
+\]
+分母即为\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额。
+\end{theorem}
+
+\begin{proof}
+由排他性，$Y_i = Y_i(0) + D_i\,(Y_i(1) - Y_i(0))$，其中 $D_i = D_i(Z_i)$。
+由独立性，
+\[
+  \E[Y_i \mid Z_i = 1] = \E\bigl[Y_i(0) + D_i(1)(Y_i(1) - Y_i(0))\bigr],
+  \qquad
+  \E[Y_i \mid Z_i = 0] = \E\bigl[Y_i(0) + D_i(0)(Y_i(1) - Y_i(0))\bigr],
+\]
+因此分子为 $\E\bigl[(D_i(1) - D_i(0))(Y_i(1) - Y_i(0))\bigr]$。
+差 $D_i(1) - D_i(0)$ 对\omterm{def:b3:instrumental-variables:compliance}{遵从者}为 1，对\omterm{def:b3:instrumental-variables:compliance}{违抗者}为 $-1$，对
+其余所有人为 0。\omterm{def:b3:instrumental-variables:compliance}{单调性}排除了\omterm{def:b3:instrumental-variables:compliance}{违抗者}，因此分子等于
+$\P(\text{遵从者})\,\E[Y_i(1) - Y_i(0) \mid \text{遵从者}]$。同理，
+分母为 $\E[D_i(1) - D_i(0)] = \P(\text{遵从者})$，
+它由相关性不为零，相除即得。
+\end{proof}
+
+\begin{definition}[局部平均处理效应]\label{def:b3:instrumental-variables:late}
+\index{局部平均处理效应}
+二元\omterm{def:b3:instrumental-variables:instrument}{工具变量}的\emph{局部平均处理效应}（LATE）是
+其\omterm{def:b3:instrumental-variables:compliance}{遵从者}中的平均处理效应，即 $\E[Y_i(1) - Y_i(0) \mid D_i(1)
+> D_i(0)]$。
+\end{definition}
+
+\begin{corollary}[类型的份额]\label{cor:b3:instrumental-variables:shares}
+在\cref{thm:b3:instrumental-variables:late}的假定下，
+\omterm{def:b3:instrumental-variables:compliance}{永远接受者}的份额为 $\E[D_i \mid Z_i = 0]$，\omterm{def:b3:instrumental-variables:compliance}{永不接受者}的份额为
+$1 - \E[D_i \mid Z_i = 1]$，\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额即为\omterm{def:b3:instrumental-variables:tsls}{第一阶段}。
+\end{corollary}
+
+\begin{proof}
+不存在\omterm{def:b3:instrumental-variables:compliance}{违抗者}时，未获得录取机会却接受处理的人恰为
+\omterm{def:b3:instrumental-variables:compliance}{永远接受者}，由独立性，他们在 $Z_i = 0$ 组中的份额
+等于其在总体中的份额。同理，获得录取机会却未接受处理的人
+恰为\omterm{def:b3:instrumental-variables:compliance}{永不接受者}。三个份额之和为 1。
+\end{proof}
+
+\begin{model}{局部平均处理效应}
+\assumes \omterm{def:b3:instrumental-variables:instrument}{工具变量}的分配如同随机，它只朝一个方向推动处理，
+并且只通过处理影响结果；效应可以
+因人而异。
+\predicts \omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}等于\omterm{def:b3:instrumental-variables:compliance}{遵从者}的平均效应。两个有效的
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}若推动的人群不同，可能给出不同但同样正确的
+估计值。\omterm{def:b3:instrumental-variables:tsls}{第一阶段}度量\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额。
+\tested 在效应已知的模拟中，例如
+\cref{lst:b3:instrumental-variables:late}，以及彩票和随机录取机会的研究，
+其中独立性由设计保证：这些研究中各类型的份额及
+\omterm{def:b3:instrumental-variables:compliance}{遵从者}的特征都可以计算，并在不同地点
+与年份之间进行比较。
+\breaks 当有些人的行为与\omterm{def:b3:instrumental-variables:instrument}{工具变量}的推动方向相反
+（即\omterm{def:b3:instrumental-variables:compliance}{违抗者}）时，该比率混合了符号相反的效应，并可能落在
+每个人效应的范围之外。当政策问题关注的是
+并非\omterm{def:b3:instrumental-variables:compliance}{遵从者}的人群时，LATE 无法回答该问题。
+\end{model}
+
+\Cref{lst:b3:instrumental-variables:late}构造了一个总体，其中 20~\%
+为\omterm{def:b3:instrumental-variables:compliance}{永远接受者}，其处理收益为 0.30，30~\% 为\omterm{def:b3:instrumental-variables:compliance}{遵从者}，其收益
+为 0.15，50~\% 为\omterm{def:b3:instrumental-variables:compliance}{永不接受者}，其收益为 0.02。\omterm{def:b3:instrumental-variables:compliance}{永远接受者}也
+从更高的未处理结果出发。
+
+\omcode{code/bachelor-3/01-instrumental-variables/listings/late_sim.py}{1}{22}{收益不等的三种遵从类型；激励是随机的。}\label{lst:b3:instrumental-variables:late}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/late_sim.txt}{沃尔德比率恢复的是\omterm{def:b3:instrumental-variables:compliance}{遵从者}的收益，而非平均收益。}\label{out:b3:instrumental-variables:late}
+
+有激励时的处理比例为 0.499，无激励时为 0.198，因此\omterm{def:b3:instrumental-variables:tsls}{第一阶段}
+0.301 即为\omterm{def:b3:instrumental-variables:compliance}{遵从者}的比例，无激励时的处理比例即为
+\omterm{def:b3:instrumental-variables:compliance}{永远接受者}的比例。沃尔德估计值 0.143 与\omterm{def:b3:instrumental-variables:compliance}{遵从者}的平均收益 0.150 在抽样误差范围内一致；所有人的平均收益为 0.115，
+而处理组与未处理组的简单比较得到 0.351，它将
+\omterm{def:b3:instrumental-variables:compliance}{永远接受者}的起点优势
+与其更大的收益加在一起。 % output: late_sim
+数据本身无法区分 0.143 与平均效应，
+区别只能来自假设。
+
+该定理改变了对
+\cref{ex:b3:instrumental-variables:ak}中沃尔德估计的理解。其\omterm{def:b3:instrumental-variables:compliance}{遵从者}是一些男性，
+离校年龄的规定使他们多在学校待了几个月，他们本会在第一个机会出现时离开学校。
+他们每多读一年书的回报约为百分之十，但这未必
+是一个在大学与工作之间做选择的男性的回报。\omterm{def:b3:instrumental-variables:instrument}{工具变量}
+回答的是它被赋予的问题，针对的是它所推动的那些人。
+
+\section{工具变量的检验}\label{sec:b3:instrumental-variables:examined}
+
+应用经济学中的每个\omterm{def:b3:instrumental-variables:instrument}{工具变量}都曾因其\omterm{def:b3:instrumental-variables:instrument}{排他性约束}而受到质疑，
+这些质疑大致遵循几种模式。
+下面的方法将它们归纳起来。
+
+\begin{method}[检验工具变量]\label{met:b3:instrumental-variables:examine}
+\begin{enumerate}
+\item 报告\omterm{def:b3:instrumental-variables:tsls}{第一阶段}的估计值、符号、大小及稳健 $F$ 统计量，
+并将 $F$ 与\emph{度量方式}中的临界值进行比较。
+\item 报告\omterm{def:b3:instrumental-variables:tsls}{简化式}。若\omterm{def:b3:instrumental-variables:instrument}{工具变量}对结果没有影响，
+则\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计值为零或无定义，无论回归结果如何。
+\item 陈述\omterm{def:b3:instrumental-variables:instrument}{排他性约束}的理由：说明\omterm{def:b3:instrumental-variables:instrument}{工具变量}为何近似于随机分配，
+以及它为何没有通向结果的其他独立途径。列出其他渠道，
+并说明哪些数据可以排除每一条渠道。
+\item 检验能够检验的内容：\omterm{def:b3:instrumental-variables:instrument}{工具变量}在前定特征上的平衡性，
+以及安慰剂结果，即处理本身无法影响、
+而其他渠道却可以影响的结果。
+\item 说明\omterm{def:b3:instrumental-variables:compliance}{遵从者}是哪些人，以及政策问题
+是否关乎他们。
+\end{enumerate}
+\end{method}
+
+\subsection*{地理与贸易}
+
+开篇的图表是弗兰克尔与罗默所提出设计的\omterm{def:b3:instrumental-variables:tsls}{第一阶段}，
+（1999）。\Cref{lst:b3:instrumental-variables:geography}以 2019 年数据重建了它，
+并将其推进下去。引力回归在 29\,083 个有贸易往来的
+国家对中进行，得到距离弹性为 $-1.40$，邻接系数
+为 0.96。 % figdata: first_stage_stats
+以每名工人产出的对数对贸易份额的对数进行的两阶段最小二乘回归，
+在两个阶段中都控制了人口的对数，因为大国仅出于规模的原因而与他国的贸易较少，
+而规模本身也可能直接影响生产率。
+
+\omcodes{code/bachelor-3/01-instrumental-variables/listings/geography_iv.py}{1-20,21-37}{2019 年的地理\omterm{def:b3:instrumental-variables:instrument}{工具变量}：引力拟合（第 1--20 行），随后是两个回归（第 21--37 行）。}\label{lst:b3:instrumental-variables:geography}
+
+\omoutput{code/bachelor-3/01-instrumental-variables/outputs/geography_iv.txt}{稳健标准误列于括号内；共 157 个国家。}\label{out:b3:instrumental-variables:geography}
+
+加入人口控制后，\omterm{def:b3:instrumental-variables:tsls}{第一阶段}的 $F$ 为 35.4，高于
+除 $tF$ 之外的所有临界值。OLS 给出弹性 0.866（0.149），2SLS 给出
+0.428（0.382）。 % output: geography_iv
+点估计值减半，其 95~\% 置信区间大约从 $-0.32$
+到 $1.18$，既包含零，也包含 OLS 的值。基于这些数据，地理因素无法
+判断贸易是否提高每名工人产出。这本身是一个结果，而非失败：
+它说明了该\omterm{def:b3:instrumental-variables:instrument}{工具变量}能够承载多少、不能承载多少。
+
+\begin{debate}[贸易是否提高收入？]
+\begin{itemize}
+\item 弗兰克尔与罗默（1999）以地理因素作为 1985 年贸易的\omterm{def:b3:instrumental-variables:instrument}{工具变量}，
+估计贸易对收入的效应至少与 OLS 一样大，
+但不够精确。 % ledger: b3iv:fr
+\emph{等级 3 级（见
+\cref{ch:b3:credible-empirical-work}）}：与控制变量存在相关，并有合理机制，
+但\omterm{def:b3:instrumental-variables:instrument}{排他性约束}存在争议。
+\item 罗德里格斯与罗德里克（2000）认为，该文献所用的开放度指标与方法
+使其结论可以有其他解释，
+并发现几乎没有证据表明开放的贸易政策与增长相关；
+同样的疑问也适用于地理因素，它可以通过气候、疾病与制度影响收入，
+而不仅仅通过贸易。\emph{3 级}。 % ledger: b3iv:rr
+\item 本章以 2019 年数据重新估计，得到的点估计为正，
+但与零无法区分。\emph{3 级}。
+\item 基于随时间变化的设计回答的问题更为狭窄。费雷尔
+（2021）利用了 1967 至 1975 年苏伊士运河关闭这一事件，它延长了
+部分国家的海上航线而未影响其他国家；唐纳森（2018）则利用了
+殖民统治下印度各地区铁路的通车，两项研究都发现，贸易成本的降低提高了收入
+（\cref{ch:b3:difference-in-differences}介绍了相关工具）。 % ledger: b3iv:feyrer, b3iv:donaldson
+\emph{等级 2 级}，它们并不回答跨国
+比较的问题。
+\end{itemize}
+\end{debate}
+
+\begin{record}[降雨、增长与冲突]
+米格尔、萨蒂亚纳特与塞尔詹蒂（2004）以降雨作为
+41 个非洲国家 1981--1999 年间经济增长的\omterm{def:b3:instrumental-variables:instrument}{工具变量}，认为降雨
+只通过收入影响农业产出，并以此波及国内武装冲突。他们发现
+增长冲击为负、幅度为五个百分点时，
+次年发生冲突的可能性约提高一半。 % ledger: b3iv:mss04.conflict
+此后，该设计在两个条件上都接受了检验。就相关性而言，米格尔
+与萨蒂亚纳特（2011）报告称，\omterm{def:b3:instrumental-variables:tsls}{第一阶段}，即降雨对增长的效应，
+在 2000 年之后的年份中较弱。 % ledger: b3iv:ms2011
+就排他性而言，萨森斯（2015）研究了
+位于水坝下游的印度地区，那里降雨对农业收入的影响小得多，
+但发现当地骚乱对降雨的反应与其他地区一样强烈：
+降雨是通过收入之外的某种渠道影响冲突的。 % ledger: b3iv:sarsons
+下雨的日子
+也会让人待在屋里。
+\end{record}
+
+这两项记录有一个共同的模式。先提出一个有合理故事的设计，
+再度量其\omterm{def:b3:instrumental-variables:tsls}{第一阶段}，随后的研究发现，要么\omterm{def:b3:instrumental-variables:tsls}{第一阶段}比看起来的更弱，
+要么故事遗漏了某条渠道。两者都不能否定
+该方法，它们恰恰说明方法正在公开地发挥作用。
+
+\section{练习}\label{sec:b3:instrumental-variables:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:1}
+阅读开篇的图及其中的表。
+\begin{enumerate}
+\item 直线的斜率为 0.235。用一句话说明，对预测贸易份额相差
+20~\% 的两个国家而言，这意味着什么。
+\item 斐济的预测份额为 2.3~\%，实际份额为 111~\%；美国的
+预测份额为 5.1~\%，实际份额为 26~\%。在对数意义下，
+两者中哪一个离直线更远？
+\item \omterm{def:b3:instrumental-variables:tsls}{第一阶段}的强弱能否说明地理是否只通过
+贸易影响每名工人产出？请说明理由。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:2}
+安格里斯特和克鲁格（1991）还报告了 1920--1929 年出生的 247\,199 名男性的均值，
+数据取自 1970 年人口普查：第一季度出生男性的对数周工资为 5.1484，
+其余男性为 5.1574，两者之差为 $-0.00898$；受教育年限
+分别为 11.3996 与 11.5252，之差为 $-0.1256$。
+% ledger: b3iv:ak91.panelA
+\begin{enumerate}
+\item 由两个已印出的差值，计算每年教育收益率的
+\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}。
+\item 同一样本中 OLS 估计值为 0.0801。\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}
+比它大还是小，这与
+\cref{ex:b3:instrumental-variables:ak}中 1980 年样本的结果相比如何？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:3}
+在某总体中，$\ln w = \beta_0 + 0.06\, s + 0.12\, a + u$，其中 $s$ 为
+受教育年限，$a$ 为不可观测的能力，$u$ 与二者都不相关。
+$a$ 对 $s$ 的回归斜率为 0.25。
+\begin{enumerate}
+\item 计算 $\ln w$ 对 $s$ 回归的 OLS 斜率的概率极限。
+\item OLS 高估收益率的幅度为百分之几？
+\item 若能力提高受教育年限而不影响工资，则极限为多少？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:instrumental-variables:4}
+某研究用个人童年住所到最近大学的距离，
+作为其受教育年限的\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+\begin{enumerate}
+\item 用文字陈述该\omterm{def:b3:instrumental-variables:instrument}{工具变量}的\omterm{def:b3:instrumental-variables:instrument}{相关性条件}与
+\omterm{def:b3:instrumental-variables:instrument}{排他性约束}。
+\item 请给出两条渠道，说明到大学的距离可以
+在受教育年限之外影响成年后的工资。
+\item 对其中一条渠道，说明何种数据可以表明
+该渠道确实在起作用。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:5}
+在 $n = 1\,000$ 的样本中，\omterm{def:b3:instrumental-variables:instrument}{工具变量} $z$、
+解释变量 $x$ 与被解释变量 $y$ 的样本矩分别为 $\widehat{\Var}(z) = 0.25$，
+$\widehat{\Cov}(z, x) = 0.40$ 与 $\widehat{\Cov}(z, y) = 0.06$。
+\begin{enumerate}
+\item 计算\omterm{def:b3:instrumental-variables:tsls}{第一阶段}斜率、\omterm{def:b3:instrumental-variables:tsls}{简化式}斜率与
+\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计值。
+\item 残差 $y_i - \hat\beta_0 - \hat\beta_1 x_i$ 的方差为
+$\hat\sigma^2 = 0.36$。在同方差假设下，\omterm{def:b3:instrumental-variables:instrument}{工具变量}的
+斜率标准误为 $\sqrt{\hat\sigma^2 \widehat{\Var}(z) / (n\, \widehat{\Cov}(z,
+x)^2)}$。计算该标准误及 95~\% 的置信区间。
+\item 证明 (2) 中的公式是 $(2,2)$ 元素，该元素位于矩阵 $\hat\sigma^2(\hat
+X'\hat X)^{-1}$ 中，当 $\hat X = [\mathbf 1, \hat x]$ 时。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:6}
+在\cref{ex:b3:instrumental-variables:ak}中，IV（0.1020）大于 OLS（0.0709）。
+\begin{enumerate}
+\item 假设记录的受教育年限等于真实受教育年限加上一个经典测量误差，
+其方差为记录受教育年限方差的 10~\%，且不存在
+能力偏误。若真实收益率为 $\beta$，OLS 收敛到何值？
+有效\omterm{def:b3:instrumental-variables:instrument}{工具变量}下的 IV 收敛到何值？
+\item 仅能力偏误就会使 OLS 大于 IV。将 (1) 与
+能力偏误 $+0.01$ 结合：$\beta$ 取何值时 OLS 会低于 IV？
+\item 给出第三个理由（与偏误无关），说明为何有效的 IV 估计值可以
+大于 OLS。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:7}
+某慈善机构以抽签方式，向一所 Brenland 学校的一半申请者
+免费提供辅导。获得名额的学生中，62~\% 接受了辅导；未获得名额者，
+14~\% 在别处找到了辅导老师。通过期末考试的比例
+在获得名额者中为 0.53，在其他人中为 0.47。
+\begin{enumerate}
+\item 计算\omterm{def:b3:instrumental-variables:tsls}{第一阶段}、\omterm{def:b3:instrumental-variables:tsls}{简化式}与\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}，
+并说明\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}度量的是什么。
+\item 计算\omterm{def:b3:instrumental-variables:compliance}{永远接受者}、\omterm{def:b3:instrumental-variables:compliance}{永不接受者}与\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额。
+\item 哪一假设可使 (2) 中\omterm{def:b3:instrumental-variables:compliance}{遵从者}份额正确？请给出
+一名会违反该假设的学生的例子。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:8}
+去掉人口控制变量后运行\cref{lst:b3:instrumental-variables:geography}，
+即剔除 $\log$ 人口，同时从 $X$ 与 $Z$ 中去掉。
+\begin{enumerate}
+\item 报告\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 统计量，以及 OLS 与\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}的弹性及其
+稳健标准误。
+\item \omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 大约下降一半。计算对数人口与
+对数建成份额、与对数实际份额的相关系数，并
+说明为何控制人口会增强\omterm{def:b3:instrumental-variables:tsls}{第一阶段}。
+\item 若不加控制，\omterm{def:b3:instrumental-variables:instrument}{排他性约束}是更可信还是更不可信？
+请说明理由。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:instrumental-variables:9}
+在\emph{公开记录}框的降雨设计中，第 $t$ 年的降雨
+为第 $t$ 年增长的\omterm{def:b3:instrumental-variables:instrument}{工具变量}，结果变量为第 $t+1$ 年的冲突。
+\begin{enumerate}
+\item 提出一个安慰剂结果变量：若\omterm{def:b3:instrumental-variables:instrument}{排他性约束}成立，
+第 $t$ 年的降雨不应能预测该变量。
+\item 萨尔森斯所研究的地区中，位于水坝下游者\omterm{def:b3:instrumental-variables:tsls}{第一阶段}较弱。若\omterm{def:b3:instrumental-variables:instrument}{排他性约束}
+成立，则这些地区的\omterm{def:b3:instrumental-variables:tsls}{简化式}应为何，
+与其他地区相比？她的发现是什么，
+这意味着什么？
+\item 假设降雨直接影响冲突，其系数为 $c$，
+在\omterm{def:b3:instrumental-variables:tsls}{简化式}中，\omterm{def:b3:instrumental-variables:tsls}{第一阶段}为 $\pi$。写出\omterm{def:b3:instrumental-variables:instrument}{工具变量}估计值的概率极限，
+并说明 $\pi$ 下降时偏误如何变化。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:10}
+将\cref{lst:b3:instrumental-variables:weak}改为单一强度的情形，
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 的期望值为 5，样本量为 4\,000。
+\begin{enumerate}
+\item 报告\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 的均值、\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}估计值的中位数、OLS 估计值的均值，
+以及真实值在 5~\% 水平下的拒绝率。
+\item \omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 高于 10 的样本占多大比例？分别报告
+这些样本与其他样本中\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}估计值的中位数。仅发表
+$F > 10$ 的研究的文献，会按\omterm{def:b3:instrumental-variables:tsls}{第一阶段}进行选择；请说明
+这种选择使已发表的估计值向哪个方向偏移。
+\item 将拒绝率与 Stock--Yogo 临界值进行比较，
+这些临界值载于\emph{度量方式}。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:11}
+在模型~\eqref{eq:b3:iv:matrix}中，设 $X = [W, x]$，$Z = [W, z]$，其中 $W$
+表示常数项与外生控制变量，$x$ 与 $z$ 均为
+单列。
+\begin{enumerate}
+\item 证明：$x$ 的\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}系数等于 $z$ 上的\omterm{def:b3:instrumental-variables:tsls}{简化式}系数
+与 $z$ 上的\omterm{def:b3:instrumental-variables:tsls}{第一阶段}系数之比。（提示：
+利用\cref{prop:b3:instrumental-variables:tsls}中的 (1)，
+将\omterm{def:b3:instrumental-variables:tsls}{第一阶段}拟合值写为 $\hat x = W a + \hat\pi z$，并应用
+第~2~册中的 Frisch-Waugh-Lovell定理。）
+\item 推出：只要\omterm{def:b3:instrumental-variables:tsls}{简化式}的
+系数为零，\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}估计值便为零，不论\omterm{def:b3:instrumental-variables:tsls}{第一阶段}如何。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:instrumental-variables:12}
+去掉\cref{thm:b3:instrumental-variables:late}中的\omterm{def:b3:instrumental-variables:compliance}{单调性}假设，保留
+其余三个假设。
+\begin{enumerate}
+\item 证明沃尔德比等于 $(\pi_c \Delta_c - \pi_d
+\Delta_d)/(\pi_c - \pi_d)$，其中 $\pi_c$ 与 $\pi_d$ 分别为\omterm{def:b3:instrumental-variables:compliance}{遵从者}与\omterm{def:b3:instrumental-variables:compliance}{违抗者}的份额，
+$\Delta_c$ 与 $\Delta_d$ 分别为二者的平均效应。
+\item 当 $\pi_c = 0.3$、$\Delta_c = 0.1$、$\pi_d = 0.2$、$\Delta_d = 0.5$ 时，
+计算沃尔德比。每个人的效应都为正，请加以评论。
+\item 给出一个\omterm{def:b3:instrumental-variables:compliance}{违抗者}可能存在的情境。
+\end{enumerate}
+\end{exercise}
+
+\section{问题：Brenland 学院抽签}\label{sec:b3:instrumental-variables:problem}
+
+\begin{problem}[{周末问题——Brenland 学院抽签}]\label{pb:b3:instrumental-variables:lottery}
+Brenland（虚构）于 2010 年开办了一所新学院，申请人数多于名额，
+并以抽签方式分配名额。十年后，一项调查
+追踪了全部 4\,000 名申请人：其中 2\,000 人获得名额，另 2\,000
+人未获得。部分落选者其后经候补名单或其他途径
+入学；部分中签者最终未入学。三十岁时的收入
+以每年 dalen 数的对数计。
+
+\begin{center}
+\begin{tabular}{lccccc}
+  & & & \multicolumn{3}{c}{对数收入均值} \\
+  & 申请人 & 入学 & 全部 & 已入学 & 未入学 \\ \hline
+  中签者 & 2\,000 & 1\,400 & 10.095 & 10.2214 & 9.80 \\
+  落选者 & 2\,000 & 400 & 9.995 & 10.40 & 9.89375 \\ \hline
+\end{tabular}
+\end{center}
+在每个抽签组内，对数收入的标准差均为 0.60。
+
+\medskip\noindent\textbf{第一部分——朴素比较。}
+\begin{enumerate}
+\item 计算全体申请人中的入学份额，以及全部已入学者与全部未入学者的
+对数收入均值。
+\item 计算已入学与未入学申请人
+之间对数收入均值的朴素差异。
+\item 说出两个理由，说明这一差异未必是就读大学的效应。
+\item 以对数收入对入学情况及申请人的
+学业成绩进行回归，能否消除偏误？请用两句话说明。
+\item 该学院招生简章将这一朴素差异列为在校学习的收益，
+请将其换算为收入的百分比增幅。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——抽签作为\omterm{def:b3:instrumental-variables:instrument}{工具变量}。}
+\begin{enumerate}[resume]
+\item 写出抽签的\omterm{def:b3:instrumental-variables:instrument}{相关性条件}与\omterm{def:b3:instrumental-variables:instrument}{排他性约束}，
+并说明抽签为何使独立性可信。
+\item 计算\omterm{def:b3:instrumental-variables:tsls}{第一阶段}与\omterm{def:b3:instrumental-variables:tsls}{简化式}。
+\item 计算\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}。
+\item \omterm{def:b3:instrumental-variables:tsls}{第一阶段}的标准误为
+$\sqrt{0.7 \times 0.3 / 2000 + 0.2 \times 0.8 / 2000}$。计算它以及
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$，该\omterm{def:b3:instrumental-variables:instrument}{工具变量}是否为\omterm{def:b3:instrumental-variables:weak}{弱工具变量}？
+\item 由各组内对数收入的标准差，计算
+\omterm{def:b3:instrumental-variables:tsls}{简化式}的标准误。
+\item 当\omterm{def:b3:instrumental-variables:tsls}{第一阶段}估计得很精确时，\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}的标准误
+近似为\omterm{def:b3:instrumental-variables:tsls}{简化式}的标准误除以
+\omterm{def:b3:instrumental-variables:tsls}{第一阶段}系数。请计算该标准误。
+\item 给出\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}的 95~\% 置信区间。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——\omterm{def:b3:instrumental-variables:compliance}{遵从者}是谁。}
+\begin{enumerate}[resume]
+\item 假设满足\omterm{def:b3:instrumental-variables:compliance}{单调性}，计算\omterm{def:b3:instrumental-variables:compliance}{永远接受者}、\omterm{def:b3:instrumental-variables:compliance}{永不接受者}
+与\omterm{def:b3:instrumental-variables:compliance}{遵从者}的份额。
+\item \omterm{def:b3:instrumental-variables:compliance}{永远接受者}的对数收入均值是多少？\omterm{def:b3:instrumental-variables:compliance}{永不接受者}的呢？
+\item 已入学的中签者由\omterm{def:b3:instrumental-variables:compliance}{永远接受者}与\omterm{def:b3:instrumental-variables:compliance}{遵从者}混合而成。利用
+第~13~题中的份额，证明\omterm{def:b3:instrumental-variables:compliance}{遵从者}的 $Y(1)$ 均值为
+$(0.7 \times 10.2214 - 0.2 \times 10.40)/0.5$，并计算其值。
+\item 同理，由
+未入学的落选者与未入学的中签者计算\omterm{def:b3:instrumental-variables:compliance}{遵从者}的 $Y(0)$ 均值。
+\item 验证第~15~题与第~16~题的答案之差等于
+\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}。
+\item 将\omterm{def:b3:instrumental-variables:compliance}{遵从者}的 $Y(0)$ 均值与\omterm{def:b3:instrumental-variables:compliance}{永不接受者}的均值相比，并将\omterm{def:b3:instrumental-variables:compliance}{遵从者}的
+$Y(1)$ 均值与\omterm{def:b3:instrumental-variables:compliance}{永远接受者}的均值相比。两种比较
+说明了谁会入学，以及第一部分中的朴素比较有何含义？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——第二校区。}
+\begin{enumerate}[resume]
+\item 一所规模较小的校区在 1\,200 名申请人中单独抽签，其中 600
+人中签，600 人落选。中签者中 26~\% 入学，落选者中 20~\% 入学。
+计算其\omterm{def:b3:instrumental-variables:tsls}{第一阶段}，以及标准误
+$\sqrt{0.26 \times 0.74/600 + 0.2 \times 0.8/600}$，并求\omterm{def:b3:instrumental-variables:tsls}{第一阶段} $F$ 统计量。
+\item 第二校区的\omterm{def:b3:instrumental-variables:tsls}{简化式}为 0.02。计算其\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}。
+\item 组内对数收入标准差同样为 0.60，计算
+\omterm{def:b3:instrumental-variables:tsls}{简化式}的标准误，并依第~11~题的近似方法
+计算\omterm{def:b3:instrumental-variables:wald}{沃尔德估计量}的标准误。
+\item 第二校区的估计值与第一校区的估计值在统计上是否存在差异？
+计算差值的标准误，并将两者视为
+相互独立。
+\item 按照\emph{度量方式}中的临界值，你会如何描述
+第二个\omterm{def:b3:instrumental-variables:instrument}{工具变量}？研究是否应在同一个\omterm{def:b3:instrumental-variables:tsls}{两阶段最小二乘法}回归中，
+将两次抽签作为两个\omterm{def:b3:instrumental-variables:instrument}{工具变量}合并使用？
+\item 即使两次抽签的工具都很强，它们的\omterm{def:b3:instrumental-variables:late}{局部平均处理效应}为何仍可能不同？请写出
+本题所估计的大学效应及其 95~\% 区间，
+并说明适用于哪些人。
+\end{enumerate}
+\end{problem}

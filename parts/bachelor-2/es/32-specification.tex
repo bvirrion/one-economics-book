@@ -1,0 +1,324 @@
+\chapter{Especificación}\label{ch:b2:specification}
+
+Una regresión responde a la pregunta que plantea su especificación. Qué variables entran, en qué forma, medidas cómo y cuántas
+especificaciones se probaron antes de que se informara una: cada elección cambia la respuesta, a veces de forma predecible. Este
+capítulo repasa las elecciones más comunes. El gráfico muestra el más predecible de los efectos: un regresor medido con
+ruido produce una pendiente que se encoge hacia cero en un factor que determina el ruido.
+
+\begin{openingchart}{Pendiente estimada frente a la varianza del error de medición en el regresor, una muestra simulada
+  de 1\,000 por punto; pendiente verdadera 2, varianza del regresor verdadero 1. Curva: el límite $2/(1 + \sigma_e^2)$.}{Simulación
+  (con semilla); nuestro cálculo}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.62\linewidth, height=0.4\linewidth, xmin=0, xmax=3, ymin=0, ymax=2.2,
+    xlabel={Varianza del error de medición, $\sigma_e^2$}, ylabel={Pendiente estimada},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, only marks, mark=*, mark size=1.3pt] table[x=s2, y=slope]
+    {figdata/bachelor-2/32-specification/out/attenuation.csv};
+  \addlegendentry{estimación}
+  \addplot[omThm, thick, domain=0:3, samples=100] {2/(1 + x)};
+  \addlegendentry{$\lambda\beta$}
+  \addplot[black!50, dashed, domain=0:3, samples=2] {2};
+  \addlegendentry{pendiente verdadera}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: attenuation (s2 = 0: 1.994; 1: 0.990; 3: 0.507)
+Sin error de medición la estimación es 1.99; con un error tan variable como el propio regresor es 0.99, la mitad de la
+pendiente verdadera; con el triple, 0.51. Más datos no ayudarían: los puntos se sitúan sobre la curva, no alrededor del
+valor verdadero.
+
+\begin{recall}
+Del volumen del primer año: logaritmos y variaciones porcentuales, elasticidades, $R^2$, contrastes y valores $p$. Del
+\cref{ch:b2:multiple-regression}: la fórmula del \omterm{def:b2:multiple-regression:ovb}{sesgo por omisión de variables} y la colinealidad perfecta. Del
+\cref{ch:b2:regression-inference}: errores estándar robustos.
+\end{recall}
+
+\section{Logaritmos y elasticidades}\label{sec:b2:specification:logs}
+
+\begin{definition}[Regresión de elasticidad constante]\label{def:b2:specification:log-log}
+Una \emph{regresión de elasticidad constante}\index{regresión de elasticidad constante} (modelo log-log) regresa $\ln y$ sobre $\ln
+x$; su pendiente es la elasticidad de $y$ respecto de $x$, la misma en todo valor de $x$.
+\end{definition}
+
+\begin{definition}[Semielasticidad]\label{def:b2:specification:semi-elasticity}
+En una regresión de $\ln y$ sobre $x$, la pendiente $\beta$ es una \emph{semielasticidad}\index{semielasticidad}: un cambio unitario en
+$x$ cambia $y$ aproximadamente en $100\beta$ por ciento, exactamente en $100(e^\beta - 1)$ por ciento.
+\end{definition}
+
+El listado ajusta una curva de Engel, el gasto en alimentos frente a la renta, a 235 presupuestos de hogares de tres maneras.
+
+\omcode{code/bachelor-2/32-specification/listings/engel.py}{1}{24}{Una curva de Engel para los alimentos en niveles, en logaritmos y como
+peso presupuestario.}\label{lst:b2:specification:engel}
+
+\omoutput{code/bachelor-2/32-specification/outputs/engel.txt}{La elasticidad log-log, la elasticidad implícita en el
+ajuste lineal en las medias y la pendiente del peso presupuestario.}\label{out:b2:specification:engel}
+
+% code: listings/engel.py; ledger: b2:engel-source
+En logaritmos, un aumento del 1 por ciento de la renta va acompañado de 0.856 por ciento más de gasto en alimentos: los alimentos son un bien de primera necesidad, con una
+elasticidad renta inferior a uno. El ajuste lineal da 0.485 francos de alimentos por cada franco adicional, una elasticidad de 0.764 en las medias: las
+dos formas responden de manera distinta a la misma pregunta porque la lineal obliga a que la elasticidad cambie a lo largo de la curva.
+El peso presupuestario, 0.656 de media, desciende 0.086 por cada unidad de renta en logaritmos. Cuál de las formas es la correcta es una
+cuestión empírica (el ejercicio~7 deja variar la elasticidad).
+
+\section{Variables ficticias e interacciones}\label{sec:b2:specification:dummies}
+
+\begin{definition}[Variable ficticia]\label{def:b2:specification:dummy}
+Una \emph{variable ficticia}\index{variable ficticia} toma el valor 1 si una observación pertenece a una categoría y 0 en caso contrario;
+su coeficiente es la diferencia en la media de la variable explicada entre la categoría y la omitida, manteniendo fijos los demás regresores.
+\end{definition}
+
+\begin{definition}[Trampa de las variables ficticias]\label{def:b2:specification:dummy-trap}
+La \emph{trampa de las variables ficticias}\index{trampa de las variables ficticias} es la colinealidad perfecta que se crea al incluir una constante y
+una ficticia para cada categoría de una variable; hay que dejar una categoría fuera (o eliminar la constante).
+\end{definition}
+
+\begin{definition}[Término de interacción]\label{def:b2:specification:interaction}
+Un \emph{término de interacción}\index{término de interacción} es el producto de dos regresores; con él el efecto de uno de los regresores
+depende del valor del otro.
+\end{definition}
+
+Con $\ln\mathit{food} = \beta_0 + \beta_1\ln\mathit{inc} + \beta_2\mathit{owner} + \beta_3\,\mathit{owner}\times\ln\mathit{inc} + u$,
+la elasticidad renta es $\beta_1$ para los arrendatarios y $\beta_1 + \beta_3$ para los propietarios. El listado la aplica a la encuesta de
+hogares de Brenland, con una ficticia para cada tamaño de hogar salvo el primero.
+
+\omcode{code/bachelor-2/32-specification/listings/dummies.py}{1}{23}{Ficticias de tamaño, una ficticia de propietario y un \omterm{def:b2:specification:interaction}{término de interacción} en
+la regresión de alimentos de Brenland.}\label{lst:b2:specification:dummies}
+
+\omoutput{code/bachelor-2/32-specification/outputs/dummies.txt}{El tamaño del hogar absorbe un tercio de la elasticidad bruta;
+la elasticidad de los propietarios es ligeramente mayor.}\label{out:b2:specification:dummies}
+
+% code: listings/dummies.py
+Sin controles la elasticidad es 0.288; con ficticias de tamaño es 0.196, porque los hogares más grandes tienen a la vez más renta
+y más bocas que alimentar. Un hogar de cinco personas gasta 0.738 puntos logarítmicos, $e^{0.738} - 1 = 109$ por ciento, más en alimentos que una
+persona sola con la misma renta. Ser propietario no desplaza nada por sí mismo, pero la elasticidad de los propietarios es 0.024 mayor que
+la de los arrendatarios.
+
+\section{Error de medición}\label{sec:b2:specification:me}
+
+\begin{definition}[Error de medición clásico]\label{def:b2:specification:classical-me}
+Un regresor tiene \emph{error de medición clásico}\index{error de medición clásico} si se observa como $x = x^* + e$,
+donde el error $e$ tiene media cero y es independiente del valor verdadero $x^*$ y del error de la regresión.
+\end{definition}
+
+\begin{definition}[Razón de fiabilidad]\label{def:b2:specification:reliability}
+La \emph{razón de fiabilidad}\index{razón de fiabilidad} de una variable medida es la participación de su varianza que se debe al valor
+verdadero: $\lambda = \operatorname{Var}(x^*)/(\operatorname{Var}(x^*) + \operatorname{Var}(e))$.
+\end{definition}
+
+\begin{proposition}[Atenuación]\label{prop:b2:specification:attenuation}
+Si $y = \beta_0 + \beta x^* + u$ y $x = x^* + e$ con error clásico, la pendiente de mínimos cuadrados de $y$ sobre $x$ converge en
+probabilidad a $\lambda\beta$.
+\end{proposition}
+
+\begin{proof}
+La pendiente es $\widehat{\operatorname{Cov}}(x, y)/\widehat{\operatorname{Var}}(x)$, que converge a $\operatorname{Cov}(x^* + e, \beta x^* + u)/\operatorname{Var}(x^* + e)$. Por independencia, el
+numerador es $\beta\operatorname{Var}(x^*)$ y el denominador $\operatorname{Var}(x^*) + \operatorname{Var}(e)$.
+\end{proof}
+
+\begin{definition}[Sesgo de atenuación]\label{def:b2:specification:attenuation}
+El \emph{sesgo de atenuación}\index{sesgo de atenuación} es la reducción de un coeficiente hacia cero provocada por el \omterm{def:b2:specification:classical-me}{error
+de medición clásico} en su regresor.
+\end{definition}
+
+El error en el resultado es distinto: se suma a $u$, de modo que eleva los errores estándar pero deja la pendiente insesgada.
+
+\omcode{code/bachelor-2/32-specification/listings/attenuation.py}{1}{21}{El mismo ruido añadido al regresor y, después, al
+resultado.}\label{lst:b2:specification:attenuation}
+
+\omoutput{code/bachelor-2/32-specification/outputs/attenuation.txt}{El ruido en $x$ reduce la pendiente a $\lambda\beta$; el ruido
+en $y$ la deja en 2.}\label{out:b2:specification:attenuation}
+
+Con varios regresores la atenuación es más intensa: lo que importa es la fiabilidad de la parte de $x$ que no es predicha por
+los demás regresores, y los controles eliminan variación verdadera mientras dejan el ruido. Los errores que no son clásicos (personas
+que declaran por debajo los ingresos altos, por ejemplo) pueden sesgar en cualquiera de las dos direcciones.
+
+\section{Variables proxy y malos controles}\label{sec:b2:specification:controls}
+
+\begin{definition}[Variable proxy]\label{def:b2:specification:proxy}
+Una \emph{variable proxy}\index{variable proxy} es una variable observada que se incluye en lugar de una no observada, porque
+está correlacionada con ella.
+\end{definition}
+
+Una puntuación de un test hace las veces de la habilidad en una regresión de salarios. Si la puntuación fuera una medida perfecta, controlar por ella
+eliminaría el \omterm{def:b2:multiple-regression:ovb}{sesgo por omisión de variables}; una puntuación ruidosa elimina solo una parte de él. El listado lo simula.
+
+\omcode{code/bachelor-2/32-specification/listings/proxy.py}{1}{22}{Habilidad, una puntuación de test con ruido y el
+rendimiento de la educación.}\label{lst:b2:specification:proxy}
+
+\omoutput{code/bachelor-2/32-specification/outputs/proxy.txt}{La \omterm{def:b2:specification:proxy}{variable proxy} elimina más de la mitad del sesgo, pero no
+todo.}\label{out:b2:specification:proxy}
+
+% code: listings/proxy.py
+El rendimiento verdadero es 0.080; omitir la habilidad da 0.105; la puntuación lo lleva a 0.091. Una \omterm{def:b2:specification:proxy}{variable proxy} es un buen control: se
+determina antes que el regresor de interés y no se ve modificada por él. Un control que el propio regresor modifica
+no lo es.
+
+\begin{definition}[Mal control]\label{def:b2:specification:bad-control}
+Un \emph{mal control}\index{mal control} es una variable que es, a su vez, un resultado del regresor de interés; fijarla
+elimina parte del efecto que se pretende medir, y puede crear sesgo donde antes no lo había.
+\end{definition}
+
+La ocupación en una regresión de salarios sobre la escolarización es el ejemplo habitual: la escolarización cambia la ocupación, de modo que comparar
+personas con distinta escolarización dentro de la misma ocupación equivale a comparar un oficinista que estudió mucho, y que por ello es poco habitual entre los oficinistas,
+quizá con mala suerte o menos capaz, con un oficinista que no estudió. Los ingresos de 1975 del \cref{ch:b2:multiple-regression} eran un \omterm{def:b2:specification:bad-control}{mal control} del mismo tipo.
+
+\section{Búsqueda de especificaciones}\label{sec:b2:specification:search}
+
+\begin{definition}[Búsqueda de especificación]\label{def:b2:specification:spec-search}
+Una \emph{búsqueda de especificación}\index{búsqueda de especificación} es la práctica de estimar muchas especificaciones (otros
+regresores, formas, muestras) e informar de aquellas cuyos resultados parecen mejores; los contrastes informados ya no tienen su
+tamaño declarado.
+\end{definition}
+
+Un test al 5 por ciento rechaza una hipótesis nula verdadera una de cada veinte veces. Si se prueban veinte regresores sin relación y se conserva el mejor, la
+probabilidad de que al menos uno resulte «significativo» es $1 - 0.95^{20} = 0.642$.
+
+\omcode{code/bachelor-2/32-specification/listings/search.py}{1}{20}{El mejor de veinte regresores sin relación, 5\,000 veces.}\label{lst:b2:specification:search}
+
+\omoutput{code/bachelor-2/32-specification/outputs/search.txt}{El mejor de veinte resulta significativo el 64 por ciento de las veces;
+el umbral de Bonferroni lo reduce por debajo del 5 por ciento.}\label{out:b2:specification:search}
+
+% code: listings/search.py
+La simulación da 0.640. La corrección de Bonferroni divide el nivel de significación entre el número de contrastes, aquí
+$0.05/20 = 0.0025$, lo que exige un $|t|$ superior a unos 3.1 con los 98 grados de libertad del listado (3.02 en muestras grandes); según la cota de la unión, la probabilidad de que
+alguno de los veinte supere el umbral es entonces como máximo del 5 por ciento (0.045 en la simulación). La corrección solo funciona si se cuentan todos los contrastes probados, lo que un lector no puede
+comprobar; escribir la especificación antes de ver los datos es el remedio que sí puede comprobarse.
+
+\section{Forma funcional y valores atípicos}\label{sec:b2:specification:form}
+
+Una regresión lineal en las variables equivocadas no recoge la curvatura. Una comprobación consiste en añadir a la regresión los cuadrados y cubos de los
+valores ajustados y contrastarlos conjuntamente con un estadístico $F$: si ayudan a predecir $y$, la forma es errónea en algún punto
+(es el test RESET). Indica que falta algo, pero no qué. Los valores atípicos son otra cuestión: una
+observación alejada de las demás en sus regresores tiene un apalancamiento alto y puede desplazar por sí sola la recta ajustada. Eliminarla
+porque resulta incómoda es una \omterm{def:b2:specification:spec-search}{búsqueda de especificación}; lo honesto es informar del resultado con y sin ella, y
+comprobar que no se trata de un error de registro.
+
+\begin{model}{Error de medición clásico}
+\assumes El regresor observado es el valor verdadero más un error de media cero, independiente del valor verdadero y del
+error de la regresión.
+\predicts La pendiente converge a $\lambda\beta$, reducida hacia cero por la \omterm{def:b2:specification:reliability}{razón de fiabilidad}; el error en el resultado deja
+la pendiente insesgada.
+\tested Cuando una variable se mide dos veces, mediante encuesta y mediante registro, ambas medidas pueden compararse: puede estimarse la \omterm{def:b2:specification:reliability}{razón de fiabilidad}
+de la escolarización o de los salarios declarados, y compararse las pendientes corregidas con las no corregidas.
+\breaks Los errores a menudo no son clásicos: las personas que ganan más pueden declarar por debajo en mayor medida, de modo que el error está correlacionado
+negativamente con el valor verdadero; las variables binarias no pueden tener error clásico en absoluto, ya que un 0 o un 1 mal declarado
+es siempre erróneo en una dirección que depende del valor verdadero.
+\end{model}
+
+\section{Ejercicios}\label{sec:b2:specification:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:1}
+Léase el gráfico de apertura. ¿Cuál es la pendiente estimada cuando la varianza del error es igual a la varianza del regresor verdadero?
+¿Cuál es entonces la \omterm{def:b2:specification:reliability}{razón de fiabilidad}?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:2}
+Interprétese la elasticidad de Engel de 0.856. Si la renta aumenta un 10 por ciento, ¿en cuánto aumenta el gasto en alimentos y
+qué ocurre con el peso presupuestario?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:3}
+¿Por qué la regresión de Brenland tiene cuatro \omterm{def:b2:specification:dummy}{variables ficticias} de tamaño para cinco tamaños? ¿En qué porcentaje gasta más en alimentos un hogar de
+tres personas que una persona sola con la misma renta?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:specification:4}
+Un estudio informa de que una de cada veinte variables de dieta predice significativamente una enfermedad al nivel del 5 por ciento, y no dice
+nada de las otras diecinueve. ¿Qué debería concluir un lector?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:5}
+En una regresión del logaritmo del salario sobre una \omterm{def:b2:specification:dummy}{variable ficticia} de pertenencia a un sindicato, el coeficiente es 0.15. Calcúlense la
+diferencia porcentual aproximada y la exacta.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:6}
+Prevéase y después calcúlese: ¿qué varianza del error hace que la pendiente atenuada del listado sea igual a 1.6? ¿Y igual a 1?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:7}
+\textbf{(D)} Con los datos de Engel, regrésese el logaritmo del gasto en alimentos sobre el logaritmo centrado de la renta y su cuadrado. ¿Cambia
+la elasticidad con la renta? Calcúlese en los percentiles 10 y 90 de la renta.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:8}
+Cámbiese el listado de proxies para que la puntuación del test tenga ruido 0.3 en lugar de 0.7. Prevéase y después calcúlese el
+coeficiente de la escolarización.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:specification:9}
+Para evaluar un programa de formación sobre los salarios, un investigador controla por la ocupación del trabajador tras el programa. ¿Por qué es
+un \omterm{def:b2:specification:bad-control}{mal control}? ¿Qué controles serían buenos?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:10}
+Con $y = \beta_0 + \beta_1x_1^* + \beta_2x_2 + u$ y $x_1 = x_1^* + e$ clásico, muéstrese usando el teorema de Frisch-Waugh-Lovell
+que la pendiente de $x_1$ converge a $\lambda_1\beta_1$, donde $\lambda_1$ es la fiabilidad de $x_1$ tras partializar
+$x_2$, y que $\lambda_1 \leq \lambda$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:11}
+Muéstrese que el error clásico en el resultado deja la pendiente consistente, e indíquese su efecto sobre la varianza de la pendiente.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:specification:12}
+Muéstrese que si $k$ contrastes tienen cada uno tamaño $\alpha$, la probabilidad de que al menos uno rechace es como máximo $k\alpha$, y es igual a
+$1 - (1 - \alpha)^k$ si son independientes. Calcúlense ambas para $k = 20$, $\alpha = 0.05$ y para $\alpha = 0.0025$.
+\end{exercise}
+
+\section{Problema: encuesta alimentaria de Brenland}\label{sec:b2:specification:problem}
+
+\begin{problem}[{Problema de fin de semana --- encuesta alimentaria de Brenland: logaritmos, variables ficticias e interacciones, renta declarada con fiabilidad conocida
+y búsqueda de especificación}]
+\label{pb:b2:specification:1}
+La encuesta de hogares de Brenland registra el gasto en alimentos de cada hogar, su renta disponible, su tamaño y si es propietario de
+su vivienda. Un estudio de validación, que comparó las rentas declaradas con los registros fiscales, halló que la \omterm{def:b2:specification:reliability}{razón de fiabilidad} del
+logaritmo de la renta disponible declarada, tras partializar el tamaño del hogar, es 0.8.
+
+\medskip
+\noindent\textbf{Parte I --- Logaritmos.}
+\begin{enumerate}
+  \item Regrésese el logaritmo del gasto en alimentos sobre el logaritmo de la renta disponible. Calcúlense la elasticidad y $R^2$.
+  \item ¿Son los alimentos un bien de primera necesidad o un bien de lujo en Brenland?
+  \item Si la renta aumenta un 10 por ciento, ¿en cuánto aumenta el gasto en alimentos?
+  \item ¿Qué le ocurre al peso presupuestario de los alimentos conforme aumenta la renta?
+  \item ¿Por qué utilizar logaritmos y no niveles aquí?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Variables ficticias e interacciones.}
+\begin{enumerate}[resume]
+  \item Añádase una \omterm{def:b2:specification:dummy}{variable ficticia} para cada tamaño de hogar de 2 a 5 y una \omterm{def:b2:specification:dummy}{variable ficticia} de propietario. Calcúlense la elasticidad y $R^2$.
+  \item ¿Por qué descendió la elasticidad?
+  \item Calcúlense los coeficientes de tamaño y la diferencia porcentual para un hogar de cinco personas.
+  \item ¿Por qué no hay \omterm{def:b2:specification:dummy}{variable ficticia} para el tamaño 1?
+  \item Interprétese el coeficiente de propietario.
+  \item Añádase la interacción de propietario y logaritmo de la renta. Calcúlense las elasticidades de propietarios e inquilinos.
+  \item ¿Es la diferencia significativa al 5 por ciento?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Renta declarada con fiabilidad conocida.}
+\begin{enumerate}[resume]
+  \item Si la renta declarada tiene error clásico, ¿en qué sentido está sesgada la elasticidad de la Parte II?
+  \item Corríjase con la \omterm{def:b2:specification:reliability}{razón de fiabilidad}.
+  \item ¿Por qué es correcta la fiabilidad tras partializar el tamaño?
+  \item ¿Sería la corrección la misma sin las \omterm{def:b2:specification:dummy}{variables ficticias} de tamaño?
+  \item ¿Requeriría una corrección el error en el gasto declarado en alimentos?
+  \item ¿Y si quienes más ganan declaran menos?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Una búsqueda de especificación y un umbral honesto.}
+\begin{enumerate}[resume]
+  \item Un analista prueba veinte otras características de los hogares, una a una, como regresores adicionales. Si ninguna importa, ¿cuál
+  es la probabilidad de que al menos una sea significativa al 5 por ciento?
+  \item Calcúlese el umbral de Bonferroni para el valor $p$ y el $|t|$ correspondiente.
+  \item ¿Superaría la interacción de la Parte II este umbral?
+  \item ¿Qué debería anotar el analista antes de mirar los datos?
+  \item ¿Por qué el tamaño del hogar no forma parte de la búsqueda?
+  \item ¿Podría el analista elegir las veinte características después de ver cuáles parecen prometedoras?
+  \item Enúnciese el resultado: la elasticidad corregida alimentos--renta y el umbral de Bonferroni para veinte pruebas.
+\end{enumerate}
+\end{problem}

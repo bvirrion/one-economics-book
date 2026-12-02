@@ -1,0 +1,697 @@
+\chapter{Elección intertemporal}\label{ch:b2:intertemporal-choice}
+
+La renta llega de golpe a mitad de la vida: poca al principio de la carrera, la mayor parte en los cuarenta y
+cincuenta, bastante menos en la jubilación. El gasto no tiene por qué seguir ese perfil. Un hogar puede endeudarse de joven, ahorrar
+en la plenitud de su vida activa y recurrir a sus ahorros cuando es mayor, y la teoría de este capítulo afirma que un
+hogar paciente que se enfrenta a un tipo de interés justo repartirá su consumo de forma mucho más uniforme que su renta.
+El gráfico sitúa ambas magnitudes una junto a otra para Estados Unidos, un grupo de edad cada vez.
+
+\begin{openingchart}{Renta después de impuestos y gasto de los hogares estadounidenses por edad de la
+  persona de referencia, 2023, en miles de dólares al año: un punto por grupo de edad, situado en la edad media del
+  grupo. El gasto es el gasto anual medio de la encuesta menos los seguros personales y los planes de pensiones
+  (las aportaciones a pensiones son ahorro y las cotizaciones a la Seguridad Social son un impuesto: ninguna de ellas es consumo).}{U.S. Bureau of Labor
+  Statistics, Consumer Expenditure Surveys, Tabla 1300 (edad de la persona de referencia), 2023}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=15, xmax=88, ymin=0, ymax=130, xtick={20,30,...,80},
+    xlabel={Edad media de la persona de referencia (años)}, ylabel={Miles de dólares al año},
+    legend pos=north east, height=0.55\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=age, y=income_after]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=age, y=spending]
+    {figdata/bachelor-2/03-intertemporal-choice/out/ce_age.csv};
+  \legend{Renta después de impuestos, Gasto}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+El gasto sí crece menos que la renta: desde el grupo más joven hasta el grupo de 45--54 años, la renta después de impuestos
+% figdata: ce_summary (peak_income_ratio 2.26, peak_spending_ratio 1.85)
+se multiplica por 2.26 y el gasto por 1.85. En el grupo de mayor edad, el gasto equivale al 102 por ciento de la renta,
+% figdata: ce_age (ratio 1.023 for 75 and older)
+frente al 71 por ciento en el grupo de 35--54 años. Pero el gasto sigue subiendo y bajando con la renta, mucho más de lo que
+% figdata: ce_age (ratio 0.713)
+permitiría un plan constante. Este capítulo construye el modelo que predice ese plan constante, identifica qué lo desvía
+(la impaciencia, el tipo de interés y los límites al endeudamiento) y contrasta un segundo modelo, en el que las personas son
+impacientes de una manera que cambia a medida que se acerca la fecha de una elección.
+
+\begin{recall}
+Del volumen de primer año: la restricción presupuestaria de dos periodos, el ahorro como diferencia entre renta y
+consumo, el tipo de interés real como precio del consumo de hoy en términos de consumo
+de mañana. De los volúmenes escolares: el valor actual, $\sum_t m_t/(1+r)^t$. Del
+\cref{ch:b2:expected-utility}: la utilidad CRRA, $u(c) = c^{1-\gamma}/(1-\gamma)$, o $\ln c$ cuando $\gamma
+= 1$.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b2:intertemporal-choice:symbols}
+Los periodos son $t = 0, 1, \dots, T - 1$; en el periodo $t$ un hogar obtiene una renta $m_t$, consume $c_t$
+y termina el periodo con activos $b_t$ (negativos cuando debe). El tipo de interés real $r$ es el mismo
+en todos los periodos. $\beta$ es el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento}, $\rho$ la \omterm{def:b2:intertemporal-choice:time-preference}{tasa de preferencia temporal}, $\gamma$ el
+coeficiente CRRA, $\mathcal{M}$ el valor actual de la renta de por vida, $\bar B$ un límite de endeudamiento, y
+$\varphi$ el factor de \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} de la \cref{sec:b2:intertemporal-choice:consistency}.
+\end{notation}
+
+\section{Descuento y utilidad separable en el tiempo}\label{sec:b2:intertemporal-choice:discounting}
+
+Un hogar elige un plan completo de consumo $(c_0, c_1, \dots, c_{T-1})$. La forma más sencilla de
+ordenar los planes suma la utilidad de cada periodo, con menos peso en los posteriores.
+
+\begin{definition}[Factor de descuento]\label{def:b2:intertemporal-choice:discount-factor}
+Un hogar con \emph{descuento exponencial} ordena los planes de consumo mediante
+\[
+U_0 = \sum_{t=0}^{T-1} \beta^{t}\, u(c_t), \qquad 0 < \beta \le 1,
+\]
+donde $u$ es creciente y cóncava. El número $\beta$ es su \emph{factor de
+descuento}\index{factor de descuento}: una unidad de utilidad un periodo después vale $\beta$ unidades hoy.
+\end{definition}
+
+\begin{definition}[Tasa de preferencia temporal]\label{def:b2:intertemporal-choice:time-preference}
+La \emph{tasa de preferencia temporal}\index{tasa de preferencia temporal} $\rho$ se define por $\beta = 1/(1 +
+\rho)$. Es la tasa a la que el hogar descuenta la utilidad, igual que $r$ es la tasa a la que el mercado
+descuenta el dinero.
+\end{definition}
+
+El modelo hace dos supuestos fuertes. La utilidad es \emph{separable en el tiempo}: lo que un hogar obtiene del
+consumo de este año no depende de lo que consumió el año pasado (sin hábitos). Y el peso de un
+periodo depende solo de su distancia a hoy, mediante el mismo factor $\beta$ por cada periodo adicional.
+La \Cref{sec:b2:intertemporal-choice:consistency} muestra lo que aporta el segundo supuesto.
+
+El hogar puede pedir y prestar al tipo $r$. Partiendo de activos nulos, sus activos evolucionan según
+\[
+b_t = (1 + r)\, b_{t-1} + m_t - c_t, \qquad b_{-1} = 0,
+\]
+y no puede morir con deudas: $b_{T-1} \ge 0$.
+
+\begin{proposition}[Restricción presupuestaria intertemporal]\label{prop:b2:intertemporal-choice:budget}
+Un plan satisface las restricciones de cada periodo con $b_{T-1} = 0$ si y solo si
+\[
+\sum_{t=0}^{T-1} \frac{c_t}{(1 + r)^{t}} = \sum_{t=0}^{T-1} \frac{m_t}{(1 + r)^{t}} = \mathcal{M}.
+\]
+El valor actual del consumo es igual al valor actual de la renta. Con $b_{T-1} \ge 0$ el lado izquierdo
+es como máximo $\mathcal{M}$, y un hogar cuya utilidad crece con el consumo no deja nada sin gastar.
+\end{proposition}
+
+\begin{proof}
+Divídase la restricción de cada periodo entre $(1 + r)^{t}$:
+$b_t/(1 + r)^{t} - b_{t-1}/(1 + r)^{t-1} = (m_t - c_t)/(1 + r)^{t}$. Sumando para $t = 0, \dots, T - 1$,
+el lado izquierdo se reduce a $b_{T-1}/(1 + r)^{T-1}$, de modo que $b_{T-1} \ge 0$ equivale a $\sum_t (m_t - c_t)/(1 +
+r)^{t} \ge 0$, con igualdad exactamente cuando $b_{T-1} = 0$. Si $b_{T-1} > 0$, aumentar $c_{T-1}$ en
+$b_{T-1}$ mantiene todas las restricciones y eleva la utilidad.
+\end{proof}
+
+Así pues, el momento en que llega la renta importa solo a través de $\mathcal{M}$, los recursos de por vida del hogar: dos
+perfiles de renta con el mismo valor actual permiten los mismos planes de consumo, siempre que el hogar pueda
+endeudarse libremente. La \Cref{sec:b2:intertemporal-choice:borrowing} elimina esa condición.
+
+\section{La ecuación de Euler}\label{sec:b2:intertemporal-choice:euler}
+
+\begin{definition}[Ecuación de Euler]\label{def:b2:intertemporal-choice:euler-equation}
+La \emph{ecuación de Euler}\index{ecuación de Euler} de un plan de consumo es la condición, para cada par
+de periodos adyacentes,
+\[
+u'(c_t) = \beta\,(1 + r)\, u'(c_{t+1}).
+\]
+Renunciar a una unidad de consumo en $t$ cuesta $u'(c_t)$; si se ahorra, devuelve $1 + r$ unidades en $t + 1$,
+que valen $\beta(1 + r)u'(c_{t+1})$ en la utilidad de hoy. En el óptimo ambas son iguales.
+\end{definition}
+
+\begin{proposition}[El plan óptimo]\label{prop:b2:intertemporal-choice:euler}
+Sea $u$ estrictamente creciente, estrictamente cóncava y derivable, con $u'(c) \to \infty$ cuando $c \to
+0$. Un plan maximiza $U_0$ sujeto a la restricción presupuestaria intertemporal si y solo si cumple la
+restricción con igualdad y satisface la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} para $t = 0, \dots, T - 2$.
+\end{proposition}
+
+\begin{proof}
+El lagrangiano es $\sum_t \beta^{t} u(c_t) + \lambda\bigl(\mathcal{M} - \sum_t c_t/(1 + r)^{t}\bigr)$.
+Como $u'$ no está acotada cerca de cero, todo $c_t$ es positivo en el óptimo, y las condiciones de
+primer orden son $\beta^{t} u'(c_t) = \lambda(1 + r)^{-t}$ para todo $t$. Dividiendo la condición para $t +
+1$ por la de $t$ se obtiene $\beta\,u'(c_{t+1})/u'(c_t) = 1/(1 + r)$, la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}. Recíprocamente,
+la función objetivo es estrictamente cóncava y la restricción lineal, de modo que un plan que cumple la restricción y
+las condiciones de primer orden (con $\lambda = u'(c_0)$) es el máximo único.
+\end{proof}
+
+La \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} fija la \emph{pendiente} del plan, el crecimiento del consumo de un periodo al
+siguiente; la restricción presupuestaria fija su \emph{nivel}. Con utilidad CRRA, la pendiente tiene una forma cerrada.
+
+\begin{corollary}[Crecimiento del consumo con utilidad CRRA]\label{cor:b2:intertemporal-choice:crra-growth}
+Si $u(c) = c^{1-\gamma}/(1 - \gamma)$ (o $\ln c$), entonces
+\[
+\frac{c_{t+1}}{c_t} = \bigl(\beta(1 + r)\bigr)^{1/\gamma}, \qquad \ln\frac{c_{t+1}}{c_t} =
+\frac{\ln(1 + r) - \ln(1 + \rho)}{\gamma} \approx \frac{r - \rho}{\gamma}.
+\]
+El consumo crece cuando el tipo de mercado supera la \omterm{def:b2:intertemporal-choice:time-preference}{tasa de preferencia temporal}, y decrece cuando está por debajo,
+y crece tanto más rápido cuanto menor sea $\gamma$.
+\end{corollary}
+
+\begin{proof}
+$u'(c) = c^{-\gamma}$, así que la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} se escribe $c_t^{-\gamma} = \beta(1 + r)c_{t+1}^{-\gamma}$; se eleva
+a la potencia $1/\gamma$, se toman logaritmos y se usa $\ln(1 + x) \approx x$ para $x$ pequeño.
+\end{proof}
+
+\begin{definition}[Elasticidad de sustitución intertemporal]\label{def:b2:intertemporal-choice:eis}
+La \emph{elasticidad de sustitución intertemporal}\index{elasticidad de sustitución intertemporal}
+(EIS) es la variación porcentual de la razón $c_{t+1}/c_t$ provocada por un aumento del 1 por ciento del
+tipo de interés bruto $1 + r$, a lo largo de la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}. Por el \cref{cor:b2:intertemporal-choice:crra-growth}
+resulta igual a $1/\gamma$ con utilidad CRRA.
+\end{definition}
+
+Así, CRRA vincula dos cosas bien distintas: la \omterm{def:b2:expected-utility:risk-aversion}{aversión al riesgo} entre estados, tal como se trata en el
+\cref{ch:b2:expected-utility}, medida por $\gamma$, y la reticencia a dejar que el consumo cambie
+a lo largo del tiempo, medida por $1/\gamma$. Un hogar que rechaza las apuestas debe, en este modelo, también
+rechazar un consumo desigual a lo largo del tiempo. Nada en la evidencia obliga a vincularlas; el modelo
+las vincula por su manejabilidad analítica.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56,77.14}, xticklabels={20,
+    39.6, 77.1}, ytick={39.46,60,81}, yticklabels={39.5,60,81},
+    xlabel={Consumo presente, $c_0$ (miles)}, ylabel={Consumo del año siguiente, $c_1$ (miles)},
+    width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \draw[guide] (axis cs:20,0) -- (axis cs:20,60) -- (axis cs:0,60);
+  \draw[guide] (axis cs:39.56,0) -- (axis cs:39.56,39.46) -- (axis cs:0,39.46);
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[eqpoint] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small] at (axis cs:39.56,39.46) {$A$};
+  \draw[->, omDef] (axis cs:66,52) -- (axis cs:66.5,12);
+  \node[anchor=south, font=\footnotesize, omDef] at (axis cs:66,52) {recta presupuestaria, pendiente $-(1+r)$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Dos periodos, $u = \ln$, $\beta = 0.95$, $r = 5$ por ciento. Un estudiante gana 20 ahora y 60 el
+año siguiente (miles de dalens; punto $E$). Los recursos a lo largo de la vida son $20 + 60/1.05 = 77.1$. El mejor plan
+$A$ es el punto donde una curva de indiferencia toca la recta presupuestaria: allí la pendiente de la curva,
+$-u'(c_0)/(\beta u'(c_1))$, es igual a $-(1 + r)$, que es la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}. Como $\beta(1 + r) =
+0.9975$, el plan es casi plano; el estudiante pide prestados 19.6 ahora.}
+\end{omfigure}
+
+\section{Suavización del consumo}\label{sec:b2:intertemporal-choice:smoothing}
+
+\begin{definition}[Suavización del consumo]\label{def:b2:intertemporal-choice:smoothing}
+Un hogar practica la \emph{suavización del consumo}\index{suavización del consumo} cuando utiliza el endeudamiento
+y el ahorro para que su trayectoria de consumo sea menos variable que su trayectoria de renta: consume más que su
+renta cuando la renta es baja y menos cuando es alta.
+\end{definition}
+
+\begin{proposition}[Consumo plano]\label{prop:b2:intertemporal-choice:flat}
+Si $\beta(1 + r) = 1$, el plan óptimo es plano, cualquiera que sea el perfil de renta y cualquiera que sea la
+utilidad (estrictamente cóncava):
+\[
+c_t = \bar c = \frac{\mathcal{M}}{\sum_{t=0}^{T-1}(1 + r)^{-t}} \quad\text{para todo } t.
+\]
+Un cambio de renta en un solo periodo modifica el consumo en todos los periodos, en la misma cuantía, y
+en una cuantía mucho menor que el cambio de renta.
+\end{proposition}
+
+\begin{proof}
+Con $\beta(1 + r) = 1$ la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} es $u'(c_t) = u'(c_{t+1})$; $u'$ es estrictamente decreciente, así que
+$c_t = c_{t+1}$. La restricción presupuestaria da entonces $\bar c\sum_t (1 + r)^{-t} = \mathcal{M}$. Un aumento
+$\Delta$ en $m_s$ eleva $\mathcal{M}$ en $\Delta/(1 + r)^{s}$ y, por tanto, cada $c_t$ en esa cuantía
+dividida entre $\sum_t (1 + r)^{-t}$, que es mayor que uno cuando $T > 1$.
+\end{proof}
+
+El listado siguiente calcula una vida entera. Cada periodo es una década, así que el tipo de interés en un periodo
+es del 48 por ciento (unos 4 por ciento al año); la renta alcanza un máximo en la cuarta década y desciende en la
+sexta. El programa obtiene la trayectoria del consumo a partir de la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} y la restricción presupuestaria, y después sigue
+los activos década a década.
+
+\omcode{code/bachelor-2/03-intertemporal-choice/listings/life_plan.py}{1}{26}{Una vida de seis décadas:
+el crecimiento del consumo según la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}, su nivel a partir de la restricción presupuestaria y, después, los activos.}
+\label{lst:b2:intertemporal-choice:life-plan}
+
+\omoutput{code/bachelor-2/03-intertemporal-choice/outputs/life_plan.txt}{Un hogar paciente y un
+hogar impaciente, con la misma renta.}\label{out:b2:intertemporal-choice:life-plan}
+
+Con $\beta(1 + r) = 1$, el consumo es plano en 28.3 miles de dalens al año. El hogar se endeuda en
+sus dos primeras décadas, devuelve su deuda en la tercera, ahorra en la cuarta y la quinta, y gasta sus
+ahorros en la última, y acaba sin nada. (El modelo trata una década como un periodo, así que los activos se
+imprimen por año de la década, igual que la renta.) El hogar impaciente, con $\beta(1 + r) = 0.74$, pide prestado más de joven y deja
+que su consumo caiga un 14 por ciento por década, $0.74^{1/2} = 0.86$. Ninguna de las dos trayectorias sigue la forma de joroba de
+la renta. Ambas son lo que el modelo predice para un hogar que puede pedir prestado al tipo de mercado; las
+dos secciones siguientes explican qué cambia cuando no puede, o cuando se mueve el tipo de interés.
+
+\begin{measure}[Gasto por edad en una encuesta de gasto]
+Una encuesta de gasto entrevista a una muestra de hogares («unidades de consumo») sobre su gasto y
+renta, y la agencia publica promedios por edad de la \emph{persona de referencia}, el miembro que
+es propietario o inquilino de la vivienda. Leer el gráfico inicial como ciclo vital exige tres cautelas. Se trata de un
+corte transversal: en 2023 los hogares de 75 años habían nacido unos treinta años antes que los de 45 y
+obtuvieron su renta en una economía distinta, así que el gráfico mezcla la edad con el año de nacimiento. Los hogares cambian de tamaño: una unidad media
+% ledger: b2:bls-ce-age-35-44, b2:bls-ce-age-75p
+tiene 3.4 personas de 35 a 44 años y 1.6 a partir de 75, así que el gasto por persona es mucho más plano que el gasto
+por hogar: desde el grupo más joven hasta su máximo (55 a 64 años) sube 1.48 veces, frente a 1.85 de
+% figdata: ce_summary (peak_pp_spending_ratio 1.48)
+la unidad hasta su propio máximo (45 a 54 años). Y los «gastos» de la encuesta incluyen las aportaciones a pensiones y a la Seguridad
+Social, que el gráfico elimina: las aportaciones a pensiones son ahorro y las cotizaciones a la Seguridad Social, un
+impuesto, y ninguna de las dos es consumo.
+\end{measure}
+
+\begin{model}{Descuento exponencial y suavización del consumo}
+\assumes Un hogar con utilidad separable en el tiempo y un \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} constante planifica toda su vida,
+conoce su perfil de renta, y pide prestado y presta al mismo tipo de interés.
+\predicts El consumo crece a una tasa de $(\beta(1 + r))^{1/\gamma}$, sea cual sea el perfil de renta; es plano cuando
+$\beta(1 + r) = 1$; los cambios previsibles de la renta no mueven el consumo cuando se producen; los planes,
+una vez trazados, se cumplen.
+\tested Encuestas de gasto por edad (el gráfico inicial de este capítulo): el gasto varía menos que la renta,
+y los hogares más mayores gastan más que su renta.
+\breaks El gasto sigue subiendo y bajando con la renta a lo largo del ciclo vital, más de lo que permite la suavización,
+parte de ello lo explican el tamaño del hogar y las cohortes; los hogares que no pueden pedir prestado
+(véase la \cref{sec:b2:intertemporal-choice:borrowing}); las inversiones de preferencias y la demanda
+de \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismos de compromiso} (véase la \cref{sec:b2:intertemporal-choice:consistency}).
+\end{model}
+
+\section{El tipo de interés}\label{sec:b2:intertemporal-choice:rate}
+
+El libro del primer año mostró, con dos periodos, que una subida del tipo de interés tiene un efecto sustitución
+(el consumo de hoy se encarece, así que se ahorra más) y un efecto renta (quien ahorra es más rico, así que consume
+más hoy). Con utilidad CRRA, el resultado neto tiene una respuesta nítida.
+
+\begin{proposition}[Ahorro y tipo de interés]\label{prop:b2:intertemporal-choice:rate}
+Dos periodos, toda la renta $m_0$ en el periodo 0, utilidad CRRA. El consumo del primer periodo es
+\[
+c_0 = \frac{m_0}{1 + \beta^{1/\gamma}(1 + r)^{1/\gamma - 1}} .
+\]
+Una subida de $r$ reduce $c_0$ (aumenta el ahorro) si $\gamma < 1$, lo deja igual si $\gamma = 1$, y
+aumenta $c_0$ (reduce el ahorro) si $\gamma > 1$.
+\end{proposition}
+
+\begin{proof}
+La restricción presupuestaria es $c_1 = (1 + r)(m_0 - c_0)$ y la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} $c_1 = (\beta(1 + r))^{1/\gamma}c_0$.
+Igualando, $m_0 - c_0 = c_0\,\beta^{1/\gamma}(1 + r)^{1/\gamma - 1}$, de donde se obtiene $c_0$. El término $(1 +
+r)^{1/\gamma - 1}$ crece con $r$ cuando $1/\gamma > 1$, es constante cuando $\gamma = 1$, y disminuye cuando
+$1/\gamma < 1$; $c_0$ se mueve en sentido contrario.
+\end{proof}
+
+La \omterm{def:b2:intertemporal-choice:eis}{elasticidad de sustitución intertemporal} mide el efecto sustitución: cuando supera la unidad,
+domina. Con utilidad logarítmica los dos efectos se anulan exactamente, y el hogar consume la
+participación $1/(1 + \beta)$ de su patrimonio, sea cual sea el tipo. Cuando la renta también llega más tarde, surge un tercer
+efecto: un tipo más alto reduce el valor actual de la renta futura, el \emph{patrimonio humano} del hogar,
+lo que lo empobrece y empuja el ahorro al alza. Así, una subida del tipo de interés aumenta con más seguridad el ahorro de un hogar joven
+con la mayor parte de su renta por delante que el ahorro de un jubilado que vive de su
+patrimonio. Cuánto vale la \omterm{def:b2:intertemporal-choice:eis}{elasticidad de sustitución intertemporal}, y por tanto cuánto responde el ahorro al tipo de interés, es una
+cuestión empírica que los datos agregados dejan abierta; vuelve sobre ella el \cref{ch:b2:consumption}.
+
+\section{Restricciones de endeudamiento}\label{sec:b2:intertemporal-choice:borrowing}
+
+Suavizar un perfil de renta creciente exige pedir prestado con cargo a la renta futura, algo que los prestamistas pueden negarse a conceder:
+los ingresos futuros no pueden ofrecerse como garantía, y el prestatario puede no devolver el préstamo.
+
+\begin{definition}[Restricción de endeudamiento]\label{def:b2:intertemporal-choice:borrowing-constraint}
+Una \emph{restricción de endeudamiento}\index{restricción de endeudamiento} es un límite $b_t \ge -\bar B$ a la deuda que un
+hogar puede mantener al final de cada periodo, con $\bar B \ge 0$; $\bar B = 0$ prohíbe pedir prestado.
+\end{definition}
+
+\begin{proposition}[Ecuación de Euler con límite de endeudamiento]\label{prop:b2:intertemporal-choice:constrained}
+Con una \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento}, el plan óptimo cumple, en cada periodo,
+\[
+u'(c_t) \ge \beta(1 + r)\, u'(c_{t+1}),
+\]
+con igualdad siempre que la restricción no esté saturada al final del periodo $t$ ($b_t > -\bar B$). Cuando
+la restricción está saturada, el consumo de hoy es menor del que pide la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler}: $c_t = m_t + (1 + r)b_{t-1} + \bar B$,
+y el consumo se mueve con la renta corriente.
+\end{proposition}
+
+\begin{proof}
+Se añaden al lagrangiano de la \cref{prop:b2:intertemporal-choice:euler} los multiplicadores $\mu_t \ge 0$ de las
+restricciones de periodo $b_t + \bar B \ge 0$, escritas en términos de $c_0, \dots, c_t$. Al subir $c_t$ en uno y
+bajar $c_{t+1}$ en $1 + r$ no altera ningún activo posterior y solo reduce $b_t$, en uno. Si
+$b_t > -\bar B$, este intercambio y su inverso son ambos factibles, así que ninguno puede elevar la utilidad: igualdad. Si
+$b_t = -\bar B$, solo es factible el intercambio inverso (menos hoy, más después), y no puede elevar la
+utilidad: $\beta^{t}u'(c_t) \ge \beta^{t+1}(1 + r)u'(c_{t+1})$.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=90, ymin=0, ymax=90, xtick={20,39.56}, xticklabels={20,
+    39.6}, ytick={60,81}, xlabel={Consumo de hoy, $c_0$ (miles)},
+    ylabel={Consumo del año siguiente, $c_1$ (miles)}, width=0.62\linewidth, height=0.55\linewidth]
+  \addplot[omDef, very thick, domain=0:20, samples=2] {(77.142857 - x)*1.05};
+  \draw[omDef, very thick] (axis cs:20,60) -- (axis cs:20,0);
+  \addplot[omDef, thick, dashed, domain=20:77.14, samples=2] {(77.142857 - x)*1.05};
+  \addplot[black, thick, domain=14.5:60, samples=80] {60*(20/x)^(1/0.95)};
+  \addplot[black!50, thin, domain=24:88, samples=80] {39.461538*(39.560440/x)^(1/0.95)};
+  \node[eqpoint] at (axis cs:20,60) {};
+  \node[anchor=south west, font=\small] at (axis cs:20,60) {$E$};
+  \node[circle, draw=black!60, inner sep=0pt, minimum size=4pt] at (axis cs:39.56,39.46) {};
+  \node[anchor=south west, font=\small, black!60] at (axis cs:39.56,39.46) {$A$};
+  \node[anchor=west, font=\footnotesize, omDef] at (axis cs:21,8) {sin endeudamiento: $c_0 \le m_0$};
+\end{axis}
+\end{tikzpicture}
+
+{\small El mismo estudiante cuando nadie le presta ($\bar B = 0$). El conjunto factible pierde la
+parte discontinua de la recta presupuestaria, y el mejor plan es la esquina $E$: el estudiante consume su renta. La
+curva de indiferencia que pasa por $E$ es más empinada que la recta presupuestaria allí ($u'(c_0)/(\beta u'(c_1)) = 60/(0.95
+\times 20) = 3.2$, frente a $1.05$): el estudiante pagaría mucho más que el tipo de mercado por pedir prestado. $A$
+es el plan al que no puede llegar.}
+\end{omfigure}
+
+Una \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento} saturada cambia las predicciones. El consumo sigue a la renta actual de los hogares que están en el
+límite, sobre todo jóvenes cuya renta va a aumentar; un aumento previsible de la renta eleva su consumo
+cuando llega, no antes; y un préstamo, una transferencia o una devolución de impuestos que llega pronto eleva su
+gasto en la misma cuantía. La restricción también tiene un coste, que mide el \cref{exo:b2:intertemporal-choice:12}:
+la participación de sus recursos a lo largo de la vida que el hogar cedería para librarse de ella.
+
+La encuesta de hogares de Brenland muestra el caso extremo. Al agrupar sus 2\,000 hogares por la edad de la
+persona de referencia, el consumo se sitúa entre el 92 y el 97 por ciento de la renta disponible en cada tramo de edad: sigue la
+% figdata: brenland_age (ratio 0.924 to 0.973)
+joroba de la renta casi con exactitud. Los hogares ficticios de Brenland se comportan como si cada uno de ellos estuviera en
+su \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento}, o no planificara en absoluto.
+
+\begin{omchart}{Encuesta de hogares de Brenland, 2025 (ficticia): renta disponible media y
+  consumo medio por tramo de edad de la persona de referencia, miles de dalens al año; de 287 a 370 hogares por tramo.}{Encuesta de
+  hogares de Brenland (datos ficticios, \texttt{households.csv})}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=20, xmax=80, ymin=0, ymax=35, xtick={25,34.5,44.5,54.5,64.5,74.5},
+    xticklabels={21--29,30--39,40--49,50--59,60--69,70--79}, xlabel={Edad de la persona de referencia},
+    ylabel={Miles de dalens al año}, legend style={at={(0.5,0.04)}, anchor=south}, legend columns=2,
+    height=0.45\linewidth, width=0.8\linewidth]
+  \addplot[omDef, very thick, mark=*, mark size=1.8pt] table[x=mid, y=disposable]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \addplot[omThm, very thick, mark=square*, mark size=1.8pt] table[x=mid, y=consumption]
+    {figdata/bachelor-2/03-intertemporal-choice/out/brenland_age.csv};
+  \legend{Renta disponible, Consumo}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{Consistencia temporal}\label{sec:b2:intertemporal-choice:consistency}
+
+Un plan se formula hoy, pero se ejecuta después, por la misma persona en fechas posteriores. ¿Seguirá esa persona
+queriéndolo todavía?
+
+\begin{definition}[Consistencia temporal]\label{def:b2:intertemporal-choice:time-consistency}
+Las preferencias son \emph{consistentes en el tiempo}\index{consistencia en el tiempo} si un plan que es óptimo en la fecha 0 tiene
+la propiedad de que, en cada fecha posterior $t$, el resto del plan es óptimo para el hogar en $t$, dado
+lo que ha hecho hasta $t$. Un hogar con preferencias consistentes en el tiempo nunca quiere revisar su
+plan cuando no se ha conocido nada nuevo.
+\end{definition}
+
+\begin{proposition}[El descuento exponencial es consistente en el tiempo]\label{prop:b2:intertemporal-choice:consistent}
+Con descuento exponencial y $u$ estrictamente cóncava, el resto desde la fecha $t$ del plan de la fecha 0
+óptimo es el plan óptimo de la fecha $t$, dados los activos $b_{t-1}$.
+\end{proposition}
+
+\begin{proof}
+Se escribe $U_0 = \sum_{k<t}\beta^{k}u(c_k) + \beta^{t}U_t$, con $U_t = \sum_{k\ge t}\beta^{k-t}u(c_k)$
+el objetivo de la fecha $t$. Sea $(c^*_k)$ el óptimo de la fecha 0 y $b^*_{t-1}$ los activos que deja en
+$t$. Los planes desde $t$ en adelante que son factibles con $b^*_{t-1}$ son los mismos para los dos «yoes». Si algún
+resto factible diera un $U_t$ mayor que $(c^*_k)_{k\ge t}$, al empalmarlo con
+$(c^*_k)_{k<t}$ daría un $U_0$ mayor, ya que $\beta^{t} > 0$, lo que contradice la optimalidad en la fecha 0.
+Por tanto, el resto maximiza $U_t$; el máximo es único porque $U_t$ es estrictamente cóncava.
+\end{proof}
+
+La demostración funciona porque el peso que el yo de la fecha 0 asigna al periodo $t + 1$ frente al periodo $t$,
+$\beta^{t+1}/\beta^{t} = \beta$, es el mismo que asigna a ambos periodos el yo de la fecha $t$. Solo
+el descuento exponencial tiene esa propiedad (véase el \cref{exo:b2:intertemporal-choice:10}). La
+desviación más sencilla mantiene $\beta$ entre dos periodos futuros cualesquiera, pero añade un descuento extra entre ahora y
+todo lo que viene después.
+
+\begin{definition}[Descuento cuasi hiperbólico]\label{def:b2:intertemporal-choice:quasi-hyperbolic}
+Un hogar con \emph{descuento cuasi hiperbólico}\index{descuento cuasi hiperbólico} ordena los planes en
+la fecha $t$ mediante
+\[
+U_t = u(c_t) + \varphi\sum_{k=1}^{T-1-t}\beta^{k}u(c_{t+k}), \qquad 0 < \varphi \le 1,\ 0 < \beta \le 1.
+\]
+Con $\varphi = 1$ esto equivale al descuento exponencial.
+\end{definition}
+
+\begin{remark}
+Buena parte de la literatura escribe este modelo con $\beta$ para el factor de \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} y $\delta$ para el
+\omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} de largo plazo, y lo llama el modelo $\beta$--$\delta$. Este libro mantiene $\beta$ para el
+\omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} y $\delta$ para la depreciación, por lo que el factor de \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} es $\varphi$.
+\end{remark}
+
+\begin{definition}[Sesgo de presente]\label{def:b2:intertemporal-choice:present-bias}
+Un hogar tiene \emph{sesgo de presente}\index{sesgo de presente} si pondera el presente con más peso, en relación
+con el futuro, de lo que implica su propio descuento entre dos fechas futuras cualesquiera; en el modelo cuasi
+hiperbólico, si $\varphi < 1$.
+\end{definition}
+
+\begin{proposition}[El sesgo de presente es inconsistente en el tiempo]\label{prop:b2:intertemporal-choice:inconsistent}
+Con $\varphi < 1$ y un óptimo interior, el plan de la fecha 0 para los periodos 1 y 2 cumple $u'(c_1) =
+\beta(1 + r)u'(c_2)$, pero en la fecha 1 el hogar elige $u'(c_1) = \varphi\beta(1 + r)u'(c_2)$, de modo que
+consume más en la fecha 1 de lo que había planeado.
+\end{proposition}
+
+\begin{proof}
+En la fecha 0 los pesos de los periodos 1 y 2 son $\varphi\beta$ y $\varphi\beta^2$, cuya razón es
+$\beta$; el razonamiento con la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} de la \cref{prop:b2:intertemporal-choice:euler} entre esos dos periodos
+proporciona la primera ecuación. En la fecha 1 los pesos son $1$ y $\varphi\beta$, cuya razón es $\varphi\beta
+< \beta$. Como $u'$ es decreciente, la segunda ecuación, con un miembro derecho menor para un
+$c_2$ dado, exige un $c_1$ mayor con los mismos recursos.
+\end{proof}
+
+El síntoma más claro es una \emph{inversión de preferencias}. Se ofrecen \dal{100} el día 10 o \dal{110} el día
+11, y se toma $\beta = 1$ entre días por simplicidad, con $\varphi = 0.7$. Vistas desde el día 0, ambas fechas
+están en el futuro y tienen el mismo peso $0.7$: gana la cantidad posterior y mayor, 77 frente a 70. En
+el día 10, la primera cantidad se recibe ya y la segunda no: 100 frente a 77, y gana la cantidad más temprana. El
+hogar elige y después cambia de opinión sin información nueva.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=0.028cm]
+  \foreach \xo/\title/\a/\b in {0/{Visto desde el día 0}/70/77, 6.4/{Visto el día 10}/100/77} {
+    \begin{scope}[xshift=\xo cm]
+      \draw[econ axes, <-] (0,115) -- (0,0) -- (5,0);
+      \fill[omDef!60] (1,0) rectangle (2,\a);
+      \fill[omThm!60] (3,0) rectangle (4,\b);
+      \node[above, font=\footnotesize] at (1.5,\a) {\a};
+      \node[above, font=\footnotesize] at (3.5,\b) {\b};
+      \node[below, font=\footnotesize, align=center] at (1.5,0) {\dal{100}\\día 10};
+      \node[below, font=\footnotesize, align=center] at (3.5,0) {\dal{110}\\día 11};
+      \node[font=\small] at (2.5,128) {\title};
+    \end{scope}
+  }
+  \node[font=\footnotesize, anchor=west] at (0.1,108) {valor actual};
+\end{tikzpicture}
+
+{\small Una inversión de preferencias con $\varphi = 0.7$ y $\beta = 1$ entre días. Desde el día 0 las dos
+ofertas se descuentan ambas por $0.7$, y \dal{110} en el día 11 vale más (77 frente a 70). En el día 10
+la primera oferta ya no se descuenta, y \dal{100} ahora supera a \dal{110} de mañana (100 frente a 77).
+Con descuento exponencial la comparación es la misma en ambos días.}
+\end{omfigure}
+
+Lo que el hogar hace con sus yo futuros depende de si sabe que se desviarán. Un
+hogar \emph{ingenuo} cree que sus yo futuros seguirán el plan de hoy; uno \emph{sofisticado}
+predice sus elecciones correctamente y planifica en torno a ellas. Solo el hogar sofisticado tiene
+motivo para atarse las manos.
+
+\begin{definition}[Mecanismo de compromiso]\label{def:b2:intertemporal-choice:commitment-device}
+Un \emph{mecanismo de compromiso}\index{mecanismo de compromiso} es un acuerdo, elegido libremente, que elimina algunas
+de las opciones futuras de una persona o las encarece: una cuenta de ahorro que no puede tocarse antes de una
+fecha, un contrato que cobra por las sesiones no asistidas, un plazo fijado de antemano.
+\end{definition}
+
+\begin{proposition}[Quién paga por el compromiso]\label{prop:b2:intertemporal-choice:commitment}
+Un hogar con descuento exponencial nunca paga un precio positivo por un \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismo de compromiso} que
+elimina opciones. Un hogar sofisticado con \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} sí puede hacerlo.
+\end{proposition}
+
+\begin{proof}
+Por la \cref{prop:b2:intertemporal-choice:consistent}, los yo posteriores del hogar exponencial ejecutan
+su plan de la fecha 0, que es factible con o sin el mecanismo; eliminar opciones solo puede reducir lo
+factible, y un precio reduce los recursos, así que su utilidad cae. Para la segunda afirmación basta con
+dar un caso, que desarrollan el \cref{exo:b2:intertemporal-choice:11} y el problema de fin de semana: el
+yo de la fecha 1 consume más de lo que quiere el yo de la fecha 0 (\cref{prop:b2:intertemporal-choice:inconsistent}),
+y un dispositivo que obliga a seguir el plan de la fecha 0 eleva la utilidad del yo de la fecha 0.
+\end{proof}
+
+Así pues, una demanda de compromiso a un precio positivo refuta el descuento exponencial, cualquiera que sea el
+\omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento}; la siguiente sección recoge dos observaciones de este tipo.
+
+\section{Sesgo de presente medido}\label{sec:b2:intertemporal-choice:measured}
+
+\begin{record}[Pagar por no ir al gimnasio]
+DellaVigna y Malmendier (2006) siguieron las elecciones de contrato y la asistencia diaria de 7\,752 socios de
+% ledger: b2:dm2006
+tres clubes de salud estadounidenses durante tres años. Los socios que eligieron una cuota mensual fija de más de \usd{70}
+asistían de media 4.3 veces al mes: más de \usd{17} por visita, cuando un abono de 10 visitas costaba
+\usd{10} por visita. De media renunciaban a \usd{600} de su membresía. Los socios mensuales también
+tenían un 17 por ciento más de probabilidad que los anuales de seguir inscritos más de un año, aunque
+el contrato mensual cuesta más precisamente por la opción de cancelar. La explicación principal de los autores es el
+exceso de confianza sobre el autocontrol futuro: los socios que esperan ir a menudo y cancelar a tiempo
+y no hacen ninguna de las dos cosas. En los términos de este capítulo, un socio ingenuo con \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} hace lo que muestran los datos.
+\end{record}
+
+\begin{record}[Esfuerzo hoy o mañana]
+Augenblick, Niederle y Sprenger (2013) contaron con 102 participantes que asignaron un número de tareas tediosas entre dos
+% ledger: b2:ans2013-design
+fechas, durante siete semanas: una vez por semana con antelación y de nuevo el día en que llegaba la primera fecha. El
+día, asignaron alrededor de un 9 por ciento menos de tareas al presente de las que habían previsto una semana antes.
+% ledger: b2:ans2013-beta
+El factor estimado de \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} es $0.900$ (error estándar $0.037$) para el esfuerzo, mientras que los mismos
+participantes que eligen entre pagos de dinero muestran $0.974$ (error estándar $0.009$), casi ningún \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de
+presente}. Cuando se les ofreció gratis un dispositivo que hacía más probable que su asignación anticipada contara, el 59 por
+% ledger: b2:ans2013-commit
+ciento de ellos lo aceptó, y quienes habían mostrado \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} en sus asignaciones fueron los que lo eligieron.
+Pero casi nadie pagaría por él: con un precio de 25 céntimos, el 91 por ciento prefirió la flexibilidad.
+\end{record}
+
+\begin{model}{Descuento cuasi hiperbólico}
+\assumes Un hogar pondera cada periodo futuro con un factor adicional $\varphi < 1$ respecto al
+presente, y descuenta exponencialmente entre periodos futuros; puede ser ingenuo o sofisticado respecto a
+sus yo futuros.
+\predicts Inversiones de preferencias a medida que se acerca una recompensa; planes de ahorro, ejercicio o trabajo que no se
+llevan a cabo; una demanda de \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismos de compromiso} entre los sofisticados, incluso a un precio.
+\tested Contratos de gimnasio y asistencia (DellaVigna y Malmendier 2006); esfuerzo asignado con antelación
+y el día, y la adopción del compromiso (Augenblick, Niederle y Sprenger 2013).
+\breaks El $\varphi$ estimado depende de lo que se elige: muy por debajo de uno para el esfuerzo, cerca de uno para
+el dinero en las mismas personas; y pocas personas pagan un precio positivo por el compromiso en el
+experimento de esfuerzo, así que el tamaño de la demanda es pequeño.
+\end{model}
+
+Los dos modelos son menos opuestos de lo que parecen. El descuento exponencial describe la forma a largo plazo de
+los planes, y sus predicciones sobre el crecimiento del consumo y el tipo de interés son las que usa el resto del
+libro, en el capítulo de valoración de activos y en los modelos macroeconómicos. El \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} describe la
+brecha entre los planes y su ejecución, que pesa más allí donde un coste llega ahora y un beneficio después.
+Ninguno de los dos modelos dice qué elecciones \emph{deberían} hacer las personas; cada uno predice cuáles \emph{harán},
+y los registros de arriba indican en qué casos se cumple cada predicción.
+
+\section{Ejercicios}\label{sec:b2:intertemporal-choice:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:1}
+Un aprendiz ganará \dal{30000} este año, \dal{40000} el año que viene y \dal{50000} dentro de dos años.
+El tipo de interés es del 4 por ciento. Calcúlese el valor actual de estos ingresos.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:2}
+Un hogar vive dos periodos, gana $m_0 = \num{40000}$ y $m_1 = \num{42000}$ dalens, tiene $u = \ln$,
+$\beta = 0.95$ y pide prestado o presta al tipo $r = 5$ por ciento. Calcúlense $c_0$, $c_1$ y su ahorro en el periodo 0.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:3}
+Léanse los datos del gráfico de apertura (las filas del registro, o la tabla de la fuente del gráfico). (a) ¿Qué participación de
+su renta tras impuestos gasta el grupo de 25--34 años, y el de 75 años o más? (b) El gasto por
+persona se divide entre el número medio de personas de la unidad: calcúlese para el grupo más joven y para el
+grupo de 55--64 años. (c) ¿Qué comparación, por unidad o por persona, se acerca más a lo que predice la \omterm{def:b2:intertemporal-choice:smoothing}{suavización del consumo}?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:intertemporal-choice:4}
+Enúnciense dos observaciones que refutarían el descuento exponencial, sea cual sea el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento}. Después
+explíquese por qué un hogar que consume más de joven que de mayor no lo refuta.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:5}
+Un hogar tiene una utilidad CRRA con $\gamma = 2$, una \omterm{def:b2:intertemporal-choice:time-preference}{tasa de preferencia temporal} $\rho = 2$ por ciento, y
+se enfrenta a $r = 4$ por ciento. Calcúlese la tasa de crecimiento de su consumo, exactamente y con la aproximación de
+\cref{cor:b2:intertemporal-choice:crra-growth}. Hágase lo mismo con $\gamma = 0.5$. ¿Qué hogar tiene
+la mayor \omterm{def:b2:intertemporal-choice:eis}{elasticidad de sustitución intertemporal}?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:6}
+Un hogar tiene \dal{100000} ahora y nada el período siguiente, $\beta = 0.96$. El tipo de interés sube
+del 3 al 6 por ciento. Prevéase el signo del cambio en su ahorro para $\gamma = 2$, $1$ y $0.5$, después
+calcúlese $c_0$ antes y después en cada caso. ¿Qué efecto domina en cada caso?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:7}
+El estudiante de las figuras gana \dal{20000} ahora y \dal{60000} el año que viene, con $u = \ln$, $\beta =
+0.95$, $r = 5$ por ciento. (a) Calcúlese su plan sin restricciones. (b) Nadie le presta. Muéstrese que la
+\omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento} está saturada comparando $u'(c_0)/u'(c_1)$ en la dotación con $\beta(1 + r)$. (c) ¿Qué consume?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:8}
+Datos y Python. Cárguese la encuesta de Brenland con \texttt{from country import load};
+\texttt{load("households")}. Agrúpense los hogares según la edad de la persona de referencia en tramos de diez años a partir de 21,
+y calcúlense la renta disponible media, el consumo medio y su razón en cada tramo. Ajústese el consumo sobre
+la renta disponible entre hogares por mínimos cuadrados. ¿Sigue el consumo a la renta a lo largo del ciclo
+vital? Compárense la media del tramo más alto con la del más bajo, en renta y en consumo, y dígase qué
+predeciría la \omterm{def:b2:intertemporal-choice:smoothing}{suavización del consumo}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:intertemporal-choice:9}
+Un banco ofrece una cuenta de ahorro que no puede tocarse durante un año, con una comisión de \dal{20}. (a) Muéstrese que
+un hogar con descuento exponencial nunca la abre, sea cual sea $\beta$. (b) Un hogar ingenuo con \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente}
+tampoco la abre. ¿Por qué? (c) ¿Cuál de los dos registros de
+la \cref{sec:b2:intertemporal-choice:measured} muestra demanda de un \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismo de compromiso}, y a qué precio?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:10}
+Supóngase que un hogar ordena los planes en la fecha $t$ mediante $\sum_{k\ge 0} D(k)\,u(c_{t+k})$, con $D(0) = 1$ y $D(k) >
+0$. Muéstrese que sus preferencias son \omterm{def:b2:intertemporal-choice:time-consistency}{consistentes en el tiempo} para toda utilidad $u$ y todo presupuesto solo si $D(k)
+= D(1)^{k}$: el descuento exponencial es el único descuento consistente en el tiempo de esta forma. (Compárese
+la tasa marginal de sustitución entre las fechas $t + k$ y $t + k + 1$ vista desde la fecha 0 y desde la fecha
+$t$.)
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:11}
+Un hogar dispone de \dal{90000} para consumir a lo largo de tres períodos, sin intereses ($r = 0$), $u = \ln$, $\beta = 1$
+y $\varphi = 0.5$. (a) Calcúlese lo que consume el yo de la fecha 1 de lo que queda, $W_1$. (b) Calcúlese
+el $c_0$ del yo sofisticado de la fecha 0, y toda la trayectoria. (c) ¿Qué reparto de $W_1$ preferiría el yo de
+la fecha 0? (d) Muéstrese que un yo ingenuo de la fecha 0 elige el mismo $c_0$ con utilidad logarítmica.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:intertemporal-choice:12}
+Para el estudiante del \cref{exo:b2:intertemporal-choice:7}, calcúlese la participación $\lambda$ de sus recursos de por vida
+que le daría, sin \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento}, la misma utilidad que su plan restringido. (Con
+dos períodos y $u = \ln$, la utilidad de por vida es $(1 + \beta)\ln(\text{recursos}) + $ una constante.) Exprésese
+el coste de la restricción en dalens de recursos de por vida.
+\end{exercise}
+
+\section{Problema: una ingeniera de Brenmoor planifica su vida}\label{sec:b2:intertemporal-choice:problem}
+
+\begin{problem}[{Problema de fin de semana --- una ingeniera de Brenmoor, capital de Brenland, planifica
+su consumo a lo largo de tres etapas de su vida: suavización, una restricción de endeudamiento y un sesgo de presente que una
+cuenta de ahorro con mecanismo de compromiso puede corregir}]
+\label{pb:b2:intertemporal-choice:1}
+Una ingeniera vive tres períodos: joven, de mediana edad y jubilada. Percibe $m_0 = \num{24000}$, $m_1 =
+\num{60000}$ y $m_2 = \num{6000}$ dalens por período, con $u = \ln$ y $\beta = 0.8$, y pide prestado o presta
+a $r = 25$ por ciento por período. Redondéense las cantidades al dalen más próximo y las utilidades a cuatro
+decimales.
+
+\medskip
+\noindent\textbf{Parte I --- Presupuesto y valor actual.}
+\begin{enumerate}
+  \item Escríbase su presupuesto período a período, con activos $b_0$ y $b_1$ y $b_2 = 0$, y derívese la
+        restricción presupuestaria intertemporal.
+  \item Calcúlese el valor actual $\mathcal{M}$ de su renta.
+  \item Calcúlese su \omterm{def:b2:intertemporal-choice:time-preference}{tasa de preferencia temporal} y compárese con $r$.
+  \item Si consumiera su renta en cada período, ¿cuál sería su utilidad de por vida? Calcúlese el
+        consumo constante $\bar c_h$ que da la misma utilidad.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Ecuación de Euler y suavización.}
+\begin{enumerate}[resume]
+  \item Escríbanse las dos ecuaciones de Euler y muéstrese que su plan es plano.
+  \item Calcúlese su consumo.
+  \item Calcúlense $b_0$ y $b_1$, y compruébese que $b_2 = 0$.
+  \item ¿En cuánto por período supera la suavización a consumir su renta, en consumo constante?
+  \item El tipo de interés sube al 50 por ciento. Calcúlese el factor de crecimiento de su consumo, la nueva
+        $\mathcal{M}$, y $c_0$, $c_1$, $c_2$.
+  \item ¿Pide prestado más o menos cuando es joven tras la subida? Muéstrese que con $u = \ln$, $c_0 =
+        \mathcal{M}/(1 + \beta + \beta^2)$ para cualquier tipo, y dígase qué efecto del tipo permanece.
+  \item Con $r = 25$ por ciento de nuevo, ¿cambiaría su plan si $\gamma$ fuera 2 en lugar de 1? ¿Por qué?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Una restricción de endeudamiento.}
+\begin{enumerate}[resume]
+  \item Los bancos no prestan a los jóvenes: $b_0 \ge 0$. ¿Está saturada la restricción?
+  \item Calcúlese su plan restringido.
+  \item Compruébese la desigualdad de Euler de la \cref{prop:b2:intertemporal-choice:constrained} entre los períodos
+        0 y 1, y la \omterm{def:b2:intertemporal-choice:euler-equation}{ecuación de Euler} entre 1 y 2.
+  \item Calcúlese su utilidad de por vida con y sin la restricción.
+  \item Calcúlese el consumo constante $\bar c$ que le da la utilidad restringida, el coste de la
+        restricción por período, y su coste en dalens de recursos de por vida.
+  \item Un prestamista ofrece levantar la restricción a cambio de una comisión de \dal{1000} en valor actual. ¿Acepta?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Sesgo de presente y cuenta de ahorro con mecanismo de compromiso.}
+\begin{enumerate}[resume]
+  \item Ahora tiene $\varphi = 0.7$ y ninguna \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento}. Escríbanse los pesos que sus yoes de la fecha 0 y de la fecha 1
+        asignan a los tres períodos.
+  \item ¿Qué reparto de los recursos $W_1$ que quedan en la fecha 1 preferiría su yo de la fecha 0?
+  \item ¿Qué reparto elige su yo de la fecha 1?
+  \item Es sofisticada. Calcúlense $c_0$, $W_1$, $c_1$ y $c_2$. (Úsese $u = \ln$: el yo de la fecha 0
+        valora $W_1$ mediante $\varphi\beta(1 + \beta)\ln W_1$ más una constante.)
+  \item ¿Elegiría un ingeniero ingenuo un $c_0$ distinto? Explíquese.
+  \item Una cuenta de ahorro con \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismo de compromiso} le permite fijar $c_1$ y $c_2$ en la fecha 0. ¿Qué elige y
+        cuántos dalens de $W_1$ cedería su yo de la fecha 0 a cambio de la cuenta?
+  \item Compárense los tres planes --- exponencial ($\varphi = 1$), con \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} sin la cuenta,
+        con \omterm{def:b2:intertemporal-choice:present-bias}{sesgo de presente} y con la cuenta --- mediante la utilidad exponencial $\ln c_0 + \beta\ln c_1 + \beta^2\ln c_2$.
+        ¿Qué fija la cuenta y qué deja libre?
+  \item Enúnciese el resultado: el coste de la \omterm{def:b2:intertemporal-choice:borrowing-constraint}{restricción de endeudamiento} y el valor de la cuenta de ahorro con \omterm{def:b2:intertemporal-choice:commitment-device}{mecanismo
+        de compromiso}, en dalens.
+\end{enumerate}
+\end{problem}

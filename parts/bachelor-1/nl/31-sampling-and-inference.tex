@@ -1,0 +1,484 @@
+\chapter{Steekproeven en inferentie}\label{ch:b1:sampling-and-inference}
+
+Het Amerikaanse werkloosheidspercentage wordt elke maand geschat uit een enquête onder ongeveer
+60\,000 huishoudens. % ledger: b1:bls-cps-design
+Bij een percentage van rond $6\%$ geeft het statistische bureau een $90\%$ \omterm{def:b1:sampling-and-inference:confidence-interval}{betrouwbaarheidsinterval}
+van ongeveer $\pm 0.3$ procentpunt voor de verandering van de ene maand op de volgende. % ledger: b1:bls-se-change
+Een stijging van $0.1$ procentpunt, als nieuws gemeld, is niet te onderscheiden van de ruis van
+het trekken van een andere steekproef. Dit hoofdstuk gaat over wat één steekproef kan zeggen
+over een \omterm{def:b1:sampling-and-inference:population}{populatie}: \omterm{def:b1:sampling-and-inference:estimator}{schatters} en hun fouten, betrouwbaarheidsintervallen,
+toetsen, en hoe enquêtes worden ontworpen en gewogen.
+
+\begin{openingchart}{Werkloosheidspercentage, leeftijd 15--74, procent van de beroepsbevolking,
+per kwartaal, 2010--2026: seizoengecorrigeerd (dun) en trend-cyclus (dik),
+Duitsland (links) en Estland (rechts).}{Eurostat, une\_rt\_q}
+\begin{tikzpicture}
+\begin{groupplot}[omtime, group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\linewidth,
+  height=0.36\linewidth, xmin=2010, xmax=2026.5, xlabel={Jaar}, xtick={2010,2014,2018,2022,2026}]
+  \nextgroupplot[ylabel={Procent}, ymin=0, ymax=8]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=DE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=DE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \nextgroupplot[ymin=0, ymax=20]
+  \addplot[omDef, thin, mark=*, mark size=0.7pt] table[x=t, y=EE_SA, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+  \addplot[black, very thick] table[x=t, y=EE_TC, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/unemp.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Beide reeksen zijn schattingen uit een enquête. Het seizoengecorrigeerde percentage van Duitsland blijft
+binnen een standaardafwijking van $0.07$ procentpunt van zijn trend; dat van Estland schommelt
+eromheen met een standaardafwijking van $0.51$ procentpunt, en verandert van het ene kwartaal naar het volgende met gemiddeld $0.72$ procentpunt,
+tegenover $0.13$ in Duitsland. % figdata: noise
+Een deel van het verschil is dat de arbeidsmarkt van Estland sterker beweegt; een deel is dat de
+enquête van een klein land veel minder mensen bevraagt, en de schattingen zijn
+ruisiger.
+
+\begin{recall}
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{Steekproefverdelingen}, de normale en de Student-$t$-verdeling en de centrale
+limietstelling staan in \cref{ch:b1:random-variables-for-econometrics}; voorwaardelijke gemiddelden staan
+in \cref{ch:b1:describing-data}. De werkloosheidsenquête en haar definities zijn op school
+behandeld.
+\end{recall}
+
+\section{Populatie en steekproef}\label{sec:b1:sampling-and-inference:population}
+
+\begin{definition}[Populatieparameter]\label{def:b1:sampling-and-inference:population}
+\index{populatieparameter}
+Een \emph{populatie} is in de statistiek de verzameling eenheden waarover een
+vraag wordt gesteld; een \emph{populatieparameter} is een getal dat de populatie beschrijft,
+zoals het gemiddelde $\mu$ of het werkloosheidspercentage ervan. Zij is vast en onbekend. (De
+parameters van een model, \cref{ch:b1:models-and-data}, zijn een ander gebruik van het woord.)
+\end{definition}
+
+\begin{definition}[Schatter, zuiver, consistent]\label{def:b1:sampling-and-inference:estimator}
+\index{schatter}\index{zuivere schatter}\index{consistente schatter}
+Een \emph{schatter} is een regel die een steekproef omzet in een waarde voor een parameter $\theta$;
+het getal dat die regel in één steekproef oplevert, is een schatting. Een schatter $\hat\theta_n$ is
+\emph{zuiver} wanneer $\E[\hat\theta_n] = \theta$, en \emph{consistent} wanneer, voor elke $\varepsilon > 0$,
+$P(|\hat\theta_n - \theta| > \varepsilon) \to 0$ naarmate de steekproefomvang $n$ groeit.
+\end{definition}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, node distance=1.2cm]
+  \node[draw, rounded corners, fill=omDef!10, minimum width=2.6cm, minimum height=1cm, align=center] (pop) {Populatieparameter\\ $\theta$};
+  \node[draw, rounded corners, right=1.3cm of pop, minimum width=2.4cm, minimum height=1cm, align=center] (s) {Steekproef\\ $x_1, \dots, x_n$};
+  \node[draw, rounded corners, right=1.3cm of s, minimum width=2.4cm, minimum height=1cm, align=center] (e) {Schatting\\ $\hat\theta$};
+  \draw[->, thick] (pop) -- node[above]{trekken} (s);
+  \draw[->, thick] (s) -- node[above]{regel} (e);
+  \draw[->, dashed] (e.south) to[bend left=25] node[below]{inferentie: hoe ver van $\theta$?} (pop.south);
+\end{tikzpicture}
+\end{center}
+
+\section{Schatters: vertekening, variantie, consistentie}\label{sec:b1:sampling-and-inference:estimators}
+
+\begin{proposition}[Het steekproefgemiddelde]\label{prop:b1:sampling-and-inference:mean}
+Voor onafhankelijke trekkingen met gemiddelde $\mu$ en variantie $\sigma^2$ is het steekproefgemiddelde $\bar X_n$
+zuiver en consistent voor $\mu$.
+\end{proposition}
+
+\begin{proof}
+$\E[\bar X_n] = \frac1n\sum_i \E[X_i] = \mu$. De variantie ervan is $\sigma^2/n$ (zie \cref{ch:b1:random-variables-for-econometrics}),
+dus volgens de ongelijkheid van Chebyshev $P(|\bar X_n - \mu| > \varepsilon) \le \sigma^2/(n\varepsilon^2) \to 0$.
+\end{proof}
+
+\begin{proposition}[Delen door $n - 1$]\label{prop:b1:sampling-and-inference:variance}
+$s^2 = \frac1{n-1}\sum_i (X_i - \bar X)^2$ is een \omterm{def:b1:sampling-and-inference:estimator}{zuivere schatter} van $\sigma^2$.
+\end{proposition}
+
+\begin{proof}
+$\sum_i (X_i - \bar X)^2 = \sum_i (X_i - \mu)^2 - n(\bar X - \mu)^2$. Bij het nemen van de verwachting,
+volgt $n\sigma^2 - n \cdot \sigma^2/n = (n - 1)\sigma^2$.
+\end{proof}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/sample_variance.py}{1}{12}{Delen door $n$
+of door $n - 1$, met steekproeven van 5.}\label{lst:b1:sampling-and-inference:variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/sample_variance.txt}{Delen door $n$
+onderschat met een factor $4/5$.}\label{out:b1:sampling-and-inference:variance}
+
+\begin{definition}[Gemiddelde kwadratische fout]\label{def:b1:sampling-and-inference:mse}
+\index{gemiddelde kwadratische fout}
+De \emph{gemiddelde kwadratische fout} van een \omterm{def:b1:sampling-and-inference:estimator}{schatter} is $\E[(\hat\theta - \theta)^2] = \text{vertekening}^2 + \Var(\hat\theta)$.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/bias_variance.py}{1}{20}{Een \omterm{def:b1:sampling-and-inference:estimator}{zuivere schatter}
+en een ingekrompen \omterm{def:b1:sampling-and-inference:estimator}{schatter}.}\label{lst:b1:sampling-and-inference:bias-variance}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/bias_variance.txt}{Krimpen verlaagt de
+spreiding met een vijfde, maar voegt een vertekening toe van 4\,297 dollar (in dollar van 1982, de eenheid van
+alle inkomens in dit hoofdstuk).}\label{out:b1:sampling-and-inference:bias-variance}
+
+Het naar nul toe krimpen van het gemiddelde ruilt vertekening voor variantie in. Hier is de ruil
+slecht --- de wortel uit de \omterm{def:b1:sampling-and-inference:mse}{gemiddelde kwadratische fout} stijgt van 4\,917 naar 5\,825 dollar ---
+omdat het gemiddelde ver van nul ligt; voor een parameter die dicht bij het krimppunt ligt,
+kan die ruil juist goed uitpakken. Verschillende \omterm{def:b1:sampling-and-inference:estimator}{schatters} in de latere delen maken
+deze ruil met opzet.
+
+\section{De standaardfout en betrouwbaarheidsintervallen}\label{sec:b1:sampling-and-inference:intervals}
+
+\begin{definition}[Standaardfout]\label{def:b1:sampling-and-inference:standard-error}
+\index{standaardfout}
+De \emph{standaardfout} van een \omterm{def:b1:sampling-and-inference:estimator}{schatter} is de standaarddeviatie van zijn
+\omterm{def:b1:random-variables-for-econometrics:sampling-distribution}{steekproefverdeling}; voor het steekproefgemiddelde is die $\sigma/\sqrt n$, geschat door
+$\widehat{\mathrm{se}} = s/\sqrt n$.
+\end{definition}
+
+\begin{definition}[Betrouwbaarheidsinterval]\label{def:b1:sampling-and-inference:confidence-interval}
+\index{betrouwbaarheidsinterval}
+Een \emph{betrouwbaarheidsinterval} op niveau $1 - \alpha$ is een interval dat
+uit de steekproef wordt berekend en de parameter bevat in een aandeel $1 - \alpha$ van herhaalde steekproeven. Voor een
+gemiddelde geldt $\bar x \pm t_{n-1,\,1-\alpha/2}\,\widehat{\mathrm{se}}$, waarbij $t_{n-1,\,1-\alpha/2}$ dicht bij $1.96$ ligt voor $\alpha = 0.05$ en grote $n$.
+\end{definition}
+
+Het niveau beschrijft de procedure, niet één interval: eenmaal berekend bevat een
+interval de parameter of het bevat hem niet.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/interval.py}{1}{14}{Gemiddeld inkomen van de
+controlegroep, met een 95\%-interval.}\label{lst:b1:sampling-and-inference:interval}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/interval.txt}{Van 3\,885 tot 5\,224
+dollar.}\label{out:b1:sampling-and-inference:interval}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/coverage.py}{1}{24}{Honderd intervallen
+uit honderd steekproeven van 30 mannen.}\label{lst:b1:sampling-and-inference:coverage}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/coverage.txt}{Tien van de honderd
+missen het gemiddelde.}\label{out:b1:sampling-and-inference:coverage}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Steekproef}, ylabel={Interval (dollar van 1982)}, xmin=0, xmax=101, ymin=5000, ymax=42000,
+  width=0.8\linewidth, height=0.36\linewidth]
+  \addplot[omDef, only marks, mark=none, error bars/.cd, y dir=both, y explicit] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_hit.csv};
+  \addplot[omThm, only marks, mark=none, error bars/.cd, y dir=both, y explicit, error bar style={very thick}] table[x=k,
+    y expr=(\thisrow{lo}+\thisrow{hi})/2, y error expr=(\thisrow{hi}-\thisrow{lo})/2, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/cover_miss.csv};
+  \draw[black, dashed] (axis cs:0,21554) -- (axis cs:101,21554);
+\end{axis}
+\end{tikzpicture}
+
+{\small Honderd $95\%$-intervallen voor gemiddeld inkomen, elk gebaseerd op 30 mannen die
+uit de PSID-steekproef zijn getrokken; het populatiegemiddelde is gestreept. De tien in rood
+missen het gemiddelde.}
+\end{omfigure}
+
+Tien van de honderd gemist is meer dan vijf, maar honderd intervallen zijn een
+kleine steekproef van intervallen: bij meer dan 20\,000 daarvan bevat $94.3\%$ het gemiddelde.
+% figdata: coverage_stats
+Het tekort ten opzichte van $95\%$ is reëel en komt door de \omterm{def:b1:describing-data:skewness}{scheefheid} van inkomens:
+bij 30 trekkingen is het $t$-interval slechts bij benadering juist.
+
+\section{Toetsen}\label{sec:b1:sampling-and-inference:tests}
+
+\begin{definition}[Nulhypothese, alternatieve hypothese, toetsingsgrootheid]\label{def:b1:sampling-and-inference:test}
+\index{nulhypothese}\index{alternatieve hypothese}\index{toetsingsgrootheid}
+Een toets stelt een \emph{nulhypothese} $H_0$ (bijvoorbeeld $\mu_1 - \mu_0 = 0$) tegenover een
+\emph{alternatieve hypothese} $H_1$ (bijvoorbeeld $\mu_1 - \mu_0 \ne 0$). Een \emph{toetsingsgrootheid} is een functie
+van de steekproef waarvan de verdeling onder $H_0$ bekend is, althans bij benadering,
+zoals $t = (\bar x_1 - \bar x_0)/\widehat{\mathrm{se}}$.
+\end{definition}
+
+\begin{definition}[Significantieniveau, $p$-waarde]\label{def:b1:sampling-and-inference:p-value}
+\index{significantieniveau}\index{p-waarde}
+Een toets verwerpt $H_0$ wanneer de \omterm{def:b1:sampling-and-inference:test}{toetsingsgrootheid} in het verwerpingsgebied valt. Het
+\emph{significantieniveau}, of \emph{omvang}, is de kans om $H_0$ te verwerpen wanneer ze waar is.
+De \emph{$p$-waarde} is de kans, onder $H_0$ berekend, op een \omterm{def:b1:sampling-and-inference:test}{toetsingsgrootheid} die minstens
+zo extreem is als de waargenomen waarde; een toets op niveau $\alpha$ verwerpt wanneer $p < \alpha$.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={Toetsingsgrootheid onder $H_0$}, ylabel={Dichtheid}, xmin=-4, xmax=4, ymin=0,
+  ymax=0.45, width=0.62\linewidth, height=0.34\linewidth, samples=121, domain=-4:4]
+  \addplot[fill=omThm!40, draw=none, domain=1.96:4] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[fill=omThm!40, draw=none, domain=-4:-1.96] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \draw[omDef, very thick] (axis cs:2.674,0) -- (axis cs:2.674,0.2) node[above, font=\scriptsize] {$t = 2.674$};
+  \node[font=\scriptsize] at (axis cs:-3,0.08) {$2.5\%$};
+  \node[font=\scriptsize] at (axis cs:3.3,0.06) {$2.5\%$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Een tweezijdige toets op $5\%$: de verwerpingsgebieden voorbij $\pm 1.96$
+(gearceerd) en de \omterm{def:b1:sampling-and-inference:test}{toetsingsgrootheid} van het beroepsopleidingsexperiment.}
+\end{omfigure}
+
+\begin{record}[Wat een $p$-waarde niet is]
+In 2016 publiceerde de American Statistical Association zes principes over
+$p$-waarden (Wasserstein en Lazar 2016). Twee daarvan: een $p$-waarde meet niet
+de kans dat de bestudeerde hypothese waar is, of de
+kans dat de gegevens uitsluitend door toeval zijn ontstaan; en ze meet
+niet de grootte van een effect of het belang van een resultaat. % ledger: b1:asa2016
+Een $p$-waarde van $0.008$ zegt dat gegevens zo ver van $H_0$ af zeldzaam zouden zijn als $H_0$ zou gelden
+--- niet dat $H_0$ een kans van $0.8\%$ heeft om waar te zijn.
+\end{record}
+
+\begin{model}{De gerandomiseerde vergelijking}
+\index{gerandomiseerde vergelijking}
+\assumes Mensen worden op willekeurige wijze toegewezen aan een programma of aan een
+controlegroep, en de toewijzing van de één beïnvloedt de uitkomst van de ander niet.
+\predicts Het verschil in gemiddelde uitkomsten schat zonder vertekening het gemiddelde
+effect van het programma, met de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van een verschil van
+twee gemiddelden.
+\tested Twee controles van het beroepsopleidingsexperiment. Inkomens vóór het programma,
+die de toewijzing niet kan hebben veranderd, liggen in de twee
+groepen dicht bij elkaar ($p = 0.98$ in 1974 en $0.39$ in 1975, zie \cref{out:b1:sampling-and-inference:effect}), zoals
+willekeurige toewijzing voorspelt. En LaLonde (1986) gebruikte de experimentele schatting als
+maatstaf die veel niet-experimentele procedures niet wisten te reproduceren
+(record hieronder). % ledger: b1:lalonde1986
+\breaks Mensen die de studie verlaten voordat de uitkomst wordt gemeten, op een manier die
+verband houdt met de behandeling; steekproeven zo klein dat het interval te breed is
+om iets te zeggen; en effecten die niet overdraagbaar zijn naar andere mensen,
+plaatsen of schalen, waar het tweede studiejaar
+onder causaliteit en experimenten op ingaat.
+\end{model}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/nsw_effect.py}{1}{23}{De schatting van het experiment,
+de bijbehorende \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout}, $t$ en $p$-waarde, en het inkomen van de
+twee groepen voor het programma.}\label{lst:b1:sampling-and-inference:effect}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt}{Een verschil van
+1\,794 dollar, $t = 2.67$, $p = 0.008$; voor het programma geen verschil.}\label{out:b1:sampling-and-inference:effect}
+
+De \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van een verschil van twee onafhankelijke gemiddelden is
+$\sqrt{s_1^2/n_1 + s_0^2/n_0}$, met $s_1$ en $s_0$ de standaardafwijkingen en $n_1$ en $n_0$ de groottes van
+de twee groepen. Zo behoudt elke groep zijn eigen variantie, en de toets die erop rust
+heet de \emph{Welch-toets}. De gepoolde vorm, die uitgaat van één gemeenschappelijke
+variantie, zou hier onjuist zijn: het inkomen van de behandelde mannen in 1978 heeft een
+standaardafwijking van 7\,867 dollar, die van de controlegroep 5\,484. De listing geeft
+twee $p$-waarden voor dezelfde $t$. De eerste gebruikt de normale verdeling, zoals het
+interval doet met zijn $1.96$; die van Welch gebruikt een Student-$t$-verdeling met een
+correctie voor de vrijheidsgraden. Bij groepen van 185 en 260 komen ze overeen: $0.0075$ en $0.0079$.
+% computed: code/bachelor-1/31-sampling-and-inference/outputs/nsw_effect.txt
+
+\begin{record}[Het experiment met arbeidstraining]
+Een programma voor arbeidstraining in de Verenigde Staten wees
+kandidaten willekeurig toe aan training of aan een controlegroep. Het experiment
+levert een schatting op die geen model nodig heeft van wie ervoor kiest te trainen. LaLonde
+(1986) verving de experimentele controlegroep door vergelijkingssteekproeven uit
+twee grote enquêtes --- de PSID- en CPS-steekproeven van \cref{ch:b1:describing-data} --- en vond
+dat veel van de gebruikte econometrische procedures het experimentele resultaat niet
+reproduceerden. % ledger: b1:lalonde1986
+Dehejia en Wahba (1999) onderzochten de steekproeven opnieuw met andere methoden.
+% ledger: b1:dehejia1999
+De les: wie met wie wordt vergeleken, doet er meer toe dan de formule.
+\end{record}
+
+\begin{definition}[Onderscheidend vermogen van een toets]\label{def:b1:sampling-and-inference:power}
+\index{onderscheidend vermogen (van een toets)}
+Het \emph{onderscheidend vermogen} van een toets tegen een alternatief is de kans dat de toets
+$H_0$ verwerpt wanneer dat alternatief waar is.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/power.py}{1}{18}{Het \omterm{def:b1:sampling-and-inference:power}{onderscheidend vermogen} om een effect
+van 1\,000 dollar op te sporen, bij de groepsgroottes van het experiment.}\label{lst:b1:sampling-and-inference:power}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/power.txt}{Minder dan één kans op
+twee.}\label{out:b1:sampling-and-inference:power}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Werkelijk effect (dollar van 1982)}, ylabel={Onderscheidend vermogen}, xmin=0, xmax=4000, ymin=0, ymax=1,
+  width=0.62\linewidth, height=0.36\linewidth, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east}]
+  \addplot[gray, thick, dashed] table[x=effect, y=n100, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omDef, thick] table[x=effect, y=n445, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \addplot[omThm, thick] table[x=effect, y=n2000, col sep=comma] {figdata/bachelor-1/31-sampling-and-inference/out/power.csv};
+  \legend{$n = 100$, $n = 445$, $n = 2\,000$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:sampling-and-inference:power}{Onderscheidend vermogen} van een tweezijdige $5\%$-toets van een verschil in gemiddeld inkomen, met
+de standaardafwijking van de controlegroep en twee gelijke groepen, voor 100, 445 (de
+steekproefomvang van het experiment) en 2\,000 personen: een effect van 1\,000 dollar wordt
+opgespoord met een kans van $0.15$, $0.49$ en $0.98$. % figdata: power
+}
+\end{omfigure}
+
+\section{Veel toetsen tegelijk}\label{sec:b1:sampling-and-inference:many}
+
+\begin{definition}[Familywise foutenpercentage]\label{def:b1:sampling-and-inference:fwer}
+\index{familywise foutenpercentage}\index{Bonferroni-correctie}
+Het \emph{familywise foutenpercentage} van een reeks toetsen is de kans dat ten minste
+één ervan een ware \omterm{def:b1:sampling-and-inference:test}{nulhypothese} verwerpt. Elke van de $m$
+hypothesen op niveau $\alpha/m$ te toetsen (de Bonferroni-correctie) houdt het op hoogstens $\alpha$.
+\end{definition}
+
+De grens volgt uit $P(A_1 \cup \dots \cup A_m) \le \sum_j P(A_j) = m \cdot \alpha/m$. Bij 20 onafhankelijke toetsen op $5\%$
+en alle \omterm{def:b1:sampling-and-inference:test}{nulhypothesen} waar, is de kans op ten minste één verwerping $1 - 0.95^{20} = 64\%$.
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/many_tests.py}{1}{16}{Twintig toetsen waarbij
+er niets te vinden is.}\label{lst:b1:sampling-and-inference:many}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/many_tests.txt}{Eén ``significant''
+verschil tussen twee willekeurige helften van dezelfde mannen.}\label{out:b1:sampling-and-inference:many}
+
+De seed, 7, is gekozen om een typische trekking te tonen, met de ene verwerping die
+twintig toetsen op $5\%$ gemiddeld opleveren; van de seeds 0 tot 99 geven er 40 geen
+verwerping, 38 er één en 22 twee of meer.
+Een studie die twintig vergelijkingen uitvoert en de ene met $p = 0.04$ rapporteert, heeft
+niets aangetoond. Het derde studiejaar keert terug naar het zoeken naar
+specificaties en hoe geloofwaardig onderzoek daartegen waarborgt.
+
+\section{Enquêteontwerp en gewichten}\label{sec:b1:sampling-and-inference:weights}
+
+\begin{definition}[Gestratificeerde steekproef, steekproefgewicht, designeffect]\label{def:b1:sampling-and-inference:weights}
+\index{gestratificeerde steekproef}\index{steekproefgewicht}\index{designeffect}
+Een \emph{gestratificeerde steekproef} verdeelt de \omterm{def:b1:sampling-and-inference:population}{populatie} in groepen (strata) en
+trekt in elke groep een aparte \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproef}. Het \emph{steekproefgewicht} van een eenheid is
+het omgekeerde van de kans dat zij wordt getrokken: het aantal populatie-eenheden dat zij
+vertegenwoordigt. Het \emph{designeffect} is de variantie van een schatting onder het
+ontwerp, gedeeld door de variantie onder een eenvoudige \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproef} van dezelfde
+grootte.
+\end{definition}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/weights.py}{1}{19}{Eigenaren oververtegenwoordigd,
+daarna met gewichten teruggewogen.}\label{lst:b1:sampling-and-inference:weights}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/weights.txt}{Zonder gewichten overschat de steekproef
+het inkomen met 1\,555 dalen; gewogen zit ze 98 dalen ernaast.}\label{out:b1:sampling-and-inference:weights}
+
+Eigenaren zijn een derde van de huishoudens maar de helft van de steekproef, en zij hebben hogere
+inkomens, dus het ongewogen gemiddelde is te hoog. Ongelijke gewichten kosten
+precisie: het \omterm{def:b1:sampling-and-inference:weights}{designeffect} van $1.135$ maakt dat 300 huishoudens even veel waard zijn als 264
+aselect getrokken. (De formule $1 + \mathrm{CV}^2$ van de gewichten is de benadering van Kish voor
+alleen weging; stratificatie zelf verlaagt de variantie doorgaans.)
+
+\begin{measure}[De maandelijkse werkloosheidsenquête]
+Een enquête beroepsbevolking vraagt een steekproef van huishoudens naar het werk
+en de zoektocht naar werk van elk lid in een referentieweek, en deelt elke persoon
+in als werkzaam, werkloos of buiten de beroepsbevolking. Het werkloosheidspercentage is het gewogen
+aantal werklozen gedeeld door de gewogen beroepsbevolking. Een $90\%$-interval
+beslaat $1.6$ \omterm{def:b1:sampling-and-inference:standard-error}{standaardfouten} aan elke kant; voor de maandelijkse verandering in de VS
+is het ongeveer $\pm 0.3$ procentpunt bij een percentage rond $6\%$. % ledger: b1:bls-se-change
+Huishoudens blijven enkele maanden in de steekproef, zodat opeenvolgende steekproeven
+overlappen, waardoor de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van een verandering kleiner is dan die van
+twee onafhankelijke steekproeven.
+\end{measure}
+
+\omcode{code/bachelor-1/31-sampling-and-inference/listings/unemployment_survey.py}{1}{18}{Een gesimuleerde
+maandelijkse enquête en de verandering tussen twee maanden.}\label{lst:b1:sampling-and-inference:unemployment}
+
+\omoutput{code/bachelor-1/31-sampling-and-inference/outputs/unemployment_survey.txt}{Een verandering van
+$0.10$ procentpunt terwijl er niets veranderde.}\label{out:b1:sampling-and-inference:unemployment}
+
+\section*{Oefeningen}\label{sec:b1:sampling-and-inference:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:se}
+Een steekproef van 400 heeft een standaarddeviatie van 9\,000.
+Bepaal de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van het gemiddelde.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:read}
+Geef uit \cref{out:b1:sampling-and-inference:effect} het geschatte effect, de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout}
+en de $p$-waarde van de toets van Welch.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:statements}
+Een toets geeft $p = 0.03$. Welke bewering is juist? (a) $H_0$ heeft een kans van $3\%$
+om waar te zijn. (b) Het effect is groot. (c) Als $H_0$ waar zou zijn, zou een \omterm{def:b1:sampling-and-inference:test}{toetsingsgrootheid} van minstens
+deze extreme waarde in $3\%$ van de steekproeven voorkomen. (d) Het resultaat heeft een kans van $97\%$ om
+herhaald te worden.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:sampling-and-inference:width}
+Voorspel de breedte van een $95\%$-interval wanneer de steekproefomvang wordt vermenigvuldigd met 4.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:bias}
+Bepaal de bias van $\tilde\mu = \frac1{n+1}\sum_{i=1}^n X_i$ als \omterm{def:b1:sampling-and-inference:estimator}{schatter} van $\mu$. Is hij een \omterm{def:b1:sampling-and-inference:estimator}{consistente schatter}?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:proportions}
+In twee aselecte steekproeven van 400 zeggen 120 en 90 mensen dat ze op zoek zijn
+naar een andere baan. Toets op $5\%$ of de twee populatieaandelen verschillen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:size}
+Met de standaarddeviaties van de twee groepen van het experiment (7\,867 en 5\,484
+dollar), hoeveel personen per groep zijn er nodig voor een \omterm{def:b1:sampling-and-inference:power}{onderscheidend vermogen} van $80\%$ om
+een effect van 1\,000 dollar te detecteren bij $5\%$, tweezijdig?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:fifty}
+Vijftig \omterm{def:b1:sampling-and-inference:test}{nulhypothesen} die waar zijn, worden getoetst op $5\%$. Hoeveel verwerpingen
+zijn te verwachten? Wat is de Bonferronidrempel?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:sampling-and-inference:predict}
+Een enquête is oververtegenwoordigd met jonge huishoudens, wier inkomen lager is dan
+het gemiddelde. Voorspel welk van de gewogen en ongewogen gemiddelde inkomens dichter
+bij dat van de \omterm{def:b1:sampling-and-inference:population}{populatie} ligt, en waarom.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:unbiased}
+Schrijf het bewijs van \cref{prop:b1:sampling-and-inference:variance} uit, met rechtvaardiging van de
+ontbinding van $\sum_i (X_i - \bar X)^2$ en van elke verwachtingswaarde.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:consistent}
+Toon aan dat een \omterm{def:b1:sampling-and-inference:estimator}{schatter} vertekend en tegelijk consistent kan zijn, met een voorbeeld uit
+dit hoofdstuk.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:sampling-and-inference:search}
+Welk patroon in gepubliceerde $p$-waarden zou aantonen dat er veel toetsen zijn uitgevoerd en
+dat alleen de significante resultaten zijn gerapporteerd?
+\end{exercise}
+
+\section{Probleem: De Brenlandse enquête beroepsbevolking}\label{sec:b1:sampling-and-inference:problem}
+
+\begin{problem}[{Weekendprobleem --- hoe groot moet de enquête zijn?}]\label{pb:b1:sampling-and-inference:survey}
+Brenland (fictief) heeft drie regio's: de Hoofdstad (2.0 miljoen in de
+beroepsbevolking, het werkelijke werkloosheidspercentage $5.0\%$), het Noorden (1.5 miljoen, $6.5\%$) en
+het Zuiden (1.0 miljoen, $7.25\%$). Elke maand trekt het statistisch bureau
+4\,000 personen uit de beroepsbevolking van elke regio, onafhankelijk van maand tot
+maand. In maand 2 stijgt elk regionaal percentage met $0.2$ procentpunt. Een script simuleert
+de twee maanden. De seed, 2028, is gekozen om een typische trekking te tonen, een trekking waarvan
+de gemeten verandering binnen een halve \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van de werkelijke verandering ligt.
+
+\medskip\noindent\textbf{Deel I --- Ontwerp.}
+\begin{enumerate}
+  \item Geef per regio het aandeel in de beroepsbevolking en het werkelijke landelijke percentage.
+  \item Geef de selectiekans van elke regio.
+  \item Geef de \omterm{def:b1:sampling-and-inference:weights}{steekproefgewichten}.
+  \item Waarom trekt men in elke regio hetzelfde aantal?
+  \item In welke richting zou een ongewogen percentage vertekend zijn?
+  \item Geef het \omterm{def:b1:sampling-and-inference:weights}{designeffect} van de gewichten volgens de formule van Kish.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- De schatting.}
+\begin{enumerate}[resume]
+  \item Geef het aantal werklozen in de steekproef van elke regio in maand 1.
+  \item Geef de regionale percentages en hun \omterm{def:b1:sampling-and-inference:standard-error}{standaardfouten}.
+  \item Geef het ongewogen landelijke percentage.
+  \item Geef het gewogen landelijke percentage.
+  \item Geef de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout}, $\sqrt{\sum_h W_h^2\,\hat p_h(1 - \hat p_h)/n_h}$, met $W_h$ de aandelen van de regio's.
+  \item Vergelijk met de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van een \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproef} van 12\,000.
+  \item Geef een $95\%$-interval.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- De verandering.}
+\begin{enumerate}[resume]
+  \item Geef het gewogen percentage in maand 2.
+  \item Geef de verandering.
+  \item Geef de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van de verandering.
+  \item Geef de \omterm{def:b1:sampling-and-inference:test}{toetsingsgrootheid} $t$ en de $p$-waarde.
+  \item Detecteert de enquête de stijging op $5\%$?
+  \item Ligt de getrokken verandering ver van de werkelijke?
+  \item Hoe zou het aanhouden van dezelfde personen in de steekproef van de ene maand naar de
+    volgende maand de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van de verandering beïnvloeden?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- De steekproefomvang.}
+\begin{enumerate}[resume]
+  \item Welke \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van de verandering geeft een \omterm{def:b1:sampling-and-inference:power}{onderscheidend vermogen} van $80\%$ om een
+    stijging van $0.2$ procentpunt te detecteren bij $5\%$, tweezijdig?
+  \item Geef de \omterm{def:b1:sampling-and-inference:standard-error}{standaardfout} van de verandering met 12\,000 personen, op basis van de
+    werkelijke percentages.
+  \item Hoeveel personen per maand geven met hetzelfde ontwerp het \omterm{def:b1:sampling-and-inference:power}{onderscheidend vermogen} van onderdeel 21?
+  \item En met een \omterm{def:b1:random-variables-for-econometrics:random-sample}{aselecte steekproef}?
+  \item Hoeveel personen zijn er nodig bij overlappende steekproeven waarvan de schattingen
+    een correlatie van $0.5$ tussen de maanden hebben?
+  \item Formuleer het resultaat.
+\end{enumerate}
+\end{problem}

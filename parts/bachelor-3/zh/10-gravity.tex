@@ -1,0 +1,515 @@
+\chapter{引力模型与贸易数据}\label{ch:b3:gravity}
+
+前三章的模型说明了国家为何进行贸易，本章则探讨
+贸易量有多大，并发现经济学中最可靠的规律之一：
+两国之间的贸易额随两国规模增大而增加，随两国间距离增加而减少，
+恰如两个质量体之间的引力。本章由
+\cref{ch:b3:scale-variety-firms}的 CES 需求推导出\emph{\omterm{def:b3:gravity:gravity}{引力方程}}，
+并用它对世界上每一对国家的贸易进行估计，借此
+度量边界、语言、协定和距离各自的成本。本章最后
+以长期数据回顾：贸易占产出的份额先上升、后骤降，再度回升。
+
+\begin{openingchart}{2019 年一国对另一国的出口额，相对于两国 GDP 之积
+除以两国间的距离，共 28\,569 对国家，
+按每组规模相等分为 50 组（取自然对数；贸易额与 GDP 以百万
+美元计，距离以公里计），并附全部国家对的最小二乘直线。}{CEPII
+Gravity database，BACI 流量；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.62\linewidth, height=0.48\linewidth,
+  xlabel={$\ln(\mathit{GDP}_o \times \mathit{GDP}_d / \mathit{distance})$},
+  ylabel={$\ln(\text{出口})$}]
+  \addplot table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=lx, y=ly] {figdata/bachelor-3/10-gravity/out/opening_fit.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: opening_stats
+在 28\,569 对国家中，仅一个变量——两国 GDP 之积除以
+距离——便可解释对数贸易量变动的 62~\%，该变量每上升 1~\%，
+贸易量便增加 1.18~\%。社会科学中，很少有关系能以如此简单的形式
+拟合得这样好。
+
+\begin{recall}
+\Cref{ch:b3:panel-data}用固定效应吸收了不可观测的个体差异，并
+\cref{ch:b3:binary-outcomes}用极大似然法进行估计。CES 需求、\omterm{def:b3:ricardian-trade:iceberg}{冰山}成本和贸易弹性
+来自
+\cref{ch:b3:scale-variety-firms}与\cref{ch:b3:ricardian-trade}。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:gravity:symbols}
+$X_{ij}$ 为从 $i$ 到 $j$ 的出口额；$Y_i$ 为 $i$ 的产出，$E_j$ 为 $j$ 的
+支出，$Y_w$ 为世界产出；$t_{ij} \ge 1$ 为\omterm{def:b3:ricardian-trade:iceberg}{冰山}成本，$\varepsilon = \sigma
+- 1$ 即贸易弹性。$\Pi_i$ 与 $P_j$ 为\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}项
+（既不是利润，也不是全经济体的价格水平）。
+\end{notation}
+
+\section{贸易数据}\label{sec:b3:gravity:data}
+
+\begin{measure}[贸易数据记录了什么]
+海关在货物跨越国境时登记货物：出口国海关
+按离岸价（FOB）在边境估价，进口国海关则加上
+保险费和运费，按到岸价（CIF）估价。因此每笔流量都被申报两次，两次申报
+的数字很少一致。本章使用的流量数据（BACI，随
+CEPII Gravity database 发布），将两者统一为一个数值，即以离岸价（FOB）计、以千
+美元计的当期价值。它们涵盖货物而非服务；未记录流量的国家对
+可能只是贸易量太小而未被申报。
+\end{measure}
+
+\omcode{code/bachelor-3/10-gravity/listings/load_trade.py}{1}{16}{世界双边贸易的一年数据。}\label{lst:b3:gravity:load}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/load_trade.txt}{224 个国家，多数国家对存在贸易往来。}\label{out:b3:gravity:load}
+
+文件只包含正流量。在 224 个国家的 49\,952 个有序国家对中，
+37.7~\% 的国家对在 2019 年没有贸易记录，而规模最大的五笔流量——中国
+和墨西哥对美国的出口、美国与加拿大彼此之间的出口、中国
+对香港的出口——合计占世界贸易的 8.9~\%。 % output: load_trade
+
+\section{引力方程}\label{sec:b3:gravity:equation}
+
+\begin{definition}[引力方程；距离弹性]\label{def:b3:gravity:gravity}
+\index{引力方程}\index{距离弹性}
+称\emph{引力方程}为刻画双边贸易额的关系式，它将贸易额与两个经济体的规模
+以及两者之间的贸易成本联系起来：
+$X_{ij} = G\, Y_i^{\beta_1} E_j^{\beta_2} \mathit{dist}_{ij}^{\,\delta} e^{z_{ij}'\gamma}$，其中 $z_{ij}$ 为国家对的
+特征（共同边界、语言、殖民联系、贸易协定）。
+\emph{距离弹性} $\delta$ 为距离每增加 1~\%
+时贸易量变化的百分比。
+\end{definition}
+
+\begin{definition}[多边阻力]\label{def:b3:gravity:multilateral-resistance}
+\index{多边阻力}
+\emph{多边阻力}项 $\Pi_i$ 与 $P_j$，分别是出口国 $i$ 面对各市场的
+贸易成本、进口国 $j$ 面对各供应商的贸易成本的平均值。两国间的贸易量
+取决于两国之间的双边成本
+相对于这些平均值的大小。
+\end{definition}
+
+\begin{proposition}[由 CES 需求导出的引力方程]\label{prop:b3:gravity:structural}
+设每个国家只生产一种品种，各地买方的偏好均为 CES 型，其
+弹性为 $\sigma$，贸易成本采用\omterm{def:b3:ricardian-trade:iceberg}{冰山}成本形式。若每个国家的产出均被售出
+（$Y_i = \sum_j X_{ij}$），则
+\begin{equation}\label{eq:b3:gr:structural}
+  X_{ij} = \frac{Y_i E_j}{Y_w} \Bigl(\frac{t_{ij}}{\Pi_i P_j}\Bigr)^{1-\sigma}, \quad
+  \Pi_i^{1-\sigma} = \sum_j \Bigl(\frac{t_{ij}}{P_j}\Bigr)^{1-\sigma}\frac{E_j}{Y_w}, \quad
+  P_j^{1-\sigma} = \sum_i \Bigl(\frac{t_{ij}}{\Pi_i}\Bigr)^{1-\sigma}\frac{Y_i}{Y_w} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+由 CES 需求 \eqref{eq:b3:sv:demand}，$p_i$ 为 $i$ 所生产品种的
+出厂价格（偏好权重可并入其中），$j$ 在该品种上的支出为 $X_{ij} = (p_it_{ij}/P_j)^{1-\sigma}E_j$
+，其中 $P_j^{1-\sigma} = \sum_i (p_it_{ij})^{1-\sigma}$。由市场出清可得 $Y_i = p_i^{1-\sigma}
+\sum_j (t_{ij}/P_j)^{1-\sigma}E_j = p_i^{1-\sigma} Y_w\Pi_i^{1-\sigma}$，其中 $\Pi_i$ 如前定义。于是
+$p_i^{1-\sigma} = Y_i/(Y_w\Pi_i^{1-\sigma})$。代入 $X_{ij}$ 即得第一式，
+代入 $P_j^{1-\sigma}$ 即得第三式。
+\end{proof}
+
+由此可预测：引力关系中两国 GDP 的弹性均为 1，\omterm{def:b3:gravity:gravity}{距离弹性}
+等于 $-\varepsilon$ 乘以贸易成本对距离的弹性。它
+还说明了简单引力模型所忽略的一点：与其他所有国家都相距甚远的两国——
+澳大利亚与新西兰——面对所有贸易伙伴的阻力都很高，因此两国之间的贸易量
+高于仅由距离所预测的水平。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, x=1cm, y=1cm]
+  \foreach \n/\x/\y in {A/0/0, B/1.6/0, C/0.8/1.4} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \foreach \n/\x/\y in {D/6/0.2, E/7.4/0.2} \node[draw, circle, inner sep=2pt, font=\scriptsize] (\n) at (\x,\y) {\n};
+  \draw[omDef, thick] (A) -- (B); \draw[omDef, thick] (A) -- (C); \draw[omDef, thick] (B) -- (C);
+  \draw[omThm, very thick] (D) -- (E);
+  \draw[guide] (B) -- (D);
+  \node[font=\scriptsize, align=center] at (0.8,-0.8) {近邻：\\阻力低};
+  \node[font=\scriptsize, align=center] at (6.7,-0.8) {远距离对：\\阻力高};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:gravity:multilateral-resistance}{多边阻力}。D 与 E 相距与 A 与 B 一样远，
+但附近没有其他伙伴：相对于其他选择，二者的双边
+成本较低，因此二者之间的贸易多于 A 与 B 之间的贸易。}
+\end{omfigure}
+
+\section{对数形式引力模型的估计}\label{sec:b3:gravity:ols}
+
+对定义式取对数即得一个线性回归。下列程序对其
+进行估计，样本为 2019 年。
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ols.py}{1}{17}{对数形式引力模型的 OLS 估计。}\label{lst:b3:gravity:ols}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ols.txt}{基础的朴素版本。}\label{out:b3:gravity:ols}
+
+% output: gravity_ols
+拟合效果良好（$R^2$ 为 0.66），符号与所有引力研究一致：
+贸易量随两国 GDP 上升，随距离下降（弹性为 $-1.21$），且
+相邻国家、前殖民地以及贸易协定伙伴之间更高。但
+该回归正是命题所警示的“朴素”引力模型：它遗漏了
+阻力项，它们与 GDP 和距离相关，因此其
+估计有偏。
+
+\section{多边阻力与固定效应}\label{sec:b3:gravity:fe}
+
+阻力项难以计算，但在横截面数据中，它们是
+出口国与进口国各自的常数：$\ln X_{ij} = \ln Y_i - \ln \Pi_i^{1-\sigma} + \ln E_j - \ln
+P_j^{1-\sigma} + \dots$。对每个出口国和每个进口国各设一个虚拟变量，以吸收这些项，
+连同 GDP 一起——正是\cref{ch:b3:panel-data}中的固定效应，只是应用于
+流量的两端。
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_fe.py}{1}{17}{出口国与进口国固定效应。}\label{lst:b3:gravity:fe}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_fe.txt}{结构式引力模型的 OLS 估计。}\label{out:b3:gravity:fe}
+
+% output: gravity_fe
+含 440 个参数时，\omterm{def:b3:gravity:gravity}{距离弹性}变为 $-1.52$：距离翻倍
+会使贸易量除以 $2^{1.515} = 2.86$。共同边界使贸易量
+乘以 $e^{1.027} = 2.79$，共同官方语言使贸易量乘以 $e^{0.825} = 2.28$，
+贸易协定使贸易量乘以 $e^{0.464} = 1.59$。
+
+\section{零值与泊松伪最大似然法}\label{sec:b3:gravity:ppml}
+
+仍有两个问题。零值没有对数，因此取对数的 OLS 会将其剔除。另外
+变量的对数并不等于变量本身：若\omterm{def:b3:gravity:gravity}{引力方程}对贸易的
+均值成立，$E[X_{ij} \mid z] = \exp(z'\beta)$，误差是乘性的，$X_{ij} =
+\exp(z'\beta)\eta_{ij}$，且 $E[\eta \mid z] = 1$。
+
+\begin{proposition}[对数与异方差]\label{prop:b3:gravity:jensen}
+若 $E[\eta \mid z] = 1$ 且 $\eta$ 不为常数，则 $E[\ln \eta \mid z] < 0$；若
+$\eta$ 的分布依赖于 $z$，则一般地 $E[\ln \eta \mid z]$ 亦然，且 $\ln X$ 对 $z$ 的
+OLS 回归对 $\beta$ 不一致。
+\end{proposition}
+
+\begin{proof}
+对数函数严格凹，由詹森不等式，$E[\ln \eta \mid z] < \ln
+E[\eta \mid z] = 0$。于是 $E[\ln X \mid z] = z'\beta + E[\ln \eta \mid z]$。当最后一项
+随 $z$ 变化时，它是回归函数的一部分，OLS 估计的是 $\beta$
+加上该项的斜率。例如，若 $\ln \eta$ 是方差为 $s^2(z)$
+、均值为 $-s^2(z)/2$ 的正态变量，则 $E[\ln \eta \mid z] = -s^2(z)/2$：凡分散程度不同之处，
+偏误亦不同。
+\end{proof}
+
+\begin{definition}[泊松伪最大似然估计量]\label{def:b3:gravity:ppml}
+\index{泊松伪最大似然估计量}\index{PPML}
+称\emph{泊松伪最大似然}（PPML）估计量 $\beta$ 在 $E[X \mid z] =
+\exp(z'\beta)$ 中的取值，满足 $\sum_{ij}\bigl(X_{ij} - \exp(z_{ij}'\beta)\bigr)z_{ij} = 0$ ——
+即泊松似然的一阶条件，使用时不假定 $X$ 服从泊松分布。
+\end{definition}
+
+只要条件均值设定正确，估计方程的均值即为零，
+无论方差如何，因此仅凭该条件 \omterm{def:b3:gravity:ppml}{PPML} 即具一致性；
+证明从略。它保留了零值，并按水平值给流量加权。标准
+误必须稳健，因为并未假定泊松方差成立。
+
+\omcode{code/bachelor-3/10-gravity/listings/gravity_ppml.py}{1}{17}{用 \omterm{def:b3:gravity:ppml}{PPML} 估计同一方程。}\label{lst:b3:gravity:ppml}
+
+\omoutput{code/bachelor-3/10-gravity/outputs/gravity_ppml.txt}{水平形式下弹性较小。}\label{out:b3:gravity:ppml}
+
+% output: gravity_ppml
+水平形式下，\omterm{def:b3:gravity:gravity}{距离弹性}为 $-0.65$，边界系数为 0.54，
+贸易协定系数为 0.38，共同语言已不再重要（其系数
+$-0.03$，小于其标准误）。\omterm{def:b3:gravity:ppml}{PPML} 赋予大流量最大的权重，
+流量位于大型且往往相近的经济体之间，在这些地方，距离与外语的
+成本看起来较小。该文件不含零值，因此
+此处的差异仅来自加权方式和异方差
+（见\cref{exo:b3:gravity:12}）。
+
+\begin{omchart}{每四年估计一次的距离弹性，1996--2020 年，
+含出口国与进口国固定效应：对正流量取对数的 OLS 与 PPML。}{CEPII
+Gravity database，BACI 贸易流量；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.6\linewidth, height=0.4\linewidth, xmin=1994, xmax=2022,
+  ymin=-1.8, ymax=-0.3, ylabel={距离弹性},
+  legend style={at={(0.97,0.5)}, anchor=east},
+  legend style={font=\footnotesize}]
+  \addplot[omDef, thick, mark=*] table[x=year, y=ols] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \addplot[omThm, thick, mark=square*] table[x=year, y=ppml] {figdata/bachelor-3/10-gravity/out/distance_by_year.csv};
+  \legend{对数 OLS, PPML}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: distance_by_year
+两种估计都没有随着四分之一世纪间运输与通信成本的下降而缩小：OLS 弹性由 1996 年的 $-1.35$
+变为 2012 年的 $-1.54$，再到 2020 年的 $-1.44$；\omterm{def:b3:gravity:ppml}{PPML} 弹性由 $-0.55$
+变为介于 $-0.64$ 与 $-0.67$ 之间。这就是
+\emph{距离之谜}。一项基于 103 篇论文、共 1\,467 个估计值的调查发现，距离的估计效应
+在 20 世纪中叶前后上升，
+此后一直维持在高位。 % ledger: b3gr:dh.puzzle
+距离不只代表运费，它还代表时间、信息与信任，这些成本
+随技术进步而下降的幅度小于运输成本。
+
+\begin{omchart}{无贸易记录的有序国家对所占份额，仅计每年有记录的
+国家之间，1996--2020 年（百分比）。早期年份的覆盖范围较窄。
+}{CEPII Gravity database，BACI 贸易流量；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.55\linewidth, height=0.32\linewidth, xmin=1995, xmax=2021,
+  ymin=0, ymax=75, ylabel={国家对的百分比}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=zero_share] {figdata/bachelor-3/10-gravity/out/zeros.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: zeros
+自 2007 年以来每年都无贸易记录的国家对超过全部国家对的三分之一，
+（2019 年为 37.7~\%）。这些零值含有信息：它们是距离太远、规模太小，
+或贸易成本过高而不发生贸易的国家对，即\cref{ch:b3:scale-variety-firms}中的广延边际。
+对数 OLS 会把它们舍去；\omterm{def:b3:gravity:ppml}{PPML} 则在数据中有它们时保留这些零值。
+
+\section{边界、语言与协定}\label{sec:b3:gravity:effects}
+
+数以千计的\omterm{def:b3:gravity:gravity}{引力方程}估计值，使这一文献的规模大到
+足以单独进行一次\omterm{def:b3:credible-empirical-work:meta-analysis}{元分析}。
+
+\begin{record}[引力方程的典型系数]
+超过 2\,508 个估计值来自 159 篇论文，\omterm{def:b3:gravity:gravity}{距离弹性}的中位数为 $-0.89$
+（在含固定效应或等价方法的研究中为 $-1.14$）；中位数系数
+分别为：出口国与进口国 GDP 为 0.97 和 0.85，共同边界与共同语言为 0.49，
+殖民联系为 0.91，区域贸易协定为 0.47（含固定效应时为 0.28），
+共同货币为 0.87。
+% ledger: b3gr:hm.t4
+\end{record}
+
+最引人注目的成本是边界本身。一项 1995 年的研究发现，
+在控制规模与距离之后，加拿大各省之间的贸易量是其与美国各州之间
+贸易量的 22 倍。考虑\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}之后，边界使两国之间的贸易减少约
+44~\%。这一数字仍然很大，但远低于最初的估计，后者部分反映了
+加拿大
+经济规模较小的情况。 % ledger: b3gr:avw.border
+
+\begin{definition}[关税等价贸易成本]\label{def:b3:gravity:tariff-equivalent}
+\index{关税等价贸易成本}
+由\omterm{def:b3:gravity:gravity}{引力方程}系数 $b$ 度量的贸易成本，其\emph{关税等价}是能使贸易以同样幅度
+变化的从价关税。由于贸易随 $t_{ij}^{-\varepsilon}$ 变化，使贸易乘以 $e^{b}$ 的因素
+等价于将 $t_{ij}$ 乘以 $e^{-b/\varepsilon}$：
+关税为 $e^{-b/\varepsilon} - 1$（$b < 0$），关税削减为 $1 -
+e^{-b/\varepsilon}$（$b > 0$）。
+\end{definition}
+
+关税等价的计算需要回归之外得到的贸易弹性 $\varepsilon$，
+由关税变化可识别的估计值中位数为 5.03，
+本书即采用此值。 % ledger: b3gr:hm.t5
+由此，无共同边界相当于征收 $e^{1.027/5.03} - 1 = 22.7~\%$ 的关税（采用固定效应系数），
+一项协定按 \omterm{def:b3:gravity:ppml}{PPML} 估计相当于关税削减 $1 -
+e^{-0.380/5.03} = 7.3~\%$——与协定所取消的关税大致同一量级。
+
+\begin{model}{引力方程}
+\assumes 各国商品上的 CES 需求、\omterm{def:b3:ricardian-trade:iceberg}{冰山}成本以及
+市场出清。
+\predicts 贸易与两国 GDP 之积成正比，与贸易成本相对于\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}之比成反比；
+\omterm{def:b3:gravity:gravity}{距离弹性}约为 $-1$。
+\tested 在数千个估计值（\omterm{def:b3:gravity:gravity}{距离弹性}中位数为 $-0.89$）中，以及在
+本章用 2019 年数据所做的拟合中接受检验，其中仅规模与距离
+即可解释对数贸易变动的 62~\%。 % ledger: b3gr:hm.t4
+\breaks 零值；服务业（模型原本并非为其设计）；随时间变化的
+贸易成本；以及运输更便宜时\omterm{def:b3:gravity:gravity}{距离弹性}并不下降。
+\end{model}
+
+\section{集装箱与两波全球化}\label{sec:b3:gravity:waves}
+
+\begin{omchart}{贸易占 GDP 的比重，即（出口 + 进口）/2 与 GDP 之比，1870--2020 年：
+未加权平均，取每年有数据的 13 至 18 个发达经济体
+的平均值（百分比）。}{Jordà--Schularick--Taylor Macrohistory Database，第 6 版；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.7\linewidth, height=0.38\linewidth, xmin=1870, xmax=2020,
+  ymin=0, ymax=42, ylabel={占 GDP 的百分比}]
+  \addplot[omDef, thick, mark=none] table[x=year, y=share] {figdata/bachelor-3/10-gravity/out/waves.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[第一波全球化及其终结]
+% figdata: waves_points
+在这些经济体中，贸易占 GDP 的比重由 1870 年的 17.5~\% 升至 1913 年的 22.8~\%，
+在第一次世界大战中骤降，并于大萧条时期的 1932 年降至 12.3~\%。
+它在 1950 年回升至 17.9~\%，直到 1974 年才超过 1913 年的水平；2008 年达到 35.0~\%，
+2019 年为 37.9~\%。全球化分两波到来，
+其中第一波在此后半个世纪中被逆转。
+\end{record}
+
+第二波全球化依托于贸易成本的下降：连续多轮谈判与协定中的关税削减，
+以及新的运输方式。
+
+\begin{record}[集装箱]
+伯恩霍芬、埃尔-萨利与克内勒利用各国首次采用集装箱设施的时间，
+以及部分商品能够集装化、另一些则不能的事实，
+估计了 1962 年至 1990 年间集装箱对产品层面贸易的影响。在发达国家中，
+二十年间的累积效应约为 700~\%，
+超过关税自由化的
+效应（工作论文估计）。 % ledger: b3gr:bek.container
+\end{record}
+
+\section{练习}\label{sec:b3:gravity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:1}
+在开篇图表中，当两国 GDP 之积与距离之比
+翻倍时，平均而言贸易额上升多少？分组后的点在何处偏离直线，
+以及这种偏离可能由什么解释？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:2}
+甲组两国 GDP 分别为 2\,000 与 500，相距 1\,000 千米；乙组
+两国 GDP 分别为 2\,000 与 1\,000，相距 4\,000 千米。若 GDP 弹性均为 1，\omterm{def:b3:gravity:gravity}{距离弹性}为 $-0.9$，
+哪一组贸易更多？相差多少倍？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:3}
+若\omterm{def:b3:gravity:gravity}{距离弹性}为 $-0.9$，距离翻倍时贸易量变化百分之几？
+贸易量下降 10~\% 时又如何？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:gravity:4}
+对某一对国家的何种观测会与引力模型相矛盾？
+为何仅凭这样一对国家尚不足以拒绝该模型？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:5}
+在上述 OLS 程序的回归中加入共同官方语言。
+距离系数与殖民联系的系数会如何变化？为什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:6}
+用 OLS 与泊松伪最大似然法，在含固定效应的情形下估计 2005 年
+与 2019 年的协定系数，并将每个系数换算为对贸易的百分比效应。
+两种估计量之间的差距是否稳定？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:7}
+若 $\varepsilon = 5$，求不接壤所对应的关税等价，
+分别利用固定效应系数 1.027 与泊松伪最大似然法系数 0.537。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:8}
+一个新港口使与某一贸易伙伴之间的从价运输成本由 20~\% 降至 10~\%。
+若 $\varepsilon = 5$，在\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}尚未变化的情况下，与该伙伴的贸易量上升多少？
+一般均衡效应会更大还是更小？
+与其他伙伴的贸易又会如何变化？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:gravity:9}
+为何对数形式的 OLS 回归会剔除零流量？
+若零流量最常出现在小国与远距离国家之间，
+剔除这些零流量会使\omterm{def:b3:gravity:gravity}{距离弹性}估计向哪个方向产生偏误？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:10}
+在含固定效应的条件下，用 OLS 每四年估计一次\omterm{def:b3:gravity:gravity}{距离弹性}，
+年份自 1996 年至 2020 年，并检验是否存在线性趋势。\omterm{def:b3:gravity:gravity}{距离弹性}是否在下降？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:11}
+两国规模相同，均为 $Y$，各生产一种产品；$t_{ii} = 1$ 且 $t_{12} = t_{21} =
+t$。利用\cref{prop:b3:gravity:structural}求 $X_{12}/X_{11}$ 以及各国
+进口支出的份额。进口份额如何依赖于 $t$ 与 $\sigma$？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:gravity:12}
+模拟 $y = e^{1 + x}\eta$，其中 $x$ 在 $[0, 1]$ 上均匀分布，$\ln\eta$ 服从正态分布，方差为 $0.5 + x$，
+均值为 $-(0.5 + x)/2$。比较对 $\ln y$ 作 OLS 所得的斜率与泊松伪最大似然法所得的
+斜率，每个样本规模为 2\,000，共 200 个样本。用
+\cref{prop:b3:gravity:jensen}解释 OLS 的结果。
+\end{exercise}
+
+\section{问题：Brenland 加入关税同盟}\label{sec:b3:gravity:problem}
+
+\begin{problem}[{周末问题——Brenland 加入关税同盟}]\label{pb:b3:gravity:union}
+一个虚构的世界中有二十个国家：Brenland、Kestria 以及其余十八国，
+编号为 N01 至 N18。Brenland 与其四个邻国组成关税同盟，贸易遵循
+\cref{prop:b3:gravity:structural}的结构引力模型，观测时带有噪声，
+小流量的噪声更大，且低于 0.5 亿 dalen 的流量未被记录。
+在 380 个有序国家对中，20 对为成员国之间的国家对，6 对无贸易记录。
+% figdata: union_stats
+关税同盟成员国及两个最大的非成员国，附其国内生产总值（亿
+dalen）及其与 Brenland 的距离（千公里）：
+% figdata: union_table
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/name/.style={column name={国家}, string type, column type=l},
+  columns/gdp/.style={column name={国内生产总值}, fixed, precision=0},
+  columns/dist/.style={column name={距离}, fixed, fixed zerofill, precision=2},
+  columns/member/.style={column name={成员}, fixed, precision=0},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_table.csv}
+\end{center}
+Brenland 的国内生产总值为 120。三次回归以出口为被解释变量，以对数距离
+与成员国对虚拟变量为解释变量，其中第一次回归另含两国对数国内生产总值（括号内为标准误）：
+% figdata: union_estimates
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns={method,pairs,gdp_o,gdp_d,dist,dist_se,union,union_se},
+  columns/method/.style={column name={方法}, string type, column type=l, string replace={OLS with fixed effects}{固定效应OLS}, string replace={\omterm{def:b3:gravity:ppml}{PPML} with fixed effects}{固定效应\omterm{def:b3:gravity:ppml}{PPML}}},
+  columns/pairs/.style={column name={国家对}, fixed, precision=0},
+  columns/gdp_o/.style={column name={GDP$_o$}, fixed, fixed zerofill, precision=2, empty cells with={——}},
+  columns/gdp_d/.style={column name={GDP$_d$}, fixed, fixed zerofill, precision=2, empty cells with={——}},
+  columns/dist/.style={column name={距离}, fixed, fixed zerofill, precision=3},
+  columns/dist_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  columns/union/.style={column name={关税同盟}, fixed, fixed zerofill, precision=3},
+  columns/union_se/.style={column name={}, fixed, fixed zerofill, precision=3, postproc cell content/.append style={/pgfplots/table/@cell content/.add={(}{)}}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_estimates.csv}
+\end{center}
+利用泊松伪最大似然法系数，模型给出 Brenland 的贸易额（出口加进口，
+单位亿 dalen）在无关税同盟与有关税同盟两种情形下的结果：
+% figdata: union_brenland
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/partners/.style={column name={Brenland 与各国的贸易}, string type, column type=l, string replace={home sales}{国内销售}, string replace={members}{成员}, string replace={non-members}{非成员}},
+  columns/before/.style={column name={无关税同盟}, fixed, fixed zerofill, precision=1},
+  columns/after/.style={column name={有关税同盟}, fixed, fixed zerofill, precision=1},
+  columns/change/.style={column name={变化（\%）}, fixed, fixed zerofill, precision=1},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/10-gravity/out/union_brenland.csv}
+\end{center}
+
+\medskip\noindent\textbf{第一部分——用 OLS 估计\omterm{def:b3:gravity:gravity}{引力方程}。}
+\begin{enumerate}
+\item 每个回归使用多少个国家对？OLS 为何使用更少的国家对？
+\item 按 OLS 估计，距离加倍时贸易量下降多少？
+\item 利用 OLS 系数，若不考虑同盟，Brenland 对
+Kestria 的出口应为其对 N10 出口的多少倍？
+\item 按 OLS 估计，同盟成员之间的贸易
+会增加百分之多少？
+\item GDP 系数远小于 1。该回归遗漏了结构方程的哪一部分，
+以及为何这会导致偏误？
+\item 将 OLS 的距离系数与已发表估计的
+中位数进行比较。
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}与固定效应。}
+\begin{enumerate}[resume]
+\item 为何出口国与进口国虚拟变量使 GDP 变量变得不必要？
+\item 带常数项时，需要多少个虚拟变量？
+\item 在该世界中，真实的\omterm{def:b3:gravity:gravity}{距离弹性}为 $-1$，真实的同盟
+系数为 0.5。固定效应下的距离估计是否在真实值
+两个标准误之内？
+\item 求固定效应 OLS 下同盟系数的
+95~\% 置信区间。
+\item N12 规模很大，且与 Brenland 非常接近。这将如何影响 Brenland 的
+\omterm{def:b3:gravity:multilateral-resistance}{多边阻力}，以及它与 N10 的贸易？
+\item 在该世界中，为何两个相距遥远的国家之间的贸易
+会多于其距离所预测的水平？
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——\omterm{def:b3:gravity:ppml}{PPML}。}
+\begin{enumerate}[resume]
+\item 为何 \omterm{def:b3:gravity:ppml}{PPML} 能够使用全部 380 个国家对？
+\item 求 \omterm{def:b3:gravity:ppml}{PPML} 同盟系数的 95~\% 区间，以及由此隐含的
+同盟成员之间贸易的百分比效应。
+\item 小流量的噪声更大。利用\cref{prop:b3:gravity:jensen}
+解释取对数后的 OLS 与 \omterm{def:b3:gravity:ppml}{PPML} 为何结论不一致。
+\item 哪一种估计量最接近真实的\omterm{def:b3:gravity:gravity}{距离弹性}，以及
+真实的同盟系数？
+\item 取 $\varepsilon = 5$，求与该同盟等价的 \omterm{def:b3:gravity:ppml}{PPML} 关税削减幅度。
+\item 在该世界中，跨越边界会使成本项除以 $e^{1.5}$。求
+该边界的关税等价。
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——贸易创造与贸易转移。}
+\begin{enumerate}[resume]
+\item Brenland 与成员国的贸易增幅小于
+\omterm{def:b3:gravity:ppml}{PPML} 偏效应。为何？
+\item Brenland 与非成员国的贸易会发生什么变化？请说出该效应的名称。
+\item 为何 Brenland 的国内销售额会下降？
+\item Brenland 的贸易总额变化了百分之多少？
+\item 仅凭\omterm{def:b3:gravity:gravity}{引力方程}能否判断 Brenland 是否从同盟中获益？
+还需要什么？
+\item 若同盟成员距离 Brenland 很远，同盟对
+Brenland 的影响会更大吗？请说明。
+\item 陈述结论：以百分比表示，同盟对 Brenland 与成员国
+及非成员国贸易的影响。
+\end{enumerate}
+\end{problem}

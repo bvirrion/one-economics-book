@@ -1,0 +1,425 @@
+\chapter{时间序列：初级教程}\label{ch:b2:time-series}
+
+宏观经济数据大多是时间序列：同一国家按季度逐期观测。每个观测值都与前一个相似，
+样本通常较短，许多序列会漂移而不回到某一固定水平。前四章的回归方法
+假设观测值相互独立；本章说明观测值不独立时会有什么变化。下图
+展示了主要风险：两个彼此毫无关系的序列。
+
+\begin{openingchart}{两个相互独立的模拟随机游走，各 200 步（每步为一个标准正态抽样），以及一个对另一个的回归：$R^2 = 0.548$，
+  $t = -15.5$。}{模拟数据（已设随机种子）；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1, xmax=200, xlabel={步数}, ylabel={水平},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=step, y=a] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{随机游走 A}
+  \addplot[omThm, thick, dashed] table[x=step, y=b] {figdata/bachelor-2/34-time-series/out/walks.csv};
+  \addlegendentry{随机游走 B}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: walks_fit (r2 0.548, t -15.5, slope -0.552)
+每个随机游走都在其前一个取值上加上一个独立的随机步长，两者分别抽取。然而，以 B 对 A 回归，
+所得 $R^2$ 为 0.55，$t$ 统计量为 $-15.5$。这一对序列是为说明问题而挑选的；本章第一段代码
+将测算此类结果偶然出现的频率。
+
+\begin{recall}
+来自第一年的教材：对数与增长率、OLS 估计量、$R^2$、检验与置信区间。来自
+\cref{ch:b2:regression-inference}：稳健标准误与检验水平。来自\cref{ch:b2:business-cycles}：
+去趋势与\omterm{def:b2:business-cycles:cyclical-component}{周期性成分}。
+\end{recall}
+
+\section{趋势与季节}\label{sec:b2:time-series:trend}
+
+时间序列 $y_t$，$t = 1, \dots, T$，通常含有\emph{趋势}：缓慢、持续的变动，例如实际国内生产总值的增长；
+以及\emph{季节}：每年重复出现的规律，例如零售销售额在 12 月达到峰值。官方统计
+通常发布经季节调整的序列（已估计并剔除季节成分），下文所用序列
+均经季节调整。处理趋势的方法是取对数并求差分：$100\Delta\ln y_t$ 为增长率（以百分比计），
+若为季度序列，乘以 4 即为年化增长率。对平滑趋势的偏离即
+\cref{ch:b2:business-cycles}中的商业周期。
+
+\section{自相关}\label{sec:b2:time-series:autocorrelation}
+
+\begin{definition}[自相关函数]\label{def:b2:time-series:acf}
+一个序列的\emph{自相关函数}\index{自相关函数}给出每个滞后阶数 $k$ 对应的相关系数：
+$\rho_k = \operatorname{Cov}(y_t, y_{t-k})/\operatorname{Var}(y_t)$，即该序列与其自身 $k$ 期之前的值之间的相关。其
+样本版本为 $r_k = \sum_{t=k+1}^T(y_t - \bar y)(y_{t-k} - \bar y)/\sum_{t=1}^T(y_t - \bar y)^2$。
+\end{definition}
+
+\begin{omchart}{美国季度通货膨胀率（年化）与失业率的样本自相关，滞后 1 至 12 个
+  季度，1959--2009 年。虚线：$\pm1.96/\sqrt{T}$，即无自相关序列的 95\%
+  置信带。}{statsmodels 宏观数据（FRED 与美国劳工统计局）；本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, ybar, bar width=4pt, xmin=0.3, xmax=12.7, ymin=-0.2,
+    ymax=1.05, xtick={1,...,12}, xlabel={滞后（季度）}, ylabel={自相关},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=lag, y=infl] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{通货膨胀}
+  \addplot[fill=omThm!60, draw=omThm] table[x=lag, y=unemp] {figdata/bachelor-2/34-time-series/out/acf.csv};
+  \addlegendentry{失业率}
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {1.96/sqrt(203)};
+  \addplot[black!60, dashed, sharp plot, forget plot, domain=0.3:12.7, samples=2] {-1.96/sqrt(203)};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-2/34-time-series/listings/acf.py}{1}{14}{样本自相关，滞后 1 阶也
+以手工方式计算。}\label{lst:b2:time-series:acf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/acf.txt}{两个序列都有记忆：失业率在相邻
+季度之间几乎完全相关。}\label{out:b2:time-series:acf}
+
+% code: listings/acf.py; figdata: acf (infl lag 1 0.642, lag 12 0.238; unemp lag 1 0.956, lag 12 0.260)
+通货膨胀率的一阶自相关为 0.64，失业率为 0.96，两者在十二个季度中都保持在置信带之上。
+对此类数据做回归，其独立观测值远少于 203 个季度所显示的数量。
+
+\section{平稳性}\label{sec:b2:time-series:stationarity}
+
+\begin{definition}[弱平稳性]\label{def:b2:time-series:stationarity}
+称该序列为\emph{弱平稳的}\index{弱平稳的}，若其均值 $E[y_t]$ 与方差 $\operatorname{Var}(y_t)$
+均不依赖于 $t$，且协方差 $\operatorname{Cov}(y_t, y_{t-k})$ 仅依赖于滞后阶数 $k$。
+\end{definition}
+
+\begin{definition}[白噪声]\label{def:b2:time-series:white-noise}
+称序列 $\varepsilon_t$ 为\emph{白噪声}\index{白噪声}，其均值为零，方差为常数 $\sigma^2$，且
+在任意滞后阶数下均无自相关。
+\end{definition}
+
+平稳序列会回归其均值；其过去对未来有参考价值，但在越长的期限上
+这种价值越小。带有趋势的序列不是平稳的，随机游走也不是（见\cref{sec:b2:time-series:unit-roots}）。最小
+二乘法及其标准误与检验，在所涉序列平稳时
+且其自相关衰减足够快时，保持通常的大样本性质；序列不满足这些条件时，这些性质便不再成立。
+
+\section{自回归模型与移动平均模型}\label{sec:b2:time-series:arma}
+
+\begin{definition}[自回归过程]\label{def:b2:time-series:ar}
+阶数为 $p$ 的\emph{自回归过程}\index{自回归过程}，记为 AR($p$)，即 $y_t = c + \phi_1y_{t-1} + \dots
++ \phi_py_{t-p} + \varepsilon_t$，其中 $\varepsilon_t$ 为\omterm{def:b2:time-series:white-noise}{白噪声}。
+\end{definition}
+
+\begin{definition}[移动平均过程]\label{def:b2:time-series:ma}
+阶数为 $q$ 的\emph{移动平均过程}\index{移动平均过程}，记为 MA($q$)，即 $y_t = \mu + \varepsilon_t +
+\theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}$，其中 $\varepsilon_t$ 为\omterm{def:b2:time-series:white-noise}{白噪声}。
+\end{definition}
+
+\begin{proposition}[AR(1) 的矩]\label{prop:b2:time-series:ar1}
+若 $y_t = c + \phi y_{t-1} + \varepsilon_t$，其中 $|\phi| < 1$ 且 $y_t$ 平稳，则
+\[
+E[y_t] = \frac{c}{1 - \phi},\qquad \operatorname{Var}(y_t) = \frac{\sigma^2}{1 - \phi^2},\qquad \rho_k = \phi^k.
+\]
+\end{proposition}
+
+\begin{proof}
+取期望，得 $\mu = c + \phi\mu$，从而 $\mu = c/(1 - \phi)$。取方差时，利用
+$\varepsilon_t$ 与 $y_{t-1}$ 不相关（它仅依赖于更早的冲击），得 $\gamma_0 = \phi^2\gamma_0 + \sigma^2$。将 $y_t
+- \mu = \phi(y_{t-1} - \mu) + \varepsilon_t$ 两边乘以 $y_{t-k} - \mu$ 并取期望，得 $\gamma_k = \phi\gamma_{k-1}$，对 $k
+\ge 1$ 成立，故 $\gamma_k = \phi^k\gamma_0$，$\rho_k = \phi^k$。
+\end{proof}
+
+AR(1) 的冲击呈几何级数衰减：经过 $h$ 期后，剩余比例为 $\phi^h$，且其中一半在
+经过 $\ln 0.5/\ln\phi$ 期后消失，此期数即为冲击的\emph{半衰期}。MA(1) 只记忆一期：$\rho_1 = \theta/(1 +
+\theta^2)$ 且 $\rho_k = 0$（当 $k \ge 2$ 时），见练习 10。AR 模型通过将 $y_t$ 对其自身的滞后项做最小二乘回归来拟合。
+
+\omcode{code/bachelor-2/34-time-series/listings/ar_fit.py}{1}{23}{美国失业率的 AR(1) 与 AR(2) 模型，分别用最小二乘法和
+statsmodels 的 AutoReg 估计。}\label{lst:b2:time-series:ar-fit}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/ar_fit.txt}{两种方法结果一致。AR(1) 系数接近 1；
+AR(2) 的二阶滞后项系数为较大的负值。}\label{out:b2:time-series:ar-fit}
+
+% code: listings/ar_fit.py
+AR(1) 的系数 0.988 意味着半衰期为 58 个季度，超过十四年，这一结论并不可信，
+因为它无法合理描述失业率如何从衰退中恢复。AR(2) 则讲述了另一种情形：失业率上升之后
+会继续上升（$\phi_1 = 1.64$），随后下降（$\phi_2 = -0.68$，$t = -12.9$），
+呈现衰退及其恢复的驼峰形状。系数如此接近 1，也引出了下一节的问题。
+
+\section{单位根与伪回归}\label{sec:b2:time-series:unit-roots}
+
+\begin{definition}[单位根]\label{def:b2:time-series:unit-root}
+若某序列是系数之和为 1 的自回归，则称该序列具有\emph{单位根}\index{单位根}；最简单的情形是
+随机游走 $y_t = y_{t-1} + \varepsilon_t$。其冲击永不衰减，且方差随 $t$ 增大。
+\end{definition}
+
+\begin{definition}[伪回归]\label{def:b2:time-series:spurious}
+\emph{伪回归}\index{伪回归}是指在含\omterm{def:b2:time-series:unit-root}{单位根}的序列之间所做的回归，它显示出较大的
+$R^2$ 与\omterm{def:b2:behavioural-evidence:salience}{显著的} $t$ 统计量，尽管这些序列彼此无关。
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/random_walks.py}{1}{21}{两千对相互独立的随机游走，
+分别以水平值和差分进行回归。}\label{lst:b2:time-series:random-walks}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/random_walks.txt}{水平值下，检验水平为 5\% 的检验在 84\% 的情况下拒绝原假设；
+差分下则为 6\%。}\label{out:b2:time-series:random-walks}
+
+% code: listings/random_walks.py
+水平值下，$t$ 检验在 84\% 的样本中拒绝了实际成立的“两者无关”原假设，$R^2$ 的中位数为
+0.17。此类回归的残差本身就是随机游走，而标准误的公式假定残差并非如此。
+差分之后，由于每个序列都是\omterm{def:b2:time-series:white-noise}{白噪声}，检验仅在 5.9\% 的情况下拒绝原假设，这正是应有的结果。
+
+\begin{definition}[Dickey--Fuller检验]\label{def:b2:time-series:dickey-fuller}
+\emph{Dickey--Fuller检验}\index{Dickey--Fuller检验}以\omterm{def:b2:time-series:unit-root}{单位根}为原假设，对 $\Delta y_t$
+关于常数项（可能还含趋势项）、$y_{t-1}$ 与 $\Delta y_t$ 的滞后项进行回归；统计量为 $t$ 比率，其对应的是
+$y_{t-1}$ 的系数，将其与\omterm{def:b2:time-series:unit-root}{单位根}原假设下导出的临界值比较，这些临界值比
+正态分布的临界值更负。
+\end{definition}
+
+在\omterm{def:b2:time-series:unit-root}{单位根}下，$t$ 比率并不服从通常的分布：5\% 水平下的临界值在仅含常数项时约为 $-2.9$，
+在同时含常数项与趋势项时约为 $-3.4$，而单侧正态检验的临界值为 $-1.65$。含 $\Delta y_t$ 滞后项的形式称为
+增广形式。
+
+\omcode{code/bachelor-2/34-time-series/listings/adf.py}{1}{16}{对美国实际国内生产总值对数（含趋势项）及其增长率进行的
+增广 \omterm{def:b2:time-series:dickey-fuller}{Dickey--Fuller检验}。}\label{lst:b2:time-series:adf}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/adf.txt}{实际国内生产总值对数水平值的\omterm{def:b2:time-series:unit-root}{单位根}不被拒绝，而其增长率的\omterm{def:b2:time-series:unit-root}{单位根}
+被明显拒绝。}\label{out:b2:time-series:adf}
+
+% code: listings/adf.py
+实际国内生产总值对数给出 $-2.38$，未达到 $-3.43$ 的临界值：数据无法拒绝围绕趋势的\omterm{def:b2:time-series:unit-root}{单位根}。
+增长率给出 $-6.97$，远低于 $-2.88$。该检验功效较低：对于平稳但持续性强的序列，它常常
+无法拒绝\omterm{def:b2:time-series:unit-root}{单位根}，而 50 年的季度数据也很少能解决这一问题。实际的教训更为狭窄：
+持续性序列的水平值回归需要有可信的理由才能被采信，而增长率回归
+则是更稳妥的默认选择。
+
+\section{分布滞后}\label{sec:b2:time-series:distributed-lags}
+
+\begin{definition}[分布滞后模型]\label{def:b2:time-series:distributed-lag}
+\emph{分布滞后模型}\index{分布滞后模型}将 $y_t$ 与某一解释变量的当期值及过去值联系起来：
+$y_t = \alpha + \beta_0x_t + \beta_1x_{t-1} + \dots + \beta_qx_{t-q} + u_t$。
+\end{definition}
+
+\begin{definition}[动态乘数]\label{def:b2:time-series:dynamic-multiplier}
+在\omterm{def:b2:time-series:distributed-lag}{分布滞后模型}中，第 $h$ 期的\emph{动态乘数}\index{动态乘数}为 $\beta_h$，
+即 $y_{t+h}$ 因 $x_t$ 单独变动一个单位而产生的效应；\emph{长期乘数}为 $\beta_0 + \beta_1 + \dots + \beta_q$，
+亦即 $x$ 发生一次永久性单位变动时的效应。
+\end{definition}
+
+若税率上升 1 个百分点，同期销售额下降 0.2\%，下一期下降 0.3\%，再下一期下降 0.1\%，
+则\omterm{def:b2:time-series:dynamic-multiplier}{动态乘数}分别为 $-0.2$、$-0.3$ 和 $-0.1$，税率永久上升的长期效应为 $-0.6$\%。系数只有在
+$x$ 与所有前导期和滞后期的误差均不相关时才具有因果解释，
+这即在\cref{ch:b2:causality-and-experiments}中给出的条件在时间维度上的表述；由于 $u_t$ 通常存在自相关，标准误需要修正，
+方法见\cref{sec:b2:time-series:hac}。
+
+\section{预测及其评价}\label{sec:b2:time-series:forecasting}
+
+\begin{definition}[样本外预测]\label{def:b2:time-series:oos}
+$y_{t+h}$ 的\emph{样本外预测}\index{样本外预测}，是用仅在日期 $t$
+可得的数据拟合的模型作出的；\emph{伪样本外预测}则对过去某一时期中的每个 $t$ 重复上述过程，
+每次重新拟合模型，并将预测与实际结果进行比较。
+\end{definition}
+
+\begin{definition}[预测均方根误差]\label{def:b2:time-series:rmse}
+预测值 $\hat y_{t+h}$ 的\emph{预测均方根误差}\index{预测均方根误差}为
+$\sqrt{\tfrac1m\sum_t(y_{t+h} - \hat y_{t+h})^2}$，求和遍及所作的 $m$ 个预测。
+\end{definition}
+
+模型在其自身样本内的拟合表现往往被夸大：它正是为拟合这些数据而选定的。可靠的检验是样本外检验，
+且须与一个简单的基准相比较。对于通货膨胀而言，基准为\emph{随机游走}：未来四个季度的通货膨胀
+等于过去四个季度的通货膨胀。
+
+\omcode{code/bachelor-2/34-time-series/listings/forecast.py}{1}{26}{自 1985 年起每个季度，对四个季度后的通货膨胀作回归预测，
+每次都用当时可得的数据重新拟合，并与随机游走进行比较。}\label{lst:b2:time-series:forecast}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/forecast.txt}{随机游走胜出。}\label{out:b2:time-series:forecast}
+
+\begin{omchart}{美国消费者价格通货膨胀（按四个季度计），1986--2009 年，以及四个季度前所作的预测：
+  由以往通货膨胀回归（每季度重新拟合）及随机游走（过去四个季度的通货膨胀）给出，以百分
+  比计}{statsmodels macrodata (FRED); 本书计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.66\linewidth, height=0.38\linewidth, xmin=1986, xmax=2009.5, ymin=-2.5, ymax=6.5,
+    xtick={1986,1990,...,2006}, xticklabel style={/pgf/number format/1000 sep={}}, ylabel={百分比},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}]
+  \addplot[black, thick] table[x=t, y=actual] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{实际值}
+  \addplot[omDef, thick, dashed] table[x=t, y=ar] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{回归}
+  \addplot[omThm, thick, dotted] table[x=t, y=rw] {figdata/bachelor-2/34-time-series/out/fcst.csv};
+  \addlegendentry{随机游走}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% code: listings/forecast.py; figdata: rmse (ar 1.772, rw 1.624, n 95)
+在 95 次预测中，回归的均方根误差为 1.77 个百分点，随机游走则为 1.62 个百分点。回归
+预测平均高于实际结果（平均误差为 $-0.72$）：拟合所用的数据包括
+20 世纪 70 年代的高通胀，因此它始终预测通胀会回到一个更高的均值，而这并未出现。两者对 2009 年的下跌都偏差了数个百分点。
+
+\begin{record}[通货膨胀预测与随机游走的比较]
+% ledger: b2:atkeson-ohanian2001
+阿特克森和奥哈尼（2001）比较了三组通货膨胀预测，这些预测都基于通货膨胀与
+失业之间的关系（一个教科书模型，两个当时研究中常见类型的模型，以及美联储
+理事会的预测）与朴素预测进行比较，后者认为未来一年的通货膨胀等于过去一年的通货膨胀，比较期为此前 15
+年。这些模型都不比朴素预测更准确，它们预测通货膨胀变化方向的能力也
+并不比掷硬币强。
+\end{record}
+
+\section{格兰杰成因的含义与局限}\label{sec:b2:time-series:granger}
+
+\begin{definition}[格兰杰成因]\label{def:b2:time-series:granger}
+称序列 $x$ \emph{格兰杰成因}\index{格兰杰成因}序列 $y$，若 $x$ 的过去值有助于预测 $y_t$，
+在已知 $y$ 的过去值的条件下；检验为 $F$ 检验，即 $x$ 的滞后项的系数在以 $y_t$ 为因变量的回归中全为零，
+该回归以 $y$ 与 $x$ 的滞后项为自变量。
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/granger.py}{1}{16}{货币增长能否帮助预测通货膨胀，以及
+反过来的情形？各取四阶滞后。}\label{lst:b2:time-series:granger}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/granger.txt}{两个检验在 5\% 的水平上均不拒绝原假设。}\label{out:b2:time-series:granger}
+
+% code: listings/granger.py
+取四个季度滞后，在 5\% 的水平上，货币增长并不能帮助预测通货膨胀（$p = 0.076$），
+通货膨胀也不能帮助预测货币增长（$p = 0.213$）。名称许诺的比检验所能提供的更多。\omterm{def:b2:time-series:granger}{格兰杰成因}关乎
+预测，而非\cref{ch:b2:causality-and-experiments}中所说的效应：
+一个对未来预期作出反应的变量，如资产价格，可以预测一个它并不引起的结果，而一项抵消
+冲击的政策可以引起某个结果却无法预测它。该检验回答的是一个预测问题；就这一问题而言，它是
+恰当的检验。
+
+\section{回归中的序列相关}\label{sec:b2:time-series:hac}
+
+若回归的误差存在自相关，只要解释变量与
+误差无关，最小二乘估计仍是无偏的，但经典标准误与\omterm{def:b2:regression-inference:robust-se}{异方差稳健标准误}都是错的：它们忽略了相邻
+误差会同向变动。重叠的数据使这一问题必然出现：未来四个季度的通货膨胀变化，
+每季度计算一次，与相邻的观测共享三个季度。
+
+\begin{definition}[HAC 标准误]\label{def:b2:time-series:hac}
+称 \emph{HAC 标准误}\index{HAC 标准误}（异方差与自相关一致）为：将夹心公式的
+中间项替换为 $\sum_t\hat u_t^2x_tx_t' + \sum_{j=1}^Lw_j\sum_t\hat u_t\hat u_{t-j}(x_tx_{t-j}' +
+x_{t-j}x_t')$，其中权数为 $w_j = 1 - j/(L + 1)$；这便是纽维–韦斯特估计量。
+\end{definition}
+
+\omcode{code/bachelor-2/34-time-series/listings/hac.py}{1}{20}{未来四个季度的通货膨胀变化，对
+当前失业率的回归：经典标准误与纽维–韦斯特标准误。}\label{lst:b2:time-series:hac}
+
+\omoutput{code/bachelor-2/34-time-series/outputs/hac.txt}{残差呈现强烈的自相关，正确的标准
+误要大 60\%。}\label{out:b2:time-series:hac}
+
+% code: listings/hac.py
+斜率为 $-0.29$：失业率升高之后，通货膨胀随之下降。残差的一阶自相关为
+0.78，纽维–韦斯特标准误为 0.151，是经典标准误 0.095 的 1.6 倍。$t$ 统计量从 $-3.0$ 降至
+$-1.9$：用错误的标准误时在 5\% 水平上显著，用正确的标准误则不够显著。
+
+\begin{model}{AR(1) 模型}
+\assumes $y_t = c + \phi y_{t-1} + \varepsilon_t$，其中 $|\phi| < 1$，冲击为\omterm{def:b2:time-series:white-noise}{白噪声}：序列回归到一个固定的
+均值，每期冲击以因子 $\phi$ 衰减。
+\predicts 自相关为 $\phi^k$；预测值从最近的观测值向均值 $c/(1 - \phi)$ 移动；预测
+区间随预测期限变宽，趋向序列自身的离散程度。
+\tested 美国失业率用 AR(1) 拟合，其中 $\phi = 0.988$，半衰期为 58 个季度，与其复苏的情况不符；AR(2)
+则能更好地拟合其驼峰。由过去通货膨胀回归得出的通货膨胀预测，自 1986 年起
+至 2009 年，并不比随机游走更好，阿特克森和奥哈尼（2001）对较复杂的模型也得到了同样的结论。
+\breaks 当均值发生移动（20 世纪 70 年代的通货膨胀以及 1985 年之后）或序列含有\omterm{def:b2:time-series:unit-root}{单位根}时，所拟合的 $\phi$ 与
+隐含的均值描述的是样本而非未来；短样本无法区分较大的 $\phi$ 与\omterm{def:b2:time-series:unit-root}{单位根}。
+\end{model}
+
+\section{练习}\label{sec:b2:time-series:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:1}
+阅读开篇的图表。若你不知道这些随机游走是如何生成的，回归会给出什么提示？这一提示为何
+是错误的？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:2}
+由\omterm{def:b2:time-series:acf}{自相关函数}图，求出通货膨胀与失业率的一阶和第十二阶自相关，以及置信带。哪一个
+序列的持续性更强？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:3}
+某\omterm{def:b2:time-series:distributed-lag}{分布滞后模型}中 $\beta_0 = 0.4$，$\beta_1 = 0.3$，$\beta_2 = 0.2$，$\beta_3 = 0.1$。求\omterm{def:b2:time-series:dynamic-multiplier}{动态
+乘数}与长期乘数。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:time-series:4}
+股价能预测下一季度的 GDP。它是否为 GDP 的\omterm{def:b2:time-series:granger}{格兰杰成因}？它是否导致 GDP？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:5}
+对 $\phi = 0.5$、$c = 1$、$\sigma = 1$ 的 AR(1) 过程，求均值、方差、前三阶自相关，以及
+冲击的半衰期。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:6}
+根据失业率的 AR(1) 输出，求隐含均值和半衰期。将隐含均值与
+失业率的样本均值（5.9\%）相比较。两者的差距由什么解释？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:7}
+\textbf{(D)} 在该列表的预测回归中加入预测期的失业率，并重复
+上题的计算。\omterm{def:b2:time-series:rmse}{预测均方根误差}是否下降？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:8}
+为什么随机游走列表的差分回归按名义水平拒绝原假设，而
+水平回归却不拒绝？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:time-series:9}
+根据 HAC 输出，用每种标准误计算斜率的 $t$ 统计量。在
+5\% 水平下，哪一个结论改变，哪一个不变？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:10}
+对 MA(1) 过程 $y_t = \varepsilon_t + \theta\varepsilon_{t-1}$，推导其方差和自相关。哪个
+$\theta$ 值使一阶自相关最大？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:11}
+对从 $y_0 = 0$ 出发的随机游走，证明 $\operatorname{Var}(y_t) = t\sigma^2$，并
+证明 $y_t$ 与 $y_{t-k}$ 的相关系数为 $\sqrt{(t - k)/t}$。为什么这排除了平稳性？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:time-series:12}
+对已知 $c$、$\phi$ 和 $\sigma$ 的 AR(1) 过程，推导 $h$ 步预测 $E[y_{t+h} \mid y_t]$ 及其预测误差方差。
+随着 $h$ 增大，它们趋向于什么？
+\end{exercise}
+
+\section{问题：Brenland 的通货膨胀}\label{sec:b2:time-series:problem}
+
+\begin{problem}[{周末问题——Brenland 的通货膨胀：增长率与自相关、AR(1)、单位根检验，
+以及两年期预测}]
+\label{pb:b2:time-series:1}
+Brenland 的消费者价格指数（2000--2025 年）载于该国国民账户中（\texttt{accounts}，列
+\texttt{cpi}，2015 = 100）。取年度通货膨胀率 $\pi_t = 100\ln(\mathit{CPI}_t/\mathit{CPI}_{t-1})$，取 2001--2025 年的数据。
+
+\medskip
+\noindent\textbf{第一部分——增长率与自相关。}
+\begin{enumerate}
+  \item 共有多少个 $\pi_t$ 的观测值？
+  \item 求通货膨胀率的均值与标准差。
+  \item 通货膨胀率在哪一年最高？最高为多少？
+  \item 求 2025 年的通货膨胀率。
+  \item 求一阶样本自相关。
+  \item 它是否落在\omterm{def:b2:time-series:white-noise}{白噪声}的 95\% 置信带之外？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——AR(1) 模型。}
+\begin{enumerate}[resume]
+  \item 用最小二乘法拟合 $\pi_t = c + \phi\pi_{t-1} + \varepsilon_t$，求 $c$ 和 $\phi$。
+  \item 求 $\phi$ 的标准误及其对零的 $t$ 统计量。
+  \item 求隐含均值，并与样本均值进行比较。
+  \item 求通货膨胀冲击的半衰期。
+  \item 求残差的标准差。
+  \item AR(1) 模型对 2022 年的飙升有何解释？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——\omterm{def:b2:time-series:unit-root}{单位根}检验。}
+\begin{enumerate}[resume]
+  \item 写出含常数项、不含滞后项的 Dickey--Fuller 回归。
+  \item 求该统计量。
+  \item 求本样本在 5\% 水平下的临界值。
+  \item 在 5\% 水平下是否拒绝\omterm{def:b2:time-series:unit-root}{单位根}？在 10\% 水平下呢？
+  \item $\hat\phi = 0.48$ 怎么会无法拒绝 $\phi = 1$？
+  \item 这对第四部分意味着什么？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——预测及其区间。}
+\begin{enumerate}[resume]
+  \item 预测 2026 年的通货膨胀率。
+  \item 预测 2027 年的通货膨胀率。
+  \item 求每个预测的标准误，忽略 $c$ 和 $\phi$ 的不确定性。
+  \item 求 2027 年的 95\% 区间。
+  \item 为什么 2027 年的区间比 2026 年的更宽？它趋向于多大的宽度？
+  \item 随机游走预测给出的 2027 年预测值是多少？
+  \item 请陈述结论：AR(1) 的持续性、通货膨胀冲击的半衰期，以及两年期预测及其
+  区间。
+\end{enumerate}
+\end{problem}

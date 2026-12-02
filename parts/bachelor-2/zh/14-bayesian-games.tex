@@ -1,0 +1,453 @@
+\chapter{不完全信息博弈}\label{ch:b2:bayesian-games}
+
+在密封投标拍卖中，每个竞标者都知道标的物对自己值多少，却不知道它对
+其他人值多少。博弈论预测，在一级价格拍卖中，竞标者应报出其价值的多少比例，
+此时胜者支付自己的报价：若价值在零与某个最大值之间均匀分布，则面对两个对手的竞标者
+应报其价值的三分之二，面对五个对手的则应报六分之五。图中将该预测与
+十八名受试者在实验室中的报价作了比较。
+
+\begin{openingchart}{十八名受试者在实验室一级价格拍卖中每单位价值的拟合报价，
+  价值在 0 与 30 美元之间均匀分布，分别与 2 个和 5 个对手竞标。
+  图中虚线为风险中性均衡的预测值，即 2/3 与 5/6。}{Bajari 与 Horta\c{c}su (2003)，表~1，
+  基于 Dyer、Kagel 与 Levin (1989) 的实验}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xmin=0.3, xmax=18.7, ymin=0.6, ymax=1.0, xlabel={受试者},
+    ylabel={每美元价值的报价}, xtick={1,3,...,17}, width=0.85\linewidth, height=0.45\linewidth,
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2,
+    /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=subject, y=slope3]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[only marks, mark=square*, mark size=1.8pt, omThm] table[x=subject, y=slope6]
+    {figdata/bachelor-2/14-bayesian-games/out/bids.csv};
+  \addplot[omDef, dashed, domain=0.3:18.7, samples=2, forget plot] {2/3};
+  \addplot[omThm, dashed, domain=0.3:18.7, samples=2, forget plot] {5/6};
+  \legend{3 名竞标者, 6 名竞标者}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:bh2003-design, b2:bh2003-t1
+% figdata: bids_summary (above3 18, above6 14, at6 1, below6 3, mean3 0.811, mean6 0.867)
+面对两个对手时，十八名受试者的报价全部高于预测：平均每美元价值报价 81 美分，
+而预测值为 67 美分。面对五个对手时，报价如预期那样上升，并且更接近预测：十四名受试者的报价高于 5/6，
+一名恰为 5/6，三名低于 5/6，平均为 87 美分。
+
+到目前为止，每位参与人都知道其他人的收益。竞标者则并非如此；企业也不知道
+对手的成本，雇主也不知道求职者的能力。本章将\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}推广到参与人持有
+私人信息的博弈，将其应用于拍卖，并说明一位竞标者若不考虑获胜所揭示的信息，
+往往会为此后悔。
+
+\begin{recall}
+回顾\cref{ch:b2:static-games,ch:b2:dynamic-games}：\omterm{def:b2:static-games:nash-equilibrium}{纳什均衡}、占优与\omterm{def:b2:dynamic-games:spe}{子博弈完美均衡}。
+回顾\cref{ch:b2:expected-utility}：期望效用与\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}；回顾第~1~册：
+古诺竞争。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b2:bayesian-games:symbols}
+$\theta_i$ 为参与人 $i$ 的类型，$p(\cdot)$ 为概率。在拍卖中，$n$ 为竞标者人数，$v_i$ 为竞标者 $i$ 的价值，$b_i$
+为其报价，$r$ 为\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}。在公共价值模型中，$V$ 为公共价值，$s_i = V + \varepsilon_i$
+为竞标者 $i$ 的信号，$\bar\varepsilon$ 为可能的最大误差。
+\end{notation}
+
+\section{类型与信念}\label{sec:b2:bayesian-games:types}
+
+\begin{definition}[类型]\label{def:b2:bayesian-games:type}
+参与人的\emph{类型（参与人的）}\index{类型（参与人的）}是其在选择时所持有的私人信息：其
+对某件物品的价值、其成本、其能力。其收益可能取决于自身的类型以及他人的类型。
+\end{definition}
+
+\begin{definition}[共同先验]\label{def:b2:bayesian-games:common-prior}
+若类型组合取自一个所有参与人均知道的概率分布，则参与人共享\emph{共同先验}\index{共同先验}。
+各参与人随后将该分布以自身类型为条件，
+形成对他人类型的信念。
+\end{definition}
+
+\begin{definition}[贝叶斯博弈]\label{def:b2:bayesian-games:bayesian-game}
+\emph{贝叶斯博弈}\index{贝叶斯博弈}由参与人、各参与人的行动、可能的类型以及一个
+关于类型组合的\omterm{def:b2:bayesian-games:common-prior}{共同先验}，和依赖于行动与类型的收益构成。策略是一个函数，它为参与人的
+每一类型指定一个行动。
+\end{definition}
+
+条件化运用贝叶斯法则：$A$ 在 $B$ 发生时的概率为 $p(A \mid B) = p(B \mid A)\,p(A)/p(B)$。若 30\% 的渔场
+是富饶的，一项调查对 80\% 的富饶渔场和 20\% 的贫瘠渔场报告“富饶”，
+则“富饶”的报告使某渔场为富饶的概率提高到 $0.24/(0.24 + 0.14) = 0.63$
+（见\cref{exo:b2:bayesian-games:7}）。当类型相互独立时（本章大部分内容如此），参与人自身的类型
+并不能提供关于他人类型的任何信息，其信念就是先验本身。
+
+\section{贝叶斯纳什均衡}\label{sec:b2:bayesian-games:bne}
+
+\begin{definition}[贝叶斯纳什均衡]\label{def:b2:bayesian-games:bne}
+\emph{贝叶斯纳什均衡}\index{贝叶斯纳什均衡}是一个\omterm{def:b2:static-games:profile}{策略组合}，其中每个参与人的
+每一类型都选择一个使其期望收益最大化的行动，所依据的是其对他人类型的
+信念以及他人的策略。
+\end{definition}
+
+关键一步在于，参与人必须预测其对手每一类型会如何行动，因为其并不知道自己
+面对的是哪一类型。设两家企业进行数量竞争，需求为 $p = 12 - Q$，企业 1 的单位成本为 2，
+且为双方所知。企业 2 的成本为 4 或 2，二者概率各为一半，只有企业 2 知道其成本。高成本的
+企业 2 的\omterm{def:b2:static-games:best-response}{最优反应}为 $q_2^H = (12 - 4 - q_1)/2$，低成本的为 $q_2^L = (12 - 2 - q_1)/2$。企业 1 对企业 2 的
+\emph{期望}产量做出\omterm{def:b2:static-games:best-response}{最优反应}，$q_1 = (12 - 2 - \tfrac12 q_2^H - \tfrac12 q_2^L)/2$。解这三个方程，
+\[
+q_1 = 3.667, \qquad q_2^H = 2.167, \qquad q_2^L = 3.167.
+\]
+在完全信息下，高成本企业 2 面对产量为 4 的企业 1 时会生产 2；这里它生产得更多，
+因为企业 1 不确定对手类型，其产量少于面对已知高成本对手时的产量。低成本的企业 2 的产量
+低于其完全信息下的产量 3.333，原因则相反。
+
+\section{具有私人价值的拍卖}\label{sec:b2:bayesian-games:auctions}
+
+\begin{definition}[独立私人价值]\label{def:b2:bayesian-games:private-values}
+在具有\emph{独立私人价值}\index{独立私人价值}的拍卖中，每个竞标者对标的物的价值
+即为其类型，仅为其本人所知，独立抽自一个所有竞标者都知道的分布，
+且不受其他人所知信息的影响。
+\end{definition}
+
+\begin{definition}[一级价格密封拍卖]\label{def:b2:bayesian-games:first-price}
+在\emph{一级价格密封拍卖}\index{一级价格密封拍卖}中，每个竞标者提交一个
+报价，而不看他人的报价；出价最高者获胜，并支付自己的报价。
+\end{definition}
+
+\begin{definition}[二级价格密封拍卖]\label{def:b2:bayesian-games:second-price}
+在\emph{二级价格密封拍卖}\index{二级价格密封拍卖}中，每个竞标者提交一个
+报价，而不看他人的报价；出价最高者获胜，并支付次高的报价。
+\end{definition}
+
+\begin{proposition}[按自身估值出价]\label{prop:b2:bayesian-games:truthful}
+在私人价值的\omterm{def:b2:bayesian-games:second-price}{二级价格密封拍卖}中，按自身估值出价是弱占优策略。
+\end{proposition}
+
+\begin{proof}
+固定其他人的报价，设 $m$ 为其中最高者。估值为 $v$ 且报价为 $v$ 的竞标者，在 $v > m$ 时获胜，收益为 $v
+- m > 0$；否则失败，收益为 0。报价 $b > v$ 仅在 $v < m < b$ 时改变结果：她此时获胜，收益为
+$v - m < 0$。报价 $b < v$ 仅在 $b < m < v$ 时改变结果：她此时失败，失去了 $v - m > 0$ 的收益。她的报价决定她是否
+获胜，而从不决定她支付多少，因此没有其他报价能优于 $v$，而每一个其他报价在他人的某些报价下都更差。
+\end{proof}
+
+在一级价格拍卖中，按自身估值出价只能保证零收益，因此竞标者会压低报价。设估值
+在 $[0, 1]$ 上均匀分布，假设其他人报出其估值的固定份额 $k$。估值为 $v$、报价为 $b$ 的竞标者击败
+一个对手的概率为 $p(k v_j < b) = b/k$，击败全部 $n - 1$ 个对手的概率为 $(b/k)^{n-1}$。她要最大化 $(v - b)(b/k)^{n-1}$。
+一阶条件 $(n - 1)(v - b) = b$ 给出 $b = (n - 1)v/n$，这正是所设的形式，其中 $k = (n - 1)/n$。
+
+\begin{proposition}[均匀估值下的一级价格报价]\label{prop:b2:bayesian-games:first-price-bids}
+在一级价格拍卖中，$n$ 个风险中性的竞标者的估值相互独立且在 $[0, 1]$ 上均匀分布，每人报价
+$b(v) = (n - 1)v/n$ 构成一个\omterm{def:b2:bayesian-games:bne}{贝叶斯纳什均衡}。
+\end{proposition}
+
+\begin{proof}
+给定其他人的策略，推导表明，$(n - 1)v/n$ 使竞标者的期望收益在
+$[0, k]$ 内的报价中达到最大：目标函数在 $b = 0$ 与 $b = v$ 处为零，二者之间先升后降。高于 $k$ 的报价，即任一
+对手所出的最高报价，必然获胜，但低于 $k$ 的报价也必然获胜且支付更少。因此没有任何类型能通过偏离而获益。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=1.05, ymin=0, ymax=1.05, width=0.5\linewidth,
+    height=0.5\linewidth, xlabel={估值 $v$}, ylabel={报价}, xtick={0,0.5,1}, ytick={0,0.5,1},
+    legend style={at={(1.05,0.5)}, anchor=west}]
+  \addplot[black, thick, domain=0:1, samples=2] {x};
+  \addplot[omDef, thick, domain=0:1, samples=2] {x/2};
+  \addplot[omThm, thick, dashed, domain=0:1, samples=2] {2*x/3};
+  \addplot[omMeth, thick, dashdotted, domain=0:1, samples=2] {5*x/6};
+  \legend{二级价格（任意 $n$）, 一级价格 $n = 2$, 一级价格 $n = 3$, 一级价格 $n = 6$}
+\end{axis}
+\end{tikzpicture}
+
+{\small 估值在 $[0, 1]$ 上均匀分布时的均衡报价。在二级价格拍卖中，每个竞标者报出自己的估值。在
+一级价格拍卖中，她报出估值的 $(n - 1)/n$：对手越多，她压低报价的幅度越小，因为其中最高者
+很可能接近她的估值。}
+\end{omfigure}
+
+厌恶风险的竞标者压低报价的幅度较小：较高的报价会降低她获胜时的收益，但会使获胜的可能性增大，
+而她看重这种确定性。在\omterm{def:b2:expected-utility:crra}{相对风险厌恶不变}且系数为 $r$ 时，均衡报价变为 $(n - 1)v/(n - r)$
+（巴贾里与霍尔塔奇苏，2003 年；沿用考克斯、史密斯与沃克，1988 年），因此报价对估值的实测斜率可揭示 $r$。
+开篇图中的斜率即由此估计得出。
+
+\section{收益等价}\label{sec:b2:bayesian-games:revenue}
+
+卖方应当选择哪种拍卖形式？在一级价格拍卖中，获胜者支付自己压低后的报价；在
+二级价格拍卖中，她支付的是对手未压低的报价。两种效应相互抵消。
+
+\begin{definition}[收益等价定理]\label{def:b2:bayesian-games:revenue-equivalence}
+\emph{收益等价定理}\index{收益等价定理}是指这样一个结论：在风险中性
+的竞标者，其估值为同一分布的独立抽取，凡是使估值最高的竞标者获胜、
+且使估值最低的竞标者期望支付为零的拍卖形式，都给卖方带来相同的
+期望收益。
+\end{definition}
+
+\begin{theorem}[收益等价]\label{thm:b2:bayesian-games:revenue}
+在定义的假设下，\omterm{def:b2:bayesian-games:first-price}{一级价格密封拍卖}与\omterm{def:b2:bayesian-games:second-price}{二级价格密封拍卖}给出相同的期望
+收益，满足这些假设的其他拍卖形式亦然。
+\end{theorem}
+
+\admitted
+
+证明见第三年级分册。对于均匀估值，两种收益可直接算出。其中
+$n$ 个在 $[0, 1]$ 上均匀分布的估值中，最高者的期望为 $n/(n + 1)$，次高者的期望为 $(n - 1)/(n + 1)$。一级价格拍卖的收益为
+获胜者的报价，即最高估值的 $(n - 1)/n$ 倍，其期望为 $(n - 1)/(n + 1)$；二级价格拍卖的收益为
+次高估值，同样为 $(n - 1)/(n + 1)$（见\cref{exo:b2:bayesian-games:11}）。该程序通过模拟检验这一结论，并加入
+厌恶风险的竞标者。
+
+\omcode{code/bachelor-2/14-bayesian-games/listings/auctions.py}{1}{19}{一级价格与二级价格拍卖的
+收益，模拟时估值在 0 与 1 之间均匀分布。}\label{lst:b2:bayesian-games:auctions}
+
+\omoutput{code/bachelor-2/14-bayesian-games/outputs/auctions.txt}{期望收益相等；一级价格拍卖的
+收益波动较小，竞标者厌恶风险时收益上升。}\label{out:b2:bayesian-games:auctions}
+
+% code: listings/auctions.py
+两种形式的平均收益相同，但对卖方而言风险并不相同：一级价格拍卖的收益
+波动约为一半，因为它只取决于一个估值，以及随估值上升而减小的压低幅度。\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}
+打破了这一等价关系：它提高了一级价格拍卖中的报价，而在二级价格拍卖中按自身估值出价仍是最优的，
+因此一级价格拍卖的收益更高。
+
+\begin{model}{独立私人价值拍卖}
+\assumes 风险中性的竞标者，估值独立地抽自已知分布，竞标者采取均衡策略。
+\predicts 二级价格拍卖中按自身估值出价；估值均匀分布时，一级价格拍卖中的报价为 $(n - 1)v/n$；
+期望收益相等。
+\tested 实验室拍卖，估值由实验者指定（戴尔、卡格尔与莱文，1989 年，经巴贾里与霍尔塔
+奇苏，2003 年分析）。
+\breaks 一级价格拍卖中的报价高于预测，多数出现在竞标者较少时，这可以由\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}解释；
+在公共价值情形下，获胜报价高于标的物的价值（\omterm{def:b2:bayesian-games:winners-curse}{赢者诅咒}）。
+\end{model}
+
+\begin{record}[报价高于预测]
+% ledger: b2:bh2003-design, b2:bh2003-t1
+在戴尔、卡格尔与莱文（1989 年）的实验中，三组商科学生（每组六人）为一件标的物出价，该标的物
+对每人的价值在 0 至 30 美元之间随机抽取。每人提交两个报价，一个用于 3 个竞标者的拍卖，
+另一个用于 6 个竞标者的拍卖，由掷硬币决定用哪一个。报价高于风险中性的预测：平均而言，
+按绝对值计，3 个竞标者时高出 2.55 美元，6 个竞标者时高出 0.94 美元。要解释 3 个竞标者时的报价，所需的\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}估计值
+接近 0.5，与其他拍卖实验一致，但 6 个竞标者时的报价意味着同一批
+人的\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}要小得多，这一点仅凭\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}无法解释（巴贾里与霍尔塔奇苏，2003 年）。
+\end{record}
+
+\section{公共价值与赢者诅咒}\label{sec:b2:bayesian-games:common}
+
+\begin{definition}[公共价值拍卖]\label{def:b2:bayesian-games:common-value}
+在\emph{公共价值拍卖}\index{公共价值拍卖}中，标的物对每位竞标者的价值相同，均为 $V$，
+但没有竞标者知道 $V$；每人持有一个与之相关的私人信号，例如对某地块地下石油储量的估计。
+\end{definition}
+
+设竞标者 $i$ 的信号为 $s_i = V + \varepsilon_i$，误差 $\varepsilon_i$ 相互独立，且在 $[-\bar\varepsilon, \bar\varepsilon]$ 上服从均匀分布。单独来看，
+一个信号是无偏的：给定 $s_i$ 时的期望值即为 $s_i$。但以最高报价获胜的竞标者，
+若大家报价方式一致，她所持有的便是最高信号，即误差最大的那一个。这 $n$ 个此类误差中最大者的期望为
+$\bar\varepsilon\,(n - 1)/(n + 1)$（见\cref{exo:b2:bayesian-games:12}），因此
+\[
+E[V \mid s_i = s \text{ 且 } s_i \text{ 为最高}] = s - \bar\varepsilon\,\frac{n - 1}{n + 1}.
+\]
+
+\begin{definition}[赢者诅咒]\label{def:b2:bayesian-games:winners-curse}
+\emph{赢者诅咒}\index{赢者诅咒}是指\omterm{def:b2:bayesian-games:common-value}{公共价值拍卖}的获胜者往往
+高估了标的物的价值，从而支付的价格超过其真实价值，这种情况出现在竞标者
+没有考虑到获胜本身所揭示的信息的时候。
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, xmin=0.5, xmax=12.5, ymin=0, ymax=1, width=0.6\linewidth, height=0.4\linewidth,
+    xlabel={竞标者人数 $n$}, ylabel={修正量，占 $\bar\varepsilon$ 的份额}, xtick={1,2,4,6,8,10,12}]
+  \addplot[omDef, thick, mark=*, mark size=1.6pt, samples at={1,...,12}] {(x - 1)/(x + 1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small 公共价值标的物的期望价值低于获胜者信号的差额，占
+最大可能误差的份额。仅有一名竞标者时，获胜并不揭示任何信息；竞标者越多，获胜者越可能持有一个
+远高于真实价值的信号。}
+\end{omfigure}
+
+理性的竞标者报价时仿佛自己的信号最高，这会压低报价，竞争对手越多，压低越明显。在
+私人价值拍卖中，竞争对手越多意味着报价越接近自身价值；在\omterm{def:b2:bayesian-games:common-value}{公共价值拍卖}中，
+竞争对手越多也意味着获胜越是坏消息。
+
+\begin{record}[石油租约与赢者诅咒]
+% ledger: b2:thaler1988-oil, b2:thaler1988-jar
+1971 年，一家石油公司的工程师认为，海上石油租约的获胜者收益很差，因为他们是
+最严重高估石油储量的竞标者（卡彭、克拉普与坎贝尔，1971 年）。他们报出的报价差异极大：
+1969 年阿拉斯加北坡地块的拍卖中，获胜报价合计 9 亿美元，次高报价合计 3.7 亿
+美元，获胜报价至少为次高报价两倍的地块占 77\%。之后一项针对墨西哥湾租约的研究发现，
+在经常投标的 18 家企业或财团中，有 12 家若将所有报价按比例调低，本可获得更多收益，
+中位数最优调整系数为 0.68（亨德里克斯、波特与布德罗，1987 年）。在一次课堂实验中，装满硬币的罐子
+价值 8 美元，竞标者事先并不知情，共拍卖了 48 次：竞标者对价值的平均估计为 5.13 美元，但
+平均获胜报价为 10.01 美元，获胜者因此亏损 2.01 美元（巴泽曼与萨缪尔森，1983 年）。三项研究的内容均如
+塞勒（1988 年）所总结。
+\end{record}
+
+\section{初识精炼贝叶斯均衡}\label{sec:b2:bayesian-games:pbe}
+
+当掌握私人信息的参与人先行动时，其他人可以从她的行动中获知信息。考虑一名求职者，
+其类型为高能力或低能力，概率各为二分之一，且她自己知道属于哪一类。她可以选择是否获取证书，
+证书的成本对高能力者为 1，对低能力者为 3。雇主只能看到她是否持有证书，而无法看到她的类型，并
+以 2 的工资雇用她或拒绝她。雇用高能力求职者对雇主的价值为 1，雇用低能力者为 $-1$，拒绝则为
+0。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, draw, fill=white, inner sep=1.6pt] (N) at (0,0) {};
+  \node[anchor=east] at (-0.15,0) {自然};
+  \node[circle, fill=black, inner sep=1.4pt] (G) at (0,1.6) {};
+  \node[circle, fill=black, inner sep=1.4pt] (P) at (0,-1.6) {};
+  \draw[thick] (N) -- node[right] {高能力，$\tfrac12$} (G);
+  \draw[thick] (N) -- node[right] {低能力，$\tfrac12$} (P);
+  \node[above] at (G.north) {求职者};
+  \node[below] at (P.south) {求职者};
+  \foreach \nm/\x/\y in {GC/-3.4/1.6, PC/-3.4/-1.6, GN/3.4/1.6, PN/3.4/-1.6}
+    \node[circle, fill=black, inner sep=1.4pt] (\nm) at (\x,\y) {};
+  \draw[thick] (G) -- node[pos=0.6, above] {证书} (GC);
+  \draw[thick] (P) -- node[pos=0.6, below] {证书} (PC);
+  \draw[thick] (G) -- node[pos=0.6, above] {不获取} (GN);
+  \draw[thick] (P) -- node[pos=0.6, below] {不获取} (PN);
+  \draw[densely dashed] (GC) -- (PC);
+  \draw[densely dashed] (GN) -- (PN);
+  \node[anchor=west] at (-3.3,0) {雇主};
+  \node[anchor=east] at (3.3,0) {雇主};
+  \node[anchor=north west] at (-3.3,1.5) {$[\mu]$};
+  \node[anchor=south west] at (-3.3,-1.5) {$[1 - \mu]$};
+  \node[anchor=north east] at (3.3,1.5) {$[\mu']$};
+  \node[anchor=south east] at (3.3,-1.5) {$[1 - \mu']$};
+  \foreach \nm/\dx/\hy/\ry/\hp/\rp/\side in {
+      GC/-1.5/2.4/0.8/{$(1, 1)$}/{$(-1, 0)$}/east, PC/-1.5/-0.8/-2.4/{$(-1, -1)$}/{$(-3, 0)$}/east,
+      GN/1.5/2.4/0.8/{$(2, 1)$}/{$(0, 0)$}/west, PN/1.5/-0.8/-2.4/{$(2, -1)$}/{$(0, 0)$}/west} {
+    \path (\nm) ++(\dx,0) coordinate (end);
+    \draw[thick] (\nm) -- node[above, sloped] {雇用} (end |- 0,\hy) node[anchor=\side] {\hp};
+    \draw[thick] (\nm) -- node[below, sloped] {拒绝} (end |- 0,\ry) node[anchor=\side] {\rp};
+  }
+\end{tikzpicture}
+
+{\small 证书博弈。自然抽取求职者的类型；她选择获取证书或不获取；雇主只能看到
+这一选择，并决定雇用或拒绝。虚线连接的是雇主无法区分的节点，雇主认为求职者为高能力者的信念分别为 $\mu$
+和 $\mu'$。收益依次为求职者与雇主的收益。}
+\end{omfigure}
+
+\begin{definition}[精炼贝叶斯均衡]\label{def:b2:bayesian-games:pbe}
+在参与人能观察到部分行动、却不知道他人类型的博弈中，\emph{精炼贝叶斯均衡}\index{精炼贝叶斯均衡}是
+一组策略连同在每个参与人不知道他人类型而需行动的每一点上的信念，
+使得每个参与人的行动在其信念与他人策略给定时都是最优的，
+且凡贝叶斯法则适用之处，信念均由策略按贝叶斯法则推出。
+\end{definition}
+
+在一个均衡中，高能力求职者获取证书，低能力者则不获取。贝叶斯法则于是给出
+雇主的信念 $\mu = 1$ 与 $\mu' = 0$，因此她对持证者雇用（1 优于 0），对未持证者拒绝。各类型都满意：
+高能力求职者持证时收益为 $2 - 1 = 1$，不持证时为 0，低能力求职者
+持证时为 $2 - 3 = -1$，不持证时为 0。证书把两类区分开来，却未传递任何信息。
+
+另有一个均衡。两种类型都不获取证书，雇主相信 $\mu' = \tfrac12$，于是预期雇用的
+收益为 $\tfrac12 - \tfrac12 = 0$，因而选择拒绝。证书从未出现，因此贝叶斯法则对 $\mu$ 没有规定；
+若雇主相信持证的求职者是低能力者的概率超过二分之一，她也会拒绝此人，并且
+没有求职者有理由去获取证书。从未被采取的行动所对应的信念，同样可以维持均衡，
+而在\cref{ch:b2:signalling-and-screening}中的信号传递模型重新讨论了哪些信念是合理的。
+
+\section{练习}\label{sec:b2:bayesian-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:1}
+三名竞标者的估值分别为 30、50 和 80，参加一个二级价格拍卖。谁获胜，获胜者支付多少？若他们的
+估值服从 $[0, 100]$ 上的均匀分布，则在一级价格拍卖的
+均衡中每人各出价多少？谁以何价格获胜？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:2}
+阅读开篇图表。十八名受试者中，三名竞标者时有多少人的出价高于风险中性的预测？
+六名竞标者时呢？两种情形下，每美元估值的平均出价各是多少？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:3}
+先预测，再计算：估值在 $[0, 1]$ 上均匀分布、竞标者为 2 人时，一级价格拍卖的期望收益，以及 10 人时的期望收益。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:bayesian-games:4}
+哪种实验结果会推翻“竞标者在二级价格拍卖中按其估值出价”这一预测？
+哪种结果会在出价不等于估值的情况下仍使该预测成立？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:5}
+设企业 2 成本较高的概率为 0.25，重做\cref{sec:b2:bayesian-games:bne}中的古诺例子。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:6}
+举例说明：在一级价格拍卖中，按自身估值出价并不是占优策略。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:7}
+30\%的渔场是富饶的。一项调查将富饶渔场报告为“富饶”的比例定为 80\%，
+贫瘠渔场报告为“富饶”的比例为 20\%。被报告为“富饶”的渔场实际富饶的概率是多少？被报告为“贫瘠”的呢？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:8}
+在记录框中的罐子实验里，获胜者的平均亏损是多少？竞标者对价值的估计
+平均偏低，为何获胜者仍然支付过多？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:bayesian-games:9}
+在\omterm{def:b2:expected-utility:crra}{相对风险厌恶不变}的情形下，设参数为 $r$，一级价格出价为 $(n - 1)v/(n - r)$。求三名
+竞标者、$r = 0.5$ 时每单位估值的出价。三名竞标者时，何种 $r$ 可以解释 0.75 的斜率？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:10}
+假设出价函数为线性，求估值在 $[0, \bar v]$ 上均匀分布、$n$ 名竞标者时的一级价格均衡，
+并证明任何类型都不能通过任何偏离而获益。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:11}
+证明：在 $n$ 个独立且在 $[0, 1]$ 上均匀分布的估值中，最大者的期望为 $n/(n + 1)$，次大者的期望为 $(n -
+1)/(n + 1)$，并由此推出两种拍卖形式的期望收益均为 $(n - 1)/(n + 1)$。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:bayesian-games:12}
+证明：在 $n$ 个独立且服从 $[-\bar\varepsilon, \bar\varepsilon]$ 上均匀分布的误差中，最大者的期望为 $\bar\varepsilon(n - 1)/(n + 1)$。
+\end{exercise}
+
+\section{问题：Brenland 的渔业许可证拍卖}\label{sec:b2:bayesian-games:problem}
+
+\begin{problem}[{周末问题——虚构经济体 Brenland 的渔业管理局将一份为期一年的
+许可证拍卖给四家渔业企业：企业应如何出价、哪种形式收益更多，以及当
+许可证对所有企业价值相同时，企业应如何出价}]
+\label{pb:b2:bayesian-games:1}
+每家企业对许可证的估值为私人信息，并在 0 至 800 千 dalen 之间服从均匀分布。企业
+为风险中性，除非另有说明。金额以千 dalen 为单位。
+
+\medskip
+\noindent\textbf{第一部分——估值与类型。}
+\begin{enumerate}
+  \item 在本次拍卖中，企业的类型是什么？
+  \item 某一家企业估值最高的概率是多少？
+  \item 四家企业中最高估值的期望是多少？
+  \item 次高估值的期望是多少？
+  \item 估值为 600 的企业估值最高的概率是多少？
+  \item 为什么这是一个私人价值拍卖？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——一级价格拍卖。}
+\begin{enumerate}[resume]
+  \item 求均衡出价函数。
+  \item 估值为 600 的企业出价多少？
+  \item 其期望收益是多少？
+  \item 管理局的期望收益是多少？
+  \item 若所有企业的\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}为 $r = 0.5$，估值为 600 的企业会出价多少？
+  \item 为什么没有企业按其估值出价？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——二级价格拍卖。}
+\begin{enumerate}[resume]
+  \item 每家企业应出价多少？
+  \item 管理局的期望收益是多少？
+  \item 估值为 600 的企业的期望收益是多少？
+  \item 一级价格拍卖中收益的标准差为 98，二级价格拍卖中则为 160。
+    一个厌恶风险的管理局会偏好哪种形式？
+  \item 若企业厌恶风险，哪种形式的收益更高？
+  \item 哪种形式企业更容易出价，这一点为何可能很重要？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——公共价值。}现在，该许可证使企业可以进入一处渔场，其渔获对每家企业的价值
+相同，均为 $V$。每家企业的调查给出信号 $s_i = V + \varepsilon_i$，误差相互独立，且在
+$-100$ 与 $100$ 之间均匀分布。
+\begin{enumerate}[resume]
+  \item 某企业的信号为 500，其对许可证的期望价值是多少？
+  \item 若其信号恰好为四个信号中的最高者，其期望价值是多少？
+  \item 某企业在二级价格拍卖中把自己的信号当作价值出价。若它以最高信号获胜，
+    与按修正后出价相比，它预期亏损多少？
+  \item 当有八名竞标者时，企业应将其估计值下调多少？
+  \item 为什么修正量随竞标者人数增加而增大？
+  \item 陈述结论：私人价值时两种形式的期望收益，以及
+    在公共价值、四名竞标者时对朴素出价的修正。
+\end{enumerate}
+\end{problem}

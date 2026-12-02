@@ -1,0 +1,565 @@
+\chapter{तुलनात्मक स्थैतिकी}\label{ch:b1:comparative-statics}
+
+सरकार एक लीटर ईंधन पर कर दस सेंट बढ़ा देती है। नई कीमत पर कोई भी
+टंकी भरने से पहले एक मंत्रालय जानना चाहता है कि पंप की
+कीमत कितनी बढ़ेगी, कितना कम ईंधन बिकेगा और कर से कितना राजस्व जुटेगा।
+एक मॉडल पुराने कर के लिए \omterm{def:b1:models-and-data:equilibrium}{संतुलन} देता है; प्रश्न यह है कि
+कर बदलने पर \omterm{def:b1:models-and-data:equilibrium}{संतुलन} कैसे खिसकता है। यह प्रश्न, जो इस पुस्तक के
+हर मॉडल से पूछा जा सकता है, \omterm{def:b1:comparative-statics:comparative-statics}{तुलनात्मक स्थैतिकी} है। यह अध्याय इसके
+तीन उपकरण देता है: जिस समाधान को वह हल करने वाले समीकरण से पाया गया हो, उसका अवकलज,
+लघुगणकों के अवकलज के रूप में लोच, और \omterm{thm:b1:comparative-statics:envelope}{लिफ़ाफ़ा प्रमेय},
+जो बताता है कि प्राप्त हो सकने वाला सर्वोत्तम मान
+समस्या को फिर से हल किए बिना कैसे खिसकता है।
+
+\begin{openingchart}{प्रति व्यक्ति ऊर्जा उपयोग बनाम प्रति व्यक्ति जीडीपी, 183 देश,
+2019, दोनों लघुगणकीय अक्षों पर, लघुगणकों पर खींची गई न्यूनतम-वर्ग रेखा के साथ।
+इसकी ढलान, 1.25, चार्ट से पढ़ी गई एक लोच है।}{U.S. Energy
+Information Administration, प्रति व्यक्ति ऊर्जा उपभोग (मिलियन ब्रिटिश
+थर्मल यूनिट); विश्व बैंक, World Development Indicators, प्रति व्यक्ति जीडीपी
+क्रय-शक्ति समता पर, स्थिर 2021 अंतरराष्ट्रीय डॉलर}
+% figdata: energy_income_stats (slope 1.25, n 183)
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={प्रति व्यक्ति जीडीपी (डॉलर, लघुगणकीय अक्ष)},
+  ylabel={प्रति व्यक्ति ऊर्जा उपयोग (मिलियन Btu)}, xmin=500, xmax=200000,
+  ymin=0.1, ymax=1000, height=0.55\linewidth]
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_2019.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_2019.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+लघुगणकीय अक्षों पर 183 देशों का समूह एक सीधी
+रेखा के लगभग समीप है: दोनों लघुगणकों का सहसंबंध $0.94$ है। % figdata: energy_income_stats
+इस रेखा की ढलान 1.25 है। % figdata: energy_income_stats
+\Cref{sec:b1:comparative-statics:elasticity} दिखाता है कि ऐसे चार्ट पर
+सीधी रेखा की ढलान एक लोच होती है: देशों के बीच, प्रति व्यक्ति आय में एक
+प्रतिशत अधिक वृद्धि के साथ प्रति व्यक्ति ऊर्जा उपयोग में 1.25 प्रतिशत अधिक
+वृद्धि होती है। भारत, \usd{7702} प्रति व्यक्ति पर, 21.85 मिलियन ब्रिटिश थर्मल
+यूनिट ऊर्जा प्रति व्यक्ति उपयोग करता था; संयुक्त राज्य अमेरिका, जो इससे नौ गुना धनी था, \usd{69121} पर,
+292.7 उपयोग करता था, यानी तेरह गुना। % figdata: energy_income_2019
+यह संख्या इस बारे में कुछ बताती है या नहीं कि एक देश का ऊर्जा उपयोग
+उसकी आय बदलने पर कैसे बदलेगा, यह प्रश्न इस बात का है कि चार्ट क्या पहचान सकता है,
+और अध्याय इस पर एक माप बॉक्स में लौटता है। इस अध्याय की मुख्य चिंता
+इसके उलट प्रकार की संख्या से है: एक मॉडल के समाधान की प्रतिक्रिया,
+जब कोई परिवर्तन जानबूझकर किया जाए, जैसे कोई कर।
+
+\begin{recall}
+माँग की कीमत लोच वह प्रतिशत परिवर्तन है जो माँगी गई मात्रा में होता है,
+उसे कीमत में प्रतिशत परिवर्तन से भाग दिया जाता है; माँग तब लोचदार होती है जब
+वह $-1$ से नीचे हो। चाप लोच और \omterm{def:b1:comparative-statics:point-elasticity}{बिंदु लोच} प्रतिशतों के आधार में भिन्न होती हैं।
+विक्रेताओं पर कर आपूर्ति को कर के बराबर ऊपर खिसकाता है; जब माँग आपूर्ति से
+कम लोचदार हो, तो क्रेता इसका बड़ा हिस्सा वहन करते हैं।
+\end{recall}
+
+\section{समाधान कैसे खिसकता है}\label{sec:b1:comparative-statics:moves}
+
+एक मॉडल जिसमें एक \omterm{def:b1:models-and-data:variables}{अंतर्जात चर} $x$ और एक \omterm{def:b1:models-and-data:variables}{बहिर्जात चर} या
+पैरामीटर $\theta$ हो, उसे एक समीकरण $F(x, \theta) = 0$ के रूप में लिखा जा सकता है,
+जिसका समाधान $x^*(\theta)$ है (\cref{def:b1:models-and-data:variables} देखिए)।
+
+\begin{definition}[तुलनात्मक स्थैतिकी]\label{def:b1:comparative-statics:comparative-statics}
+\index{तुलनात्मक स्थैतिकी}
+किसी मॉडल की \emph{तुलनात्मक स्थैतिकी} उसके समाधान के अवकलज होते हैं,
+जो उसके बहिर्जात चरों और पैरामीटरों के सापेक्ष लिए गए हैं,
+$\dd x^*/\dd\theta$: जब एक दिया हुआ चर बदलता है और बाकी स्थिर रखे जाते हैं,
+तो \omterm{def:b1:models-and-data:equilibrium}{संतुलन} या इष्टतम कैसे खिसकता है।
+\end{definition}
+
+\begin{proposition}[अंतर्निहित अवकलज]\label{prop:b1:comparative-statics:implicit}
+\index{अंतर्निहित अवकलज}\index{तुलनात्मक स्थैतिकी!अंतर्निहित अवकलज}
+मान लीजिए $F$ के सतत आंशिक अवकलज हैं, $x^*(\theta)$ एक
+अवकलनीय समाधान हो $F(x, \theta) = 0$ का, और
+$F_x(x^*, \theta) \neq 0$ हो। तब
+\[
+\frac{\dd x^*}{\dd\theta} = -\frac{F_\theta(x^*, \theta)}{F_x(x^*, \theta)} .
+\]
+\end{proposition}
+
+\begin{proof}
+$F(x^*(\theta), \theta) = 0$ सभी $\theta$ के लिए है। $\theta$ के सापेक्ष
+श्रृंखला नियम से अवकलन करने पर $F_x \,\dd x^*/\dd\theta + F_\theta = 0$ मिलता है, इसे
+$F_x \neq 0$ से भाग दीजिए।
+\end{proof}
+
+$x^*$ का अवकलनीय होना, जब $F_x \neq 0$ हो, फिर से
+अंतर्निहित फलन प्रमेय है, जिसे स्वीकार किया गया है। शर्त $F_x \neq 0$ मायने रखती है:
+जहाँ यह विफल होती है, वहाँ $\theta$ में एक छोटा परिवर्तन समाधान को
+छलांग लगाने या लुप्त होने पर विवश कर सकता है। यह \cref{prop:b1:constrained-optimisation:level-slope} का ही
+दूसरे रूप में है: वहाँ $\theta$ वह $x$ था और $x^*$ वह $y$ था।
+
+इसे ऐसे बाज़ार पर लागू कीजिए जिसमें विक्रेताओं से प्रति इकाई कर $\tau$ वसूला जाता है।
+क्रेता $p$ चुकाते हैं, विक्रेता $p - \tau$ रखते हैं, माँग $D(p)$ है और
+आपूर्ति $S(p - \tau)$ है। \omterm{def:b1:models-and-data:equilibrium}{संतुलन} कीमत समीकरण $F(p, \tau) = D(p) - S(p - \tau) =
+0$ को हल करती है, जिसमें $F_p = D'(p) - S'(p - \tau)$ और $F_\tau = S'(p - \tau)$ है।
+
+\begin{proposition}[प्रति इकाई कर का भार]\label{prop:b1:comparative-statics:incidence}
+\index{कर का भार}\index{पास-थ्रू}
+यदि $D' < 0$ और $S' > 0$ हों, तो क्रेताओं द्वारा चुकाई गई कीमत, विक्रेताओं द्वारा
+रखी गई कीमत और मात्रा कर के साथ इस प्रकार बदलती हैं
+\[
+\frac{\dd p}{\dd\tau} = \frac{S'}{S' - D'} \in (0, 1), \qquad
+\frac{\dd (p - \tau)}{\dd\tau} = \frac{D'}{S' - D'} \in (-1, 0), \qquad
+\frac{\dd q}{\dd\tau} = \frac{D' S'}{S' - D'} < 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+\cref{prop:b1:comparative-statics:implicit} से,
+$\dd p/\dd\tau = -S'/(D' - S') = S'/(S' - D')$; अंश और हर दोनों धनात्मक हैं
+और अंश छोटा है। 1 घटाने पर दूसरा
+व्यंजक मिलता है। मात्रा $q = D(p)$ है, इसलिए $\dd q/\dd\tau = D' \,\dd p/\dd\tau$।
+\end{proof}
+
+भिन्न $\dd p/\dd\tau$ कर का \emph{पारगमन} है: कर की प्रत्येक इकाई का वह
+भाग, जो खरीदारों द्वारा चुकाई जाने वाली कीमत में दिखता है।
+$D(p) = 100 - 2p$ और $S(p - \tau) = 3(p - \tau)$ लेने पर, $D' = -2$ और $S' = 3$ हैं, इसलिए
+पारगमन $3/5 = 0.6$ है, और कर की प्रति इकाई पर मात्रा
+$1.2$ इकाई घटती है। यहाँ मॉडल को सीधे हल किया जा सकता है, $p = 20 + 0.6\tau$ और
+$q = 60 - 1.2\tau$ है, और अवकलज मेल खाते हैं; प्रतिज्ञप्ति
+उन्हें तब देती है जब ऐसा संभव न हो।
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, name=left, xlabel={मात्रा}, ylabel={कीमत},
+  xmin=0, xmax=80, ymin=0, ymax=50, width=0.48\linewidth, height=0.42\linewidth,
+  title={\small अधिक लोचदार माँग}, samples=2]
+  \addplot[demand, domain=0:80] {50 - x/2};
+  \addplot[supply, domain=0:80] {x/3};
+  \addplot[supply, shifted, domain=0:80] {x/3 + 5};
+  \addplot[only marks, mark=*, black] coordinates {(60,20) (54,23)};
+  \addplot[guide] coordinates {(0,23) (54,23) (54,0)};
+  \addplot[guide] coordinates {(0,20) (60,20) (60,0)};
+\end{axis}
+\begin{axis}[omrecord, grid=none, at={(left.east)}, anchor=west, xshift=12mm,
+  xlabel={मात्रा}, xmin=0, xmax=80, ymin=0, ymax=50, width=0.48\linewidth,
+  height=0.42\linewidth, title={\small कम लोचदार माँग}, samples=2]
+  \addplot[demand, domain=30:70] {140 - 2*x};
+  \addplot[supply, domain=0:80] {x/3};
+  \addplot[supply, shifted, domain=0:80] {x/3 + 5};
+  \addplot[only marks, mark=*, black] coordinates {(60,20) (57.857,24.286)};
+  \addplot[guide] coordinates {(0,24.286) (57.857,24.286)};
+  \addplot[guide] coordinates {(0,20) (60,20)};
+\end{axis}
+\end{tikzpicture}
+
+{\small विक्रेताओं पर 5 का कर आपूर्ति $q = 3(p - \tau)$ को 5 इकाई ऊपर विस्थापित करता है (बिंदीदार),
+उसी प्रारंभिक बिंदु $(60, 20)$ से। बाईं ओर, माँग $q = 100 - 2p$ है: कीमत
+3 बढ़ती है और मात्रा 6 घटती है। दाईं ओर, माँग $q = 70 - 0.5p$ है: कीमत
+4.29 बढ़ती है और मात्रा 2.14 घटती है।}
+\end{omfigure}
+
+\section{लघुगणकीय अवकलज के रूप में लोच}\label{sec:b1:comparative-statics:elasticity}
+
+दोनों पैनल एक ही बिंदु से शुरू होते हैं, और केवल
+माँग की ढलान में भिन्न हैं। ढलानें इकाइयों पर निर्भर करती हैं; जिस मॉडल की तुलना
+वस्तुओं और देशों के बीच करनी हो, उसे ऐसे माप की आवश्यकता होती है जो इन पर निर्भर न करे।
+विद्यालय की पुस्तकों में प्रतिशत परिवर्तनों का अनुपात प्रयुक्त होता था। कलन से यह एक अवकलज बन जाता है।
+
+\begin{definition}[बिंदु लोच]\label{def:b1:comparative-statics:point-elasticity}
+\index{लोच!बिंदु}\index{बिंदु लोच}
+धनात्मक अवकलनीय फलन $y(x)$ की \emph{लोच}, जहाँ
+$x > 0$ के लिए यह है:
+\[
+\varepsilon_{y,x} = \frac{\dd\ln y}{\dd\ln x} = \frac{x}{y}\,\frac{\dd y}{\dd x}.
+\]
+यह $y$ में प्रतिशत परिवर्तन है, जो $x$ में प्रतिशत परिवर्तन के
+प्रति होता है, छोटे परिवर्तनों की सीमा में, और इसकी कोई इकाई नहीं होती।
+\end{definition}
+
+दोनों व्यंजक श्रृंखला नियम से मेल खाते हैं, क्योंकि $\dd\ln y = \dd y/y$ और
+$\dd\ln x = \dd x/x$ है। बाईं पैनल में $(60, 20)$ पर माँग की लोच
+$-2 \times 20/60 = -0.67$ है; दाईं पैनल में, $-0.5 \times 20/60 = -0.17$।
+आपूर्ति की लोच दोनों में $3 \times 20/60 = 1$ है।
+
+\begin{proposition}[लोच में पारगमन]\label{prop:b1:comparative-statics:pass-through}
+\index{पारगमन!लोच में}
+जिस बिंदु पर $\tau = 0$ है, और जहाँ माँग की लोच $\varepsilon_d < 0$ तथा आपूर्ति की लोच $\varepsilon_s > 0$ है,
+वहाँ पारगमन इस प्रकार है:
+\[
+\frac{\dd p}{\dd\tau} = \frac{\varepsilon_s}{\varepsilon_s - \varepsilon_d} .
+\]
+\end{proposition}
+
+\begin{proof}
+\cref{prop:b1:comparative-statics:incidence} में आए $S'/(S' - D')$ के अंश और हर को
+$p/q$ से गुणा करने पर $S'p/q = \varepsilon_s$
+और $D'p/q = \varepsilon_d$ है, क्योंकि $\tau = 0$ पर दोनों वक्र $(p, q)$ से होकर गुज़रते हैं।
+\end{proof}
+
+बाईं पैनल: $1/(1 + 0.67) = 0.6$; दाईं पैनल: $1/(1 + 0.17) = 0.86$।
+बाज़ार का कम लोचदार पक्ष कर का अधिक भार उठाता है। यह प्रतिज्ञप्ति केवल
+दो ऐसी संख्याओं का उपयोग करती है जिनका अनुमान लगाया जा सकता है; इसी कारण कर के
+भार की चर्चा लोच के रूप में की जाती है।
+
+\begin{definition}[स्थिर-लोच फलन]\label{def:b1:comparative-statics:constant-elasticity}
+\index{स्थिर-लोच फलन}
+\emph{स्थिर-लोच फलन} $y = A x^{\varepsilon}$ है, जहाँ $A > 0$:
+इसकी लोच $\varepsilon$ है, जो हर $x$ पर वही रहती है, और लघुगणकीय अक्षों पर इसका आलेख
+सीधी रेखा होती है: $\ln y = \ln A + \varepsilon \ln x$।
+\end{definition}
+
+\begin{proposition}[लोच के नियम]\label{prop:b1:comparative-statics:rules}
+\index{लोच!नियम}
+धनात्मक अवकलनीय फलनों के लिए,
+$\varepsilon_{yz, x} = \varepsilon_{y,x} + \varepsilon_{z,x}$,
+$\varepsilon_{y/z, x} = \varepsilon_{y,x} - \varepsilon_{z,x}$, और यदि $y$
+$x$ पर $z$ के माध्यम से निर्भर करता है, तो $\varepsilon_{y,x} = \varepsilon_{y,z}\,\varepsilon_{z,x}$।
+\end{proposition}
+
+\begin{proof}
+लघुगणक लेने पर $\ln(yz) = \ln y + \ln z$ और $\ln(y/z) = \ln y - \ln z$ मिलते हैं, और
+$\ln x$ के सापेक्ष अवकलन करने पर, तीसरे के लिए
+श्रृंखला नियम से $\dd\ln y/\dd\ln x = (\dd\ln y/\dd\ln z)(\dd\ln z/\dd\ln x)$ प्राप्त होता है।
+\end{proof}
+
+किसी वस्तु पर व्यय $pq$ है, इसलिए कीमत के सापेक्ष उसकी लोच
+$1 + \varepsilon_d$ है: जब माँग बेलोचदार हो, तो कीमत के साथ व्यय बढ़ता है,
+अर्थात $\varepsilon_d > -1$, और लोचदार होने पर व्यय घटता है। यह वही
+विद्यालय का नियम है, जो अब लघुगणक का एक पंक्ति का परिणाम है।
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, name=lin, xlabel={कीमत $p$}, ylabel={मात्रा $q$},
+  xmin=0, xmax=25, ymin=0, ymax=60, width=0.46\linewidth, height=0.4\linewidth,
+  title={\small साधारण अक्ष}, samples=80]
+  \addplot[demand, domain=0.7:25] {50/sqrt(x)};
+\end{axis}
+\begin{loglogaxis}[omrecord, grid=none, at={(lin.east)}, anchor=west, xshift=12mm,
+  log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={कीमत $p$}, xmin=0.5, xmax=100, ymin=1, ymax=100,
+  width=0.46\linewidth, height=0.4\linewidth, title={\small लघुगणकीय अक्ष}, samples=2]
+  \addplot[demand, domain=0.5:100] {50/sqrt(x)};
+\end{loglogaxis}
+\end{tikzpicture}
+
+{\small स्थिर-लोच माँग $q = 50p^{-0.5}$: सामान्य अक्षों पर एक वक्र,
+और लघुगणकीय अक्षों पर ढलान $-0.5$ की एक सीधी रेखा।}
+\end{omfigure}
+
+\begin{measure}[लघुगणकीय चार्ट से एक लोच]
+लघुगणकीय अक्षों पर बिंदुओं के समूह से होकर गुजरने वाली सीधी रेखा की ढलान उस रेखा की एक
+लोच होती है, न कि अनिवार्य रूप से किसी ऐसी चीज़ की जो किसी और चीज़ का कारण हो।
+प्रारंभिक चार्ट का 1.25 ऐसे देशों की तुलना करता है जो जलवायु में, अपने
+क्षेत्र के आकार में, उत्पादन में उद्योग के हिस्से में और ऊर्जा की
+कीमत में भिन्न हैं। % figdata: energy_income_stats
+यह किसी एक देश के ऊर्जा उपयोग की, उसकी अपनी
+आय में वृद्धि पर प्रतिक्रिया नहीं है, और किसी एक परिवार की प्रतिक्रिया तो और भी नहीं।
+यह एक माप है कि एक वर्ष में पूरी दुनिया में ऊर्जा और आय कैसे साथ चलती हैं, और यह
+बदल सकता है: दोनों वर्षों में मौजूद 152 देशों पर ढलान
+1990 में 1.35 और 2019 में 1.25 थी। % figdata: energy_income_common
+ढलान को प्रभाव में बदलने के लिए, वह चीज़ चाहिए जो
+\cref{sec:b1:models-and-data:identification} में आवश्यक बताई गई थी: एक ऐसा कारण
+कि क्षैतिज अक्ष पर होने वाला परिवर्तन केवल उसी वक्र को चलाए जिसे आप अनुरेखित करना चाहते हैं।
+\end{measure}
+
+\begin{omchart}{प्रति व्यक्ति ऊर्जा उपयोग बनाम प्रति व्यक्ति जीडीपी, 1990 और 2019,
+लघुगणकीय अक्ष, प्रत्येक वर्ष की न्यूनतम-वर्ग रेखा के साथ।}{U.S. Energy
+Information Administration; विश्व बैंक, World Development Indicators;
+प्रारंभिक चार्ट के अनुसार}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={प्रति व्यक्ति जीडीपी (डॉलर, लघुगणकीय अक्ष)},
+  ylabel={प्रति व्यक्ति ऊर्जा उपयोग (मिलियन Btu)}, xmin=300, xmax=200000,
+  ymin=0.1, ymax=1000, height=0.5\linewidth, legend pos=north west]
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_1990.csv};
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_2019.csv};
+  \addplot[omDef, thick, no marks, sharp plot, forget plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_1990.csv};
+  \addplot[omThm, thick, no marks, sharp plot, forget plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_2019.csv};
+  \legend{1990, 2019}
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{लिफ़ाफ़ा प्रमेय}\label{sec:b1:comparative-statics:envelope}
+
+किसी इष्टतम की \omterm{def:b1:comparative-statics:comparative-statics}{तुलनात्मक स्थैतिकी} के बारे में दो चीज़ों के संदर्भ में प्रश्न पूछा जा सकता है: चुनाव,
+$x^*(\theta)$, और सर्वोत्तम प्राप्य मान, $V(\theta)$।
+दूसरा उतना कठिन नहीं है जितना दिखता है।
+
+\begin{theorem}[लिफ़ाफ़ा प्रमेय]\label{thm:b1:comparative-statics:envelope}
+\index{लिफ़ाफ़ा प्रमेय}
+\begin{enumerate}
+  \item माना $V(\theta) = \max_x f(x, \theta)$, जिसका मान एक अंतःस्थ
+    $x^*(\theta)$ पर प्राप्त होता है, जो $\theta$ में अवकलनीय है, और जहाँ $f$ सुचारु है। तब
+    $V'(\theta) = f_\theta\bigl(x^*(\theta), \theta\bigr)$।
+  \item माना $V(\theta) = \max f(x, y, \theta)$ इस शर्त के अधीन कि
+    $g(x, y, \theta) = 0$, जिसका हल $(x^*, y^*)$ है और गुणक
+    $\lambda^*$ लैग्रांज शर्तों को संतुष्ट करता है और
+    $\theta$ में अवकलनीय है। तब
+    \[
+    V'(\theta) = \pd{\mathcal L}{\theta}\Big|_{(x^*, y^*, \lambda^*)}
+    = f_\theta - \lambda^* g_\theta .
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) श्रृंखला नियम से $V'(\theta) = f_x \,\dd x^*/\dd\theta + f_\theta$, और
+अंतःस्थ अधिकतम पर $f_x = 0$ होता है। (2) उपपत्ति
+\cref{exo:b1:comparative-statics:envelope-proof} में दी गई है।
+\end{proof}
+
+प्रमेय यह कहता है कि जब कोई पैरामीटर बदलता है, तो इष्टतमकर्ता का अपना
+$x$ का समायोजन मान पर कोई प्रथम-कोटि प्रभाव नहीं डालता: इष्टतम पर,
+$x$ में छोटे परिवर्तनों का कोई मूल्य नहीं होता। केवल $\theta$ का प्रत्यक्ष
+प्रभाव गिना जाता है। \Cref{prop:b1:constrained-optimisation:shadow} इसका एक मामला है,
+जिसमें $g = g_0(x, y) - b$ और $\theta = b$ है: $\partial\mathcal L/\partial b = \lambda^*$।
+
+यह नाम एक चित्र से आया है। एक फर्म, जिसकी $q$ उत्पादन की लागत, आकार $K$ के संयंत्र के साथ,
+$C(q, K) = q^2/K + K$ (काल्पनिक) है, तो हर संयंत्र के लिए एक
+अल्पकालीन लागत वक्र होता है। हर $q$ के लिए सर्वोत्तम संयंत्र चुनने से
+दीर्घकालीन लागत $C^{\mathrm{LR}}(q) = \min_K C(q, K)$ मिलती है: शर्त
+$-q^2/K^2 + 1 = 0$ से $K^* = q$ मिलता है, और $C^{\mathrm{LR}}(q) = 2q$। प्रत्येक
+अल्पकालीन वक्र दीर्घकालीन रेखा को उस उत्पादन पर स्पर्श करता है जिस पर उसका संयंत्र उपयुक्त बैठता है,
+और अन्यत्र उसके ऊपर रहता है: दीर्घकालीन वक्र उनका निचला लिफ़ाफ़ा है।
+प्रमेय न्यूनीकरण के बिना लिफ़ाफ़े की ढलान देता है:
+$\dd C^{\mathrm{LR}}/\dd q = \partial C/\partial q$, जहाँ $K = K^*$ पर, अर्थात
+$2q/K^* = 2$।
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={उत्पादन $q$}, ylabel={लागत}, xmin=0, xmax=6,
+  ymin=0, ymax=14, width=0.62\linewidth, height=0.44\linewidth, samples=60,
+  legend pos=north west]
+  \addplot[curve, domain=0:4.2] {x^2/1 + 1};
+  \addplot[curve, domain=0:5.3] {x^2/2 + 2};
+  \addplot[curve, domain=0:6] {x^2/3 + 3};
+  \addplot[curve, domain=0:6] {x^2/4 + 4};
+  \addplot[supply, domain=0:6] {2*x};
+  \addplot[only marks, mark=*, black] coordinates {(1,2) (2,4) (3,6) (4,8)};
+\end{axis}
+\end{tikzpicture}
+
+{\small अल्पकालीन लागत वक्र $q^2/K + K$, जो संयंत्रों $K = 1, 2, 3, 4$ के लिए हैं,
+(काले), और उनका निचला लिफ़ाफ़ा, यानी दीर्घकालीन लागत $2q$ (लाल)। संयंत्र $K$
+$q = K$ पर लिफ़ाफ़े को स्पर्श करता है।}
+\end{omfigure}
+
+उसी प्रमेय को उपभोक्ता, लागत न्यूनतम करने वाली फर्म और
+लाभ अधिकतम करने वाली फर्म पर लागू करने से तीन परिणाम मिलते हैं, जिनका उपयोग पुस्तक के अगले
+भाग में होता है: रॉय की तत्समता (\cref{ch:b1:consumer-choice}), शेफ़र्ड का लेम्मा
+(\cref{ch:b1:cost-minimisation}) और हॉटेलिंग का लेम्मा
+(\cref{ch:b1:profit-maximisation})।
+
+\section{संकेत पूर्वानुमान और उनकी परीक्षाएँ}\label{sec:b1:comparative-statics:signs}
+
+कई मॉडल किसी प्रतिक्रिया का आकार नहीं, केवल उसकी दिशा निर्धारित करते हैं।
+
+\begin{definition}[संकेत पूर्वानुमान]\label{def:b1:comparative-statics:sign-prediction}
+\index{संकेत पूर्वानुमान}
+\emph{संकेत पूर्वानुमान} एक तुलनात्मक-स्थैतिकी कथन है कि किसी
+अवकलज का मान धनात्मक, ऋणात्मक या शून्य है, और यह ऐसी मान्यताओं से निकलता है जो
+मॉडल के अवकलजों के चिह्नों पर सीमा लगाती हैं, उनके परिमाण तय किए बिना।
+\end{definition}
+
+\cref{prop:b1:comparative-statics:incidence} एक \omterm{def:b1:comparative-statics:sign-prediction}{संकेत पूर्वानुमान} है: ढलानें जैसी भी हों,
+कर खरीदारों की कीमत को कर से कम बढ़ाता है और
+मात्रा घटाता है। किसी उद्देश्य फलन के द्वितीय अवकलज एक और पूर्वानुमान देते हैं।
+
+\begin{proposition}[एकदिष्ट तुलनात्मक स्थैतिकी]\label{prop:b1:comparative-statics:monotone}
+\index{तुलनात्मक स्थैतिकी!एकदिष्ट}
+मान लीजिए $x^*(\theta)$, $f(x, \theta)$ का एक आंतरिक अधिकतमकर्ता है, जहाँ
+इष्टतम पर $f_{xx} < 0$ है। तब $\dd x^*/\dd\theta$ का चिह्न
+क्रॉस अवकलज $f_{x\theta}$ के चिह्न जैसा होता है।
+\end{proposition}
+
+\begin{proof}
+प्रथम-कोटि प्रतिबंध $F(x, \theta) = f_x(x, \theta) = 0$ है।
+\cref{prop:b1:comparative-statics:implicit} से, $\dd x^*/\dd\theta =
+-f_{x\theta}/f_{xx}$ प्राप्त होता है, और $-1/f_{xx} > 0$ है।
+\end{proof}
+
+कोई फर्म उत्पादन $q$ इस तरह चुनती है कि $pq - c(q)$ अधिकतम हो, उसके लिए $f_{qp} = 1 > 0$ है, इसलिए
+लागत फलन चाहे जैसा हो, उत्पादन कीमत के साथ बढ़ता है, बशर्ते द्वितीय-कोटि शर्त लागू रहे।
+\omterm{def:b1:comparative-statics:sign-prediction}{संकेत पूर्वानुमान} एक संख्या से कमज़ोर होता है, और
+उसे खंडित करना आसान होता है: कर का एक स्वच्छ मामला, जिसमें कीमत कर से अधिक बढ़े,
+और जो बाज़ार मान्यताओं में फिट बैठे, वह
+\cref{prop:b1:comparative-statics:incidence} का खंडन करेगा। पास-थ्रू पर साक्ष्य
+इसी तरह पढ़े जाते हैं।
+
+\begin{model}{प्रति-इकाई कर वाला एक बाज़ार}
+\assumes बहुत सारे खरीदार और विक्रेता, जो कीमत को दी हुई मानते हैं; चिकनी माँग
+$D(p)$ और आपूर्ति $S(p - \tau)$, जहाँ $D' < 0 < S'$; खरीदार और विक्रेता
+कर पर वैसे ही प्रतिक्रिया करते हैं जैसे कीमत में किसी और परिवर्तन पर।
+\predicts खरीदारों द्वारा चुकाई गई कीमत कर के
+$\varepsilon_s/(\varepsilon_s - \varepsilon_d)$ भाग तक बढ़ती है, जो 0 और 1 के बीच है;
+माँग अधिक लोचदार हो तो मात्रा अधिक घटती है।
+\tested अमेरिकी राज्यों के पेट्रोल और डीज़ल कर औसतन पूरी तरह
+पंप की कीमतों पर आगे पहुँचते हैं, जो एक राज्य की ऐसी आपूर्ति के अनुरूप है जो
+लगभग पूर्ण लोचदार है; जब रिफ़ाइनरी अपनी क्षमता के 95 प्रतिशत से ऊपर चलती हैं, तो
+डीज़ल कर का केवल आधा भाग आगे पहुँचता है (Marion and Muehlegger 2011)। % ledger: b1:marion2011-pass
+1975--1980 में अमेरिकी पेट्रोल माँग की अल्पकालीन कीमत लोच $-0.21$ से
+$-0.34$ थी, और 2001--2006 में $-0.034$ से $-0.077$ (Hughes,
+Knittel and Sperling 2008)। % ledger: b1:hughes2008-elast
+\breaks जब विक्रेताओं के पास बाज़ार शक्ति हो, तब पास-थ्रू एक से अधिक हो सकता है
+(\cref{exo:b1:comparative-statics:monopoly} देखिए); जब कर प्रदर्शित कीमत में न दिखे, तब खरीदार
+उस पर कीमत में समान वृद्धि की तुलना में कम प्रतिक्रिया देते हैं
+(नीचे का रिकॉर्ड बक्सा)।
+\end{model}
+
+\begin{record}[दृश्यता]
+तीन सप्ताह तक एक किराना दुकान ने अपने 750 उत्पादों की कीमतें प्रदर्शित कीं, जिनमें
+बिक्री कर शामिल था, काउंटर पर कर जोड़ने के बजाय (Chetty,
+Looney and Kroft 2009)। % ledger: b1:chetty2009-salience
+कर वही था; केवल उसका प्रदर्शन बदला। इन उत्पादों की माँग
+तुलनीय उत्पादों और पास की दुकानों की तुलना में लगभग 8 प्रतिशत गिर गई। % ledger: b1:chetty2009-salience
+उसी अध्ययन ने पाया कि शराब के उत्पाद शुल्क में वृद्धि, जो प्रदर्शित कीमतों में शामिल होती है,
+खपत को बिक्री कर में वृद्धि की तुलना में अधिक घटाती है, जो
+काउंटर पर जोड़ा जाता है। मॉडल की यह मान्यता कि खरीदार कर को
+कीमत के किसी अन्य हिस्से की तरह लेते हैं, तब विफल होती है जब कर नज़र से ओझल हो।
+\end{record}
+
+\section*{अभ्यास}\label{sec:b1:comparative-statics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:ce}
+माँग $q = 50p^{-0.5}$ है।
+\begin{enumerate}
+  \item किसी भी कीमत पर इसकी लोच परिकलित कीजिए।
+  \item $p = 4$ पर $q$ परिकलित कीजिए; लोच का उपयोग करके कीमत में $10\%$ वृद्धि के बाद मात्रा का पूर्वानुमान कीजिए, और उसकी तुलना सटीक मान से कीजिए।
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:read-slope}
+खुले चार्ट में रेखा की ढलान 1.25 है। % figdata: energy_income_stats
+\begin{enumerate}
+  \item रेखा के अनुसार दो देशों के बीच, जिनमें से एक दूसरे से दोगुना धनी है, प्रति व्यक्ति ऊर्जा उपयोग किस गुणक से भिन्न है?
+  \item भारत (\usd{7702}, 21.85 मिलियन Btu) और संयुक्त राज्य अमेरिका (\usd{69121}, 292.7): चार्ट पर उन्हें जोड़ने वाले खंड की ढलान परिकलित कीजिए। % figdata: energy_income_2019
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:demand-shift}
+$q = a - bp + u^d$, $q = c + dp + u^s$ वाले बाज़ार मॉडल
+(\cref{prop:b1:models-and-data:linear}) में $\dd q^*/\dd a$ और $\dd p^*/\dd a$ का चिह्न
+\cref{prop:b1:comparative-statics:implicit} की सहायता से ज्ञात कीजिए,
+और \omterm{def:b1:models-and-data:equilibrium}{संतुलन} को $p$ में एक समीकरण के रूप में लिखिए।
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:spending}
+दिखाइए कि कीमत के सापेक्ष खर्च $pq$ की लोच
+$1 + \varepsilon_d$ है। यदि $\varepsilon_d = -0.3$ हो, तो खर्च कितना बदलता है,
+$10\%$ कीमत वृद्धि के बाद, प्रथम कोटि तक?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:implicit-tax}
+$D(p) = 100 - 2p$ और $S(p - \tau) = 3(p - \tau)$ के साथ:
+\begin{enumerate}
+  \item $F(p, \tau) = 0$ लिखिए और $F_p$ तथा $F_\tau$ परिकलित कीजिए;
+  \item $\dd p/\dd\tau$, $\dd(p - \tau)/\dd\tau$ और $\dd q/\dd\tau$ परिकलित कीजिए;
+  \item उन्हें स्पष्ट हल से मिलाकर जाँच कीजिए।
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:fuel}
+ईंधन माँग की अल्पकालीन कीमत लोच $-0.3$ है, और
+एक क्षेत्र की आपूर्ति की लोच $1.2$ है।
+\begin{enumerate}
+  \item ईंधन कर का पास-थ्रू परिकलित कीजिए।
+  \item ईंधन कर में प्रति लीटर दस सेंट की वृद्धि के बाद पंप की कीमत में वृद्धि का, और विक्रेताओं द्वारा वहन किए गए हिस्से का पूर्वानुमान कीजिए।
+  \item पूर्वानुमान कीजिए कि यदि आपूर्ति कहीं अधिक लोचदार हो जाए, तो उत्तर कैसे बदलता है।
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:envelope-simple}
+मान लीजिए $V(a) = \max_x (ax - x^2)$। $x^*(a)$ और $V(a)$ ज्ञात कीजिए, और \omterm{thm:b1:comparative-statics:envelope}{लिफ़ाफ़ा प्रमेय} की जाँच कीजिए:
+$V'(a) = \partial f/\partial a$ ($x^*$ पर)।
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:two-years}
+1990 और 2019 दोनों में मौजूद 152 देशों पर, रेखा की ढलान
+1990 में 1.35 और 2019 में 1.25 है। % figdata: energy_income_common
+\begin{enumerate}
+  \item ढलान में गिरावट विश्व की अनुप्रस्थ काट के बारे में क्या कहती है?
+  \item एक ही देशों पर ढलानों की तुलना क्यों करनी चाहिए?
+  \item क्या गिरावट यह कहती है कि किसी देश का ऊर्जा उपयोग अब अपनी आय की वृद्धि पर कम प्रतिक्रिया देता है? बताइए कि कौन-सा आँकड़ा यह सिद्ध करेगा।
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:which-curve}
+ओपनिंग चार्ट की ढलान माँग लोच है, आपूर्ति लोच है,
+या इनमें से कोई नहीं? वह विचरण बताइए जिसका चार्ट उपयोग करता है, और दो
+मान्यताएँ बताइए, जिनका सत्य होना आवश्यक होगा, ताकि यह ढलान माप सके
+कि किसी दिए गए देश की ऊर्जा माँग उसकी आय पर कैसे प्रतिक्रिया देती है।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:envelope-proof}
+\cref{thm:b1:comparative-statics:envelope} का भाग (2) सिद्ध कीजिए:
+$V(\theta) = f(x^*(\theta), y^*(\theta), \theta)$ और सर्वसमिका
+$g(x^*(\theta), y^*(\theta), \theta) = 0$ का अवकलन कीजिए, और लाग्रांज प्रतिबंधों का उपयोग कीजिए।
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:monopoly}
+एक एकल विक्रेता को माँग $q = Ap^{-\varepsilon}$ का सामना करना पड़ता है, जहाँ $\varepsilon > 1$ है, और
+उसकी स्थिर सीमांत लागत $c$ है।
+\begin{enumerate}
+  \item दिखाइए कि उसकी लाभ-अधिकतम कीमत $p = c\,\varepsilon/(\varepsilon - 1)$ है।
+  \item उस पर प्रति इकाई कर $\tau$ लगाया जाता है। दिखाइए कि पास-थ्रू $\dd p/\dd\tau$ का मान $\varepsilon/(\varepsilon - 1) > 1$ है।
+  \item $\varepsilon = 2$, $c = 10$ और $\tau = 1$ के साथ, कर से पहले और बाद की कीमतें परिकलित कीजिए।
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:refute}
+\begin{enumerate}
+  \item एक ऐसा प्रेक्षण बताइए जो प्रतिस्पर्धी बाज़ार में ``कर का पास-थ्रू 0 और 1 के बीच है'' इस कथन का खंडन करेगा, और एक ऐसा जो खंडन न करे, हालाँकि देखने में ऐसा लगता है कि करता है।
+  \item प्रमुखता अध्ययन में पाया गया कि घोषित कर से माँग घटी। यह कर के मॉडल की किस मान्यता के विरुद्ध जाता है, और क्या यह घोषित कर के लिए पास-थ्रू के पूर्वानुमान को बदलता है?
+\end{enumerate}
+\end{exercise}
+
+\section{समस्या: सीमेंट पर लेवी}\label{sec:b1:comparative-statics:problem}
+
+\begin{problem}[{सप्ताहांत समस्या --- Kestria के सीमेंट पर कार्बन लेवी}]\label{pb:b1:comparative-statics:cement}
+Kestria (काल्पनिक) देश अपने सीमेंट का लगभग एक मिलियन टन
+प्रति वर्ष उत्पादन और उपयोग करता है। उसकी सरकार उत्पादकों से वसूला जाने वाला $\tau$ kests प्रति टन का कार्बन लेवी
+लगाने की योजना बना रही है। क्रेता $p$ प्रति टन चुकाते हैं, उत्पादक $p - \tau$ रखते हैं, और $Q$
+हज़ार टन में है। माँग और आपूर्ति इस प्रकार हैं
+\[
+D(p) = 1000\Bigl(\frac{p}{100}\Bigr)^{-0.5}, \qquad
+S(p - \tau) = 1000\Bigl(\frac{p - \tau}{100}\Bigr)^{1.2}.
+\]
+
+\medskip\noindent\textbf{भाग I --- संतुलन और उसके अवकलज।}
+\begin{enumerate}
+  \item दिखाइए कि शून्य कर के साथ बाज़ार $p = 100$ kests और $Q = 1000$ पर साफ़ होता है।
+  \item कर के साथ \omterm{def:b1:models-and-data:equilibrium}{संतुलन} प्रतिबंध को $F(p, \tau) = 0$ के रूप में लिखिए।
+  \item $D'(100)$ और $S'(100)$ परिकलित कीजिए, फिर $F_p$ और $F_\tau$, बिंदु $(100, 0)$ पर।
+  \item $\dd p/\dd\tau$ और $\dd Q/\dd\tau$ परिकलित कीजिए, $\tau = 0$ पर, और उनकी इकाइयाँ दीजिए।
+  \item $\dd(p - \tau)/\dd\tau$ परिकलित कीजिए और बताइए कि यह क्या मापता है।
+  \item दिखाइए कि सीधी रेखाएँ $Q = 1500 - 5p$ और $Q = 12(p - \tau) - 200$ क्रमशः $D$ और $S$ को बिंदु $(100, 1000)$ पर स्पर्श करती हैं, और रैखिक मॉडल को हल करके $p$ को $\tau$ के फलन के रूप में लिखिए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग II --- लोच और पास-थ्रू।}
+\begin{enumerate}[resume]
+  \item \cref{def:b1:comparative-statics:constant-elasticity} का उपयोग करते हुए माँग और आपूर्ति की लोच दीजिए।
+  \item \cref{prop:b1:comparative-statics:pass-through} से पास-थ्रू चार दशमलव तक परिकलित कीजिए, और उसकी जाँच प्रश्न 4 से कीजिए।
+  \item प्रथम कोटि तक, कर का कौन-सा हिस्सा उत्पादक वहन करते हैं?
+  \item बाज़ार में दो बदलाव बताइए जो पास-थ्रू को एक की ओर धकेलेंगे।
+  \item क्रेताओं के व्यय $pD(p)$ की लोच, $p$ के सापेक्ष, परिकलित कीजिए।
+  \item प्रथम कोटि तक, 10 kests के कर के बाद सीमेंट पर क्रेताओं के व्यय में प्रतिशत परिवर्तन का पूर्वानुमान कीजिए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग III --- उत्पादकों की हानि।}
+उत्पादकों का कुल लाभ, उस कीमत के फलन के रूप में जो वे रखते हैं, है:
+$\Pi(p_s) = \max_Q\, p_s Q - C(Q)$, जहाँ $C$ उद्योग की लागत है और
+$C'(Q) = 100(Q/1000)^{1/1.2}$ है।
+\begin{enumerate}[resume]
+  \item दिखाइए कि लाभ-अधिकतम करने वाला $Q$, कीमत $p_s$ पर, $S(p_s)$ है, और \omterm{thm:b1:comparative-statics:envelope}{लिफ़ाफ़ा प्रमेय} से $\Pi'(p_s) = S(p_s)$ है।
+  \item प्रश्न 5 का उपयोग करते हुए, 10 kests के कर के बाद उत्पादकों द्वारा रखी गई कीमत में प्रथम कोटि की गिरावट, और लाभ की प्रथम कोटि की हानि दीजिए।
+  \item क्रेताओं की प्रथम कोटि की हानि $Q\,\Delta p$, और दोनों प्रथम कोटि की हानियों का योग परिकलित कीजिए। इसकी तुलना $Q = 1000$ पर कर के राजस्व से कीजिए।
+  \item क्या लाभ की सटीक हानि प्रथम कोटि की हानि से बड़ी होगी या छोटी? $\Pi$ के आकार से समझाइए।
+\end{enumerate}
+
+\medskip\noindent\textbf{भाग IV --- 10 kests प्रति टन का कर।}
+\begin{enumerate}[resume]
+  \item भाग I और II का उपयोग करते हुए $p$, $p - \tau$ और $Q$ के प्रथम कोटि के पूर्वानुमान (एक दशमलव तक) दीजिए।
+  \item सटीक \omterm{def:b1:models-and-data:equilibrium}{संतुलन} में $p = 107.16$ है। जाँच कीजिए कि यह तीन सार्थक अंकों तक बाज़ार को साफ़ करता है, और $Q$ तथा $p - \tau$ परिकलित कीजिए।
+  \item प्रथम कोटि के पूर्वानुमानों की सटीक मानों से तुलना कीजिए। कौन-सा बड़ा है, और कितना?
+  \item सटीक \omterm{def:b1:models-and-data:equilibrium}{संतुलन} पर कर का राजस्व परिकलित कीजिए।
+  \item कर से पहले और बाद में क्रेताओं का व्यय, और उसका सटीक प्रतिशत परिवर्तन परिकलित कीजिए। प्रश्न 12 से तुलना कीजिए।
+  \item लाभ की सटीक हानि $\int_{97.16}^{100} S(s)\,\dd s$ है। इसे परिकलित कीजिए और प्रश्न 14 से तुलना कीजिए।
+  \item क्या प्रश्न 6 का रैखिक मॉडल प्रथम कोटि का पूर्वानुमान देता है या सटीक? क्यों?
+  \item इस कर के लिए अध्याय का परिणाम बताइए: पास-थ्रू, kest सेंट प्रति kest कर में, प्रथम कोटि तक और सटीक रूप से।
+\end{enumerate}
+\end{problem}

@@ -1,0 +1,382 @@
+\chapter{Le modèle à trois équations}\label{ch:b2:three-equation-model}
+
+Les banques centrales fixent un taux d'intérêt en fonction de l'inflation et de l'écart entre la production et son niveau normal
+niveau. Ce chapitre construit le modèle qui décrit cette pratique sous sa forme la plus simple~: un volet offre dans lequel les salaires et les prix
+sont fixés et déterminent le chômage d'équilibre, une courbe de demande, une courbe de Phillips et une banque centrale qui choisit le taux d'intérêt.
+Il s'agit d'un modèle simplifié, assez petit pour être résolu à la main. Le graphique compare le taux directeur américain avec une règle simple publiée
+en 1993.
+
+\begin{openingchart}{États-Unis~: le taux des fonds fédéraux et la règle $r = p + 0.5y + 0.5(p - 2) + 2$ de Taylor (1993), trimestriel, 1960--2008~; $p$ est l'inflation mesurée par l'IPC sur quatre trimestres,
+  $y$ l'écart en pourcentage du PIB réel à une tendance de Hodrick--Prescott.}{Réserve fédérale, H.15 (RIFSPFF\_N.M)~; statsmodels
+  macrodata (cpi, realgdp)~; notre calcul}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.42\linewidth, xmin=1960, xmax=2009, ymin=-2, ymax=25,
+    xticklabel style={/pgf/number format/1000 sep=}, ylabel={En pourcentage},
+    legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=t, y=ffr] {figdata/bachelor-2/27-three-equation-model/out/rule.csv};
+  \addlegendentry{taux des fonds fédéraux}
+  \addplot[omThm, thick, dashed] table[x=t, y=rule] {figdata/bachelor-2/27-three-equation-model/out/rule.csv};
+  \addlegendentry{règle de 1993}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: rule_dec (mean deviation: 1960s -0.49, 1970s -4.74, 1980s 0.88, 1990s -0.21, 2000s -2.13); rule_summary (MAD 1960-79 2.90, 1987-2007 1.40)
+Dans les années 1970, le taux des fonds fédéraux se situait en moyenne 4.74~points sous la règle~; de 1987 à 2007, il s'est tenu en moyenne à 1.40~points de celle-ci,
+contre 2.90~points pour 1960--1979. La règle a été écrite en 1993 pour décrire la politique menée depuis 1987, si bien que l'ajustement après 1987 tient en partie à sa construction~;
+l'écart des années 1970 n'en relève pas. Après 2001, puis de nouveau après 2007, le taux est passé nettement en dessous de la règle.
+
+\begin{recall}
+Du livre de première année~: la courbe IS et une règle de taux d'intérêt pour la politique monétaire~; le taux de chômage naturel~;
+l'offre agrégée et la courbe de Phillips augmentée des anticipations~; le ratio de sacrifice. Du
+\cref{ch:b2:expectations-and-lucas-critique}~: la \omterm{def:b2:expectations-and-lucas-critique:loss}{fonction de perte de la banque centrale}, les \omterm{def:b2:expectations-and-lucas-critique:rational-expectations}{anticipations rationnelles} et la \omterm{def:b2:expectations-and-lucas-critique:lucas-critique}{critique de Lucas}.
+\end{recall}
+
+\begin{notation}[Symboles de ce chapitre]\label{not:b2:three-equation-model:symbols}
+$x$ est l'écart de production, soit l'écart en pourcentage de la production à son niveau d'équilibre (symbole propre à ce chapitre)~; $\pi$ est l'inflation et $\pi^{\mathrm T}$ la cible~; $r$ est le
+taux d'intérêt réel, $i$ le taux nominal, $r^*$ le taux réel qui maintient la production à l'équilibre~; $a$ est l'effet du taux réel sur
+la production, $\alpha$ la pente de la courbe de Phillips, $\lambda$ le poids accordé par la banque à la production~; $\mu$ est le taux de marge sur les prix exprimé en part de la production par travailleur.
+\end{notation}
+
+\section{Fixation des salaires et des prix}\label{sec:b2:three-equation-model:ws-ps}
+
+\begin{definition}[Courbe de fixation des salaires]\label{def:b2:three-equation-model:ws}
+La \emph{courbe de fixation des salaires}\index{courbe de fixation des salaires} donne le salaire réel qui résulte de la fixation des salaires, par négociation ou
+lorsque les employeurs versent des salaires d'efficience, à chaque taux de chômage~; elle baisse quand le chômage augmente, car
+les options extérieures des travailleurs se dégradent.
+\end{definition}
+
+\begin{definition}[Courbe de fixation des prix]\label{def:b2:three-equation-model:ps}
+La \emph{courbe de fixation des prix}\index{courbe de fixation des prix} donne le salaire réel implicite dans la politique de prix des entreprises~: les prix étant fixés comme
+un taux de marge sur le coût salarial unitaire, le salaire réel est égal à la production par travailleur multipliée par $1 - \mu$, indépendant du chômage lorsque la production par travailleur est
+constante.
+\end{definition}
+
+Au point où les deux courbes se coupent, le salaire réel qu'obtiennent les travailleurs est celui que laissent les prix des entreprises. Pour un chômage plus faible,
+les fixateurs de salaires réclament davantage que ce que les fixateurs de prix acceptent~: les salaires suivent les prix et les prix suivent les salaires, et l'inflation
+augmente. Pour un chômage plus élevé, elle baisse. Le point d'intersection correspond au chômage d'équilibre, et la production y est la production d'équilibre.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=0.12, ymin=0.6, ymax=1.15, width=0.55\linewidth, height=0.4\linewidth,
+    xlabel={Taux de chômage, $u$}, ylabel={Salaire réel}, scaled x ticks=false, xticklabel style={/pgf/number format/fixed},
+    legend style={at={(1.03,0.5)}, anchor=west, font=\small}]
+  \addplot[omDef, very thick, domain=0:0.1, samples=2] {1.1 - 5*x};
+  \addlegendentry{FS~: $1.1 - 5u$}
+  \addplot[omThm, very thick, domain=0:0.12, samples=2] {0.8};
+  \addlegendentry{FP, $\mu = 0.20$}
+  \addplot[omThm, thick, dashed, domain=0:0.12, samples=2] {0.75};
+  \addlegendentry{FP, $\mu = 0.25$}
+  \node[eqpoint] at (axis cs:0.06,0.8) {};
+  \node[eqpoint] at (axis cs:0.07,0.75) {};
+  \draw[guide] (axis cs:0.06,0.8) -- (axis cs:0.06,0.6);
+  \draw[guide] (axis cs:0.07,0.75) -- (axis cs:0.07,0.6);
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:three-equation-model:ws}{Courbes de fixation des salaires} et de fixation des prix du Brenland (problème du week-end). Le taux de chômage d'équilibre est de 6~\%~; une hausse
+du taux de marge de 0.20 à 0.25 abaisse le salaire réel de la \omterm{def:b2:three-equation-model:ps}{courbe de fixation des prix} et fait monter le chômage à 7~\%.}
+\end{omfigure}
+
+\section{Une courbe de demande avec anticipations}\label{sec:b2:three-equation-model:is}
+
+Les dépenses dépendent du taux d'intérêt réel, avec retard~: les projets d'investissement et les achats de biens durables mettent du temps à réagir.
+Sous forme d'écart, $x_t = -a(r_{t-1} - r^*)$. Le taux $r^*$ est le taux réel auquel la production est à son niveau d'équilibre~; il change lorsque la courbe de demande se déplace. La
+banque centrale fixe un taux nominal, et le taux réel est égal au taux nominal diminué de l'inflation que les agents anticipent.
+
+\section{Une courbe de Phillips}\label{sec:b2:three-equation-model:pc}
+
+Si les anticipations d'inflation égalent l'inflation de la période précédente, la courbe de Phillips s'écrit $\pi_t = \pi_{t-1} + \alpha x_t$~: l'inflation augmente lorsque la production dépasse son
+niveau d'équilibre, soit l'écart entre les courbes du diagramme FS--FP. Chaque courbe de Phillips est tracée pour une valeur donnée de l'inflation passée,
+et elle se déplace à chaque période.
+
+\section{Une règle monétaire}\label{sec:b2:three-equation-model:mr}
+
+\begin{definition}[Modèle à trois équations]\label{def:b2:three-equation-model:three-equation}
+Le \emph{modèle à trois équations}\index{modèle à trois équations} de la politique monétaire est le modèle constitué
+d'une équation de demande (IS), d'une courbe de Phillips et d'une règle monétaire dérivée de la \omterm{def:b2:expectations-and-lucas-critique:loss}{fonction de perte de la banque centrale}.
+\end{definition}
+
+La perte de la banque vaut $L = (\pi_t - \pi^{\mathrm T})^2 + \lambda x_t^2$. En raison du décalage de la courbe IS, elle ne peut pas agir sur la production de la période en cours~: elle fixe $r_{t-1}$ dès maintenant pour choisir le point de la
+courbe de Phillips de la période suivante. En minimisant la perte sous la contrainte $\pi_t = \pi_{t-1} + \alpha x_t$~: $2\alpha(\pi_t - \pi^{\mathrm T}) + 2\lambda x_t = 0$.
+
+\begin{definition}[Courbe de règle monétaire]\label{def:b2:three-equation-model:mr}
+La \emph{courbe de règle monétaire}\index{courbe de règle monétaire} est l'ensemble des combinaisons d'inflation et d'écart de production que la
+banque centrale choisit, compte tenu de sa fonction de perte et de la courbe de Phillips à laquelle elle fait face~: ici $x = -\dfrac{\alpha}{\lambda}(\pi - \pi^{\mathrm T})$.
+\end{definition}
+
+En combinant la \omterm{def:b2:three-equation-model:mr}{courbe de règle monétaire} avec la courbe de Phillips et la courbe IS, on obtient le taux d'intérêt que la banque doit fixer. Avec $\pi_{t-1}$ connu,
+\begin{equation}\label{eq:b2:three-equation-model:rule}
+\pi_t - \pi^{\mathrm T} = \frac{\pi_{t-1} - \pi^{\mathrm T}}{1 + \alpha^2/\lambda}, \qquad r_{t-1} - r^* = \frac{\alpha}{a(\lambda + \alpha^2)}(\pi_{t-1} - \pi^{\mathrm T}).
+\end{equation}
+La banque relève le taux réel proportionnellement à l'écart d'inflation, et à chaque période l'inflation comble la même fraction de son
+écart. L'écart de production n'apparaît dans la règle que parce que le modèle ne comporte pas de chocs de demande que la banque puisse
+voir venir~; avec de tels chocs, il y figure aussi.
+
+\begin{definition}[Règle de Taylor]\label{def:b2:three-equation-model:taylor-rule}
+Une \emph{règle de Taylor}\index{règle de Taylor} est une règle de taux d'intérêt dans laquelle la banque centrale fixe son taux directeur comme une fonction linéaire
+de l'inflation, ou de son écart à la cible, et de l'écart de production, soit $i = r^* + \pi + \phi_\pi(\pi - \pi^{\mathrm T}) + \phi_x x$.
+\end{definition}
+
+\begin{record}[Règles et taux, 1960--2007]
+% ledger: b2:taylor1993, b2:cgg2000; figdata: rule_summary
+Taylor (1993) a proposé la règle du graphique d'ouverture, avec une cible d'inflation de 2~\% et un taux réel d'équilibre de 2~\%,
+et a constaté qu'elle décrivait remarquablement bien la politique effectivement menée sur 1987--1992, sauf en 1987, lorsque la Réserve fédérale assouplit sa politique après le
+krach boursier. Clarida, Galí et Gertler (2000) ont estimé des règles prospectives pour les États-Unis de l'après-guerre et ont constaté que
+la politique menée après 1979 était bien plus sensible à l'inflation anticipée qu'auparavant, et que la règle postérieure était stabilisatrice dans un
+modèle simple, ce que n'était pas la précédente. Dans le graphique, le taux a été, en moyenne, inférieur de 4.74 points de pourcentage à la règle dans les années 1970.
+\end{record}
+
+\section{Chocs et réactions}\label{sec:b2:three-equation-model:shocks}
+
+Prenons les paramètres du Brenland~: $\alpha = 0.5$, $\lambda = 0.5$, $a = 0.5$, $r^* = 2$ et une cible de 2~\%. Un choc d'inflation porte l'inflation à 5~\%. La courbe MR est $x = -(\pi - 2)$, et la banque vise le point
+de la courbe de Phillips de la période suivante $\pi = 5 + 0.5x$ qui se trouve sur celle-ci~: $x = -2$, $\pi = 4$. Pour l'atteindre, elle fixe le taux réel à $r = 2 + 2/0.5 = 6$~\%. La période suivante, avec une inflation de 4, la
+courbe de Phillips s'est déplacée vers le bas, et ainsi de suite.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-3, xmax=1.5, ymin=1, ymax=6, width=0.55\linewidth, height=0.45\linewidth,
+    xlabel={Écart de production, $x$}, ylabel={Inflation, $\pi$}, clip=false]
+  \draw[black!40] (axis cs:0,1) -- (axis cs:0,6);
+  \addplot[omThm, very thick, domain=-3:1, samples=2] {2 - x};
+  \addplot[omDef, thick, domain=-3:1.5, samples=2] {5 + 0.5*x};
+  \addplot[omDef, thick, dashed, domain=-3:1.5, samples=2] {4 + 0.5*x};
+  \addplot[omDef, thick, dotted, domain=-3:1.5, samples=2] {3.3333 + 0.5*x};
+  \node[eqpoint, label={[font=\small]right:A}] at (axis cs:0,5) {};
+  \node[eqpoint, label={[font=\small]below left:B}] at (axis cs:-2,4) {};
+  \node[eqpoint, label={[font=\small]below left:C}] at (axis cs:-1.3333,3.3333) {};
+  \node[eqpoint, label={[font=\small]right:Z}] at (axis cs:0,2) {};
+  \node[font=\small, anchor=south west] at (axis cs:-2.95,5.0) {MR};
+  \node[font=\scriptsize, anchor=west] at (axis cs:1.55,5.75) {CP, $\pi_{-1} = 5$};
+  \node[font=\scriptsize, anchor=west] at (axis cs:1.55,4.75) {CP, $\pi_{-1} = 4$};
+  \node[font=\scriptsize, anchor=west] at (axis cs:1.55,4.08) {CP, $\pi_{-1} = 3.33$};
+\end{axis}
+\end{tikzpicture}
+
+{\small Ajustement après un choc d'inflation. L'économie part du point A, avec une inflation de 5 et une production à l'équilibre. La banque
+choisit B, où la courbe de Phillips pour l'inflation passée de 5 coupe la courbe MR~; puis C sur la courbe de Phillips suivante (en pointillés), et ainsi de suite
+le long de la courbe MR jusqu'à Z, la cible avec un écart nul.}
+\end{omfigure}
+
+Le programme suit le chemin période par période. Le taux nominal est égal au taux réel plus l'inflation anticipée, qui est ici
+l'inflation courante.
+
+\omcode{code/bachelor-2/27-three-equation-model/listings/three_eq.py}{1}{27}{Le chemin de l'inflation et des taux d'intérêt
+après un choc d'inflation.}\label{lst:b2:three-equation-model:path}
+
+\omoutput{code/bachelor-2/27-three-equation-model/outputs/three_eq.txt}{L'inflation comble un tiers de son écart à chaque période~;
+le taux réel commence 4 points de pourcentage au-dessus de $r^*$~; la perte cumulée de production vaut deux fois la baisse de l'inflation.}\label{out:b2:three-equation-model:path}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-0.3, xmax=8.3, ymin=0, ymax=12, width=0.55\linewidth, height=0.38\linewidth,
+    xlabel={Période}, ylabel={En pourcentage}, legend style={at={(1.03,0.5)}, anchor=west, font=\small}]
+  \addplot[omDef, thick, mark=*, mark size=1.4pt, samples at={0,...,8}] {2 + 4*(2/3)^x + 2 + 3*(2/3)^x};
+  \addlegendentry{taux nominal}
+  \addplot[omThm, thick, mark=square*, mark size=1.4pt, samples at={0,...,8}] {2 + 4*(2/3)^x};
+  \addlegendentry{taux réel}
+  \addplot[omMeth, thick, mark=triangle*, mark size=1.6pt, samples at={0,...,8}] {2 + 3*(2/3)^x};
+  \addlegendentry{inflation}
+\end{axis}
+\end{tikzpicture}
+
+{\small Le chemin du taux d'intérêt du programme~: les deux taux bondissent puis reviennent vers le bas avec l'inflation. Le taux nominal varie davantage
+que l'inflation~: il part 7 points de pourcentage au-dessus de son niveau de long terme, qui est de 4, alors que l'inflation est de 3 points de pourcentage au-dessus de la cible.}
+\end{omfigure}
+
+% code: listings/three_eq.py; exercises/solutions.py cumulated_loss
+La perte cumulée de production vaut 6~\% de la production d'une période, soit deux fois la baisse de 3 points de pourcentage de l'inflation~: un ratio de sacrifice de 2, qui vaut $1/\alpha$. Elle ne dépend pas de $\lambda$~: une
+banque qui se soucie davantage de la production répartit la même perte totale sur un plus grand nombre de périodes. Avec une courbe de Phillips fondée sur
+l'inflation passée, chaque point de désinflation doit être payé par $1/\alpha$ points de production en dessous de l'équilibre.
+
+\begin{model}{Le modèle à trois équations}
+\assumes Une courbe de Phillips dont les anticipations sont égales à l'inflation passée~; une demande qui réagit au taux réel avec un retard~; une
+banque centrale qui minimise une perte quadratique et connaît les paramètres de l'économie~; aucun secteur financier.
+\predicts Une règle de taux d'intérêt qui relève le taux réel avec l'écart d'inflation~; l'inflation et la production reviennent
+vers la cible le long de la courbe MR~; un ratio de sacrifice de $1/\alpha$.
+\tested Du milieu des années 1980 à 2007, le taux des fonds fédéraux américain est resté proche d'une règle simple de cette forme (Taylor 1993~; le
+graphique d'ouverture)~; la politique menée après 1979 a davantage réagi à l'inflation qu'auparavant (Clarida, Galí et Gertler 2000).
+\breaks En 2008, une crise financière, extérieure au modèle, a fait tomber les taux à zéro~; des estimations sur les États américains trouvent une courbe de Phillips
+plate (Hazell, Herreño, Nakamura et Steinsson 2022), de sorte que le coût en production de la modification de l'inflation serait élevé~; en 2021--2022, l'inflation a beaucoup
+augmenté avant que les taux ne bougent.
+\end{model}
+
+\begin{omchart}{États-Unis~: inflation de l'IPC sur douze mois et taux des fonds fédéraux, données mensuelles, de janvier 2019 à
+  octobre 2026, en pourcentage.}{Bureau of Labor Statistics, CPI-U~; Réserve fédérale, H.15 (RIFSPFF\_N.M)~; calcul des auteurs}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.7\linewidth, height=0.38\linewidth, xmin=2019, xmax=2026.9, ymin=0, ymax=10,
+    xticklabel style={/pgf/number format/1000 sep=}, ylabel={En pourcentage},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize}]
+  \addplot[omMeth, thick] table[x=t, y=infl] {figdata/bachelor-2/27-three-equation-model/out/recent.csv};
+  \addlegendentry{inflation de l'IPC}
+  \addplot[omDef, thick] table[x=t, y=ffr] {figdata/bachelor-2/27-three-equation-model/out/recent.csv};
+  \addlegendentry{taux des fonds fédéraux}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{record}[2021--2023]
+% figdata: recent_summary (CPI peak 9.1 in 2022-06 with ffr 1.21; ffr first above 0.5 in 2022-05; ffr peak 5.33 in 2023-08; 2026-10: CPI 3.9, ffr 3.88)
+L'inflation de l'IPC américain sur douze mois a atteint son sommet à 9.1~\% en juin 2022. Le taux des fonds fédéraux a dépassé pour la première fois un demi-point en
+mai 2022 et valait 1.21~\% le mois du sommet~; il a atteint 5.33~\% en août 2023. Dans le modèle, la banque réagit
+immédiatement à l'inflation et le taux réel monte avec elle~; en 2021--2022, le taux réel, mesuré avec l'inflation courante, est tombé
+bien en dessous de zéro avant de remonter. Savoir s'il s'agissait d'une mauvaise lecture de chocs jugés temporaires ou d'un choix délibéré
+sort du cadre du modèle~; ce que montre le relevé, c'est que l'inflation a beaucoup augmenté avant que la politique ne bouge.
+\end{record}
+
+\section{La règle doit réagir plus que proportionnellement}\label{sec:b2:three-equation-model:taylor-principle}
+
+\begin{definition}[Principe de Taylor]\label{def:b2:three-equation-model:taylor-principle}
+Le \emph{principe de Taylor}\index{principe de Taylor} est l'exigence que le taux directeur nominal augmente de plus d'un
+point pour chaque point de hausse de l'inflation, de sorte que le taux réel monte lorsque l'inflation monte.
+\end{definition}
+
+\begin{proposition}[Le principe de Taylor dans le modèle à trois équations]\label{prop:b2:three-equation-model:principle}
+Supposons que la banque fixe $i_t = r^* + \pi^{\mathrm T} + \phi(\pi_t - \pi^{\mathrm T})$, avec une inflation anticipée $\pi_t$. L'inflation revient à la cible depuis n'importe quel point de départ si et seulement si $1 < \phi < 1 + 2/(a\alpha)$.
+\end{proposition}
+
+\begin{proof}
+Le taux réel vaut $r_t = i_t - \pi_t = r^* + (\phi - 1)(\pi_t - \pi^{\mathrm T})$. Alors $x_{t+1} = -a(\phi - 1)(\pi_t - \pi^{\mathrm T})$, et la courbe de Phillips donne $\pi_{t+1} - \pi^{\mathrm T} = (1 - a\alpha(\phi - 1))(\pi_t - \pi^{\mathrm T})$. L'écart se réduit à zéro si et seulement si $|1 - a\alpha(\phi - 1)| < 1$, soit
+$0 < a\alpha(\phi - 1) < 2$.
+\end{proof}
+
+Avec $\phi < 1$, une hausse de l'inflation abaisse le taux réel, accroît la production et fait encore monter l'inflation. Avec les paramètres du Brenland, la règle dérivée
+a $\phi = 1 + 4/3$~: le taux nominal augmente de 2.33 points pour chaque point d'inflation, et à chaque période l'écart se réduit à $1 - 0.25 \times 4/3 = 2/3$ de sa valeur. Une règle avec
+$\phi = 0.5$ multiplierait l'écart par 1.125 à chaque période.
+
+\section{La borne inférieure zéro}\label{sec:b2:three-equation-model:zlb}
+
+La monnaie fiduciaire rapporte un rendement nominal nul, de sorte que le taux nominal ne peut guère descendre sous zéro. Lorsque l'inflation est faible et que $r^*$ a baissé, la règle
+peut exiger un taux nominal négatif. Avec $r^* = 1$, une inflation de 0.5 et la règle du Brenland, le taux réel souhaité vaut $1 - \tfrac43 \times 1.5 = -1$, soit un taux nominal de $-0.5$. Fixé à zéro, le taux réel n'est que de $-0.5$~: pour la période suivante,
+l'écart vaut 0.75 au lieu de 1.0 que la banque souhaitait, et l'inflation revient plus lentement.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-1, xmax=4, ymin=-3, ymax=8, width=0.5\linewidth, height=0.4\linewidth,
+    xlabel={Inflation, $\pi$}, ylabel={Taux nominal, $i$}]
+  \draw[black!40] (axis cs:-1,0) -- (axis cs:4,0);
+  \addplot[omDef, thick, dashed, domain=-1:0.714, samples=2] {7/3*x - 5/3};
+  \addplot[omDef, very thick, domain=0.714:4, samples=2] {7/3*x - 5/3};
+  \addplot[omDef, very thick, domain=-1:0.714, samples=2] {0};
+  \node[eqpoint] at (axis cs:0.714,0) {};
+\end{axis}
+\end{tikzpicture}
+
+{\small La règle $i = r^* + \pi + \tfrac43(\pi - 2)$ avec $r^* = 1$, et la borne inférieure zéro~: en deçà d'un taux d'inflation d'environ 0.71~\%, la règle demande un taux négatif
+(pointillés), et le taux appliqué reste à zéro.}
+\end{omfigure}
+
+La variante prospective du modèle remplace l'inflation passée par l'inflation future anticipée dans la courbe de Phillips. Alors une
+promesse de maintenir les taux bas plus longtemps, après que la borne cesse de saturer, fait monter l'inflation anticipée et abaisse le taux réel
+aujourd'hui~; la promesse ne fonctionne que si elle est crue, ce qui constitue le problème de crédibilité du
+\cref{ch:b2:expectations-and-lucas-critique}.
+
+\section{Exercices}\label{sec:b2:three-equation-model:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:three-equation-model:1}
+Lire le graphique d'ouverture. Dans quelle décennie le taux des fonds fédéraux était-il le plus en dessous de la règle en moyenne~? Comparer la distance moyenne
+à la règle sur 1960--79 et 1987--2007.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:three-equation-model:2}
+Lire le graphique de 2019--2026. Quand l'inflation a-t-elle atteint son sommet, et quel était alors le taux des fonds~? Quand le taux a-t-il dépassé pour la première fois
+un demi-point, et quand a-t-il atteint son sommet~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:three-equation-model:3}
+La \omterm{def:b2:three-equation-model:ws}{courbe de fixation des salaires} est $1.2 - 4u$ et le salaire réel de fixation des prix vaut 0.8. Déterminer le taux de chômage d'équilibre.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:three-equation-model:4}
+L'inflation étant de 4~\% et la production inférieure de 1~\% à sa tendance, quel taux des fonds la règle de 1993 donne-t-elle~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:three-equation-model:5}
+Avec $\alpha = \lambda = a = 1$, déterminer la courbe MR, la fraction de l'écart d'inflation qui subsiste après une période, et le coefficient de la règle de taux d'intérêt.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:three-equation-model:6}
+Prévoir, puis calculer~: avec les paramètres du Brenland, un choc de demande d'une période porte l'écart de production à 2, l'inflation passée étant à la cible.
+Quelles sont l'inflation de cette période, l'inflation et l'écart que la banque choisit pour la période suivante, et les taux réel et nominal qu'elle fixe~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:three-equation-model:7}
+Avec $r^* = 1$, une inflation de 0.5 et la règle du Brenland, déterminer le taux nominal demandé par la règle, le taux appliqué, et l'écart de production de la période suivante avec
+et sans la borne.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:three-equation-model:8}
+Modifier le code pour fixer $\lambda = 2$. Que deviennent l'inflation, le taux réel et l'écart de production de la première période, ainsi que la perte de production cumulée~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:three-equation-model:9}
+\textbf{(D)} À partir des données macroéconomiques et de la série H.15, calculer le taux des fonds diminué de la règle de 1993, trimestriellement sur 1960--2008, et donner
+sa moyenne et la moyenne de sa valeur absolue par décennie.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:three-equation-model:10}
+Dériver \eqref{eq:b2:three-equation-model:rule} à partir de la fonction de perte, de la courbe de Phillips et de la courbe IS.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:three-equation-model:11}
+Montrer que la règle dérivée satisfait le \omterm{def:b2:three-equation-model:taylor-principle}{principe de Taylor} pour tout $a$, $\alpha$ et $\lambda$ positifs, et déterminer le $\phi$ que la borne supérieure de la proposition autorise avec
+les paramètres du Brenland.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:three-equation-model:12}
+Montrer que, après un choc d'inflation qui laisse un écart $g_0$, la perte de production cumulée le long du chemin MR vaut $g_0/\alpha$ quel que soit $\lambda$.
+\end{exercise}
+
+\section{Problème~: la banque centrale du Brenland face à un choc d'offre}\label{sec:b2:three-equation-model:problem}
+
+\begin{problem}[{Problème du week-end --- la banque centrale du Brenland face à un choc d'offre~: fixation des salaires et des prix, courbes de Phillips et
+MR, trajectoire des taux, et coût de la désinflation}]
+\label{pb:b2:three-equation-model:1}
+La \omterm{def:b2:three-equation-model:ws}{courbe de fixation des salaires} du Brenland est $1.1 - 5u$, et les entreprises fixent leur prix avec un taux de marge de 0.20 appliqué à la production par travailleur, soit 1. La demande est $x_t = -0.5(r_{t-1} - 2)$~; la courbe de Phillips est
+$\pi_t = \pi_{t-1} + 0.5x_t$~; la perte de la banque centrale vaut $(\pi - 2)^2 + 0.5x^2$. Un choc d'offre vient de porter l'inflation à 5~\%, la production étant à l'équilibre.
+
+\medskip
+\noindent\textbf{Partie I --- Fixation des salaires et des prix.}
+\begin{enumerate}
+  \item Que dit la \omterm{def:b2:three-equation-model:ws}{courbe de fixation des salaires} au sujet de la négociation~?
+  \item Déterminer le salaire réel de fixation des prix.
+  \item Déterminer le chômage d'équilibre.
+  \item Que devient l'inflation si le chômage est maintenu à 4~\%~?
+  \item Le taux de marge passe à 0.25. Déterminer le nouveau chômage d'équilibre.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie II --- Les courbes de Phillips et MR.}
+\begin{enumerate}[resume]
+  \item Écrire la courbe de Phillips à laquelle fait face la banque pour la période suivante.
+  \item Dériver la courbe MR.
+  \item Déterminer le point choisi par la banque pour la période suivante.
+  \item Quel taux réel fixe-t-elle maintenant~?
+  \item Quel taux nominal, si l'inflation anticipée est égale à l'inflation courante~?
+  \item Écrire la règle de taux d'intérêt sous la forme $r - r^*$ en fonction de $\pi - \pi^{\mathrm T}$.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie III --- La trajectoire.}
+\begin{enumerate}[resume]
+  \item Quelle fraction de l'écart d'inflation subsiste à chaque période~?
+  \item Déterminer l'inflation et l'écart de production à la période 2.
+  \item Déterminer le taux réel fixé à la période 1.
+  \item Au bout de combien de périodes l'inflation passe-t-elle sous 2.5~\%~?
+  \item Vérifier les premières lignes de la sortie du listing par rapport aux réponses obtenues.
+  \item Quel coefficient sur l'inflation la règle implique-t-elle pour le taux nominal~? Satisfait-elle le \omterm{def:b2:three-equation-model:taylor-principle}{principe de Taylor}~?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Partie IV --- Le coût.}
+\begin{enumerate}[resume]
+  \item Déterminer la perte de production cumulée.
+  \item Déterminer le ratio de sacrifice.
+  \item Avec un poids de 2 sur la production, déterminer l'inflation et l'écart de production de la première période.
+  \item Quelle est la perte cumulée avec ce poids~?
+  \item Pourquoi le coût total est-il le même, et que change le poids~?
+  \item Que ferait une courbe de Phillips plus plate, $\alpha = 0.25$, sur le ratio de sacrifice~?
+  \item Si le choc s'était accompagné d'une baisse de $r^*$ à 0.5, la borne inférieure zéro aurait-elle joué au départ~? Pourquoi pas~?
+  \item Énoncer le résultat~: la trajectoire des taux d'intérêt, la perte de production cumulée et le ratio de sacrifice de la désinflation.
+\end{enumerate}
+\end{problem}

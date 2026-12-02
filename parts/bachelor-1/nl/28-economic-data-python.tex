@@ -1,0 +1,461 @@
+\chapter{Economische data met Python}\label{ch:b1:economic-data-python}
+
+Aan drie analisten wordt gevraagd hoe snel de economie van het eurogebied van 2000 tot
+2023 groeide. De eerste deelt het bbp in lopende euro's in 2023 door het bbp in 2000 en komt uit op
+$3.24\%$ per jaar. De tweede gebruikt het bbp in \omterm{def:b1:national-accounts-in-depth:chain-linked}{kettingvolumes} en komt uit op $1.23\%$. De
+derde deelt door de bevolking en komt uit op $0.95\%$. % computed: code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt
+Alle drie hebben gelijk; ze beantwoorden drie verschillende vragen, en een rapport
+dat er één afdrukt zonder erbij te zetten welke, maakt een fout die geen
+lezer kan vinden. Dit hoofdstuk gaat over de stappen tussen een gepubliceerde
+tabel en een getal in een rapport: inlezen, samenvoegen, omrekenen, corrigeren
+en wegschrijven --- elk gedaan met een script dat opnieuw kan worden uitgevoerd.
+
+\begin{openingchart}{Consumentenprijzen in de VS, maandelijkse verandering (procent),
+2015--2024: zonder seizoenscorrectie (blauw) en met seizoenscorrectie door het
+statistische bureau (rood).}{Bureau of Labor Statistics, CPI-U all items
+(CUUR0000SA0, CUSR0000SA0)}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Jaar}, ylabel={Verandering ten opzichte van vorige maand (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.38\linewidth]
+  \addplot[omDef, thin] table[x=t, y=nsa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+De niet-gecorrigeerde reeks schommelt mee met de kalender: prijzen stijgen sneller in de
+eerste maanden van het jaar en langzamer aan het eind. Over de 120 maanden is de
+standaarddeviatie $0.345$ procentpunt, tegenover $0.287$ voor de gecorrigeerde reeks.
+% figdata: cpi_stats
+Zonder correctie lijkt een daling in december nieuws; het is
+het seizoen.
+
+\begin{recall}
+Python, lijsten, woordenboeken, functies, het inlezen van een bestand en eerste tabellen
+kwamen aan bod in de reeks over informatica. Groeipercentages en logaritmen
+staan in \cref{ch:b1:models-and-data}; prijsindices, deflatoren en kettingindices
+staan in \cref{ch:b1:consumer-welfare}.
+\end{recall}
+
+\section{Drie vormen van data}\label{sec:b1:economic-data-python:shapes}
+
+\begin{definition}[Dwarsdoorsnede, tijdreeks, paneeldata]\label{def:b1:economic-data-python:shapes}
+\index{dwarsdoorsnede}\index{tijdreeks}\index{paneeldata}
+Een \emph{dwarsdoorsnede} observeert veel observatie-eenheden op één datum; een \emph{tijdreeks}
+observeert één eenheid op veel momenten; \emph{paneeldata} observeren veel eenheden op veel
+momenten.
+\end{definition}
+
+\begin{definition}[Observatie-eenheid]\label{def:b1:economic-data-python:unit}
+\index{observatie-eenheid}
+De \emph{observatie-eenheid} is wat één rij van een tabel beschrijft: een
+land in een jaar, een huishouden, een onderneming in een maand.
+\end{definition}
+
+\begin{definition}[Koppelsleutel]\label{def:b1:economic-data-python:key}
+\index{koppelsleutel}
+Een \emph{koppelsleutel} is de verzameling kolommen die een
+\omterm{def:b1:economic-data-python:unit}{observatie-eenheid} identificeert, zoals \texttt{(iso3, year)}: geen twee rijen van een tabel delen die sleutel,
+en twee tabellen worden gekoppeld door op die sleutel te matchen.
+\end{definition}
+
+Een paneel kan \emph{lang} worden opgeslagen, met één rij per eenheid en moment, of \emph{breed},
+met één rij per eenheid en één kolom per moment. Lange tabellen zijn wat programma's
+samenvoegen en filteren; brede tabellen zijn wat mensen lezen.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/first_look.py}{1}{8}{Een eerste blik op een
+tabel: de vorm, de kolomtypen en de eerste rijen.}\label{lst:b1:economic-data-python:first-look}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/first_look.txt}{Achttien rijen: twee
+landen over negen jaar. De sleutel is \texttt{(iso3, year)}.}\label{out:b1:economic-data-python:first-look}
+
+Drie dingen zijn de moeite waard om te lezen voor elke berekening. De vorm zegt hoeveel
+rijen men bij elke latere stap mag verwachten. De typen zeggen dat
+\texttt{iso3} en \texttt{country} tekst zijn en \texttt{year} een geheel getal, zodat een jaar
+vergeleken en gesorteerd kan worden. De getallen links, 3469 tot 3472, zijn
+posities in de volledige tabel, geen jaren. De uitvoer geeft de eenheden niet:
+\texttt{rgdpe} staat in miljoenen dollars van 2021 en \texttt{pop} en \texttt{emp} in
+miljoenen mensen. Ze komen uit de documentatie van de bron, en elk script
+dat de ene kolom door de andere deelt, moet die eenheden gebruiken.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/long_and_wide.py}{1}{16}{Van lang naar breed
+en terug: \texttt{pivot} en \texttt{melt}.}\label{lst:b1:economic-data-python:long-wide}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/long_and_wide.txt}{Vijfentwintig rijen lang,
+vijf bij vijf breed, na de melt weer vijfentwintig.}\label{out:b1:economic-data-python:long-wide}
+
+\texttt{pivot} haalt de sleutel uit elkaar: \texttt{iso3} wordt de rijen en
+\texttt{year} de kolommen, zodat elk paar maar één keer mag voorkomen, anders geeft pandas
+een fout. \texttt{melt} zet de sleutel weer samen, met de vroegere kolomnamen
+in een eigen kolom. De heen-en-terugweg geeft de 25 rijen terug waarmee het begon,
+een goedkope controle dat er niets verloren is gegaan. De brede tabel is de
+tabel om te lezen. Het bbp per persoon van Duitsland in 2023, 59\,854 dollar, lag nog
+onder het niveau van 2019 van 60\,283; bekeken vanuit de lange tabel
+vergt die vergelijking een filter.
+
+\section{Inlezen en samenvoegen}\label{sec:b1:economic-data-python:joining}
+
+Twee bronnen dekken zelden dezelfde eenheden. Een samenvoeging houdt wat overeenkomt, en
+wat niet overeenkomt gaat verloren zonder melding, tenzij men er om vraagt.
+Het argument \texttt{indicator=True} voegt een kolom toe die per rij aangeeft,
+of de sleutel in beide tabellen is gevonden of in slechts één.
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[thick, omDef] (0,0) circle (1.3);
+  \draw[thick, omThm] (1.6,0) circle (1.3);
+  \node at (-0.75,0) {\shortstack{Wereldbank\\alleen: 69}};
+  \node at (0.8,0) {\shortstack{beide\\178}};
+  \node at (2.2,0) {\shortstack{Penn\\alleen: 7}};
+  \node[anchor=north] at (0.8,-1.4) {sleutel: \texttt{(iso3, year)}, 2019};
+\end{tikzpicture}
+
+{\small Het samenvoegen van de tabellen van de Wereldbank en Penn voor 2019. De 69 sleutels die alleen
+in de Wereldbanktabel voorkomen, zijn meestal aggregaten (regio's, inkomensgroepen);
+de 7 sleutels die alleen in de Penntabel voorkomen, zijn economieën die de Wereldbankreeks
+dat jaar niet dekt.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_sources.py}{1}{13}{Een outer join met een
+indicator: tel wat niet overeenkwam.}\label{lst:b1:economic-data-python:join}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_sources.txt}{178 treffers, 69 sleutels
+alleen in de Wereldbanktabel, 7 alleen in de Penntabel.}\label{out:b1:economic-data-python:join}
+
+De eerste sleutels die alleen in de Wereldbanktabel voorkomen, laten zien wat de meeste ervan
+zijn. AFE en AFW zijn de twee helften van Sub-Sahara-Afrika, ARB is de Arabische
+wereld en CEB is Centraal-Europa en de Baltische staten: aggregaten, geen landen.
+AFG en AND zijn landen die de Penntabel niet dekt. De zeven sleutels die
+alleen in de Penntabel voorkomen --- Anguilla, Montserrat, de Britse Maagdeneilanden,
+Taiwan, Zuid-Soedan, Venezuela en Jemen --- hebben geen waarde in deze
+Wereldbankreeks. Een inner join had alle 76 sleutels stilzwijgend
+laten vallen.
+
+De meest voorkomende stille fout is de tegenovergestelde: een sleutel die te kort is.
+Twee panels samenvoegen op alleen het land en het jaar vergeten, koppelt elk
+jaar van de ene tabel aan elk jaar van de andere.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_trap.py}{1}{13}{Een samenvoeging op te weinig sleutels,
+en de controle die dit had kunnen opvangen.}\label{lst:b1:economic-data-python:trap}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_trap.txt}{Vijf jaar per kant:
+de te korte sleutel vermenigvuldigt de rijen met vijf.}\label{out:b1:economic-data-python:trap}
+
+De rekensom laat zien wat er gebeurde. Over de vijf jaar heeft de Wereldbanktabel
+199 economieën en de Penntabel 185, en 178 komen in beide voor. Op de juiste sleutel
+houdt de samenvoeging de 890 land-jaarcombinaties over die in beide voorkomen. Op
+alleen het land wordt elk van die land-jaarcombinaties gekoppeld aan alle vijf jaar van
+de andere tabel: $890 \times 5 = 4\,450$ rijen, en elk daarvan ziet eruit als
+geldige gegevens.
+
+Het argument \texttt{validate="one\_to\_one"} laat pandas een fout geven als
+een sleutel twee keer voorkomt aan beide kanten. Het kost één regel en maakt van een
+stille fout een luide.
+
+\section{Eenheden en frequenties}\label{sec:b1:economic-data-python:units}
+
+Een reeks is een niveau (bbp in euro's), een verhouding (bbp per persoon, een schuldquote)
+of een percentage (inflatie). Het omzetten van maandgegevens in jaargegevens hangt af van
+wat de reeks meet: een stroom (uitgaven in een maand) wordt opgeteld; een prijs
+of een percentage wordt gemiddeld; een voorraad (schuld aan het eind van de maand) neemt de laatste
+waarde.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/monthly_to_yearly.py}{1}{14}{Het jaargemiddelde
+van een maandelijkse prijsindex, de decemberwaarde en het gepubliceerde
+jaargemiddelde.}\label{lst:b1:economic-data-python:yearly}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/monthly_to_yearly.txt}{De berekende gemiddelden
+zijn tot op drie decimalen gelijk aan de gepubliceerde.}\label{out:b1:economic-data-python:yearly}
+
+Het gepubliceerde jaarcijfer is het gemiddelde van de twaalf maanden, en het
+de listing vindt het weer terug tot op de derde decimaal. In deze jaren van stijgende
+prijzen ligt de decemberwaarde elk jaar boven het gemiddelde, met 1.7 procentpunt in
+2020 en 4.1 in 2022. Een rapport dat de decemberwaarde van het ene jaar vergelijkt met
+het gemiddelde van een ander jaar vermengt twee maten.
+
+De hulpfunctie \texttt{monthly} die deze listings importeren laat de rij vallen die het
+statistisch bureau gebruikt voor het jaargemiddelde (periode \texttt{M13}) en
+indexeert de rest op \texttt{(year, month)}.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/cpi_tools.py}{1}{19}{Een maandelijkse reeks geïndexeerd op
+jaar en maand.}\label{lst:b1:economic-data-python:cpi-tools}
+
+Dit bestand is een module, geen script: het drukt niets af, en de andere
+listings importeren de functie ervan, zodat elk daarvan de periodecodes op
+dezelfde manier filtert. De waarschuwing die het onderdrukt gaat over een kolom van het
+bestand van de loader die geen enkele listing leest.
+
+\begin{definition}[Geannualiseerd tarief]\label{def:b1:economic-data-python:annualised}
+\index{geannualiseerd tarief}
+Het \emph{geannualiseerd tarief} van een verandering over een periode korter dan een jaar is
+de verandering die het over een jaar zou geven als die herhaald werd: bij een maandelijkse verandering $g$,
+$(1 + g)^{12} - 1$; bij een kwartaalverandering $(1 + g)^4 - 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/changes.py}{1}{13}{Drie manieren om de inflatie van één
+maand te rapporteren.}\label{lst:b1:economic-data-python:changes}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/changes.txt}{Juni 2022: een maandelijkse verandering
+van 1.26\% annualiseert tot 16\%; de verandering over twaalf maanden is 9\%.}\label{out:b1:economic-data-python:changes}
+
+Dezelfde maand geeft een stijging van $1.26\%$, $8.98\%$ of $16.16\%$, afhankelijk van
+de vraag. % computed: code/bachelor-1/28-economic-data-python/outputs/changes.txt
+Een geannualiseerd maandtarief is grillig en versterkt het seizoenspatroon; een
+verandering over twaalf maanden is glad, maar gemiddeld zes maanden te laat.
+
+\section{Seizoenscorrectie}\label{sec:b1:economic-data-python:seasonal}
+
+\begin{definition}[Seizoenscorrectie, seizoenfactor]\label{def:b1:economic-data-python:seasonal}
+\index{seizoenscorrectie}\index{seizoenfactor}
+Een \emph{seizoenfactor} is de typische verhouding van een reeks in een bepaalde maand
+(of kwartaal) tot de trend. \emph{Seizoenscorrectie} deelt elke waarde door
+de factor van de eigen maand en haalt zo de bewegingen weg die elk jaar
+op hetzelfde moment terugkeren.
+\end{definition}
+
+De eenvoudigste methode schat de trend met een gecentreerd voortschrijdend
+twaalfmaandsgemiddelde, met gewichten $1/24$ voor de twee uiteinden en $1/12$ voor de elf
+maanden daartussen, zodat elke kalendermaand even zwaar telt. De verhouding van
+de reeks tot die trend, per maand gemiddeld en geschaald zodat het gemiddelde 1 is,
+levert de factoren op.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/seasonal_by_hand.py}{1}{27}{De verhouding tot een
+gecentreerd voortschrijdend gemiddelde, als functie.}\label{lst:b1:economic-data-python:seasonal}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/seasonal_by_hand.txt}{Prijzen liggen in juni $0.43\%$ boven de
+trend, en in december $0.63\%$ eronder; de met de hand berekende reeks beweegt mee met de
+officiële.}\label{out:b1:economic-data-python:seasonal}
+
+De factoren lopen van 0.9937 in december tot 1.0043 in juni, een schommeling van ongeveer
+één procent binnen het jaar. Dat is even groot als een hele maand van de
+inflatie van 2022, en dat is waarom de niet-gecorrigeerde reeks van de openingsgrafiek
+schommelt. In de functie levert een twaalfmaandsgemiddelde, gemiddeld met zichzelf verschoven
+over één maand levert de gecentreerde trend op, met gewichten $1/24$ aan de twee uiteinden.
+De eerste en de laatste zes maanden hebben geen gecentreerde trend en vallen weg. De
+officiële methode vult ze aan met prognoses (zie het measure-kader hieronder).
+
+\begin{omchart}{Amerikaanse consumentenprijzen, maand-op-maandverandering (procent),
+2015--2024: seizoensgecorrigeerd door het statistische bureau (rood) en door het
+programma (zwart, gestreept).}{Bureau of Labor Statistics, CPI-U; correctie volgens
+de \cref{lst:b1:economic-data-python:seasonal}}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Jaar}, ylabel={Verandering ten opzichte van vorige maand (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.36\linewidth]
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[black, thin, dashed] table[x=t, y=hand, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De twee gecorrigeerde reeksen hebben over de 120 maanden een correlatie van $0.975$.
+% figdata: cpi_stats
+Het tabelbestand van de grafiek wordt geschreven door een script dat de functie van het
+programma importeert, zodat grafiek en programma niet uit elkaar kunnen lopen.
+
+\begin{measure}[Seizoenscorrectie]
+Het statistische bureau berekent zijn factoren met de X-13ARIMA-SEATS-methode, die de reeks
+met prognoses verlengt voordat er gemiddeld wordt, zodat de meest recente maanden een
+gecentreerde trend hebben, en uitschieters en
+kalendereffecten behandelt. Zijn factoren worden elke februari bijgesteld, en de
+vorige vijf jaar aan gecorrigeerde gegevens worden herzien. % ledger: b1:bls-x13
+Een gecorrigeerd getal is daarom nooit definitief: de december van vorig jaar
+verandert volgende februari.
+\end{measure}
+
+\section{Deflateren, indexeren, logaritmen en groei}\label{sec:b1:economic-data-python:deflating}
+
+Een reële reeks deelt een nominale reeks door een prijsindex en vermenigvuldigt met zijn
+waarde in het basisjaar. Een index die is herleid naar jaar $b$ deelt door de waarde in $b$ en
+vermenigvuldigt met 100. Het verschil van logaritmen is een groeipercentage in logpunten;
+hun gemiddelde over een periode is de gemiddelde logaritmische groei, die dicht bij
+het samengestelde tarief ligt wanneer de groei klein is.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/deflate_and_index.py}{1}{14}{Het reële bbp van Brenland,
+een index met 2020 = 100, en de gemiddelde logaritmische groei ervan.}\label{lst:b1:economic-data-python:deflate}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/deflate_and_index.txt}{Het reële bbp groeide met
+$14.3\%$ van 2020 tot 2025; de opnieuw berekende reeks is gelijk aan de gepubliceerde.}\label{out:b1:economic-data-python:deflate}
+
+De laatste regel is een controle: wie een gepubliceerde reeks opnieuw berekent en geen
+verschil vindt, leert zo dat de deflator en het basisjaar de
+veronderstelde waren. Een deflator die jaar na jaar wordt geketend (zie \cref{ch:b1:consumer-welfare})
+levert reële componenten op die niet optellen tot het reële bbp: een controle die reële
+consumptie, investeringen, overheidsuitgaven en netto-export optelt, slaagt dan niet
+om een reden die moet worden genoemd. De controle van het programma kan zo niet
+mislukken, omdat het reële bbp wordt herberekend uit zijn eigen deflator.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/per_person_growth.py}{1}{19}{De drie
+groeipercentages van de opening van het hoofdstuk.}\label{lst:b1:economic-data-python:per-person}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt}{Prijzen, daarna
+bevolking, halen twee procentpunt en daarna een kwart procentpunt van het
+eerste getal af.}\label{out:b1:economic-data-python:per-person}
+
+Elke regel deelt door één ding meer. Prijzen halen 2.01 procentpunt per jaar van de
+nominale groei af, van 3.24 naar 1.23, en bevolkingsgroei nog eens 0.28 procentpunt,
+zodat 0.95 overblijft. De functie \texttt{yearly} berekent een samengesteld tarief uit de
+twee eindjaren alleen, zodat een recessie binnen de periode er niet in te zien is.
+Dat is een keuze van methode, en die hoort naast het getal te staan wanneer het
+getal wordt afgedrukt.
+
+\section{Een grafiek is een tabel die een script schrijft}\label{sec:b1:economic-data-python:reproducible}
+
+\begin{definition}[Reproduceerbare berekening]\label{def:b1:economic-data-python:reproducible}
+\index{reproduceerbare berekening}
+Een berekening is \emph{reproduceerbaar} wanneer het opnieuw uitvoeren van haar scripts op
+dezelfde invoer dezelfde uitvoer oplevert, byte voor byte, zonder stap die met de hand
+wordt gedaan.
+\end{definition}
+
+Elke grafiek in dit boek is getekend uit een CSV-bestand dat een getest script
+heeft geschreven; geen enkel getal in een grafiek is ingetypt. Wanneer een bron wordt herzien, draaien de
+scripts opnieuw en volgen alle grafieken en alle geciteerde getallen.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/write_chart_table.py}{2}{15}{Twee keer het tabelbestand van een grafiek schrijven
+en de bytes met elkaar vergelijken.}\label{lst:b1:economic-data-python:write}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/write_chart_table.txt}{Dezelfde digest twee keer:
+het bestand is hetzelfde.}\label{out:b1:economic-data-python:write}
+
+Een digest is een vingerafdruk van de bytes van een bestand: een wijziging van één teken
+ergens in het bestand levert een andere op. Twee runs die dezelfde zestien
+hexadecimale cijfers afdrukken, hebben hetzelfde bestand geschreven. Het vaste regeleinde is
+hier van belang. Wordt dat aan de standaard overgelaten, dan kiest het besturingssysteem
+het einde-van-regelteken, en zouden twee machines dezelfde getallen in verschillende
+bytes kunnen schrijven.
+
+\begin{record}[Een spreadsheet en twee keuzes]
+Een veelgeciteerde studie over overheidsschuld en groei (Reinhart en Rogoff 2010)
+in 20 geavanceerde economieën
+over 1946--2009 meldde dat landjaren met een overheidsschuld boven $90\%$ van het
+bbp een gemiddelde groei van $-0.1\%$ hadden. Uitgaande van het eigen spreadsheet van de auteurs,
+vond een replicatie dat een coderingsfout vijf landen uit een gemiddelde liet vallen,
+dat enkele beschikbare jaren waren uitgesloten, en dat de
+gemiddelden ongewoon gewogen waren; gecorrigeerd was de groei $2.2\%$
+(Herndon, Ash en Pollin 2014). % ledger: b1:herndon2014
+Een formule die in een cel is getypt, is onzichtbaar op de pagina die naar het resultaat
+verwijst. Een script dat opnieuw kan worden gedraaid, en een controle die een gepubliceerd getal
+opnieuw berekent, zijn hoe zulke fouten worden gevonden.
+\end{record}
+
+\section*{Oefeningen}\label{sec:b1:economic-data-python:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:shapes-ex}
+Geef de vorm, de \omterm{def:b1:economic-data-python:unit}{observatie-eenheid} en de sleutel van de tabellen die worden
+afgedrukt in \cref{out:b1:economic-data-python:first-look,out:b1:economic-data-python:long-wide},
+en van de maandelijkse reeksen van \cref{lst:b1:economic-data-python:cpi-tools}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:yoy}
+Bereken uit \cref{out:b1:economic-data-python:changes} de verandering over twaalf maanden van de
+niet-geseizoenscorrigeerde en de geseizoenscorrigeerde index in juni 2022. Waarom verschillen ze?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:annualise}
+De prijzen stijgen met $0.4\%$ in een maand. Bereken het geannualiseerde tarief.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:aggregate}
+Welke aggregatie van maanden naar jaren --- gemiddelde, som of laatste waarde --- past bij
+het werkloosheidspercentage, de export, de consumentenprijsindex, de populatie
+en de overheidsschuld?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:maddison}
+Voeg de Penn World Table en de Maddison Project-tabel voor 2019 samen op
+\texttt{(iso3, year)}. Hoeveel sleutels komen overeen, en hoeveel worden in slechts één
+tabel gevonden? Noem twee soorten eenheden in elke groep.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:rebase}
+Herbasseer de consumentenprijsindex van Brenland op 2025 = 100 en bereken de gemiddelde
+logaritmische groei van 2016 tot en met 2025.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:toy}
+Een kwartaalreeks is $x_t = 100 + t + s_t$ voor $t = 0, \dots, 11$, met een seizoen $s$ van
+$+2$, $-1$, $-2$ en $+1$ in de kwartalen 1 tot en met 4. Herleid met behulp van de verschillen
+met een gecentreerd voortschrijdend gemiddelde over vier kwartalen het seizoen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:falling}
+De populatie van een land daalt. Voorspel het teken van het verschil tussen
+de groei van het bbp per persoon en de groei van het bbp.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:hook}
+Herbereken de drie groeipercentages van \cref{lst:b1:economic-data-python:per-person} voor
+2000--2019. Welke van de drie verandert het sterkst wanneer de pandemiejaren
+worden weggelaten?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:quarterly}
+Schrijf \texttt{adjust\_q}, de kwartaalversie van \texttt{adjust}, en test die op een
+reeks met een bekend multiplicatief seizoen van $0.98$, $1.01$, $1.03$ en $0.98$ en een
+trend van $0.5\%$ per kwartaal.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:silent}
+Een export van de Penn-tabel van een collega schrijft landcodes in
+kleine letters. Een left join van de Wereldbank-tabel hiermee verloopt zonder fout. Wat levert die op,
+en welke controle zou de fout ontdekken?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:base}
+Een reële bbp-reeks is berekend met een deflator waarvan het basisjaar niet
+het vermelde jaar is. Welke eenvoudige controle zou dat aan het licht brengen?
+\end{exercise}
+
+\section{Probleem: Het open-dataportaal van Brenland}\label{sec:b1:economic-data-python:problem}
+
+\begin{problem}[{Weekendprobleem --- de cijfers van een portaal controleren}]\label{pb:b1:economic-data-python:portal}
+Het statistisch bureau van Brenland (fictief) publiceert zijn rekeningen, zijn handel
+met Kestria en zijn consumentenmandje, en een kop: ``\omterm{prop:b1:models-and-data:real-growth}{reële groei},
+2015--2025: $4.7\%$ per jaar''. In het handelsbestand is één jaar verkeerd getypt. De maandelijkse
+consumentenprijsindex voor 2015--2024 is opgebouwd uit de jaarindex, met een
+\omterm{def:b1:economic-data-python:seasonal}{seizoenfactor} van $1 + 0.004\sin(2\pi(m - 3)/12)$ in maand $m$ en wat ruis. Elk
+antwoord komt uit een script.
+
+\medskip\noindent\textbf{Deel I --- Inlezen en controleren.}
+\begin{enumerate}
+  \item Hoeveel rijen heeft de rekeningentabel, en over welke jaren?
+  \item Controleer of $GDP = C + I + G + X - M$ in elk jaar geldt.
+  \item Controleer of het tekort gelijk is aan de overheidsuitgaven min de opbrengsten.
+  \item Hoeveel rijen hebben de handels- en de mandtabel, en waarom 130?
+  \item Wat is de prijsindex in 2015, en waarom controleren we die?
+  \item Waarom worden deze controles uitgevoerd voordat met de analyse wordt begonnen?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- Samenvoegen.}
+\begin{enumerate}[resume]
+  \item Voeg de rekeningen en het handelsbestand van het portaal samen op \texttt{year} met een
+    indicator. Welk jaar van de rekeningen vindt geen overeenkomst?
+  \item Welk jaar komt twee keer voor in het handelsbestand?
+  \item Wat zou \texttt{validate="one\_to\_one"} hebben gedaan?
+  \item Repareer het bestand en voeg opnieuw samen.
+  \item Welk aandeel van de export van Brenland ging in 2025 naar Kestria?
+  \item Hoeveel waren die exporten in kest waard?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- De maandelijkse index.}
+\begin{enumerate}[resume]
+  \item Wat is de werkelijke \omterm{def:b1:economic-data-python:seasonal}{seizoenfactor} van juni?
+  \item Welke factor herleidt \texttt{adjust} voor juni?
+  \item En voor december?
+  \item Wat is de grootste fout van de herleide factoren?
+  \item Vergelijk de verandering over twaalf maanden in december 2024 met de verandering in het
+    jaargemiddelde van 2023 naar 2024.
+  \item Welke van de twee zou voor 2024 worden gerapporteerd, en waarom?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- De kop.}
+\begin{enumerate}[resume]
+  \item Hoe kreeg het portaal $4.7\%$?
+  \item Bereken de \omterm{prop:b1:models-and-data:real-growth}{reële groei} met de deflator.
+  \item Bereken het gemiddelde logaritmische groeipercentage en leg uit waarom het iets lager is.
+  \item Bereken de groei van het reële bbp per persoon.
+  \item Bereken de groei van het nominale bbp gedeeld door de consumentenprijsindex,
+    en leg uit waarom die verschilt van het antwoord op vraag 20.
+  \item Formuleer het resultaat: de gecorrigeerde \omterm{prop:b1:models-and-data:real-growth}{reële groei} van Brenland, 2015--2025.
+\end{enumerate}
+\end{problem}

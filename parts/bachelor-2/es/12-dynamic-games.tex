@@ -1,0 +1,480 @@
+\chapter{Juegos dinámicos}\label{ch:b2:dynamic-games}
+
+En el \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum}, un jugador propone cómo repartir una suma de dinero y el otro acepta, en cuyo caso
+el reparto se lleva a cabo, o rechaza, en cuyo caso ambos no obtienen nada. Un receptor que solo se preocupa
+por el dinero acepta cualquier oferta positiva, así que un proponente que lo sabe ofrece casi nada. El gráfico muestra
+lo que ocurrió cuando antropólogos y economistas jugaron al juego en dieciocho grupos de quince sociedades
+de pequeña escala, con apuestas de alrededor de uno o dos días de salario.
+
+\begin{openingchart}{Juego del ultimátum en dieciocho grupos de quince sociedades de pequeña escala: oferta media y
+  tasa de rechazo, por ciento de la apuesta. Grupos ordenados por oferta media; dos grupos no tienen tasa de
+  rechazo.}{Henrich et al. (2001), Tabla~1}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.85\linewidth, xmin=0, xmax=65, ymin=0.4,
+    ymax=18.6, ymajorgrids=false, clip=false, xlabel={Por ciento de la apuesta},
+    ytick=data, yticklabels={{Machiguenga},{Hadza (campamento pequeño)},{Quichua},{Mapuche},{Torguud},{Khazax},{Tsimane},{Gnau},{Hadza (campamento grande)},{Agricultores sangu},{Aldeanos no reasentados},{Pastores sangu},{Achuar},{Au},{Orma},{Aldeanos reasentados},{Aché},{Lamelara}},
+    y tick label style={font=\footnotesize}, legend style={at={(0.5,-0.12)}, anchor=north,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[xbar, bar width=6pt, fill=omDef!55, draw=omDef] table[x=offer, y=pos]
+    {figdata/bachelor-2/12-dynamic-games/out/ultimatum.csv};
+  \addplot[only marks, mark=diamond*, mark size=2.4pt, omThm] table[x=rejection, y=pos]
+    {figdata/bachelor-2/12-dynamic-games/out/ultimatum.csv};
+  \legend{Oferta media, Tasa de rechazo}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% ledger: b2:henrich2001-t1, b2:henrich2001-text
+% figdata: ultimatum_summary (lowest 26, highest 58, median 40.5, zero_rejection 3, groups 18)
+Ningún grupo tiene una oferta media cercana a cero: la más baja es del 26 por ciento, la más alta del 58, y la mitad de los grupos ofrece
+más del 40 por ciento. Los rechazos son raros en algunos grupos y frecuentes en otros: los tsimane, los achuar y
+los ache no rechazaron ninguna de las 70, 16 y 51 ofertas, mientras que los gnau rechazaron 10 de 25.
+
+Este capítulo estudia juegos en los que los jugadores mueven por turnos y observan lo que se hizo antes. Su solución,
+el \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos}, descarta las amenazas que un jugador no llevaría a cabo, y ofrece predicciones precisas
+para la negociación: quién obtiene qué, y que el acuerdo es inmediato. El \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} es el
+juego de negociación más sencillo, y el gráfico es el lugar donde su predicción falla.
+
+\begin{recall}
+Del \cref{ch:b2:static-games}: \omterm{def:b2:static-games:normal-form}{juegos en forma normal}, \omterm{def:b2:static-games:best-response}{mejores respuestas} y \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash}. Del volumen de primer año:
+el modelo de líder--seguidor (Stackelberg) de competencia en cantidades, con demanda lineal.
+Del \cref{ch:b2:intertemporal-choice}: \omterm{def:b2:intertemporal-choice:discount-factor}{factores de descuento}.
+\end{recall}
+
+\begin{notation}[Símbolos de este capítulo]\label{not:b2:dynamic-games:symbols}
+En la negociación, el pastel tiene tamaño 1, $x_i$ es la parte del jugador $i$ cuando ella propone, y $\beta_i$ es su \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento}
+por ronda de negociación, es decir, el valor hoy de un dalen recibido una ronda más tarde. En el modelo de entrada,
+$q_I$ y $q_E$ son las producciones del titular y del entrante, $F$ es el coste fijo del entrante, y la demanda
+es lineal con $a - c = 12$.
+\end{notation}
+
+\section{Juegos en forma extensiva}\label{sec:b2:dynamic-games:extensive}
+
+\begin{definition}[Juego en forma extensiva]\label{def:b2:dynamic-games:extensive-form}
+Un \emph{juego en forma extensiva}\index{juego en forma extensiva} se describe mediante un árbol: cada nodo en el que se toma
+una decisión se etiqueta con el jugador que mueve allí, cada rama con una acción, y cada nodo final con
+los pagos de los jugadores. Tiene \emph{información perfecta} si cada jugador, cuando mueve, conoce todas las
+acciones realizadas antes.
+\end{definition}
+
+Una estrategia en un \omterm{def:b2:dynamic-games:extensive-form}{juego en forma extensiva} es un plan completo: indica qué hace el jugador en \emph{cada}
+nodo en el que mueve, incluidos los nodos que no se alcanzarán si ella lo sigue. Considérese una industria con
+una empresa titular y un posible entrante. El entrante mueve primero: se queda fuera, y el titular conserva
+su monopolio, o entra. Tras la entrada, el titular acomoda, compartiendo el mercado, o lucha
+con una guerra de precios que perjudica a ambos.
+
+\begin{omfigure}
+\begin{minipage}[b]{0.48\linewidth}\centering
+\begin{forest}
+for tree={circle, fill=black, inner sep=1.4pt, s sep=18mm, l sep=13mm, edge={thick},
+  font=\footnotesize}
+[, label={above:Entrante}
+  [{$(0, 9)$}, fill=none, rectangle, inner sep=1pt,
+    edge label={node[midway, left, xshift=-3pt]{Fuera}}]
+  [, label={right:Titular}, edge label={node[midway, right, xshift=3pt]{Dentro}}
+    [{$(2, 4)$}, fill=none, rectangle, inner sep=1pt,
+      edge label={node[midway, left, xshift=-3pt]{Acomodar}}]
+    [{$(-1, 1)$}, fill=none, rectangle, inner sep=1pt,
+      edge label={node[midway, right, xshift=3pt]{Luchar}}]
+  ]
+]
+\end{forest}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.48\linewidth}\centering
+\begin{tikzpicture}[econ, font=\footnotesize]
+  \node[circle, fill=black, inner sep=1.4pt, label={above:Proponente}] (p) at (0,0) {};
+  \draw[thick] (p) -- (-1.6,-1.0);
+  \draw[thick] (p) -- (1.6,-1.0);
+  \draw[thick, densely dotted] (212:1.5) arc[start angle=212, end angle=328, radius=1.5];
+  \node[anchor=east] at (-1.6,-1.0) {0};
+  \node[anchor=west] at (1.6,-1.0) {1};
+  \node[circle, fill=black, inner sep=1.4pt, label={right:Respondedor}] (r) at (0.4,-1.7) {};
+  \draw[thick] (p) -- node[pos=0.35, right] {$x$} (r);
+  \draw[thick] (r) -- node[midway, left, xshift=-2pt] {Aceptar} (-0.5,-2.9);
+  \draw[thick] (r) -- node[midway, right, xshift=2pt] {Rechazar} (1.3,-2.9);
+  \node[below] at (-0.5,-2.9) {$(1 - x, x)$};
+  \node[below] at (1.3,-2.9) {$(0, 0)$};
+\end{tikzpicture}
+\end{minipage}
+
+{\small Dos \omterm{def:b2:dynamic-games:extensive-form}{juegos en forma extensiva}. Izquierda: el juego de entrada; los pagos son el del entrante primero y el del
+titular después. Derecha: el \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} sobre un pastel de 1; el proponente elige cualquier oferta $x$ entre 0
+y 1, el arco marca el continuo de ofertas, y el receptor la acepta o la rechaza.}
+\end{omfigure}
+
+El juego de entrada tiene dos \omterm{def:b2:static-games:nash-equilibrium}{equilibrios de Nash} en estrategias puras. En uno, el entrante entra y el titular acomoda:
+pagos $(2, 4)$. En el otro, el entrante se queda fuera y la estrategia del titular es ``luchar
+si entra'': pagos $(0, 9)$. Este segundo es un \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash}, ya que frente a ese plan quedarse fuera es
+la \omterm{def:b2:static-games:best-response}{mejor respuesta} del entrante, y el titular no pierde nada por planear luchar en un nodo que nunca
+se alcanza. Pero el plan no es creíble: si la entrada ocurriera, luchar le daría al titular 1 en lugar de
+4.
+
+\section{Inducción hacia atrás}\label{sec:b2:dynamic-games:backward}
+
+\begin{definition}[Inducción hacia atrás]\label{def:b2:dynamic-games:backward-induction}
+\emph{Inducción hacia atrás}\index{inducción hacia atrás} resuelve un juego finito de información perfecta comenzando por su
+final: en cada último nodo de decisión se elige la mejor acción del jugador que mueve; cada uno de esos nodos se sustituye por los
+pagos a los que conduce; y el proceso se repite hasta alcanzar el primer nodo.
+\end{definition}
+
+En el juego de entrada, la empresa establecida se acomoda tras la entrada, de modo que entrar reporta a la entrante 2 frente a 0 por
+quedarse fuera: entra. La \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás} escoge el primero de los dos \omterm{def:b2:static-games:nash-equilibrium}{equilibrios de Nash} y descarta el
+segundo.
+
+\begin{definition}[Amenaza creíble]\label{def:b2:dynamic-games:credible-threat}
+Una amenaza de realizar una acción en algún nodo es una \emph{amenaza creíble}\index{amenaza creíble} si, en caso de
+alcanzarse ese nodo, realizar la acción sería la \omterm{def:b2:static-games:best-response}{mejor respuesta} del jugador que amenaza.
+\end{definition}
+
+«Lucha si entras» no es una \omterm{def:b2:dynamic-games:credible-threat}{amenaza creíble}. La idea de descartar las amenazas que no son creíbles se
+generaliza pidiendo que la conducta de equilibrio se cumpla no solo en el juego completo, sino en cada parte suya que
+pudiera alcanzarse.
+
+\section{Equilibrio perfecto en subjuegos}\label{sec:b2:dynamic-games:spe}
+
+\begin{definition}[Subjuego]\label{def:b2:dynamic-games:subgame}
+Un \emph{subjuego}\index{subjuego} de un juego de información perfecta es la parte del árbol que parte de un
+nodo de decisión y contiene todo lo que le sigue. El juego completo es un subjuego de sí mismo.
+\end{definition}
+
+\begin{definition}[Equilibrio perfecto en subjuegos]\label{def:b2:dynamic-games:spe}
+Un \emph{equilibrio perfecto en subjuegos}\index{equilibrio perfecto en subjuegos} es un \omterm{def:b2:static-games:profile}{perfil de estrategias} cuya
+restricción a cada \omterm{def:b2:dynamic-games:subgame}{subjuego} es un \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash} de ese \omterm{def:b2:dynamic-games:subgame}{subjuego}.
+\end{definition}
+
+\begin{proposition}[La inducción hacia atrás da equilibrios perfectos en subjuegos]\label{prop:b2:dynamic-games:backward}
+En un juego finito de información perfecta, las estrategias que se obtienen por \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás} forman un
+\omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos}. Si ningún jugador obtiene el mismo pago en dos nodos finales distintos, es el
+único.
+\end{proposition}
+
+\begin{proof}
+Por inducción sobre la longitud del camino más largo en un \omterm{def:b2:dynamic-games:subgame}{subjuego}. Un \omterm{def:b2:dynamic-games:subgame}{subjuego} con un solo nodo de decisión es una elección del
+único jugador, y la mejor acción es el único \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash} (con pagos distintos). Supóngase que la afirmación
+se cumple para todos los \omterm{def:b2:dynamic-games:subgame}{subjuegos} de longitud menor que $n$ y tómese uno de longitud $n$ que empiece con una jugada del jugador $i$. Cada
+\omterm{def:b2:dynamic-games:subgame}{subjuego} que sigue a su jugada es más corto, así que, por la hipótesis de inducción, las estrategias de \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás}
+son un equilibrio en él y fijan los pagos a los que conduce cada una de sus acciones. La \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás} le da la
+acción con el mayor de estos pagos, de modo que ningún jugador puede ganar desviándose, en el \omterm{def:b2:dynamic-games:subgame}{subjuego} o después: el
+perfil es un \omterm{def:b2:static-games:nash-equilibrium}{equilibrio de Nash} de él. Con pagos distintos, cada elección es estricta, así que el perfil es único.
+\end{proof}
+
+Un juego finito de información perfecta tiene, por tanto, siempre un \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos} en estrategias puras,
+que el método calcula. Su predicción puede ser contundente. En el \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum}, el respondedor
+acepta toda oferta positiva, pues algo es mejor que nada; si el dinero es divisible hasta una unidad mínima,
+el proponente ofrece esa unidad o nada (véase el \cref{exo:b2:dynamic-games:6}). El gráfico de apertura sirve de prueba.
+
+\section{Compromiso}\label{sec:b2:dynamic-games:commitment}
+
+\begin{definition}[Compromiso estratégico]\label{def:b2:dynamic-games:commitment}
+Un \emph{compromiso estratégico}\index{compromiso estratégico} es una acción tomada al inicio de un juego que no puede
+revertirse y que cambia los pagos posteriores del jugador que la toma, de modo que otra acción pasa a ser
+su \omterm{def:b2:static-games:best-response}{mejor respuesta} más adelante.
+\end{definition}
+
+Un compromiso actúa a través de los demás jugadores: al limitar sus propias decisiones futuras, un jugador cambia lo que
+ellos esperan que haga y, por tanto, lo que hacen ellos. El modelo líder--seguidor del volumen del primer año es el ejemplo:
+con demanda $p = a - Q$ y $a - c = 12$, un líder que fija primero su producción produce 6 y gana 18, más que los 16
+que gana cada empresa cuando ambas eligen a la vez (4 cada una). Una vez producidas las 6 unidades del líder, el seguidor solo puede
+sacar el mejor partido de ellas.
+
+\begin{definition}[Disuasión de entrada]\label{def:b2:dynamic-games:entry-deterrence}
+\emph{Disuasión de entrada}\index{disuasión de entrada} es una acción de una empresa establecida, tomada antes de que una posible
+entrante decida, que vuelve no rentable la entrada, de modo que la entrante se queda fuera.
+\end{definition}
+
+Supóngase que la empresa establecida elige primero su producción $q_I$, mediante la construcción de capacidad que utilizará. La entrante decide entonces
+si entrar, con un coste fijo $F$, y si entra elige $q_E$. Su \omterm{def:b2:static-games:best-response}{mejor respuesta} es $q_E = (12 -
+q_I)/2$, con lo que obtiene $\big((12 - q_I)/2\big)^2 - F$; se queda fuera cuando esto no es positivo.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=12.5, ymin=0, ymax=6.8, width=0.62\linewidth,
+    height=0.42\linewidth, xlabel={$q_I$: producción de la empresa establecida}, ylabel={$q_E$: producción de la entrante},
+    xtick={0,4,6,8,12}, ytick={0,2,3,6}]
+  \addplot[omDef, very thick, domain=0:8, samples=2] {(12 - x)/2};
+  \addplot[omDef, very thick, domain=8:12, samples=2] {0};
+  \addplot[omDef, densely dotted, domain=8:12, samples=2, forget plot] {(12 - x)/2};
+  \draw[guide] (axis cs:8,0) -- (axis cs:8,2);
+  \node[eqpoint] at (axis cs:6,3) {};
+  \node[eqpoint] at (axis cs:8,0) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:6.1,3.05) {acomoda: líder en 6};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:8.1,0.15) {disuade: 8};
+  \node[anchor=north west, font=\footnotesize, omDef] at (axis cs:0.4,3.2)
+    {mejor respuesta de la entrante};
+\end{axis}
+\end{tikzpicture}
+
+{\small La \omterm{def:b2:static-games:best-response}{mejor respuesta} de la entrante a la producción comprometida de la empresa establecida, con un coste fijo $F = 4$. Por debajo
+de $q_I = 8$ la entrante entra y produce $(12 - q_I)/2$; a partir de 8 su beneficio no cubriría el coste fijo
+y se queda fuera. La empresa establecida compara el punto del líder, donde gana 18, con la disuasión en 8, donde
+gana 32.}
+\end{omfigure}
+
+Con $F = 4$ la entrante se queda fuera cuando $q_I \ge 8$. La empresa establecida puede acomodarse eligiendo la
+producción del líder, 6, en cuyo caso la entrante entra con 3 y el precio supera el coste en 3: beneficio 18. O bien puede disuadir eligiendo 8, en cuyo caso el
+precio supera el coste en 4 y la entrante se queda fuera: beneficio 32. Opta por disuadir. Con un coste fijo mayor, la producción del monopolio
+de 6 ya disuade, y la entrada queda bloqueada; con un coste mucho menor, la disuasión requiere tanta producción que
+acomodarse resulta más rentable (véase el \cref{exo:b2:dynamic-games:11}). La producción disuade solo porque está comprometida: una
+empresa establecida que pudiera reducir su producción tras la entrada lo haría, y la entrante, sabiéndolo, entraría.
+
+\section{Negociación con ofertas alternas}\label{sec:b2:dynamic-games:bargaining}
+
+\begin{definition}[Juego del ultimátum]\label{def:b2:dynamic-games:ultimatum}
+Un \emph{juego del ultimátum}\index{juego del ultimátum} es un juego de dos jugadores en el que un proponente ofrece un reparto
+de una suma fija, y el receptor acepta, en cuyo caso se lleva a cabo el reparto, o rechaza, y
+entonces ambos se quedan sin nada.
+\end{definition}
+
+\begin{definition}[Modelo de negociación con ofertas alternas]\label{def:b2:dynamic-games:alternating-offers}
+En el \emph{modelo de negociación con ofertas alternas}\index{modelo de negociación con ofertas alternas} dos jugadores
+se reparten una tarta de tamaño 1. En la ronda 1 el jugador 1 propone un reparto y el jugador 2 lo acepta o lo rechaza; tras un
+rechazo, el jugador 2 propone en la ronda 2 y el jugador 1 responde, y así sucesivamente. Una participación $s$ acordada en la ronda $t$ vale
+$\beta_i^{\,t-1} s$ para el jugador $i$, con $0 < \beta_i < 1$. La negociación puede terminar tras un número fijo de rondas, sin que ninguno obtenga nada,
+o bien prolongarse sin límite.
+\end{definition}
+
+El \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} es el modelo con una sola ronda. Con dos rondas, el jugador 2 se quedará con toda la tarta en la ronda 2,
+que hoy vale $\beta_2$ para ella; así, en la ronda 1 acepta cualquier oferta que le dé $\beta_2$, y el jugador 1 se queda con $1 -
+\beta_2$. Cada ronda adicional añade un paso del mismo razonamiento. El listado ejecuta los pasos para los \omterm{def:b2:intertemporal-choice:discount-factor}{factores de descuento}
+$\beta_1 = 0.95$ y $\beta_2 = 0.90$.
+
+\begin{omfigure}
+\begin{forest}
+for tree={circle, fill=black, inner sep=1.4pt, s sep=22mm, l sep=11mm, edge={thick}, font=\footnotesize}
+[, label={above:Jugador 1 propone}
+  [, label={right:2}, edge label={node[midway, right, xshift=2pt]{$(x, 1 - x)$}}
+    [{$(x, 1 - x)$}, fill=none, rectangle, inner sep=1pt,
+      edge label={node[midway, left, xshift=-3pt]{Acepta}}]
+    [, label={right:2 propone}, edge label={node[midway, right, xshift=3pt]{Rechaza}}
+      [, label={right:1}, edge label={node[midway, right, xshift=2pt]{$(1 - y, y)$}}
+        [{$(\beta_1(1 - y), \beta_2 y)$}, fill=none, rectangle, inner sep=1pt,
+          edge label={node[midway, left, xshift=-3pt]{Acepta}}]
+        [{$(0, 0)$}, fill=none, rectangle, inner sep=1pt,
+          edge label={node[midway, right, xshift=3pt]{Rechaza}}]
+      ]
+    ]
+  ]
+]
+\end{forest}
+
+{\small Ofertas alternas con dos rondas. El jugador 1 propone un reparto, que el jugador 2 acepta o rechaza;
+tras un rechazo, el jugador 2 propone y el jugador 1 responde. Los pagos se valoran en la ronda 1: una participación recibida en la ronda 2 se
+descuenta con el $\beta_i$ de cada jugador. \omterm{def:b2:dynamic-games:backward-induction}{Inducción hacia atrás}: en la ronda 2 el jugador 2 ofrece $y = 1$, que el jugador 1 acepta
+(o le resulta indiferente); así, en la ronda 1 el jugador 2 acepta cualquier $1 - x \ge \beta_2$, y el jugador 1 ofrece $x = 1 - \beta_2$.}
+\end{omfigure}
+
+\omcode{code/bachelor-2/12-dynamic-games/listings/bargaining.py}{1}{20}{Ofertas alternas con una ronda final,
+resueltas hacia atrás, para plazos cada vez más largos.}\label{lst:b2:dynamic-games:bargaining}
+
+\omoutput{code/bachelor-2/12-dynamic-games/outputs/bargaining.txt}{Con un plazo corto el último proponente obtiene
+la mayor parte de la tarta; a medida que el plazo se aleja, el reparto se estabiliza.}\label{out:b2:dynamic-games:bargaining}
+
+% code: listings/bargaining.py
+Con un plazo de una o tres rondas, el jugador 1 hace la última oferta y obtiene la mayor parte de la tarta; con dos o
+cuatro, lo hace el jugador 2. El plazo decide, lo cual resulta insatisfactorio cuando las negociaciones reales no tienen ninguno. A medida que
+aumenta el número de rondas, el efecto de la última ronda se descuenta y la participación se estabiliza en 0.6897.
+Ese límite es el equilibrio del juego sin plazo.
+
+\begin{theorem}[Ofertas alternas sin plazo]\label{thm:b2:dynamic-games:rubinstein}
+El \omterm{def:b2:dynamic-games:alternating-offers}{modelo de negociación con ofertas alternas} sin plazo tiene un único \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos}. Cada
+jugador, cuando propone, ofrece al otro exactamente lo que este obtendría rechazando y proponiendo
+en la ronda siguiente; cada uno acepta cualquier oferta que sea al menos tan grande. La oferta del jugador 1 se acepta de inmediato y le da
+\[
+x_1 = \frac{1 - \beta_2}{1 - \beta_1 \beta_2}.
+\]
+\end{theorem}
+
+\begin{proof}[Demostración de que estas estrategias forman un equilibrio, y de la fórmula]
+Supóngase que cada jugador, cuando propone, pide una participación $x_i$ que no depende de la historia, y acepta
+cualquier oferta que valga al menos lo que obtendría rechazando. Rechazar una oferta del jugador 1 le reporta al jugador 2 su
+propia participación en la ronda siguiente, que hoy vale $\beta_2 x_2$, así que el jugador 1 debe dejarle esa cantidad: $1 - x_1 = \beta_2 x_2$. De la misma
+forma $1 - x_2 = \beta_1 x_1$. Sustituyendo, $x_1 = 1 - \beta_2(1 - \beta_1 x_1)$, lo que da la fórmula. Ningún jugador gana
+con una sola desviación en ningún nodo: pedir más se rechaza y deja al jugador, como receptor en la ronda siguiente,
+$\beta_i(1 - x_j) = \beta_i^2 x_i < x_i$ en valor de hoy; pedir menos regala participación sin contrapartida; rechazar una
+oferta que alcanza su umbral no le reporta nada más. Como los pagos se descuentan, una estrategia que no admite ninguna
+desviación única rentable no admite ninguna. La unicidad se \admitted; el \cref{exo:b2:dynamic-games:10} la esboza.
+\end{proof}
+
+Las predicciones del teorema son precisas. El acuerdo es inmediato, así que no se desperdicia nada de la tarta. La paciencia es poder: con
+$\beta_1 = 0.95$ y $\beta_2 = 0.90$, el jugador 1 obtiene 0.69. Con igual paciencia el primer proponente obtiene $1/(1 + \beta)$, una
+ventaja pequeña que desaparece a medida que se reduce el tiempo entre ofertas y $\beta$ se aproxima a 1, dejando un reparto
+igualitario (véase el \cref{exo:b2:dynamic-games:3}).
+
+\begin{model}{Negociación con ofertas alternas}
+\assumes Dos jugadores que maximizan participaciones descontadas, cada uno conociendo el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} del otro, sin
+alternativas externas.
+\predicts Acuerdo inmediato; una participación mayor para el jugador más paciente; una ventaja del primero en proponer que
+desaparece a medida que las ofertas se suceden más rápido.
+\tested Sobre todo a través de su caso de una sola ronda, el \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} (Henrich et al. 2001; Andersen et al.
+2011).
+\breaks El modelo no puede producir retrasos: toda negociación que lleva tiempo, o que se interrumpe durante un tiempo,
+queda fuera de él. Los retrasos aparecen en versiones en las que cada parte no está segura de la paciencia o de los costes del otro.
+\end{model}
+
+\section{Experimentos del ultimátum: dónde falla el modelo}\label{sec:b2:dynamic-games:ultimatum}
+
+El \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} se ha realizado con estudiantes en numerosos países, y su predicción --- una oferta ínfima
+que se acepta --- también falla allí.
+% ledger: b2:henrich2001-text
+En las sociedades industriales las ofertas suelen promediar cerca del 44 por ciento de la suma en juego, con una moda en el 50 por ciento, y
+las ofertas inferiores al 20 por ciento se rechazan con probabilidad de 0.40 a 0.60 (Henrich et al. 2001, que resume
+estudios anteriores). Un receptor que rechaza el 20 por ciento renuncia a dinero para negar al proponente el 80; un proponente que
+lo anticipa ofrece más que el mínimo, y puede además valorar la equidad por sí mismo.
+
+\begin{record}[Ofertas del ultimátum en quince sociedades]
+% ledger: b2:henrich2001-t1, b2:henrich2001-text
+Henrich et al. (2001) realizaron el juego con dieciocho grupos de quince sociedades a pequeña escala, en su mayoría con dinero,
+con cantidades en juego equivalentes a aproximadamente uno o dos días de salario. Las ofertas medias oscilaron entre el 26 por ciento (machiguenga, Perú) y el 58 por
+ciento (Lamelara, Indonesia), más amplias que entre los estudiantes. Los rechazos variaron tanto: los tsimane de Bolivia
+no rechazaron ninguna de las 70 ofertas, aunque casi la mitad de las ofertas eran del 30 por ciento o menos, mientras que los Au y los Gnau
+de Papúa Nueva Guinea rechazaron 8 de 30 y 10 de 25. Ningún grupo se comportó como predice el \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos}
+para jugadores que maximizan el dinero.
+\end{record}
+
+\begin{model}{Equilibrio perfecto en subjuegos con jugadores que maximizan el dinero}
+\assumes Cada jugador maximiza su propio pago monetario, y esto es conocimiento común.
+\predicts En el \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum}, la oferta mínima posible, aceptada.
+\tested Experimentos de ultimátum con estudiantes y en sociedades a pequeña escala (Henrich et al. 2001); con cantidades en juego de hasta
+1\,600 horas de trabajo (Andersen et al. 2011).
+\breaks Ofertas medias del 26 al 58 por ciento; rechazos de ofertas positivas, que descienden de forma significativa solo
+en las cantidades más altas.
+\end{model}
+
+El fallo está en el supuesto de los pagos, no en la \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás} en sí: si a un receptor le disgustan las divisiones desiguales
+lo suficiente como para rechazar ofertas pequeñas, un proponente que razone hacia atrás debería ofrecer más, como muestran los datos. La
+cuestión abierta es cuánto deben valer las cantidades en juego para que el dinero domine.
+
+\begin{debate}[¿Cambian las cantidades más altas el comportamiento en el ultimátum?]
+% ledger: b2:aeghl2011-design, b2:aeghl2011-t2
+Experimentos anteriores hallaron que los receptores no modificaban de forma notable su comportamiento al aumentar las cantidades
+(Slonim y Roth 1998; Cameron 1999; ambos según resumen Andersen et al. 2011). Andersen et al. (2011) realizaron el juego en
+ocho aldeas de Meghalaya, en el noreste de la India, con 20, 200, 2\,000 o 20\,000 rupias, de 1.6 a 1\,600 horas de
+trabajo, con instrucciones que provocaron muchas ofertas bajas. Las tasas de rechazo fueron del 36 por ciento con 20 rupias, del 43 con 200, del 28 con
+2\,000 y del 4 con 20\,000; solo el descenso en las cantidades más altas fue estadísticamente significativo. Una lectura: la equidad importa
+en las cantidades de la mayoría de los experimentos y de buena parte de la negociación cotidiana, y el dinero domina solo muy por encima de ellas.
+Otra: las cantidades más altas las jugaron solo 24 receptores, en una única región, y los resultados anteriores siguen valiendo para
+las cantidades que las personas suelen enfrentar.
+\end{debate}
+
+\section{Ejercicios}\label{sec:b2:dynamic-games:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:dynamic-games:1}
+El jugador 1 elige Fuera, lo que termina el juego con pagos $(2, 2)$, o Dentro. Tras Dentro, el jugador 2 elige Bajo, con lo que termina con
+$(1, 3)$, o Alto, tras lo cual el jugador 1 elige $a$, con $(4, 1)$, o $b$, con $(0, 5)$. Los pagos son primero los del jugador 1.
+Resuélvase el juego por \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:dynamic-games:2}
+Léase el gráfico de apertura. ¿Cuál es la oferta media más baja y cuál la más alta? ¿Cuántos grupos hicieron ofertas medias inferiores a
+el 30 por ciento, y cuántos no rechazaron ninguna oferta?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:dynamic-games:3}
+Anticípese y luego calcúlese: dos jugadores igual de pacientes, $\beta_1 = \beta_2 = 0.9$, negocian por ofertas alternas sin plazo límite.
+¿Qué obtiene el primer proponente? ¿Qué le ocurre a su parte cuando $\beta$ se aproxima a 1?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:dynamic-games:4}
+Un sindicato y un empleador negocian durante seis semanas antes de llegar a un acuerdo. ¿Refuta esto el modelo de ofertas alternas?
+¿Qué habría que observar para contrastar el modelo?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:dynamic-games:5}
+Escríbase el juego de entrada en forma normal, hállense todos sus \omterm{def:b2:static-games:nash-equilibrium}{equilibrios de Nash} en estrategias puras, e indíquese cuáles son
+perfectos en \omterm{def:b2:dynamic-games:subgame}{subjuegos}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:dynamic-games:6}
+En un \omterm{def:b2:dynamic-games:ultimatum}{juego del ultimátum} sobre 10 monedas, las ofertas deben ser de monedas enteras. Hállense todos los \omterm{def:b2:dynamic-games:spe}{equilibrios perfectos en subjuegos}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:dynamic-games:7}
+Resuélvase el juego de ofertas alternas con tres rondas y $\beta_1 = \beta_2 = 0.9$ por \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás}. Compárese con
+el \cref{exo:b2:dynamic-games:3}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:dynamic-games:8}
+Úsense las tasas de rechazo de Andersen et al.\ (2011) del recuadro de debate. ¿Qué predice para ellas el \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto
+en subjuegos} con receptores que maximizan el dinero? ¿Se acercan los datos a la predicción a medida que aumentan las cantidades,
+y de forma constante?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:dynamic-games:9}
+En el modelo de entrada con $F = 4$, compruébese que la producción 8 disuade la entrada y que el titular la prefiere a
+la producción del líder. ¿Por qué la producción debe elegirse antes de que decida el entrante y no poder reducirse?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:dynamic-games:10}
+Sean $M_1$ y $m_1$ el mayor y el menor pago que obtiene el jugador 1 en cualquier \omterm{def:b2:dynamic-games:spe}{equilibrio perfecto en subjuegos} del
+juego de ofertas alternas sin plazo límite, en un \omterm{def:b2:dynamic-games:subgame}{subjuego} en que ella propone, y $M_2$, $m_2$ lo mismo para el jugador 2.
+Demuéstrese que $m_1 \ge 1 - \beta_2 M_2$ y $M_2 \le 1 - \beta_1 m_1$, y lo mismo con los papeles intercambiados, y dedúzcase que $M_1 = m_1
+= x_1$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:dynamic-games:11}
+En el modelo de entrada, hállese el coste fijo $F$ por debajo del cual el titular prefiere acomodarse, y el coste fijo
+por encima del cual la entrada queda bloqueada.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:dynamic-games:12}
+Un titular tiene una tienda en cada una de 20 localidades, y en cada localidad, por turno, juega el juego de entrada
+de este capítulo un entrante distinto. Utilícese la \omterm{def:b2:dynamic-games:backward-induction}{inducción hacia atrás} para mostrar que todo entrante entra y que el titular siempre se acomoda.
+¿Por qué podría seguir compensando una reputación de lucha si los entrantes no estuviesen seguros de los pagos del
+titular?
+\end{exercise}
+
+\section{Problema: salarios en el puerto de Brenmoor}\label{sec:b2:dynamic-games:problem}
+
+\begin{problem}[{Problema de fin de semana --- el sindicato de estibadores y el empleador portuario de Brenmoor, capital de
+Brenland, una economía ficticia, negocian una prima salarial: cómo se reparte, por qué no hay huelga y qué
+mueve el reparto}]
+\label{pb:b2:dynamic-games:1}
+La prima que se reparte es de 1\,000 dalens por trabajador y mes por encima de lo que los trabajadores ganarían en otro lugar.
+Cada día sin acuerdo el puerto permanece cerrado. El empleador valora una parte recibida un día más tarde en 0.98 de su
+valor de hoy, y el sindicato en 0.95. El empleador propone el día 1, el sindicato el día 2, y así sucesivamente.
+
+\medskip
+\noindent\textbf{Parte I --- El coste de una huelga.}
+\begin{enumerate}
+  \item ¿Cuánto vale hoy para el sindicato una prima de 1\,000 dalens recibida mañana?
+  \item ¿Qué parte es más paciente?
+  \item ¿Cuánto cuesta a cada parte un día de desacuerdo sobre una prima que vale 1\,000 para ella?
+  \item Si el sindicato pudiera obtener la prima entera mañana, ¿cuál es lo mínimo que aceptaría hoy?
+  \item ¿Por qué un día de huelga le cuesta algo al empleador?
+  \item Nómbrese un factor que pudiera elevar el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} del sindicato.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- Un plazo.} Supóngase que las negociaciones deben terminar el día 2, después de la oferta del sindicato.
+\begin{enumerate}[resume]
+  \item ¿Qué propone el sindicato el día 2?
+  \item ¿Cuál es lo mínimo que acepta el sindicato el día 1?
+  \item ¿Qué ofrece el empleador el día 1, y cuál es el reparto?
+  \item ¿Hay huelga?
+  \item Calcúlese el reparto si, en cambio, las negociaciones terminan el día 3, después de una segunda oferta del empleador.
+  \item ¿Qué muestran estas dos respuestas sobre los plazos?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Sin plazo.}
+\begin{enumerate}[resume]
+  \item Escríbanse las dos condiciones que fijan las participaciones que cada parte exige al proponer.
+  \item Resuélvanse: ¿qué obtiene cada parte, en dalens?
+  \item ¿Hay huelga en equilibrio?
+  \item Calcúlese el reparto si el sindicato propone primero. ¿Qué tamaño tiene la ventaja de quien propone primero?
+  \item Un fondo de huelga eleva el \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} del sindicato a 0.97. Calcúlese el nuevo reparto.
+  \item Los afiliados del sindicato han agotado sus ahorros, y su \omterm{def:b2:intertemporal-choice:discount-factor}{factor de descuento} desciende a 0.90. Calcúlese el reparto.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Una opción externa.} Tras rechazar una oferta del empleador, los trabajadores pueden marcharse a
+otros empleos que les valen $O$ dalens de la prima; entonces las negociaciones terminan y el empleador no obtiene nada.
+\begin{enumerate}[resume]
+  \item Con $O = 200$, ¿cambia el reparto de la Parte III?
+  \item Con $O = 350$, calcúlese el reparto.
+  \item ¿Por qué una opción externa solo importa cuando es lo bastante grande?
+  \item ¿Qué le da más al sindicato: el fondo de huelga de la pregunta 17 o una opción externa de 350?
+  \item ¿Cuántos dalens desplaza el fondo de huelga hacia el sindicato?
+  \item Enúnciese el resultado: el reparto, y cómo el coste de un día de huelga para el sindicato lo desplaza.
+\end{enumerate}
+\end{problem}

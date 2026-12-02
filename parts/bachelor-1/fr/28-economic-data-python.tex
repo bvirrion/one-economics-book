@@ -1,0 +1,461 @@
+\chapter{Données économiques avec Python}\label{ch:b1:economic-data-python}
+
+Trois analystes doivent dire à quelle vitesse l'économie de la zone euro a crû de 2000 à
+2023. Le premier divise le PIB en euros courants de 2023 par le PIB de 2000 et trouve
+$3.24~\%$ par an. Le deuxième utilise le PIB en \omterm{def:b1:national-accounts-in-depth:chain-linked}{volumes chaînés} et trouve $1.23~\%$. Le
+troisième divise par la population et trouve $0.95~\%$. % computed: code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt
+Les trois réponses sont justes~; elles répondent à trois questions différentes, et un rapport
+qui en affiche une sans préciser laquelle a commis une erreur qu'aucun
+lecteur ne peut repérer. Ce chapitre porte sur les étapes qui séparent un tableau
+publié d'un nombre dans un rapport~: le chargement, la jointure, la conversion, la correction
+et l'écriture --- chacune réalisée par un script qui peut être relancé.
+
+\begin{openingchart}{Prix à la consommation aux États-Unis, variation d'un mois sur l'autre (en pourcentage),
+2015--2024~: non corrigés des variations saisonnières (bleu) et corrigés par
+l'office statistique (rouge).}{Bureau of Labor Statistics, CPI-U, tous articles
+(CUUR0000SA0, CUSR0000SA0)}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Année}, ylabel={Variation par rapport au mois précédent (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.38\linewidth]
+  \addplot[omDef, thin] table[x=t, y=nsa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+La série non corrigée oscille au rythme du calendrier~: les prix augmentent plus vite pendant
+les premiers mois de l'année et plus lentement à la fin de celle-ci. Sur les 120 mois, son
+écart-type vaut $0.345$ point, contre $0.287$ pour la série corrigée.
+% figdata: cpi_stats
+Lue sans correction, une baisse en décembre ressemble à une nouvelle~; c'est la
+saison.
+
+\begin{recall}
+Python, les listes, les dictionnaires, les fonctions, la lecture d'un fichier et les premiers
+tableaux ont été abordés dans la série d'informatique. Les taux de croissance et les logarithmes
+figurent au \cref{ch:b1:models-and-data}~; les indices de prix, les déflateurs et les indices
+chaînés figurent au \cref{ch:b1:consumer-welfare}.
+\end{recall}
+
+\section{Trois formes de données}\label{sec:b1:economic-data-python:shapes}
+
+\begin{definition}[Coupe transversale, série temporelle, données de panel]\label{def:b1:economic-data-python:shapes}
+\index{coupe transversale}\index{série temporelle}\index{données de panel}
+Une \emph{coupe transversale} observe de nombreuses unités à une date~; une \emph{série temporelle}
+observe une unité à de nombreuses dates~; les \emph{données de panel} observent de nombreuses
+unités à de nombreuses dates.
+\end{definition}
+
+\begin{definition}[Unité d'observation]\label{def:b1:economic-data-python:unit}
+\index{unité d'observation}
+L'\emph{unité d'observation} est ce que décrit une ligne d'un tableau~: un
+pays pour une année, un ménage, une entreprise pour un mois.
+\end{definition}
+
+\begin{definition}[Clé de fusion]\label{def:b1:economic-data-python:key}
+\index{clé de fusion}
+Une \emph{clé de fusion} est l'ensemble des colonnes qui identifient une \omterm{def:b1:economic-data-python:unit}{unité
+d'observation}, par exemple \texttt{(iso3, year)}~: deux lignes d'un tableau ne partagent jamais cette clé, et deux
+tableaux se joignent en la faisant correspondre.
+\end{definition}
+
+Un panel peut être stocké \emph{en format long}, une ligne par unité et par date, ou \emph{en format large},
+une ligne par unité et une colonne par date. Les tableaux longs sont ceux que
+les programmes joignent et filtrent~; les tableaux larges sont ceux que les gens lisent.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/first_look.py}{1}{8}{Un premier regard sur un
+tableau~: sa forme, ses types de colonnes et ses premières lignes.}\label{lst:b1:economic-data-python:first-look}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/first_look.txt}{Dix-huit lignes~: deux
+pays sur neuf années. La clé est \texttt{(iso3, year)}.}\label{out:b1:economic-data-python:first-look}
+
+Trois éléments méritent d'être lus avant tout calcul. La forme indique
+combien de lignes il faut attendre à chaque étape ultérieure. Les types indiquent que
+\texttt{iso3} et \texttt{country} sont du texte et \texttt{year} un entier, de sorte qu'une
+année puisse être comparée et triée. Les nombres à gauche, de 3469 à 3472, sont
+des positions dans le tableau complet, et non des années. La sortie ne donne pas les unités~:
+\texttt{rgdpe} est exprimé en millions de dollars de 2021, et \texttt{pop} et \texttt{emp} en
+millions de personnes. Ces indications viennent de la documentation de la source, et tout script
+qui divise une colonne par une autre doit les utiliser.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/long_and_wide.py}{1}{16}{Du format long au
+format large et retour~: \texttt{pivot} et \texttt{melt}.}\label{lst:b1:economic-data-python:long-wide}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/long_and_wide.txt}{Vingt-cinq lignes en
+format long, cinq par cinq en format large, vingt-cinq de nouveau après l'aller-retour.}\label{out:b1:economic-data-python:long-wide}
+
+\texttt{pivot} défait la clé~: \texttt{iso3} devient les lignes et
+\texttt{year} les colonnes, de sorte que chaque couple ne peut apparaître qu'une fois, faute de quoi pandas
+renvoie une erreur. \texttt{melt} reconstitue la clé, en plaçant les anciens noms de
+colonnes dans une colonne à part. Ce passage aller-retour rend les 25 lignes de
+départ, une vérification simple que rien n'a été perdu. Le tableau large est celui
+qu'il faut lire. Le PIB par habitant de l'Allemagne en 2023, 59\,854 dollars, restait
+inférieur à son niveau de 2019, 60\,283~; vu depuis le tableau long, cette comparaison
+exige un filtre.
+
+\section{Chargement et jointure}\label{sec:b1:economic-data-python:joining}
+
+Deux sources couvrent rarement les mêmes unités. Une jointure conserve ce qui correspond, et
+ce qui ne correspond pas est perdu sans message, sauf si l'on le demande.
+L'argument \texttt{indicator=True} ajoute une colonne qui indique, pour chaque ligne, si sa clé
+a été trouvée dans les deux tableaux ou dans un seul.
+
+\begin{omfigure}
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[thick, omDef] (0,0) circle (1.3);
+  \draw[thick, omThm] (1.6,0) circle (1.3);
+  \node at (-0.75,0) {\shortstack{Banque mondiale\\seule~: 69}};
+  \node at (0.8,0) {\shortstack{les deux\\178}};
+  \node at (2.2,0) {\shortstack{Penn\\seul~: 7}};
+  \node[anchor=north] at (0.8,-1.4) {clé~: \texttt{(iso3, year)}, 2019};
+\end{tikzpicture}
+
+{\small Joindre les tableaux de la Banque mondiale et de Penn pour 2019. Les 69 clés trouvées seulement
+dans le tableau de la Banque mondiale sont pour la plupart des agrégats (régions, groupes de revenu)~;
+les 7 trouvées seulement dans le tableau de Penn sont des économies que la série de la Banque mondiale
+ne couvre pas cette année-là.}
+\end{omfigure}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_sources.py}{1}{13}{Une jointure externe
+avec un indicateur~: compter ce qui n'a pas été apparié.}\label{lst:b1:economic-data-python:join}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_sources.txt}{178 appariements, 69 clés
+seulement dans le tableau de la Banque mondiale, 7 seulement dans le tableau de Penn.}\label{out:b1:economic-data-python:join}
+
+Les premières clés trouvées seulement dans le tableau de la Banque mondiale montrent ce qu'elles
+sont pour la plupart. AFE et AFW sont les deux moitiés de l'Afrique subsaharienne, ARB est le monde arabe
+et CEB est l'Europe centrale et les pays baltes~: des agrégats, et non des pays.
+AFG et AND sont des pays que le tableau de Penn ne couvre pas. Les sept clés
+trouvées seulement dans le tableau de Penn --- Anguilla, Montserrat, les îles
+Vierges britanniques, Taïwan, le Soudan du Sud, le Venezuela et le Yémen --- n'ont pas de valeur dans
+cette série de la Banque mondiale. Une jointure interne aurait écarté les 76 clés sans
+un mot.
+
+L'erreur silencieuse la plus courante est l'inverse~: une clé trop courte.
+Fusionner deux panels sur le seul pays, en oubliant l'année, associe chaque
+année d'un tableau à chaque année de l'autre.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/join_trap.py}{1}{13}{Une fusion sur trop peu de clés,
+et le contrôle qui l'aurait détectée.}\label{lst:b1:economic-data-python:trap}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/join_trap.txt}{Cinq années de chaque côté~:
+la clé trop courte multiplie les lignes par cinq.}\label{out:b1:economic-data-python:trap}
+
+L'arithmétique montre ce qui s'est passé. Sur les cinq années, le tableau de la Banque mondiale
+compte 199 économies et celui de Penn 185, et 178 figurent dans les deux. Avec la bonne clé, la
+fusion conserve les 890 couples pays-année présents dans les deux tableaux. Sur le seul pays,
+chacun de ces couples est associé aux cinq années de
+l'autre tableau~: $890 \times 5 = 4\,450$ lignes, dont chacune ressemble
+à une donnée valide.
+
+L'argument \texttt{validate="one\_to\_one"} fait lever une erreur à pandas si
+une clé apparaît deux fois de part ou d'autre. Il coûte une ligne et transforme une
+erreur silencieuse en erreur bruyante.
+
+\section{Unités et fréquences}\label{sec:b1:economic-data-python:units}
+
+Une série est un niveau (PIB en euros), un ratio (PIB par habitant, ratio d'endettement)
+ou un taux (inflation). Passer de données mensuelles à des données annuelles dépend de
+ce que la série mesure~: un flux (dépenses d'un mois) se somme~; un prix
+ou un taux se moyenne~; un stock (dette à la fin d'un mois) prend la dernière
+valeur.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/monthly_to_yearly.py}{1}{14}{La moyenne annuelle
+d'un indice des prix mensuel, la valeur de décembre et la moyenne annuelle
+publiée.}\label{lst:b1:economic-data-python:yearly}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/monthly_to_yearly.txt}{Les moyennes calculées
+égalent les moyennes publiées à trois décimales près.}\label{out:b1:economic-data-python:yearly}
+
+La valeur annuelle publiée est la moyenne des douze mois, et le programme la retrouve
+à la troisième décimale près. Dans ces années de hausse des prix, la valeur de décembre
+dépasse la moyenne chaque année, de 1.7 point de pourcentage en 2020
+et de 4.1 en 2022. Un rapport qui compare la valeur de décembre d'une année
+à la moyenne d'une autre année mélange deux mesures.
+
+La fonction auxiliaire \texttt{monthly}, importée par ces programmes, supprime la ligne
+que l'office statistique utilise pour la moyenne annuelle (période \texttt{M13}) et
+indexe les autres par \texttt{(year, month)}.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/cpi_tools.py}{1}{19}{Une série mensuelle indexée par
+année et mois.}\label{lst:b1:economic-data-python:cpi-tools}
+
+Ce fichier est un module, et non un script~: il n'affiche rien, et les autres
+programmes importent sa fonction, de sorte que chacun filtre les codes de période
+de la même manière. L'avertissement qu'il réduit au silence concerne une colonne du
+fichier du chargeur que nul programme ne lit.
+
+\begin{definition}[Taux annualisé]\label{def:b1:economic-data-python:annualised}
+\index{taux annualisé}
+Le \emph{taux annualisé} d'une variation sur une période plus courte qu'une année est
+la variation qu'elle donnerait sur une année si elle se répétait~: pour une variation mensuelle $g$,
+$(1 + g)^{12} - 1$~; pour une variation trimestrielle, $(1 + g)^4 - 1$.
+\end{definition}
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/changes.py}{1}{13}{Trois façons de rapporter
+l'inflation d'un mois.}\label{lst:b1:economic-data-python:changes}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/changes.txt}{Juin 2022~: une variation mensuelle
+de 1.26~\% s'annualise à 16~\%~; la variation sur douze mois est de 9~\%.}\label{out:b1:economic-data-python:changes}
+
+Le même mois donne une hausse de $1.26~\%$, $8.98~\%$ ou $16.16~\%$, selon
+la question. % computed: code/bachelor-1/28-economic-data-python/outputs/changes.txt
+Un taux mensuel annualisé est bruité et amplifie la saison~; une
+variation sur douze mois est lisse mais en retard de six mois en moyenne.
+
+\section{Correction des variations saisonnières}\label{sec:b1:economic-data-python:seasonal}
+
+\begin{definition}[Correction des variations saisonnières, coefficient saisonnier]\label{def:b1:economic-data-python:seasonal}
+\index{correction des variations saisonnières}\index{coefficient saisonnier}
+Un \emph{coefficient saisonnier} est le rapport typique d'une série, pour un mois donné
+(ou un trimestre), à sa tendance. La \emph{correction des variations saisonnières} divise chaque valeur par
+le coefficient de son mois, ce qui supprime les mouvements qui reviennent à la même période
+chaque année.
+\end{definition}
+
+La méthode la plus simple estime la tendance par une moyenne mobile centrée sur douze mois,
+avec des poids de $1/24$ aux deux extrémités et de $1/12$ sur les onze mois compris entre elles,
+de sorte que chaque mois du calendrier compte autant. Le rapport de la série à cette tendance,
+moyenné mois par mois et ramené à une moyenne de 1,
+donne les coefficients.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/seasonal_by_hand.py}{1}{27}{Le rapport à une moyenne
+mobile centrée, sous forme de fonction.}\label{lst:b1:economic-data-python:seasonal}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/seasonal_by_hand.txt}{Les prix se situent $0.43~\%$ au-dessus
+de la tendance en juin et de $0.63~\%$ en dessous en décembre~; la série calculée à la main suit la
+série officielle.}\label{out:b1:economic-data-python:seasonal}
+
+Les \omterm{def:b1:economic-data-python:seasonal}{coefficients saisonniers} vont de 0.9937 en décembre à 1.0043 en juin, soit une amplitude d'environ
+un pour cent au cours de l'année. Cela équivaut à un mois entier
+d'inflation de 2022, c'est pourquoi la série non corrigée du graphique d'ouverture
+oscille. Dans la fonction, une moyenne sur douze mois, moyennée avec elle-même et décalée
+d'un mois, donne la tendance centrée, avec des poids de $1/24$ aux deux extrémités.
+Les six premiers et les six derniers mois n'ont pas de tendance centrée et sont écartés. La
+méthode officielle les complète par des prévisions (encadré de mesure ci-dessous).
+
+\begin{omchart}{Prix à la consommation aux États-Unis, variation par rapport au mois précédent (en pour cent),
+2015--2024~: corrigés des variations saisonnières par l'office statistique (rouge) et par le
+listing (noir, tireté).}{Bureau of Labor Statistics, CPI-U~; correction par
+le \cref{lst:b1:economic-data-python:seasonal}}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Année}, ylabel={Variation par rapport au mois précédent (\%)}, xmin=2015, xmax=2025, ymin=-1,
+  ymax=1.5, width=0.75\linewidth, height=0.36\linewidth]
+  \addplot[omThm, thick] table[x=t, y=sa, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+  \addplot[black, thin, dashed] table[x=t, y=hand, col sep=comma] {figdata/bachelor-1/28-economic-data-python/out/cpi_mom.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Les deux séries corrigées ont une corrélation de $0.975$ sur les 120 mois.
+% figdata: cpi_stats
+Le tableau du graphique est écrit par un script qui importe la fonction du listing,
+si bien que le graphique et le listing ne peuvent pas diverger.
+
+\begin{measure}[Correction des variations saisonnières]
+L'office statistique calcule ses coefficients avec la méthode X-13ARIMA-SEATS,
+qui prolonge la série par des prévisions avant la moyenne, afin que
+les mois les plus récents disposent d'une tendance centrée, et traite les valeurs aberrantes et
+les effets de calendrier. Ses coefficients sont mis à jour chaque février, et les
+cinq années précédentes de données corrigées sont révisées. % ledger: b1:bls-x13
+Un chiffre corrigé n'est donc jamais définitif~: le chiffre de décembre dernier
+changera en février prochain.
+\end{measure}
+
+\section{Déflation, indexation, logarithmes et croissance}\label{sec:b1:economic-data-python:deflating}
+
+Une série réelle divise une série nominale par un indice des prix, puis la multiplie par sa
+valeur de l'année de base. Un indice ramené à l'année $b$ se divise par sa valeur en $b$ et
+se multiplie par 100. La différence des logarithmes est un taux de croissance en points de
+logarithme~; leur moyenne sur une période est la croissance logarithmique moyenne, proche du
+taux composé lorsque la croissance est faible.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/deflate_and_index.py}{1}{14}{Le PIB réel du Brenland,
+un indice avec 2020 = 100, et sa croissance logarithmique moyenne.}\label{lst:b1:economic-data-python:deflate}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/deflate_and_index.txt}{Le PIB réel a augmenté de
+$14.3\%$ entre 2020 et 2025~; la série recalculée est égale à la série publiée.}\label{out:b1:economic-data-python:deflate}
+
+La dernière ligne est un contrôle~: recalculer une série publiée et ne trouver aucun
+écart, c'est ainsi que l'on apprend que le déflateur et l'année de base étaient bien ceux
+qui avaient été supposés. Un déflateur chaîné d'année en année (du \cref{ch:b1:consumer-welfare})
+produit des composantes réelles dont la somme ne correspond pas au PIB réel~: un contrôle qui
+additionne la consommation, l'investissement, les achats publics et les exportations nettes réels
+échoue alors, pour une raison qui doit être énoncée. Le contrôle du listing ne peut pas
+échouer de cette façon, car le PIB réel y est recalculé à partir de son propre déflateur.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/per_person_growth.py}{1}{19}{Les trois
+taux de croissance de l'ouverture du chapitre.}\label{lst:b1:economic-data-python:per-person}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/per_person_growth.txt}{Les prix, puis la
+population, retirent deux points, puis un quart de point, sur le premier
+chiffre.}\label{out:b1:economic-data-python:per-person}
+
+Chaque ligne divise par une chose de plus. Les prix retirent 2.01 points par an à la
+croissance nominale, qui passe de 3.24 à 1.23, et la croissance démographique en retire encore 0.28 point,
+ce qui laisse 0.95. La fonction \texttt{yearly} calcule un taux composé à partir des deux
+seules années extrêmes, si bien qu'une récession survenue à l'intérieur de la période n'y apparaît pas.
+C'est un choix de méthode, et il doit figurer à côté du chiffre lorsque
+celui-ci est publié.
+
+\section{Un graphique est un tableau qu'un script a écrit}\label{sec:b1:economic-data-python:reproducible}
+
+\begin{definition}[Calcul reproductible]\label{def:b1:economic-data-python:reproducible}
+\index{calcul reproductible}
+Un calcul est \emph{reproductible} lorsque, en relançant ses scripts sur les mêmes
+données d'entrée, on obtient les mêmes sorties, octet par octet, sans aucune étape
+réalisée à la main.
+\end{definition}
+
+Chaque graphique de ce livre est tracé à partir d'un fichier CSV qu'un script testé
+a écrit~; aucun nombre d'un graphique n'a été saisi à la main. Lorsqu'une source est révisée, les
+scripts sont relancés et chaque graphique et chaque chiffre cité suivent.
+
+\omcode{code/bachelor-1/28-economic-data-python/listings/write_chart_table.py}{2}{15}{Écriture du
+tableau d'un graphique deux fois, puis comparaison des octets.}\label{lst:b1:economic-data-python:write}
+
+\omoutput{code/bachelor-1/28-economic-data-python/outputs/write_chart_table.txt}{La même empreinte deux
+fois~: le fichier est identique.}\label{out:b1:economic-data-python:write}
+
+Une empreinte numérique est une signature des octets d'un fichier~: la modification d'un seul caractère
+en un endroit quelconque donne une empreinte différente. Deux exécutions qui affichent les mêmes seize
+chiffres hexadécimaux ont écrit le même fichier. La fin de ligne fixée compte ici.
+Laissée à sa valeur par défaut, le système d'exploitation choisit le caractère de fin de ligne,
+et deux machines pourraient écrire les mêmes nombres en
+octets différents.
+
+\begin{record}[Un tableur et deux choix]
+Une étude largement citée sur la dette publique et la croissance (Reinhart et Rogoff 2010)
+portant sur 20 économies avancées
+sur 1946--2009 rapportait que les années-pays dont la dette publique dépassait $90~\%$ du
+PIB avaient une croissance moyenne de $-0.1~\%$. À partir du tableur propre aux auteurs,
+tableur, une réplication a constaté qu'une erreur de codage a laissé cinq pays
+hors d'une moyenne, que certaines années disponibles avaient été exclues et que les
+moyennes étaient pondérées de façon inhabituelle~; corrigé, le taux de croissance était de $2.2~\%$
+(Herndon, Ash et Pollin 2014). % ledger: b1:herndon2014
+Une formule saisie dans une cellule est invisible sur la page qui cite son
+résultat. Un script relançable, et un contrôle qui recalcule un chiffre publié, sont ce qui permet
+de trouver de telles erreurs.
+\end{record}
+
+\section*{Exercices}\label{sec:b1:economic-data-python:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:shapes-ex}
+Donner la forme, l'\omterm{def:b1:economic-data-python:unit}{unité d'observation} et la clé des tableaux imprimés
+par les \cref{out:b1:economic-data-python:first-look,out:b1:economic-data-python:long-wide},
+ainsi que de la série mensuelle du \cref{lst:b1:economic-data-python:cpi-tools}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:yoy}
+À partir de la \cref{out:b1:economic-data-python:changes}, donner la variation sur douze mois de
+l'indice non corrigé et l'indice corrigé en juin 2022~? Pourquoi diffèrent-ils~?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:annualise}
+Les prix augmentent de $0.4~\%$ en un mois. Donner le \omterm{def:b1:economic-data-python:annualised}{taux annualisé}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:economic-data-python:aggregate}
+Quelle agrégation des mois aux années --- moyenne, somme ou dernière valeur --- convient
+au taux de chômage, aux exportations, à l'indice des prix à la consommation, à la population
+et à la dette publique~?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:maddison}
+Fusionner les tableaux Penn World Table et Maddison Project pour 2019 sur
+\texttt{(iso3, year)}. Combien de clés correspondent, et combien ne figurent que dans
+l'un des deux tableaux~? Citer deux types d'unités dans chaque groupe.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:rebase}
+Exprimer l'indice des prix à la consommation du Brenland en base 2025 = 100 et calculer son
+taux de croissance logarithmique moyen de 2016 à 2025.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:toy}
+Une série trimestrielle vaut $x_t = 100 + t + s_t$ pour $t = 0, \dots, 11$, avec une composante saisonnière $s$ valant
+$+2$, $-1$, $-2$ et $+1$ aux trimestres 1 à 4. En utilisant les écarts à une
+moyenne mobile centrée sur quatre trimestres, retrouver la composante saisonnière.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:falling}
+La population d'un pays diminue. Prédire le signe de l'écart entre
+    la croissance du PIB par habitant et celle du PIB.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:economic-data-python:hook}
+Recalculer les trois taux de croissance du \cref{lst:b1:economic-data-python:per-person} pour
+2000--2019. Lequel des trois taux varie le plus lorsque les années de pandémie sont
+exclues~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:quarterly}
+Écrire \texttt{adjust\_q}, la version trimestrielle de \texttt{adjust}, et la tester sur une
+série dont la composante saisonnière multiplicative connue vaut $0.98$, $1.01$, $1.03$ et $0.98$ et
+une tendance de $0.5~\%$ par trimestre.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:silent}
+Une extraction du tableau Penn faite par un collègue écrit les codes pays en
+minuscules. Une jointure à gauche du tableau de la Banque mondiale avec celle-ci s'exécute sans erreur. Que
+renvoie-t-elle, et quel contrôle permettrait de repérer l'erreur~?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:economic-data-python:base}
+Une série de PIB réel a été calculée avec un déflateur dont l'année de base n'est pas
+l'indiquée. Quel contrôle simple permettrait de le révéler~?
+\end{exercise}
+
+\section{Problème~: le portail de données ouvertes du Brenland}\label{sec:b1:economic-data-python:problem}
+
+\begin{problem}[{Problème du week-end --- vérification des chiffres d'un portail}]\label{pb:b1:economic-data-python:portal}
+L'office statistique du Brenland (fictif) publie ses comptes, ses échanges
+avec la Kestria et son panier de consommation, ainsi qu'un gros titre~: «~\omterm{prop:b1:models-and-data:real-growth}{croissance réelle},
+2015--2025~: $4.7~\%$ par an~». Son fichier d'échanges comporte une année mal saisie. Son indice mensuel
+des prix à la consommation pour 2015--2024 est construit à partir de l'indice annuel, avec un
+\omterm{def:b1:economic-data-python:seasonal}{coefficient saisonnier} de $1 + 0.004\sin(2\pi(m - 3)/12)$ au mois $m$ et un peu de bruit. Chaque
+réponse provient d'un script.
+
+\medskip\noindent\textbf{Partie I --- Chargement et contrôle.}
+\begin{enumerate}
+  \item Combien de lignes compte le tableau des comptes, et pour quelles années~?
+  \item Vérifier que $GDP = C + I + G + X - M$ pour chaque année.
+  \item Vérifier que le déficit est égal aux dépenses moins les recettes.
+  \item Combien de lignes comptent les tableaux des échanges et du panier, et pourquoi 130~?
+  \item Quel est l'indice des prix en 2015, et pourquoi le vérifier~?
+  \item Pourquoi effectuer ces contrôles avant toute analyse~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie II --- Jointure.}
+\begin{enumerate}[resume]
+  \item Joindre les comptes et le fichier d'échanges du portail sur \texttt{year} avec un
+    indicateur. Quelle année des comptes ne trouve aucune correspondance~?
+  \item Quelle année figure deux fois dans le fichier d'échanges~?
+  \item Qu'aurait fait \texttt{validate="one\_to\_one"}~?
+  \item Corriger le fichier, puis refaire la jointure.
+  \item Quelle part des exportations du Brenland est allée vers la Kestria en 2025~?
+  \item Quelle était la valeur de ces exportations, en kests~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie III --- L'indice mensuel.}
+\begin{enumerate}[resume]
+  \item Quel est le vrai \omterm{def:b1:economic-data-python:seasonal}{coefficient saisonnier} de juin~?
+  \item Quel coefficient \texttt{adjust} retrouve-t-il pour juin~?
+  \item Et pour décembre~?
+  \item Quelle est la plus grande erreur des coefficients retrouvés~?
+  \item Comparer la variation sur douze mois de décembre 2024 avec la variation
+    de la moyenne annuelle de 2023 à 2024.
+  \item Lequel des deux faudrait-il publier pour 2024, et pourquoi~?
+\end{enumerate}
+
+\medskip\noindent\textbf{Partie IV --- Le titre annoncé.}
+\begin{enumerate}[resume]
+  \item Comment le portail a-t-il obtenu $4.7~\%$~?
+  \item Calculer la \omterm{prop:b1:models-and-data:real-growth}{croissance réelle} à l'aide du déflateur.
+  \item Calculer la croissance logarithmique moyenne, et expliquer pourquoi elle est un peu plus faible.
+  \item Calculer la croissance du PIB réel par habitant.
+  \item Calculer la croissance du PIB nominal divisé par l'indice des prix à la consommation,
+    et expliquer pourquoi elle diffère de la réponse à la question 20.
+  \item Énoncer le résultat~: la \omterm{prop:b1:models-and-data:real-growth}{croissance réelle} corrigée du Brenland, 2015--2025.
+\end{enumerate}
+\end{problem}

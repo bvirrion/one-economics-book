@@ -1,0 +1,565 @@
+\chapter{الاستاتيكا المقارنة}\label{ch:b1:comparative-statics}
+
+ترفع حكومة الضريبة على لتر الوقود بمقدار عشرة سنتات. قبل أن يملأ أحد
+خزّان سيارته بالسعر الجديد، تريد وزارة أن تعرف مقدار ارتفاع سعر المضخة،
+ومقدار انخفاض الكمية المباعة من الوقود، ومقدار ما ستدرّه الضريبة
+من إيرادات. يُعطي نموذج \omterm{def:b1:models-and-data:equilibrium}{التوازن} عند الضريبة القديمة، والسؤال يدور حول
+كيفية تحرّك \omterm{def:b1:models-and-data:equilibrium}{التوازن} حين تتغيّر الضريبة. وهذا السؤال، حين يُطرح على
+كل نموذج في هذا الكتاب، هو موضوع \omterm{def:b1:comparative-statics:comparative-statics}{الاستاتيكا المقارنة}. ويقدّم هذا الفصل أدواتها
+الثلاث: مشتقّة الحلّ المستخرج من المعادلة التي يحلّها،
+والمرونة بوصفها مشتقّةً للوغاريتمات، ونظرية المغلِّف،
+التي تبيّن كيف تتحرّك أفضل قيمة ممكنة دون حلّ المسألة
+من جديد.
+
+\begin{openingchart}{استهلاك الطاقة للفرد مقابل الناتج المحلي الإجمالي للفرد، 183 دولة،
+2019، كلاهما على محورين لوغاريتميين، مع خطّ المربعات الصغرى عبر
+اللوغاريتمات. ميله، 1.25، مرونة تُقرأ من الرسم البياني.}{الإدارة الأمريكية
+لمعلومات الطاقة، استهلاك الطاقة للفرد (مليون وحدة حرارية
+بريطانية)؛ البنك الدولي، \babelsublr{World Development Indicators}، الناتج المحلي الإجمالي للفرد
+بتعادل القوة الشرائية، بدولارات دولية ثابتة لعام 2021}
+% figdata: energy_income_stats (slope 1.25, n 183)
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={الناتج المحلي الإجمالي للفرد (بالدولار، محور لوغاريتمي)},
+  ylabel={استهلاك الطاقة للفرد (مليون \mbox{\textdir TLT Btu})}, xmin=500, xmax=200000,
+  ymin=0.1, ymax=1000, height=0.55\linewidth]
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_2019.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_2019.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+على المحورين اللوغاريتميين، تقع سحابة 183 دولة قريبةً من
+خطّ مستقيم، ومعامل ارتباط اللوغاريتمين يساوي $0.94$. % figdata: energy_income_stats
+ويبلغ ميل الخطّ 1.25. % figdata: energy_income_stats
+حسب \Cref{sec:b1:comparative-statics:elasticity} أنّ ميل الخطّ المستقيم
+على رسم كهذا هو مرونة: بين الدول، يقترن ارتفاع الدخل للفرد بنسبة 1 في المئة
+بارتفاع استهلاك الطاقة للفرد بنسبة 1.25 في المئة.
+الهند، بدخل \usd{7702} للفرد، استهلكت 21.85 مليون وحدة حرارية بريطانية
+للفرد؛ والولايات المتحدة، وهي أغنى بتسع مرات بدخل \usd{69121}، استهلكت
+292.7، أي ثلاث عشرة مرة بقدر ذلك. % figdata: energy_income_2019
+ما إذا كان هذا الرقم يقول شيئًا عن كيفية تحرّك استهلاك الطاقة في بلد واحد
+حين يتحرّك دخله، مسألة تتعلّق بما يستطيع الرسم أن يحدّده،
+ويعود الفصل إليها في صندوق القياس. أمّا الشغل الرئيسي للفصل
+فهو من نوع مختلف من الأرقام: استجابة حلّ النموذج لتغيّرٍ
+متعمَّد، كضريبة.
+
+\begin{recall}
+مرونة الطلب السعرية هي التغيّر المئوي في الكمية المطلوبة
+مقسومًا على التغيّر المئوي في السعر؛ ويكون الطلب مرنًا إذا كانت
+قيمتها أقل من $-1$. تختلف المرونة القوسية والنقطية في أساس
+النسب المئوية. تزيح الضريبة المفروضة على البائعين منحنى العرض إلى أعلى بمقدار الضريبة؛ ويتحمّل المشترون
+الحصة الأكبر منها حين يكون الطلب أقل مرونة من العرض.
+\end{recall}
+
+\section{كيف يتحرّك الحلّ}\label{sec:b1:comparative-statics:moves}
+
+نموذج له متغيّر داخلي واحد $x$ ومتغيّر خارجي واحد أو
+معلَم $\theta$ يمكن كتابته معادلةً واحدة $F(x, \theta) = 0$ يكون حلّها
+$x^*(\theta)$ (انظر \cref{def:b1:models-and-data:variables}).
+
+\begin{definition}[الاستاتيكا المقارنة]\label{def:b1:comparative-statics:comparative-statics}
+\index{الاستاتيكا المقارنة}
+\emph{الاستاتيكا المقارنة} لنموذج ما هي مشتقّات حلّه
+بالنسبة إلى متغيّراته الخارجية ومعالمه،
+$\dd x^*/\dd\theta$: كيف يتحرّك \omterm{def:b1:models-and-data:equilibrium}{التوازن} أو الأمثل حين يتغيّر متغيّر معطى
+وتبقى البقية ثابتة.
+\end{definition}
+
+\begin{proposition}[المشتقّة الضمنية]\label{prop:b1:comparative-statics:implicit}
+\index{المشتقّة الضمنية}\index{الاستاتيكا المقارنة!المشتقّة الضمنية}
+لتكن $F$ ذات مشتقّات جزئية متصلة، ولتكن $x^*(\theta)$ حلًّا
+قابلًا للاشتقاق لمعادلة $F(x, \theta) = 0$، ولتكن
+$F_x(x^*, \theta) \neq 0$. عندئذٍ
+\[
+\frac{\dd x^*}{\dd\theta} = -\frac{F_\theta(x^*, \theta)}{F_x(x^*, \theta)} .
+\]
+\end{proposition}
+
+\begin{proof}
+$F(x^*(\theta), \theta) = 0$ لكلّ $\theta$. نُفاضل بالنسبة إلى
+$\theta$ بقاعدة السلسلة: $F_x \,\dd x^*/\dd\theta + F_\theta = 0$. نقسم على
+$F_x \neq 0$.
+\end{proof}
+
+وقابلية $x^*$ للاشتقاق عندما $F_x \neq 0$ هي مرة أخرى نظرية الدالة
+الضمنية، المُسلَّمة هنا. وللشرط $F_x \neq 0$ أهمّية: فحيث يتخلّف،
+يستطيع تغيّر صغير في $\theta$ أن يجعل الحلّ يقفز أو يتلاشى. وتُعدّ
+\cref{prop:b1:constrained-optimisation:level-slope} بثوبٍ آخر:
+حيث كان $\theta$ هو $x$ وكان $x^*$ هو $y$.
+
+نُطبّق ذلك على سوقٍ فيها ضريبة للوحدة $\tau$ تُجبى من البائعين.
+يدفع المشترون $p$، ويُبقي البائعون $p - \tau$، ويكون الطلب $D(p)$ والعرض
+$S(p - \tau)$. يحلّ سعر \omterm{def:b1:models-and-data:equilibrium}{التوازن} المعادلة $F(p, \tau) = D(p) - S(p - \tau) =
+0$، مع $F_p = D'(p) - S'(p - \tau)$ و$F_\tau = S'(p - \tau)$.
+
+\begin{proposition}[توزيع عبء الضريبة للوحدة]\label{prop:b1:comparative-statics:incidence}
+\index{توزيع عبء الضريبة}\index{انتقال الضريبة}
+إذا كان $D' < 0$ و$S' > 0$، فإنّ السعر الذي يدفعه المشترون والسعر الذي يُبقيه
+البائعون، والكمية تتحرّك مع الضريبة على النحو الآتي:
+\[
+\frac{\dd p}{\dd\tau} = \frac{S'}{S' - D'} \in (0, 1), \qquad
+\frac{\dd (p - \tau)}{\dd\tau} = \frac{D'}{S' - D'} \in (-1, 0), \qquad
+\frac{\dd q}{\dd\tau} = \frac{D' S'}{S' - D'} < 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+استنادًا إلى \cref{prop:b1:comparative-statics:implicit}،
+$\dd p/\dd\tau = -S'/(D' - S') = S'/(S' - D')$؛ البسط والمقام
+موجبان، والبسط أصغر. وطرح 1 يعطي
+العبارة الثانية. والكمية هي $q = D(p)$، ومنه $\dd q/\dd\tau = D' \,\dd p/\dd\tau$.
+\end{proof}
+
+الكسر $\dd p/\dd\tau$ هو \emph{الانتقال الضريبي} للضريبة: الجزء
+من كل وحدة من الضريبة تظهر في السعر الذي يدفعه المشترون. مع
+$D(p) = 100 - 2p$ و$S(p - \tau) = 3(p - \tau)$، و$D' = -2$ و$S' = 3$، ومنه
+يكون الانتقال الضريبي $3/5 = 0.6$، وتنخفض الكمية بمقدار $1.2$ وحدة لكل وحدة
+من الضريبة. هنا يمكن حلّ النموذج صراحةً، $p = 20 + 0.6\tau$
+و$q = 60 - 1.2\tau$، وتتّفق المشتقّات، والقضية تعطيها
+عندما لا يمكن ذلك.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, name=left, xlabel={الكمية}, ylabel={السعر},
+  xmin=0, xmax=80, ymin=0, ymax=50, width=0.48\linewidth, height=0.42\linewidth,
+  title={\small طلب أكثر مرونة}, samples=2]
+  \addplot[demand, domain=0:80] {50 - x/2};
+  \addplot[supply, domain=0:80] {x/3};
+  \addplot[supply, shifted, domain=0:80] {x/3 + 5};
+  \addplot[only marks, mark=*, black] coordinates {(60,20) (54,23)};
+  \addplot[guide] coordinates {(0,23) (54,23) (54,0)};
+  \addplot[guide] coordinates {(0,20) (60,20) (60,0)};
+\end{axis}
+\begin{axis}[omrecord, grid=none, at={(left.east)}, anchor=west, xshift=12mm,
+  xlabel={الكمية}, xmin=0, xmax=80, ymin=0, ymax=50, width=0.48\linewidth,
+  height=0.42\linewidth, title={\small طلب أقل مرونة}, samples=2]
+  \addplot[demand, domain=30:70] {140 - 2*x};
+  \addplot[supply, domain=0:80] {x/3};
+  \addplot[supply, shifted, domain=0:80] {x/3 + 5};
+  \addplot[only marks, mark=*, black] coordinates {(60,20) (57.857,24.286)};
+  \addplot[guide] coordinates {(0,24.286) (57.857,24.286)};
+  \addplot[guide] coordinates {(0,20) (60,20)};
+\end{axis}
+\end{tikzpicture}
+
+{\small ضريبة مقدارها 5 على البائعين تنقل العرض $q = 3(p - \tau)$ إلى الأعلى بمقدار 5 (بخط متقطّع)،
+انطلاقًا من النقطة الابتدائية نفسها $(60, 20)$. يسارًا، الطلب $q = 100 - 2p$: السعر
+يرتفع بمقدار 3 وتنخفض الكمية بمقدار 6. يمينًا، الطلب $q = 70 - 0.5p$: السعر
+يرتفع بمقدار 4.29 وتنخفض الكمية بمقدار 2.14.}
+\end{omfigure}
+
+\section{المرونات بوصفها مشتقّات لوغاريتمية}\label{sec:b1:comparative-statics:elasticity}
+
+تنطلق اللوحتان من النقطة نفسها وتختلفان فقط في ميل
+الطلب. الميل يتوقّف على الوحدات، والنموذج الذي يجب مقارنته عبر السلع
+والبلدان يحتاج إلى مقياس لا يتوقّف على ذلك. استعملت كتب المدرسة
+نسبة التغيّرات المئوية. ومع حساب التفاضل تصبح مشتقّةً.
+
+\begin{definition}[المرونة النقطية]\label{def:b1:comparative-statics:point-elasticity}
+\index{المرونة!النقطية}\index{المرونة النقطية}
+\emph{المرونة} لدالة موجبة قابلة للاشتقاق $y(x)$، مع
+$x > 0$، هي
+\[
+\varepsilon_{y,x} = \frac{\dd\ln y}{\dd\ln x} = \frac{x}{y}\,\frac{\dd y}{\dd x}.
+\]
+وهي التغيّر المئوي في $y$ لكل تغيّر مئوي في $x$، في
+نهاية التغيّرات الصغيرة، وليس لها وحدة.
+\end{definition}
+
+تتّفق العبارتان بقاعدة السلسلة، لأنّ $\dd\ln y = \dd y/y$
+و$\dd\ln x = \dd x/x$. ففي اللوحة اليسرى عند $(60, 20)$، تكون مرونة الطلب
+تساوي $-2 \times 20/60 = -0.67$؛ وفي اللوحة اليمنى، $-0.5 \times 20/60 = -0.17$.
+ومرونة العرض $3 \times 20/60 = 1$ في الحالتين.
+
+\begin{proposition}[الانتقال الضريبي بدلالة المرونات]\label{prop:b1:comparative-statics:pass-through}
+\index{الانتقال الضريبي!بدلالة المرونات}
+عند نقطة يكون فيها $\tau = 0$، مع $\varepsilon_d < 0$ و$\varepsilon_s > 0$ هما
+مرونتا الطلب والعرض عندها،
+\[
+\frac{\dd p}{\dd\tau} = \frac{\varepsilon_s}{\varepsilon_s - \varepsilon_d} .
+\]
+\end{proposition}
+
+\begin{proof}
+نضرب البسط والمقام للكسر $S'/(S' - D')$ في
+\cref{prop:b1:comparative-statics:incidence} بالعامل $p/q$: $S'p/q = \varepsilon_s$
+و$D'p/q = \varepsilon_d$، لأنّ عند $\tau = 0$ يمرّ المنحنيان كلاهما بالنقطة $(p, q)$.
+\end{proof}
+
+اللوحة اليسرى: $1/(1 + 0.67) = 0.6$؛ واللوحة اليمنى: $1/(1 + 0.17) = 0.86$. الجانب الأقل
+مرونةً من السوق يتحمّل القدر الأكبر من الضريبة. وتستعمل القضية
+رقمين يمكن تقديرهما، ولهذا يُناقَش \omterm{prop:b1:comparative-statics:incidence}{توزيع عبء الضريبة}
+بدلالة المرونات.
+
+\begin{definition}[الدالة ذات المرونة الثابتة]\label{def:b1:comparative-statics:constant-elasticity}
+\index{الدالة ذات المرونة الثابتة}
+\emph{الدالة ذات المرونة الثابتة} هي $y = A x^{\varepsilon}$ مع $A > 0$:
+مرونتها $\varepsilon$ عند كل $x$، وبيانها على محورين لوغاريتميين
+هو المستقيم $\ln y = \ln A + \varepsilon \ln x$.
+\end{definition}
+
+\begin{proposition}[قواعد المرونات]\label{prop:b1:comparative-statics:rules}
+\index{المرونة!قواعد}
+للدوال الموجبة القابلة للاشتقاق،
+$\varepsilon_{yz, x} = \varepsilon_{y,x} + \varepsilon_{z,x}$,
+$\varepsilon_{y/z, x} = \varepsilon_{y,x} - \varepsilon_{z,x}$، وإذا كان $y$
+يعتمد على $x$ عبر $z$، $\varepsilon_{y,x} = \varepsilon_{y,z}\,\varepsilon_{z,x}$.
+\end{proposition}
+
+\begin{proof}
+نأخذ اللوغاريتمات: $\ln(yz) = \ln y + \ln z$ و$\ln(y/z) = \ln y - \ln z$، ثم
+نفاضل بالنسبة إلى $\ln x$. أمّا الثالثة، فتُعطي قاعدة السلسلة
+$\dd\ln y/\dd\ln x = (\dd\ln y/\dd\ln z)(\dd\ln z/\dd\ln x)$.
+\end{proof}
+
+الإنفاق على السلعة هو $pq$، ومنه تكون مرونته بالنسبة إلى السعر
+$1 + \varepsilon_d$: يرتفع الإنفاق مع السعر عندما يكون الطلب غير مرن،
+$\varepsilon_d > -1$، وينخفض عندما يكون مرنًا. هذه هي قاعدة المدرسة،
+وهي الآن نتيجة من سطر واحد للوغاريتم.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, name=lin, xlabel={السعر $p$}, ylabel={الكمية $q$},
+  xmin=0, xmax=25, ymin=0, ymax=60, width=0.46\linewidth, height=0.4\linewidth,
+  title={\small محاور عادية}, samples=80]
+  \addplot[demand, domain=0.7:25] {50/sqrt(x)};
+\end{axis}
+\begin{loglogaxis}[omrecord, grid=none, at={(lin.east)}, anchor=west, xshift=12mm,
+  log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={السعر $p$}, xmin=0.5, xmax=100, ymin=1, ymax=100,
+  width=0.46\linewidth, height=0.4\linewidth, title={\small محاور لوغاريتمية}, samples=2]
+  \addplot[demand, domain=0.5:100] {50/sqrt(x)};
+\end{loglogaxis}
+\end{tikzpicture}
+
+{\small دالة الطلب ذات المرونة الثابتة $q = 50p^{-0.5}$: منحنًى على محاور عادية،
+وخطٌّ مستقيم ميله $-0.5$ على محاور لوغاريتمية.}
+\end{omfigure}
+
+\begin{measure}[مرونةٌ من مخطط لوغاريتمي]
+ميل الخط المستقيم الذي يمرّ بسحابة النقاط على محاور لوغاريتمية هو
+مرونةٌ للخط نفسه، لا بالضرورة لشيء يُحدث شيئًا آخر.
+يقارن الرقم 1.25 في المخطط الافتتاحي بين بلدان تختلف في المناخ، وفي
+مساحة أراضيها، وفي حصة الصناعة في الناتج، وفي سعر
+الطاقة. % figdata: energy_income_stats
+ليس هذا استجابةَ استهلاك طاقة بلد واحد لارتفاع
+دخله هو، فضلًا عن استجابة أسرة معيشية واحدة. إنه مقياس لكيفية
+ترافق الطاقةُ والدخلُ بعضهما عبر العالم في سنة واحدة، ويمكن أن
+يتغيّر: على 152 بلدًا حاضرًا في السنتين، كان الميل 1.35 في
+1990 و1.25 في 2019. % figdata: energy_income_common
+لتحويل الميل إلى أثر، نحتاج إلى ما
+يشترطه \cref{sec:b1:models-and-data:identification}: سببٌ يجعل
+التغيّرُ على المحور الأفقي يحرّك المنحنى المراد تتبّعه وحده.
+\end{measure}
+
+\begin{omchart}{استهلاك الطاقة للفرد مقابل الناتج المحلي الإجمالي للفرد، 1990 و2019،
+محاور لوغاريتمية، مع خط المربعات الصغرى لكل سنة.}{إدارة معلومات الطاقة الأمريكية؛
+البنك الدولي، مؤشرات التنمية العالمية؛ كما في
+المخطط الافتتاحي}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log ticks with fixed point, xtickten={-3,...,9}, ytickten={-3,...,9},
+  xlabel={الناتج المحلي الإجمالي للفرد (بالدولار، محور لوغاريتمي)},
+  ylabel={استهلاك الطاقة للفرد (مليون \babelsublr{Btu})}, xmin=300, xmax=200000,
+  ymin=0.1, ymax=1000, height=0.5\linewidth, legend pos=north west]
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_1990.csv};
+  \addplot table[x=gdppc, y=energy] {figdata/bachelor-1/03-comparative-statics/out/energy_income_2019.csv};
+  \addplot[omDef, thick, no marks, sharp plot, forget plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_1990.csv};
+  \addplot[omThm, thick, no marks, sharp plot, forget plot] table[x=gdppc, y=fit]
+    {figdata/bachelor-1/03-comparative-statics/out/energy_fit_2019.csv};
+  \legend{1990, 2019}
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{مبرهنة المغلِّف}\label{sec:b1:comparative-statics:envelope}
+
+يمكن طرح \omterm{def:b1:comparative-statics:comparative-statics}{الاستاتيكا المقارنة} لحالة الأمثلية على شيئين: الاختيار،
+$x^*(\theta)$، وأفضل قيمة ممكنة $V(\theta)$. والثاني
+أسهل مما يبدو.
+
+\begin{theorem}[مبرهنة المغلِّف]\label{thm:b1:comparative-statics:envelope}
+\index{مبرهنة المغلِّف}
+\begin{enumerate}
+  \item لتكن $V(\theta) = \max_x f(x, \theta)$، وتتحقق عند نقطة داخلية
+    $x^*(\theta)$ القابلة للاشتقاق في $\theta$، و$f$ دالة ملساء. فإنّ
+    $V'(\theta) = f_\theta\bigl(x^*(\theta), \theta\bigr)$.
+  \item لتكن $V(\theta) = \max f(x, y, \theta)$ بشرط
+    $g(x, y, \theta) = 0$، مع الحل $(x^*, y^*)$ ومضاعف
+    $\lambda^*$ الذي يحقّق \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج} وقابل للاشتقاق في
+    $\theta$. فإنّ
+    \[
+    V'(\theta) = \pd{\mathcal L}{\theta}\Big|_{(x^*, y^*, \lambda^*)}
+    = f_\theta - \lambda^* g_\theta .
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) بقاعدة السلسلة $V'(\theta) = f_x \,\dd x^*/\dd\theta + f_\theta$،
+و$f_x = 0$ عند قيمة عظمى داخلية. (2) يرد البرهان في
+\cref{exo:b1:comparative-statics:envelope-proof}.
+\end{proof}
+
+تقول المبرهنة إنّه عندما يتحرّك أحد المعالم، فإنّ تعديل $x$ الذي يُجريه المُحسِّن
+لا يترتب عليه أثر من الرتبة الأولى في القيمة: عند الأمثلية،
+التغيّرات الصغيرة في $x$ لا قيمة لها. ولا يُحسب إلا الأثر المباشر للمعلَم
+$\theta$. \Cref{prop:b1:constrained-optimisation:shadow} هي الحالة التي فيها
+$g = g_0(x, y) - b$, $\theta = b$: $\partial\mathcal L/\partial b = \lambda^*$.
+
+يأتي الاسم من صورة. مؤسسةٌ تبلغ تكلفة إنتاج $q$ بمصنعٍ
+حجمُه $K$ هي $C(q, K) = q^2/K + K$ (دالةٌ مُفترَضة)، ولها لكل مصنع
+منحنى تكلفة في الأجل القصير. واختيار أفضل مصنع لكل $q$ يعطي
+تكلفةَ الأجل الطويل $C^{\mathrm{LR}}(q) = \min_K C(q, K)$: الشرط
+$-q^2/K^2 + 1 = 0$ يعطي $K^* = q$، و$C^{\mathrm{LR}}(q) = 2q$. كلُّ
+منحنى أجل قصير يلامس خط الأجل الطويل عند الناتج الذي يناسب مصنعَه،
+ويقع فوقه في غير ذلك الموضع: منحنى الأجل الطويل هو المغلِّف الأدنى لها.
+تعطي المبرهنة ميل المغلِّف دون الحاجة إلى عملية التصغير:
+$\dd C^{\mathrm{LR}}/\dd q = \partial C/\partial q$ عند $K = K^*$، أي
+$2q/K^* = 2$.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={الناتج $q$}, ylabel={التكلفة}, xmin=0, xmax=6,
+  ymin=0, ymax=14, width=0.62\linewidth, height=0.44\linewidth, samples=60,
+  legend pos=north west]
+  \addplot[curve, domain=0:4.2] {x^2/1 + 1};
+  \addplot[curve, domain=0:5.3] {x^2/2 + 2};
+  \addplot[curve, domain=0:6] {x^2/3 + 3};
+  \addplot[curve, domain=0:6] {x^2/4 + 4};
+  \addplot[supply, domain=0:6] {2*x};
+  \addplot[only marks, mark=*, black] coordinates {(1,2) (2,4) (3,6) (4,8)};
+\end{axis}
+\end{tikzpicture}
+
+{\small منحنيات تكلفة الأجل القصير $q^2/K + K$ من أجل المصانع $K = 1, 2, 3, 4$
+(بالأسود)، ومغلّفها الأدنى، تكلفة الأجل الطويل $2q$ (بالأحمر). المصنع $K$
+يلامس المغلِّف عند $q = K$.}
+\end{omfigure}
+
+تنطبق المبرهنة نفسها على المستهلك، والمؤسسةِ التي تُدنّي التكلفة، وعلى
+المؤسسةِ التي تُعظّم الربح، فتعطي ثلاث نتائج تُستخدم في الجزء التالي من
+هذا الكتاب: متطابقةُ روي (\cref{ch:b1:consumer-choice})، ولمّةُ شيفرد
+(\cref{ch:b1:cost-minimisation}) ولمّةُ هوتلينغ
+(\cref{ch:b1:profit-maximisation}).
+
+\section{التنبؤات بالإشارة واختباراتها}\label{sec:b1:comparative-statics:signs}
+
+لا تحدّد نماذج كثيرة حجمَ الاستجابة، وإنّما اتجاهها فقط.
+
+\begin{definition}[التنبؤ بالإشارة]\label{def:b1:comparative-statics:sign-prediction}
+\index{التنبؤ بالإشارة}
+\emph{التنبؤ بالإشارة} عبارةٌ في \omterm{def:b1:comparative-statics:comparative-statics}{الاستاتيكا المقارنة} تقول إنّ
+مشتقةً ما موجبةٌ أو سالبةٌ أو صفرٌ، وتُستنتج من افتراضات
+تُقيّد إشارات مشتقات نموذج ما دون أن تُثبّت مقاديرها.
+\end{definition}
+
+\Cref{prop:b1:comparative-statics:incidence} تنبؤٌ بالإشارة: مهما كانت
+الميول، تَرفع الضريبةُ سعرَ المشترين بأقلّ من مقدار الضريبة، وتُنقص
+الكمية. المشتقّاتُ الثانيةُ لدالة الهدف تعطي تنبؤًا آخر.
+
+\begin{proposition}[الاستاتيكا المقارنة الرتيبة]\label{prop:b1:comparative-statics:monotone}
+\index{الاستاتيكا المقارنة!رتيبة}
+لتكن $x^*(\theta)$ قيمةً عظمى داخلية للدالة $f(x, \theta)$ مع
+$f_{xx} < 0$ عند الأمثل. عندئذٍ تكون إشارة $\dd x^*/\dd\theta$ هي إشارة
+المشتقة التقاطعية $f_{x\theta}$.
+\end{proposition}
+
+\begin{proof}
+شرط الترتيب الأول هو $F(x, \theta) = f_x(x, \theta) = 0$. بحسب
+\cref{prop:b1:comparative-statics:implicit}، يكون $\dd x^*/\dd\theta =
+-f_{x\theta}/f_{xx}$، و$-1/f_{xx} > 0$.
+\end{proof}
+
+تختار مؤسسةٌ ناتجًا $q$ لتعظيم $pq - c(q)$، فيكون $f_{qp} = 1 > 0$، ولذلك
+يرتفع الناتج مع السعر مهما كانت دالة التكلفة، بشرط تحقّق شرط الترتيب الثاني.
+\omterm{def:b1:comparative-statics:sign-prediction}{التنبؤ بالإشارة} أضعف من القيمة العددية، وأسهل
+في الدحض: حالةٌ واحدة واضحة لضريبة ترفع السعر بأكثر من مقدارها
+في سوقٍ تنطبق عليه الافتراضات، تناقض
+\cref{prop:b1:comparative-statics:incidence}. بهذا تُقرأ الأدلّةُ
+على \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة}.
+
+\begin{model}{سوقٌ مع ضريبة على الوحدة}
+\assumes مشترون وبائعون كثيرون يأخذون السعر معطًى؛ طلبٌ قابلٌ للاشتقاق
+$D(p)$ وعرضٌ $S(p - \tau)$، مع $D' < 0 < S'$؛ يتفاعل المشترون والبائعون
+مع الضريبة كما يتفاعلون مع أيّ تغيّر آخر في السعر.
+\predicts يرتفع السعر الذي يدفعه المشترون بجزءٍ من الضريبة قدره
+$\varepsilon_s/(\varepsilon_s - \varepsilon_d)$، وهو بين 0 و1؛
+وتنخفض الكمية أكثر كلّما كان الطلب أكثر مرونةً.
+\tested تُنقل ضرائب البنزين والديزل في الولايات الأمريكية، في المتوسط،
+كاملةً إلى أسعار المضخّات، وهذا يتّسق مع عرضٍ لولايةٍ واحدة قريبٍ
+من أن يكون مرنًا تماما؛ وحين تعمل المصافي فوق 95 في المئة من طاقتها لا يُنقل إلّا
+نصفُ ضريبة الديزل (ماريون وموهلغر 2011). % ledger: b1:marion2011-pass
+كانت المرونة السعرية في الأجل القصير للطلب على البنزين الأمريكي بين $-0.21$
+و$-0.34$ في الفترة 1975--1980، وبين $-0.034$ و$-0.077$ في الفترة 2001--2006 (هيوز،
+كنيتل وسبرلينغ 2008). % ledger: b1:hughes2008-elast
+\breaks حين يملك البائعون القوةَ السوقية، يمكن أن يتجاوز الانتقالُ الواحدَ
+(انظر \cref{exo:b1:comparative-statics:monopoly})؛ وحين لا تظهر الضريبة في
+السعر المعلَن، يستجيب المشترون لها أقلّ مما يستجيبون لارتفاع مماثل في السعر
+(المربّع المرفق أدناه).
+\end{model}
+
+\begin{record}[الإبراز]
+لمدّة ثلاثة أسابيع، عرض متجرُ بقالة أسعارًا تتضمّن ضريبةَ المبيعات
+على 750 من منتجاته، بدلًا من إضافة الضريبة عند الصندوق (شيتي
+ولوني وكروفت 2009). % ledger: b1:chetty2009-salience
+كانت الضريبة واحدةً؛ ولم يتغيّر إلّا طريقة عرضها. انخفض الطلب على تلك
+المنتجات بنحو 8 في المئة نسبةً إلى منتجات مماثلة ومتاجر قريبة. % ledger: b1:chetty2009-salience
+ووجدت الدراسة نفسها أنّ الزيادات في ضرائب الكحول الانتقائية، وهي مُدرجة
+في الأسعار المعلنة، خفّضت الاستهلاك أكثر من الزيادات في ضرائب المبيعات، التي
+تُضاف عند الصندوق. يفشل افتراضُ النموذج بأنّ المشترين يعاملون الضريبة كأيّ
+جزء آخر من السعر حين تكون الضريبة خارج الرؤية.
+\end{record}
+
+\section*{التمارين}\label{sec:b1:comparative-statics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:ce}
+الطلب هو $q = 50p^{-0.5}$.
+\begin{enumerate}
+  \item احسب مرونته عند أيّ سعر.
+  \item عند $p = 4$، احسب $q$؛ وقدّر الكمية بعد ارتفاع في السعر مقداره $10\%$ باستخدام المرونة، وقارن بالقيمة الدقيقة.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:read-slope}
+في الرسم البياني الافتتاحي يبلغ ميل الخطّ 1.25. % figdata: energy_income_stats
+\begin{enumerate}
+  \item بكم مرّة يقول الخطّ إنّ استهلاك الطاقة للفرد يختلف بين دولتين، إحداهما ضعف الأخرى في الدخل؟
+  \item الهند (\usd{7702}، 21.85 مليون وحدة حرارية بريطانية) والولايات المتحدة (\usd{69121}، 292.7): احسب ميل القطعة المستقيمة الواصلة بينهما على الرسم. % figdata: energy_income_2019
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:demand-shift}
+في نموذج السوق $q = a - bp + u^d$، $q = c + dp + u^s$
+(\cref{prop:b1:models-and-data:linear})، أوجد إشارة
+$\dd q^*/\dd a$ و$\dd p^*/\dd a$ باستخدام \cref{prop:b1:comparative-statics:implicit}،
+مع كتابة \omterm{def:b1:models-and-data:equilibrium}{التوازن} معادلةً واحدة في $p$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:comparative-statics:spending}
+بيّن أنّ مرونة الإنفاق $pq$ بالنسبة إلى السعر تساوي
+$1 + \varepsilon_d$. إذا كانت $\varepsilon_d = -0.3$، فبكم يتغيّر الإنفاق
+بعد ارتفاع في السعر مقداره $10\%$، من الرتبة الأولى؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:implicit-tax}
+مع $D(p) = 100 - 2p$ و$S(p - \tau) = 3(p - \tau)$:
+\begin{enumerate}
+  \item اكتب $F(p, \tau) = 0$ واحسب $F_p$ و$F_\tau$؛
+  \item احسب $\dd p/\dd\tau$، و$\dd(p - \tau)/\dd\tau$، و$\dd q/\dd\tau$؛
+  \item تحقّق منها بالحلّ الصريح.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:fuel}
+المرونة السعرية في الأجل القصير للطلب على الوقود هي $-0.3$، ومرونةُ
+عرض منطقةٍ واحدة هي $1.2$.
+\begin{enumerate}
+  \item احسب \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة} على الوقود.
+  \item قدّر ارتفاع سعر المضخّة بعد زيادة في الضريبة مقدارها عشرة سنتات للّتر، والحصة التي يتحمّلها البائعون.
+  \item قدّر كيف يتغيّر الجواب إذا أصبح العرض أكثر مرونةً بكثير.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:envelope-simple}
+ليكن $V(a) = \max_x (ax - x^2)$. أوجد $x^*(a)$ و$V(a)$، وتحقّق من
+\omterm{thm:b1:comparative-statics:envelope}{مبرهنة المغلِّف}: $V'(a) = \partial f/\partial a$ عند $x^*$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:two-years}
+على 152 دولةً موجودةً في 1990 و2019 معًا، يبلغ ميلُ الخطّ
+1.35 في 1990 و1.25 في 2019. % figdata: energy_income_common
+\begin{enumerate}
+  \item ماذا يدلّ انخفاض الميل عليه بشأن المقطع العرضي للعالم؟
+  \item لماذا نقارن الميلين على الدول نفسها؟
+  \item هل يعني الانخفاض أنّ استهلاك الطاقة في بلدٍ ما يستجيب الآن أقلّ لنمو دخله؟ اذكر ما الذي من شأنه أن يُثبت ذلك.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:comparative-statics:which-curve}
+هل ميل الرسم البياني الافتتاحي مرونةُ طلبٍ، أم مرونةُ عرضٍ،
+أم ليس أيًّا منهما؟ سمِّ التغيّرَ الذي يستعمله الرسم، واذكر افتراضين
+يجب أن يتحقّقا كي يقيس الميلُ مدى استجابة الطلب على الطاقة في بلدٍ معيّن
+لدخله.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:envelope-proof}
+برهن الجزء (2) من \cref{thm:b1:comparative-statics:envelope}: اشتقّ
+$V(\theta) = f(x^*(\theta), y^*(\theta), \theta)$ والمتطابقة
+$g(x^*(\theta), y^*(\theta), \theta) = 0$، واستعمل \omterm{thm:b1:constrained-optimisation:lagrange}{شروط لاغرانج}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:monopoly}
+يواجه بائعٌ واحدٌ طلبًا $q = Ap^{-\varepsilon}$ حيث $\varepsilon > 1$
+ويملك تكلفةً حديةً ثابتةً $c$.
+\begin{enumerate}
+  \item أثبت أنّ السعر الذي يعظّم ربحه هو $p = c\,\varepsilon/(\varepsilon - 1)$.
+  \item تُفرض عليه ضريبة على كل وحدة مقدارها $\tau$. أثبت أنّ \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة} $\dd p/\dd\tau$ يساوي $\varepsilon/(\varepsilon - 1) > 1$.
+  \item مع $\varepsilon = 2$ و$c = 10$ و$\tau = 1$، احسب السعرين قبل الضريبة وبعدها.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:comparative-statics:refute}
+\begin{enumerate}
+  \item صِفْ ملاحظةً من شأنها أن تُفنّد «أنّ \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة} يقع بين 0 و1» في سوق تنافسية، وأخرى لا تُفنّده وإن بدا أنّها تفعل.
+  \item وجدت دراسةُ البروز أنّ الإعلان عن الضريبة خفّض الطلب. أيُّ افتراضٍ في نموذج الضريبة يناقض ذلك، وهل يغيّر ذلك التنبؤَ بانتقال ضريبةٍ مُعلَنة؟
+\end{enumerate}
+\end{exercise}
+
+\section{مسألة: رسمٌ على الإسمنت}\label{sec:b1:comparative-statics:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- رسم كربوني على إسمنت Kestria}]\label{pb:b1:comparative-statics:cement}
+تنتج Kestria (دولة متخيّلة) وتستهلك نحو مليون طنّ من الإسمنت
+سنويًّا. تخطّط حكومتها لفرض رسم كربوني مقداره \mbox{\textdir TLT $\tau$ kests} للطن يُجبى
+من المنتجين. يدفع المشترون $p$ للطن، ويحتفظ المنتجون بمقدار $p - \tau$،
+و$Q$ مقيسة بالآلاف من الأطنان. الطلب والعرض هما
+\[
+D(p) = 1000\Bigl(\frac{p}{100}\Bigr)^{-0.5}, \qquad
+S(p - \tau) = 1000\Bigl(\frac{p - \tau}{100}\Bigr)^{1.2}.
+\]
+
+\medskip\noindent\textbf{الجزء الأول --- \omterm{def:b1:models-and-data:equilibrium}{التوازن} ومشتقّاته.}
+\begin{enumerate}
+  \item أثبت أنّ السوق يتوازن دون رسم عند \mbox{\textdir TLT $p = 100$ kests} و$Q = 1000$.
+  \item اكتب شرط \omterm{def:b1:models-and-data:equilibrium}{التوازن} مع الرسم بصيغة $F(p, \tau) = 0$.
+  \item احسب $D'(100)$ و$S'(100)$، ثم $F_p$ و$F_\tau$ عند $(100, 0)$.
+  \item احسب $\dd p/\dd\tau$ و$\dd Q/\dd\tau$ عند $\tau = 0$، واذكر وحداتهما.
+  \item احسب $\dd(p - \tau)/\dd\tau$ وبيّن ماذا تقيس.
+  \item أثبت أنّ المستقيمين $Q = 1500 - 5p$ و$Q = 12(p - \tau) - 200$ مماسّان لكلٍّ من $D$ و$S$ عند $(100, 1000)$، ثم حُلَّ النموذج الخطّي لإيجاد $p$ دالّةً في $\tau$.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثاني --- المرونات \omterm{prop:b1:comparative-statics:incidence}{وانتقال الضريبة}.}
+\begin{enumerate}[resume]
+  \item أعطِ مرونتَي الطلب والعرض حسب \cref{def:b1:comparative-statics:constant-elasticity}.
+  \item احسب \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة} حسب \cref{prop:b1:comparative-statics:pass-through}، إلى أربع منازل عشرية، وتحقّق منه بمقارنته بالسؤال 4.
+  \item ما الحصة من الرسم التي يتحمّلها المنتجون، بتقريب من الرتبة الأولى؟
+  \item اذكر تغيّرين في السوق من شأنهما أن يدفعا \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة} نحو الواحد.
+  \item احسب مرونة إنفاق المشترين $pD(p)$ بالنسبة إلى $p$.
+  \item تنبّأ، بتقريب من الرتبة الأولى، بالنسبة المئوية لتغيّر إنفاق المشترين على الإسمنت بعد رسم قدره \mbox{\textdir TLT 10 kests}.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الثالث --- ما يخسره المنتجون.}
+الربح الكلّي للمنتجين، بوصفه دالّةً في السعر الذي يحتفظون به، هو
+$\Pi(p_s) = \max_Q\, p_s Q - C(Q)$، حيث $C$ تكلفةُ الصناعة،
+و$C'(Q) = 100(Q/1000)^{1/1.2}$.
+\begin{enumerate}[resume]
+  \item أثبت أنّ الكمية $Q$ التي تعظّم الربح عند السعر $p_s$ هي $S(p_s)$، وأنّ $\Pi'(p_s) = S(p_s)$ بمقتضى \omterm{thm:b1:comparative-statics:envelope}{مبرهنة المغلِّف}.
+  \item استنادًا إلى السؤال 5، أعطِ انخفاضَ السعر الذي يحتفظ به المنتجون، بتقريب من الرتبة الأولى، بعد رسم قدره \mbox{\textdir TLT 10 kests}، وكذلك خسارةَ الربح من الرتبة الأولى.
+  \item احسب خسارة المشترين من الرتبة الأولى، $Q\,\Delta p$، ومجموع الخسارتين من الرتبة الأولى. قارِنه بإيراد الرسم عند $Q = 1000$.
+  \item هل ستكون خسارة الربح الدقيقة أكبر أم أصغر من الخسارة من الرتبة الأولى؟ فسّر ذلك من شكل $\Pi$.
+\end{enumerate}
+
+\medskip\noindent\textbf{الجزء الرابع --- رسم قدره \mbox{\textdir TLT 10 kests} للطن.}
+\begin{enumerate}[resume]
+  \item أعطِ التنبّؤات من الرتبة الأولى للمتغيّرات $p$ و$p - \tau$ و$Q$ (إلى منزلة عشرية واحدة)، حسب الجزأين الأول والثاني.
+  \item يكون $p = 107.16$ في \omterm{def:b1:models-and-data:equilibrium}{التوازن} الدقيق. تحقّق من أنّه يحقّق توازن السوق بثلاثة أرقام معنوية، واحسب $Q$ و$p - \tau$.
+  \item قارِن التنبّؤات من الرتبة الأولى بالقيم الدقيقة. أيّها أكبر، وبأيّ مقدار؟
+  \item احسب إيراد الرسم عند \omterm{def:b1:models-and-data:equilibrium}{التوازن} الدقيق.
+  \item احسب إنفاق المشترين قبل الرسم وبعده، ونسبته المئوية الدقيقة للتغيّر. قارِنها بالسؤال 12.
+  \item خسارة الربح الدقيقة هي $\int_{97.16}^{100} S(s)\,\dd s$. احسبها وقارنها بالسؤال 14.
+  \item هل يعطي النموذج الخطّي في السؤال 6 التنبؤ من الرتبة الأولى أم التنبؤ الدقيق؟ لماذا؟
+  \item اذكر نتيجة الفصل لهذا الرسم: \omterm{prop:b1:comparative-statics:incidence}{انتقال الضريبة}، بسنتات kest لكلّ kest من الرسم، من الرتبة الأولى وبدقّة تامّة.
+\end{enumerate}
+\end{problem}

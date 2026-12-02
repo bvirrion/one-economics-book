@@ -1,0 +1,693 @@
+\chapter{Selisih Ganda}\label{ch:b3:difference-in-differences}
+
+Pada 1 April 1992 New Jersey menaikkan upah minimumnya dari \usd{4.25} menjadi
+\usd{5.05} per jam. Tetangganya, Pennsylvania, tidak melakukannya. Pada Februari dan
+lagi pada November tahun itu, dua ekonom menelepon 410 restoran
+cepat saji di kedua sisi batas negara bagian dan menanyakan berapa banyak orang yang mereka
+pekerjakan. % ledger: b3did:ck94.design
+Jumlah pekerja per restoran turun di Pennsylvania dan naik sedikit di New
+Jersey. % ledger: b3did:ck94.t3
+Tak satu pun perubahan itu, dengan sendirinya, mengatakan apa-apa tentang upah minimum: musim,
+perekonomian regional dan seratus hal lain bergerak antara Februari dan
+November. Namun, hal-hal itu bergerak di kedua sisi batas tersebut. Perubahan di
+Pennsylvania menaksir apa yang akan terjadi di New Jersey tanpa
+kenaikan itu, dan selisih kedua perubahan menaksir efek
+kenaikan itu. Bab ini membahas pengurangan tersebut: kapan cara ini berhasil dan bagaimana mencari
+kasus tempat cara itu gagal, dan apa yang harus dilakukan bila kebijakan menjangkau berbagai
+tempat pada waktu yang berbeda, atau hanya satu tempat.
+
+\begin{openingchart}{Rata-rata pekerja setara penuh waktu per restoran cepat
+saji, Februari dan November 1992 (pekerja paruh waktu dihitung sebagai setengah).
+Garis putus-putus: nilai Februari New Jersey digeser sebesar perubahan Pennsylvania, yakni
+jalur yang akan ditempuh New Jersey di bawah tren paralel.}{Card dan Krueger
+(1994), Tabel 3; garis putus-putus adalah hitungan kami atas rata-rata yang tercetak}
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth, height=0.42\linewidth, xmin=-0.3, xmax=1.7,
+  xtick={0,1}, xticklabels={Februari 1992, November 1992}, ymin=17, ymax=25,
+  ylabel={Jumlah pekerja per restoran}, ymajorgrids, clip=false]
+  \addplot[omDef, very thick, mark=*] table[x=x, y=pa] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=south west, font=\footnotesize] {Pennsylvania};
+  \addplot[omThm, very thick, mark=square*] table[x=x, y=nj] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, anchor=north west, font=\footnotesize] {New Jersey};
+  \addplot[omThm, thick, dashed, mark=o] table[x=x, y=cf] {figdata/bachelor-3/03-difference-in-differences/out/ck.csv}
+    node[pos=1, right, font=\footnotesize, align=left] {New Jersey,\\ jalur paralel};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Baca grafik ini dari kanan. Pada November, restoran-restoran di New Jersey mempekerjakan
+rata-rata 21.03 orang. Seandainya New Jersey mengikuti jalur Pennsylvania, yang turun
+sebesar 2.16, New Jersey akan mempekerjakan $20.44 - 2.16 = 18.28$. Selisihnya, 2.75
+pekerja per restoran, adalah taksirannya: jumlah pekerja lebih banyak, bukan lebih sedikit, setelah
+kenaikan upah. % figdata: ck_stats
+(Makalah itu mencetak 2.76, dengan galat baku 1.36, dihitung dengan angka
+rata-rata yang belum dibulatkan.) % ledger: b3did:ck94.t3
+Seluruh taksiran bertumpu pada garis putus-putus, yang tidak pernah diamati siapa pun. Alat-alat
+bab ini adalah cara membuat garis itu meyakinkan, atau menunjukkan bahwa
+garis itu tidak. Apa yang dilakukan upah minimum terhadap kesempatan kerja adalah pertanyaan untuk
+bab tentang pasar tenaga kerja; di sini studi itu hanya berfungsi sebagai gambaran paling jernih
+tentang rancangan penelitian ini.
+
+\begin{recall}
+Buku~2 menulis pertanyaan kausal dengan hasil potensial: $Y_i(1)$ dan
+$Y_i(0)$ adalah hasil unit $i$ dengan dan tanpa perlakuan, dan hanya salah satu yang
+teramati, dan efek perlakuan rata-rata pada kelompok yang diperlakukan (ATT) adalah $\E[Y_i(1) -
+Y_i(0) \mid D_i = 1]$. Pada \Cref{ch:b3:panel-data} diperkenalkan efek unit dan periode
+tetap, dan menunjukkan mengapa galat baku robust klaster harus dipakai ketika galat dan
+perlakuan sama-sama bertahan dalam satu unit.
+\end{recall}
+
+\begin{notation}[Simbol bab ini]\label{not:b3:difference-in-differences:symbols}
+$D_i = 1$ menandai kelompok perlakuan dan $D_i = 0$ kelompok pembanding; $t = 0$ adalah
+sebelum perlakuan dan $t = 1$ sesudahnya. $Y_{it}(1)$ dan $Y_{it}(0)$ adalah hasil potensial
+pada periode $t$, dan $\tau$ adalah ATT pada periode 1 (bukan tarif pajak). Waktu peristiwa, yaitu jumlah
+periode sejak suatu unit pertama kali diberi perlakuan, adalah $k$.
+\end{notation}
+
+\section{Dua kelompok, dua periode}\label{sec:b3:difference-in-differences:two-by-two}
+
+\begin{definition}[Estimator difference-in-differences]\label{def:b3:difference-in-differences:did}
+\index{estimator difference-in-differences}
+Dengan kelompok perlakuan yang diamati sebelum dan sesudah perlakuan serta kelompok pembanding
+yang diamati pada tanggal yang sama, \emph{estimator
+difference-in-differences} adalah
+\[
+  \hat\tau_{\mathrm{DiD}} = \bigl(\bar Y_{1,\mathrm{after}} - \bar Y_{1,\mathrm{before}}\bigr)
+  - \bigl(\bar Y_{0,\mathrm{after}} - \bar Y_{0,\mathrm{before}}\bigr),
+\]
+dengan $\bar Y_{g,s}$ adalah rata-rata hasil kelompok $g$ pada periode $s$.
+\end{definition}
+
+\begin{definition}[Asumsi tren paralel]\label{def:b3:difference-in-differences:parallel-trends}
+\index{asumsi tren paralel}
+Yang disebut \emph{asumsi tren paralel} adalah bahwa tanpa perlakuan, rata-rata
+hasil kelompok perlakuan akan berubah sebesar yang sama seperti
+kelompok pembanding:
+$\E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1] = \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0]$.
+\end{definition}
+
+Asumsi ini memperbolehkan kedua kelompok berbeda dalam tingkat --- restoran di Pennsylvania
+lebih besar daripada restoran di New Jersey pada Februari --- tetapi tidak dalam
+perubahan yang akan mereka alami. Asumsi ini lebih lemah daripada penugasan acak, dan
+tidak dapat diuji untuk periode yang penting, yaitu periode setelah perlakuan.
+
+\begin{proposition}[Difference-in-differences mengidentifikasi ATT]\label{prop:b3:difference-in-differences:att}
+Misalkan kelompok perlakuan tidak diberi perlakuan pada periode 0 dan diberi perlakuan pada periode 1,
+kelompok pembanding tidak diberi perlakuan di keduanya, dan tren paralel berlaku. Maka
+difference-in-differences populasi sama dengan $\tau = \E[Y_{i1}(1) - Y_{i1}(0) \mid
+D_i = 1]$.
+\end{proposition}
+
+\begin{proof}
+Hasil yang teramati adalah $Y_{i1}(1)$ untuk kelompok perlakuan pada periode 1 dan $Y_{it}(0)$ pada
+setiap sel lainnya. Oleh karena itu, difference-in-differences populasi adalah
+\[
+  \E[Y_{i1}(1) - Y_{i0}(0) \mid D_i = 1] - \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 0].
+\]
+Tambahkan dan kurangkan $\E[Y_{i1}(0) \mid D_i = 1]$ pada suku pertama:
+suku itu menjadi $\tau + \E[Y_{i1}(0) - Y_{i0}(0) \mid D_i = 1]$. Berdasarkan tren paralel, bagian
+kedua sama dengan perubahan kelompok pembanding, yang kemudian saling meniadakan.
+\end{proof}
+
+Bukti ini menunjukkan apa yang dihasilkan penduga ketika asumsi gagal: $\tau$
+ditambah selisih antara tren tanpa perlakuan kedua kelompok. Setiap ancaman
+terhadap desain selisih-dalam-selisih adalah alasan mengapa selisih itu mungkin
+tidak nol.
+
+\Cref{lst:b3:difference-in-differences:nsw} menerapkan penduga pada program
+pelatihan kerja tahun 1970-an, yaitu demonstrasi National Supported Work,
+yang peserta pelatihannya dibandingkan dengan sampel besar dari survei populasi.
+Program itu berjalan pada 1976--1977, sehingga 1975 adalah sebelum dan 1978
+sesudah.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/did_nsw.py}{1}{27}{Selisih-dalam-selisih rata-rata pendapatan, lalu angka yang sama sebagai interaksi OLS.}\label{lst:b3:difference-in-differences:nsw}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/did_nsw.txt}{Rata-rata pendapatan dalam dolar per tahun.}\label{out:b3:difference-in-differences:nsw}
+
+Pendapatan peserta pelatihan naik sebesar \usd{4817}, pendapatan survei naik sebesar \usd{1196}, dan
+taksirannya adalah \usd{3621}. % output: did_nsw
+Sampel survei berpenghasilan sembilan kali lipat peserta pelatihan pada 1975; tren paralel
+memang memungkinkan hal itu, tetapi hal ini sudah menunjukkan bahwa kedua kelompok berada pada
+jalur yang berbeda. Pendapatan dalam survei juga dibatasi di atas: pendapatan di atas batas (sekitar
+\usd{25000} pada tahun-tahun itu) dicatat pada batas itu, yang menekan
+kenaikan terukur dalam survei dan dengan demikian membuat taksirannya membesar.
+% data: nsw('cps_controls') maxima 25,244 (1975) and 25,565 (1978), held by 3,007 and 4,145 people; psid_controls maxima above 120,000 That is part of why it is
+Taksirannya dua kali lipat jawaban eksperimen; \cref{lst:b3:difference-in-differences:lalonde}
+mengulang perbandingan dengan survei kedua, yang pendapatannya tidak dibatasi di atas.
+
+\section{Tren paralel, dan cara memeriksanya}\label{sec:b3:difference-in-differences:parallel}
+
+Ada dua jenis bukti yang relevan untuk asumsi ini. Yang pertama adalah periode
+sebelum perlakuan: jika kedua kelompok bergerak paralel selama beberapa tahun sebelumnya,
+lebih masuk akal bahwa mereka juga akan melakukannya setelahnya. Yang kedua adalah
+perbandingan ketika jawabannya diketahui nol.
+
+\begin{definition}[Uji plasebo]\label{def:b3:difference-in-differences:placebo}
+\index{uji plasebo}
+Sebuah \emph{uji plasebo} menerapkan penduga pada periode, kelompok, atau hasil
+yang tidak mungkin dipengaruhi oleh perlakuan; taksiran yang jauh dari nol
+menunjukkan kegagalan asumsi desain tersebut.
+\end{definition}
+
+Data NSW memungkinkan uji langsung terhadap penduga, karena program itu
+merupakan eksperimen acak: pemohon ditetapkan dengan lotere untuk mengikuti
+program atau masuk ke kelompok kontrol, dan selisih pendapatan 1978 antara keduanya
+menaksir efeknya tanpa asumsi apa pun tentang tren.
+
+\begin{record}[Uji LaLonde terhadap penduga noneksperimental]
+LaLonde (1986) membuang kelompok kontrol eksperimen dan menggantinya dengan
+sampel dari dua survei besar, seperti yang akan dilakukan evaluator tanpa eksperimen.
+Ia kemudian bertanya apakah penduga yang lazim saat itu ---
+regresi dengan kontrol, selisih-dalam-selisih, model seleksi --- mampu
+memulihkan jawaban eksperimen. Sebagian besar tidak mampu, dan taksirannya sangat bervariasi menurut
+sampel pembanding dan spesifikasinya. Dehejia dan Wahba (1999) menunjukkan bahwa pada sebagian
+sampelnya, dengan dua tahun pendapatan sebelumnya, pencocokan yang cermat mendekati
+tolok ukur; Smith dan Todd (2005) menunjukkan bahwa keberhasilan itu bergantung pada
+sebagian sampel itu. Pelajarannya masih berlaku: penduga yang bekerja pada satu kumpulan data bisa
+gagal pada kumpulan data berikutnya, dan tolok ukur eksperimen adalah satu-satunya cara untuk mengetahuinya.
+\end{record}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/lalonde_benchmark.py}{1}{25}{Tolok ukur eksperimen terhadap empat penduga, dengan setiap survei sebagai kelompok pembanding.}\label{lst:b3:difference-in-differences:lalonde}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/lalonde_benchmark.txt}{Efek pada pendapatan 1978, dalam dolar; galat baku robust dalam tanda kurung.}\label{out:b3:difference-in-differences:lalonde}
+
+Eksperimen menghasilkan \usd{1794}. % output: lalonde_benchmark
+Perbandingan mentah dengan salah satu survei menyatakan bahwa program itu merugikan
+pesertanya delapan sampai lima belas ribu dolar: sampel survei memang jauh lebih kaya.
+Selisih-dalam-selisih menghilangkan kesenjangan tingkat itu dan mendapatkan tanda yang benar
+terhadap nol, tetapi nilainya dua kali tolok ukur dengan survei populasi. Menambahkan kontrol
+membuatnya lebih dekat, yaitu \usd{2264}; regresi dengan dua tahun pendapatan sebelumnya
+berada di bawah tolok ukur, yaitu \usd{794}. % output: lalonde_benchmark
+Tidak ada yang bisa memilih di antara angka-angka ini tanpa eksperimen.
+
+Salah satu alasannya adalah pola yang ditemukan Ashenfelter (1978) dalam data pelatihan:
+pendapatan orang yang masuk program turun pada satu atau dua tahun sebelum mereka masuk,
+dan sering kali itulah alasan mereka masuk. Diukur dari titik terendah penurunan itu,
+pendapatan mereka akan pulih dengan sendirinya, dan pemulihan itu dihitung sebagai
+efek program. Pendapatan peserta pelatihan turun dari 1974 ke 1975, sedikit lebih besar
+daripada survei (\cref{exo:b3:difference-in-differences:6}). Uji ini
+hanya menangkap sebagian penurunan itu, karena program memilih orang yang sedang menganggur
+ketika mereka mendaftar.
+
+\begin{model}{Selisih-dalam-selisih}
+\assumes Tanpa perlakuan, kelompok perlakuan dan kelompok pembanding akan
+berubah dengan jumlah yang sama (tren paralel); perlakuan tidak memengaruhi
+kelompok pembanding; tidak ada hal lain yang mengubah hasil dan terjadi pada
+satu kelompok saja pada tanggal yang sama; komposisi setiap kelompok stabil.
+\predicts Hasil kelompok perlakuan menyimpang dari jalur kelompok pembanding pada
+tanggal perlakuan, bukan sebelumnya; tanggal, kelompok, dan hasil plasebo
+tidak menunjukkan efek.
+\tested Terhadap eksperimen: dalam data NSW, taksiran dengan survei sebagai
+kelompok pembanding adalah dua kali taksiran eksperimen; dengan kontrol, lebih dekat.
+Prediksi pra-periodenya diperiksa dalam setiap penerapan yang cermat melalui
+\omterm{def:b3:difference-in-differences:event-study}{studi peristiwa}.
+\breaks Ketika unit dipilih untuk perlakuan karena guncangan sementara
+(penurunan Ashenfelter), ketika kelompok perlakuan sudah berada pada tren yang berbeda,
+ketika perlakuan meluber ke kelompok pembanding, dan, dalam regresi dua arah,
+ketika perlakuan dimulai pada tanggal yang berbeda dan efeknya berubah seiring
+waktu (\cref{sec:b3:difference-in-differences:staggered}).
+\end{model}
+
+\section{Bentuk regresi dan galatnya}\label{sec:b3:difference-in-differences:regression}
+
+\begin{proposition}[Selisih-dalam-selisih sebagai regresi]\label{prop:b3:difference-in-differences:regression}
+Dalam regresi $Y_{it} = \kappa + \gamma D_i + \phi\, t + \tau D_i t + u_{it}$
+atas empat sel, dengan $t \in \{0, 1\}$, taksiran OLS untuk $\tau$ sama dengan
+penduga selisih-dalam-selisih.
+\end{proposition}
+
+\begin{proof}
+Regresi ini memiliki empat parameter dan data memiliki empat sel, sehingga OLS
+mencocokkan rata-rata setiap sel secara tepat: $\bar Y_{0,0} = \kappa$, $\bar Y_{1,0} = \kappa + \gamma$,
+$\bar Y_{0,1} = \kappa + \phi$ dan $\bar Y_{1,1} = \kappa + \gamma +
+\phi + \tau$. Maka $(\bar Y_{1,1} - \bar Y_{1,0}) - (\bar Y_{0,1} - \bar
+Y_{0,0}) = \tau$.
+\end{proof}
+
+Bentuk regresi layak dipakai karena apa yang ditambahkannya:
+kontrol, lebih banyak periode dan kelompok, serta galat baku.
+Bagian terakhir membutuhkan kehati-hatian. Dalam daftar NSW setiap orang muncul dua kali, sehingga
+galat baku dikelompokkan menurut orang. Dalam aplikasi kebijakan, perlakuan biasanya
+ditetapkan kepada beberapa kelompok --- dua negara bagian, segelintir provinsi --- dan
+galat semua unit dalam satu kelompok berbagi guncangan kelompok itu. Pengelompokan menurut kelompok
+menjadi aturan yang harus diikuti (lihat \cref{sec:b3:panel-data:clustering}), dan dengan dua kelompok hal itu
+tidak mungkin dilakukan: perbandingan satu negara bagian dengan satu negara bagian lain pada akhirnya hanya memiliki satu derajat kebebasan untuk guncangan kelompok,
+betapa pun banyak restoran yang dihubungi.
+
+\section{Studi peristiwa}\label{sec:b3:difference-in-differences:event-study}
+
+\begin{definition}[Studi peristiwa]\label{def:b3:difference-in-differences:event-study}
+\index{studi peristiwa}
+Regresi \emph{studi peristiwa} untuk unit yang pertama kali diperlakukan pada tanggal berbeda
+mengganti satu dummy perlakuan tunggal dengan satu dummy untuk setiap waktu peristiwa $k$
+(jumlah periode sejak perlakuan pertama unit), bersama efek unit dan efek periode,
+dan menghilangkan satu periode acuan, biasanya $k = -1$. Koefisien untuk $k < 0$
+(lead) mengukur selisih sebelum perlakuan; koefisien untuk $k \ge 0$ (lag)
+mengukur efek $k$ periode setelah perlakuan.
+\end{definition}
+
+\omterm{def:b3:difference-in-differences:event-study}{Studi peristiwa} menggambarkan lead dan lag beserta interval kepercayaannya. Lead
+merupakan \omterm{def:b3:difference-in-differences:placebo}{uji plasebo} untuk tren paralel pada periode yang dapat diperiksa, dan lag
+menunjukkan bagaimana efeknya membesar atau memudar. Grafik berikut
+menampilkan satu contoh dari data simulasi, dengan separuh unit yang diperlakukan mengadopsi pada periode 6 dan
+separuh lainnya pada periode 11, sementara sebuah kelompok ketiga tidak pernah mengadopsi.
+
+\begin{omchart}{Studi peristiwa pada penerapan bertahap simulasi: koefisien yang diperkirakan
+untuk setiap periode relatif terhadap adopsi, dengan interval kepercayaan 95~\% yang dikelompokkan
+menurut unit (periode acuan $k = -1$). Garis putus-putus: efek sebenarnya, $0.5 + 0.1k$ sejak adopsi.
+300 unit, 16 periode.}{data simulasi,
+skrip bab ini dengan benih tetap}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=-5.5, xmax=5.5,
+  xtick={-5,...,5}, ymin=-0.3, ymax=1.2, xlabel={Periode sejak adopsi, $k$},
+  ylabel={Efek pada hasil}, legend pos=north west,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot[guide, domain=-5.5:5.5, samples=2, forget plot] {0};
+  \draw[guide] (axis cs:-0.5,-0.3) -- (axis cs:-0.5,1.2);
+  \addplot[omDef, only marks, mark=*, mark size=1.6pt,
+    error bars/.cd, y dir=both, y explicit]
+    table[x=k, y=est, y error plus expr=\thisrow{hi}-\thisrow{est},
+      y error minus expr=\thisrow{est}-\thisrow{lo}]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \addplot[omThm, only marks, mark=diamond*, mark size=2pt] table[x=k, y=true]
+    {figdata/bachelor-3/03-difference-in-differences/out/event_study.csv};
+  \legend{taksiran, efek sebenarnya}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Keempat lead berada dalam beberapa perseratus dari nol, dan setiap interval mencakup
+nol; lag mengikuti efek sebenarnya. % figdata: event_study
+Lead yang datar tidak membuktikan tren paralel setelah perlakuan, dan uji dengan
+kekuatan kecil akan menemukan lead yang datar pada data ketika tren berbeda; namun lead
+yang naik atau turun merupakan bukti kuat menentang desain itu. Ada dua catatan. Jika unit
+bereaksi sebelum perlakuan --- toko menimbun barang sebelum kenaikan pajak diumumkan
+mulai berlaku --- periode acuan $k = -1$ itu sendiri ikut diperlakukan, sehingga setiap
+koefisien ikut bergeser (lihat \cref{exo:b3:difference-in-differences:10}). Catatan kedua:
+regresi yang menghasilkan grafik ini hanya aman karena efeknya sama untuk kedua kohort;
+bagian berikutnya menunjukkan apa yang terjadi jika tidak.
+
+\section{Adopsi bertahap}\label{sec:b3:difference-in-differences:staggered}
+
+\begin{definition}[Adopsi bertahap]\label{def:b3:difference-in-differences:staggered}
+\index{adopsi bertahap}
+Suatu perlakuan memiliki \emph{adopsi bertahap} apabila unit-unit memulainya pada
+tanggal yang berbeda dan, setelah diperlakukan, tetap diperlakukan. Unit yang memulai pada tanggal sama membentuk
+sebuah kohort.
+\end{definition}
+
+Selama bertahun-tahun, penduga standar untuk desain bertahap adalah regresi \omterm{def:b3:panel-data:twfe}{efek tetap
+dua arah} pada \cref{ch:b3:panel-data}, $Y_{it} = a_i + \mu_t + \beta
+D_{it} + u_{it}$, dengan $D_{it} = 1$ sejak unit $i$ diperlakukan. Koefisiennya
+tampak seperti selisih-dalam-selisih, dan jika hanya ada satu tanggal adopsi, memang begitu.
+Dengan beberapa tanggal, ia menjadi campuran.
+
+\begin{proposition}[Efek tetap dua arah sebagai rata-rata terbobot]\label{prop:b3:difference-in-differences:bacon}
+Dalam panel seimbang dengan \omterm{def:b3:difference-in-differences:staggered}{adopsi bertahap}, \omterm{def:b3:panel-data:twfe}{efek tetap dua arah}
+koefisien $\hat\beta$ adalah rata-rata terbobot, dengan bobot nonnegatif yang berjumlah
+satu, dari semua taksiran selisih-dalam-selisih untuk dua kelompok dan dua periode yang
+dapat dibentuk dari data: setiap kohort dibandingkan dengan yang tidak pernah diperlakukan;
+setiap kohort yang lebih awal dibandingkan dengan kohort yang lebih akhir sebelum kohort akhir itu diperlakukan; dan
+setiap kohort yang lebih akhir dibandingkan dengan kohort yang lebih awal setelah kohort awal itu diperlakukan. Bobot
+tumbuh seiring dengan ukuran kelompok dan dengan varians dummy perlakuan di setiap
+perbandingan (Goodman-Bacon 2021).
+\end{proposition}
+
+\admitted
+Pembuktiannya menulis ulang koefisien \omterm{def:b3:panel-data:twfe}{efek tetap dua arah}, dengan
+teorema Frisch--Waugh--Lovell, sebagai rasio jumlah atas pasangan kohort; buktinya
+terdapat dalam makalah Goodman-Bacon.
+
+Jenis perbandingan terakhir inilah masalahnya. Ketika kohort yang lebih akhir diperlakukan,
+kohort yang lebih awal berfungsi sebagai pembandingnya, tetapi kohort itu sendiri masih
+diperlakukan, dan efeknya mungkin masih membesar. Perubahannya selama periode itu
+memuat efek perlakuannya sendiri, yang ikut dikurangkan.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, xscale=0.75, yscale=0.6]
+  \foreach \t in {1,...,12} \node[font=\scriptsize] at (\t,-0.6) {\t};
+  \node[font=\footnotesize, anchor=east] at (0.4,2) {kohort awal};
+  \node[font=\footnotesize, anchor=east] at (0.4,1) {kohort akhir};
+  \node[font=\footnotesize, anchor=east] at (0.4,0) {tidak pernah diperlakukan};
+  \fill[omDef!15] (0.5,1.7) rectangle (3.5,2.3);
+  \fill[omDef] (3.5,1.7) rectangle (12.5,2.3);
+  \fill[omThm!15] (0.5,0.7) rectangle (7.5,1.3);
+  \fill[omThm] (7.5,0.7) rectangle (12.5,1.3);
+  \fill[black!12] (0.5,-0.3) rectangle (12.5,0.3);
+  \draw[very thick, dashed] (7.5,0.5) rectangle (12.5,2.5);
+  \node[font=\footnotesize, align=center, anchor=south] at (10,2.55)
+    {perbandingan terlarang: perubahan kohort akhir\\ dikurangi kohort awal,
+     yang efeknya masih membesar};
+  \node[font=\scriptsize, white] at (8,2) {diperlakukan};
+  \node[font=\scriptsize, white] at (10,1) {diperlakukan};
+\end{tikzpicture}
+\par\smallskip{\small \omterm{def:b3:difference-in-differences:staggered}{Adopsi bertahap} pada \cref{lst:b3:difference-in-differences:bacon}:
+kohort awal diperlakukan mulai periode 4, kohort akhir mulai periode 8 (batang
+gelap). Pada periode 8--12, \omterm{def:b3:panel-data:twfe}{efek tetap dua arah} menggunakan kohort awal, yang sudah
+diperlakukan, sebagai pembanding bagi kohort akhir.}
+\end{omfigure}
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/bacon.py}{1}{33}{\omterm{def:b3:panel-data:twfe}{Efek tetap dua arah} dibandingkan dengan pembanding bersih, ketika efeknya membesar seiring paparan.}\label{lst:b3:difference-in-differences:bacon}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/bacon.txt}{Efek sebenarnya: 1 per periode paparan.}\label{out:b3:difference-in-differences:bacon}
+
+Rata-rata efek sebenarnya pada kelompok yang diperlakukan adalah 4.29; \omterm{def:b3:panel-data:twfe}{efek tetap dua arah} melaporkan
+2.55, % output: bacon
+kesalahan sekitar 40~\% tanpa derau pengambilan sampel yang bisa disalahkan. Di sini efek setiap unit
+positif dan taksirannya hanya terlalu kecil; pada desain lain, pembanding yang buruk
+bisa membuatnya turun di bawah nol (\cref{exo:b3:difference-in-differences:8}).
+Perbaikannya adalah hanya menggunakan pembanding yang bersih: setiap kohort dibandingkan dengan unit
+yang belum diperlakukan, mulai dari periode tidak diperlakukan terakhir kohort tersebut. Baris terakhir
+dalam listing menggunakan pembanding bersih yang paling sederhana, yaitu setiap kohort dibandingkan dengan unit yang tidak pernah diperlakukan,
+menghasilkan 4.24. % output: bacon
+Beberapa estimator merumuskan hal ini secara formal --- Callaway dan Sant'Anna (2021) merata-ratakan
+perbandingan kohort menurut periode; de Chaisemartin dan D'Haultf\oe uille (2020) menggunakan
+unit yang perlakuannya berubah antarperiode berurutan --- dan berbeda
+terutama dalam perbandingan mana yang diizinkan dan bagaimana bobotnya. \omterm{def:b3:difference-in-differences:event-study}{Studi peristiwa}
+dengan kelompok yang tidak pernah diperlakukan dan koefisien terpisah untuk setiap kohort adalah
+jalur bersih lainnya.
+
+\section{Kontrol sintetik}\label{sec:b3:difference-in-differences:synthetic}
+
+Kadang hanya satu unit yang diperlakukan: satu negara bersatu kembali, satu negara bagian mengesahkan
+undang-undang tembakau. Tidak ada kelompok unit yang tidak diperlakukan yang harus mengikuti unit yang diperlakukan
+secara paralel, dan memilih satu pembanding secara manual membuka peluang untuk memilih
+pembanding yang memberi jawaban yang diinginkan.
+
+\begin{definition}[Kontrol sintetik; kumpulan donor]\label{def:b3:difference-in-differences:synthetic-control}
+\index{kontrol sintetik}\index{kumpulan donor}
+Untuk satu unit yang diperlakukan dan sekumpulan unit yang tidak diperlakukan, yaitu \emph{kumpulan donor}, sebuah
+\emph{kontrol sintetik} adalah rata-rata berbobot dari para donor, dengan bobot nonnegatif
+yang berjumlah satu, dipilih agar hasilnya sebelum perlakuan sedekat mungkin dengan hasil
+unit yang diperlakukan. Efek yang diestimasi pada setiap periode berikutnya
+adalah selisih antara unit yang diperlakukan dan kontrol sintetiknya.
+Efek ini dihitung sebagai selisih antara unit yang diperlakukan dan kontrol sintetiknya.
+\end{definition}
+
+\begin{proposition}[Bobot sintetik]\label{prop:b3:difference-in-differences:synth}
+Diberikan hasil praperlakuan unit yang diperlakukan $y_1 \in \mathbb R^{T_0}$ dan
+$Y_0 \in \mathbb R^{T_0 \times J}$ milik para donor, bobot sintetik menyelesaikan
+$\min_w \lVert y_1 - Y_0 w \rVert^2$ dengan kendala $w_j \ge 0$ dan $\sum_j w_j = 1$:
+masalah kuadrat terkecil atas simpleks, yang solusinya ada dan merupakan titik
+dalam selubung cembung dari lintasan donor yang paling dekat dengan lintasan unit yang diperlakukan.
+\end{proposition}
+
+\admitted
+Keberadaan solusi mengikuti karena simpleks kompak dan fungsi objektifnya kontinu;
+solusinya unik jika lintasan donor saling bebas secara afin. Dalam
+praktik, lintasan sering digantikan oleh rata-rata praperiode dari hasil dan
+prediktor, yang dibobot oleh optimisasi luar kedua; masalah dalamnya
+memiliki bentuk yang sama.
+
+Kendala itu adalah disiplin metode ini: tidak ada ekstrapolasi di luar para donor,
+dan bobot yang dapat diperiksa pembaca. Regresi dengan bobot tak terbatas
+akan mencocokkan praperiode setidaknya sama baiknya, dengan bobot negatif untuk beberapa
+negara dan bobot di atas satu untuk negara lain.
+
+\begin{record}[Reunifikasi dan pendapatan Jerman Barat]
+Abadie, Diamond dan Hainmueller (2015) membangun Jerman Barat sintetik dari
+enam belas negara kaya lainnya, dicocokkan menurut pendapatan per orang dan prediktornya
+sebelum 1990. Lima negara menerima bobot: Austria 0.42, Amerika Serikat 0.22,
+Jepang 0.16, Swiss 0.11 dan Belanda 0.09. % ledger: b3did:adh15.weights
+Setelah 1990 kedua lintasan itu berpisah. Sepanjang 1990--2003, PDB per orang Jerman Barat
+rata-rata sekitar \usd{1600} setahun di bawah \omterm{def:b3:difference-in-differences:synthetic-control}{kontrol sintetiknya},
+sekitar 8~\% dari tingkat 1990, dan pada 2003 Jerman Barat sintetik sekitar
+12~\% lebih kaya daripada yang nyata. % ledger: b3did:adh15.effect
+(Sebuah koreksi 2025 oleh para penulis menyatakan angka dolar dalam
+dolar daya beli terkini, bukan konstan; persentasenya
+tidak berubah.) \omterm{def:b3:difference-in-differences:placebo}{Uji plasebo} yang berpura-pura setiap donor bersatu pada 1990 menghasilkan
+rasio kesenjangan pascaperiode terhadap praperiode 1990 yang semuanya lebih kecil daripada Jerman Barat, yaitu sekitar 16;
+peluang berada di peringkat pertama dari 17 karena kebetulan adalah $1/17 = 0.059$. % ledger: b3did:adh15.placebo
+\end{record}
+
+\Cref{lst:b3:difference-in-differences:synth} menjalankan metode ini pada suatu wilayah simulasi
+dan dua puluh donor, semuanya digerakkan oleh dua faktor bersama dengan muatan yang berbeda,
+sehingga tidak ada satu donor pun yang cocok dengan wilayah yang diperlakukan.
+
+\omcode{code/bachelor-3/03-difference-in-differences/listings/synth_demo.py}{1}{30}{Bobot, kecocokan praperiode, efek, dan peringkat plasebo.}\label{lst:b3:difference-in-differences:synth}
+
+\omoutput{code/bachelor-3/03-difference-in-differences/outputs/synth_demo.txt}{Efek sebenarnya $-2$ mulai periode 21.}\label{out:b3:difference-in-differences:synth}
+
+\begin{omchart}{Suatu wilayah simulasi dan kontrol sintetiknya (empat donor membawa
+sebagian besar bobot). Kebijakan dimulai pada periode 21; efek sebenarnya adalah $-2$.
+Dua puluh donor yang digerakkan oleh dua faktor bersama.}{data simulasi, skrip
+bersemai bab ini}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.8\linewidth, height=0.4\linewidth, xmin=1, xmax=30,
+  xlabel={Periode}, ylabel={Hasil}, ymin=7, ymax=16, legend pos=north west]
+  \draw[guide] (axis cs:20.5,7) -- (axis cs:20.5,16);
+  \addplot[omDef, very thick, no marks] table[x=t, y=treated] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \addplot[omThm, thick, dashed, no marks] table[x=t, y=synthetic] {figdata/bachelor-3/03-difference-in-differences/out/synth.csv};
+  \legend{wilayah yang diperlakukan, kontrol sintetik}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Sebelum periode 21 kedua lintasan sulit dibedakan: akar rata-rata kuadrat
+kesenjangannya 0.26. Setelahnya, rata-rata kesenjangannya $-1.68$ dibandingkan dengan $-2$ yang sebenarnya. % output: synth_demo
+Inferensi memakai plasebo. Setiap donor secara bergantian diperlakukan seolah-olah ia telah diperlakukan,
+\omterm{def:b3:difference-in-differences:synthetic-control}{kontrol sintetik} dibangun untuk donor itu dari donor lainnya, dan rasio
+kesenjangan pascaperiodenya terhadap kesenjangan praperiodenya dihitung. Rasio wilayah yang diperlakukan,
+6.8, adalah yang terbesar dari 21; % output: synth_demo
+jika kebijakan itu tidak berbuat apa-apa, peluang unit yang sebenarnya menduduki peringkat pertama
+karena kebetulan adalah $1/21$, sekitar 0.05. Dengan donor yang lebih sedikit, tidak ada hasil yang bisa signifikan
+pada tingkat itu, berapa pun kesenjangannya.
+
+\section{Latihan}\label{sec:b3:difference-in-differences:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:1}
+Baca grafik pembuka.
+\begin{enumerate}
+\item Hitung perubahan setiap negara bagian dari Februari ke November dan
+selisih dalam selisih dari rata-rata yang tercetak.
+\item Hitung perubahan New Jersey dalam persen dari tingkat Februarinya.
+\item Nyatakan dalam satu kalimat apa yang diasumsikan oleh garis putus-putus.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:2}
+Rata-rata upah per jam (dalam dalen) di dua wilayah Brenland adalah 20 dan 24 pada
+2023, dan 21 dan 26.5 pada 2025. Hanya wilayah kedua yang memangkas iuran jaminan sosial
+atas gajinya pada 2024.
+\begin{enumerate}
+\item Hitung taksiran \omterm{def:b3:difference-in-differences:did}{estimator difference-in-differences} atas efek pemangkasan pajak terhadap
+upah.
+\item Asumsi apa yang dibutuhkannya, dan apa yang akan kamu periksa untuk memverifikasinya?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:3}
+Pada grafik \omterm{def:b3:difference-in-differences:event-study}{studi peristiwa} di \cref{sec:b3:difference-in-differences:event-study},
+baca koefisien pada $k = 2$ beserta intervalnya. Apa yang akan kamu simpulkan jika
+koefisien sebelum perlakuan bernilai $-0.4$, $-0.3$, $-0.2$ dan $-0.1$ pada $k = -5, \dots, -2$?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:difference-in-differences:4}
+Jelaskan dua pola data sebelum perlakuan yang bertentangan dengan tren paralel,
+dan satu pola yang tidak bertentangan meskipun kedua kelompok berbeda.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:5}
+Rata-rata penjualan di dua kelompok toko naik dari 100 menjadi 120 (kelompok A, diperlakukan) dan dari
+50 menjadi 60 (kelompok B, tidak diperlakukan).
+\begin{enumerate}
+\item Hitung selisih dalam selisih, baik dalam level maupun dalam logaritma.
+\item Tunjukkan bahwa tren paralel tidak dapat berlaku sekaligus dalam level dan dalam logaritma di sini, lalu
+jelaskan bagaimana seseorang memilih di antara keduanya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:6}
+Gunakan data NSW untuk menghitung selisih dalam selisih plasebo dari 1974 ke
+1975, keduanya sebelum program, dengan setiap survei sebagai kelompok pembanding.
+\begin{enumerate}
+\item Laporkan perubahan peserta pelatihan, perubahan tiap survei, dan dua taksiran plasebo
+beserta galat bakunya.
+\item Apa yang dikatakan hasil ini tentang tren paralel, dan apa yang tidak dapat dikatakannya?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:7}
+Pekerja masuk program pelatihan setelah satu tahun ketika pendapatan mereka turun
+karena alasan sementara. Evaluator mengukur perubahan pendapatan mereka dari
+tahun itu hingga dua tahun setelah program, dibandingkan dengan kelompok pembanding yang tidak
+mengalami penurunan itu. Ke arah mana selisih dalam selisih itu bias? Bagaimana
+memilih tahun ``sebelum'' yang lebih awal dapat membantu?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:8}
+Dua kelompok berukuran sama diamati pada periode 1, 2 dan 3. Kelompok E diperlakukan
+mulai periode 2, kelompok L mulai periode 3; tidak ada kelompok yang tidak pernah diperlakukan. Efek E
+adalah $\tau$ pada periode 2 dan $\tau + \gamma$ pada periode 3 (di sini $\gamma$ adalah
+pertumbuhan efeknya); efek L adalah $\tau$ pada periode 3.
+\begin{enumerate}
+\item Hitung dummy perlakuan yang didemeaned ganda di setiap keenam sel.
+\item Tunjukkan bahwa koefisien \omterm{def:b3:panel-data:twfe}{efek tetap dua arah} sama dengan $\tau - \gamma/2$.
+\item Berikan nilai $\tau$ dan $\gamma$, keduanya positif, yang membuat
+koefisiennya negatif. Sel mana yang menerima bobot negatif?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:difference-in-differences:9}
+Kestria menaikkan pajak penjualan bahan bakar hanya di dua provinsi baratnya. Usulkan
+kelompok plasebo, hasil plasebo, dan tanggal plasebo untuk
+studi difference-in-differences tentang efek pada penjualan bahan bakar, dan jelaskan apa yang
+masing-masing dapat singkirkan.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:10}
+Simulasikan desain grafik \omterm{def:b3:difference-in-differences:event-study}{studi peristiwa}, tetapi biarkan unit bereaksi satu periode
+sebelum adopsi, dengan efek 0.3 pada $k = -1$.
+\begin{enumerate}
+\item Taksir \omterm{def:b3:difference-in-differences:event-study}{studi peristiwa} dengan periode acuan $k = -1$ dan laporkan
+koefisien pada $k = -3, -2, 0, 1, 2$.
+\item Taksir ulang dengan periode acuan $k = -2$. Jelaskan perbedaannya.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:11}
+Sebuah wilayah yang diperlakukan memiliki hasil 4 dan 6 pada dua periode sebelum perlakuan. Tiga donor
+memiliki $(2, 4)$, $(6, 6)$ dan $(4, 10)$.
+\begin{enumerate}
+\item Cari bobot \omterm{def:b3:difference-in-differences:synthetic-control}{kontrol sintetik}, dan periksa bahwa bobot itu mereproduksi
+lintasan sebelum perlakuan secara tepat.
+\item Setelah perlakuan, hasil wilayah itu adalah 5 dan hasil donor 3, 7
+dan 9. Taksir efeknya.
+\item Mengapa metode ini melarang bobot negatif?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:difference-in-differences:12}
+Sebuah negara bagian memperkenalkan asuransi kesehatan bagi orang berusia 65 tahun ke atas. Selisih
+dalam selisih orang tua di negara bagian itu terhadap orang tua di negara bagian lain
+dapat menjadi bias akibat guncangan seluruh negara bagian yang memukul orang tua secara berbeda.
+\begin{enumerate}
+\item Tulis estimator triple-difference yang juga menggunakan orang di bawah 65 tahun di
+kedua jenis negara bagian.
+\item Nyatakan asumsi yang dibutuhkannya, dan tunjukkan bahwa asumsi itu lebih lemah daripada
+tren paralel untuk orang tua saja.
+\end{enumerate}
+\end{exercise}
+
+\section{Soal: Pajak perbatasan Kestria}\label{sec:b3:difference-in-differences:problem}
+
+\begin{problem}[{Soal akhir pekan --- pajak perbatasan Kestria}]\label{pb:b3:difference-in-differences:border}
+Kestria (fiktif) memiliki dua belas provinsi. Pada 2019 Kestria menaikkan pajak penjualannya di
+tiga provinsi barat W1--W3, yang berbatasan dengan Brenland, tempat berbelanja menjadi
+relatif lebih murah; pada 2021 ia menaikkannya di tiga provinsi timur E1--E3;
+enam provinsi utara N1--N6 tetap memakai tarif lama. Seorang statistikawan memiliki logaritma
+penjualan tahunan 50 toko di setiap provinsi, 2014--2024, dan menghitung tabel
+di bawah ini. Galat baku dikelompokkan menurut provinsi. % figdata: kestria_*
+
+\smallskip
+\noindent\begin{minipage}[t]{0.4\linewidth}
+\centering\small Rata-rata log penjualan\par\smallskip
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/group/.style={column name={Kelompok}, column type=l, string replace={north}{utara}, string replace={west}{barat}},
+  columns/y2018/.style={column name={2018}, string type=false, numeric type, fixed, precision=4, zerofill},
+  columns/y2020/.style={column name={2020}, string type=false, numeric type, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_means.csv}
+
+\medskip
+\omterm{def:b3:difference-in-differences:synthetic-control}{Kontrol sintetik} W1\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/donor/.style={column name={Donor}, string type, column type=l},
+  columns/weight/.style={column name={Bobot}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Barat terhadap utara\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/k/.style={column name={$k$}, int detect},
+  columns/est/.style={column name={Koef.}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={g.b.}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_event.csv}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}
+\centering\small Selisih, W1 dikurangi \omterm{def:b3:difference-in-differences:synthetic-control}{kontrol sintetik}\par\smallskip
+\pgfplotstabletypeset[col sep=comma,
+  columns/year/.style={column name={Tahun}, int detect, /pgf/number format/set thousands separator={}},
+  columns/gap/.style={column name={Selisih}, fixed, precision=4, zerofill},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_synth_gap.csv}
+\end{minipage}
+
+\smallskip
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma,
+  columns/estimator/.style={column name={Penduga efek pajak}, string type, column type=l, string replace={clean comparisons with the north}{perbandingan bersih dengan utara}, string replace={true average effect}{efek rata-rata sebenarnya}, string replace={two by two (2018 and 2020)}{dua kali dua (2018 dan 2020)}, string replace={two-way fixed effects (all provinces)}{\omterm{def:b3:panel-data:twfe}{efek tetap dua arah} (semua provinsi)}},
+  columns/est/.style={column name={Taksiran}, fixed, precision=4, zerofill},
+  columns/se/.style={column name={g.b.}, fixed, precision=4, zerofill, empty cells with={---}},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/03-difference-in-differences/out/kestria_estimates.csv}
+\end{center}
+\omterm{def:b3:difference-in-differences:event-study}{Studi peristiwa} hanya memakai toko di barat dan utara, dengan efek toko dan tahun
+tetap, serta $k = -1$ (2018) sebagai acuan. Penduga ``bersih'' merata-ratakan atas
+setiap provinsi dan tahun yang diperlakukan, perubahan provinsi sejak tahun tanpa
+perlakuan terakhirnya dikurangi perubahan utara. Data dibuat-buat, sehingga rata-rata
+efek sebenarnya atas toko-tahun yang diperlakukan diketahui, yaitu baris terakhir.
+
+\medskip\noindent\textbf{Bagian I --- dua kelompok, dua tahun.}
+\begin{enumerate}
+\item Dari tabel rata-rata, hitung perubahan tiap kelompok dari 2018 ke 2020
+dan selisih dalam selisih.
+\item Ubah hasil itu menjadi perubahan persentase penjualan.
+\item Berikan interval kepercayaan 95~\% dengan galat baku robust klaster.
+\item Pada berapa klaster galat baku bertumpu? Mengapa itu menjadi kekhawatiran?
+\item Rata-rata barat sudah lebih rendah daripada utara pada 2018. Apakah itu mengancam
+taksiran itu?
+\item Sebutkan satu peristiwa pada 2019--2020, selain pajak, yang akan membiaskan
+taksiran ini, dan nyatakan ke arah mana.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- studi peristiwa.}
+\begin{enumerate}[resume]
+\item Hitung $t$-statistik setiap lead. Apa yang disarankan oleh lead-lead itu?
+\item Koefisien pada $k = 1$ sama dengan selisih dalam selisih pada Bagian I.
+Jelaskan mengapa.
+\item Gambarkan jalur lag dari $k = 0$ hingga $k = 5$, dan berikan satu
+alasan ekonomi mengapa efek atas belanja lintas batas mungkin tumbuh selama dua atau
+tiga tahun.
+\item Lag pada $k = 4$ memiliki galat baku yang lebih besar daripada yang lain. Mengapa
+taksiran yang jauh dari peristiwa bisa lebih tidak presisi?
+\item Misalkan pembeli telah mengetahui pajak itu pada pertengahan 2018 dan menimbun sebelum
+itu. Apa yang akan terjadi pada koefisien-koefisiennya, mengingat tahun acuannya?
+\item Mengapa \omterm{def:b3:difference-in-differences:event-study}{studi peristiwa} ini tidak memasukkan provinsi timur?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- perluasan ke timur.}
+\begin{enumerate}[resume]
+\item Perbandingan apa saja yang dibuat oleh regresi \omterm{def:b3:panel-data:twfe}{efek tetap dua arah} atas seluruh dua belas
+provinsi? Sebutkan ketiga jenisnya.
+\item Mana di antaranya yang merupakan perbandingan terlarang, dan mengapa itu membiaskan
+taksiran ke arah nol di sini?
+\item Hitung bias \omterm{def:b3:panel-data:twfe}{efek tetap dua arah} sebagai persentase efek sebenarnya.
+\item Penduga ``bersih'' berada dalam 0.001 dari nilai sebenarnya. Perbandingan apa
+yang dihindarinya?
+\item Bandingkan galat baku dari penduga dua-kali-dua dan penduga dua arah.
+Apakah yang lebih kecil itu alasan untuk memilih \omterm{def:b3:panel-data:twfe}{efek tetap dua arah}?
+\item Seandainya efeknya konstan sejak tahun pertama, apakah \omterm{def:b3:panel-data:twfe}{efek tetap dua arah}
+akan bias? Jelaskan.
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- satu provinsi.}
+\begin{enumerate}[resume]
+\item Periksa bahwa bobot sintetik untuk W1 berjumlah satu, dan nyatakan berapa
+donor yang menerima bobot.
+\item Hitung akar rata-rata kuadrat selisih selama 2014--2018.
+\item Hitung rata-rata selisih selama 2021--2024 dan bandingkan dengan lag \omterm{def:b3:difference-in-differences:event-study}{studi peristiwa} barat
+pada tahun-tahun yang sama.
+\item Berikan satu alasan mengapa efek W1 mungkin lebih besar daripada rata-rata
+provinsi barat.
+\item Hitung akar rata-rata kuadrat selisih selama 2019--2024 dan rasio
+nilai pascaperiode terhadap nilai praperiode.
+\item Dengan enam donor, berapa nilai $p$ terkecil yang bisa diberikan \omterm{def:b3:difference-in-differences:placebo}{uji plasebo}
+peringkat? Apakah peringkat 1 dari 7 merupakan bukti yang kuat?
+\item Mengapa \omterm{def:b3:difference-in-differences:synthetic-control}{kumpulan donor} harus mengecualikan provinsi timur?
+\item Nyatakan hasil soal ini: efek pajak pada penjualan toko barat menurut masing-masing
+dari keempat penduga, dan penduga mana yang akan kamu laporkan.
+\end{enumerate}
+\end{problem}

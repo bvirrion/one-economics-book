@@ -1,0 +1,612 @@
+\chapter{面板数据}\label{ch:b3:panel-data}
+
+收入较高的国家人均排放更多二氧化碳。在 200 个国家之间，
+人均收入高出一个对数点的国家，平均而言，
+人均多排放 2.7 吨。 % figdata: co2_stats (between 2.71597)
+改为追踪每个国家随时间的变化，斜率缩小到约一
+吨。 % figdata: co2_stats (within 0.999459)
+两个数字都来自同样的 6\,419 个观测。第一个比较的是
+各国之间；第二个比较的是每个国家与自身在
+其他年份的情况。两者之所以不同，是因为各国在许多固定方面彼此不同——地下
+的煤、寒冷的冬季、以汽车为主的城市——这些因素既与其
+收入相关，又与其排放相关。一个跟踪同一单位随时间变化的数据集
+可以在不直接测量的情况下将这些固定差异剔除。本章
+讨论如何做到这一点、以何种代价做到，以及该方法无法剔除什么。
+
+\begin{openingchart}{人均二氧化碳排放量与人均收入的关系，
+1990--2022 年，200 个国家。左图：国家之间，每个点为一个国家
+多年的平均值（按 2015 年不变美元计的人均国内生产总值，
+对数刻度）。右图：国家内部，每个点为
+6\,419 个国家-年观测中二十分之一的均值，已去除各国自身的平均值。直线：
+最小二乘拟合。帕劳为 104 吨，高于左图的刻度范围。}% figdata: between (PLW 104.489)
+{世界银行，World Development Indicators
+（EN.GHG.CO2.PC.CE.AR5，每人 CO$_2$ 吨数；NY.GDP.PCAP.KD）；本书
+计算}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.5\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={人均国内生产总值（2015 年\$，对数刻度）}, ylabel={人均 CO$_2$（吨）},
+  title={\small 国家之间}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.5\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={对数收入，减去国家均值}, ylabel={CO$_2$，减去国家均值},
+  title={\small 国家内部},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+左图是人们熟悉的横截面。富裕的产油国高居
+趋势线上方，而若干拥有核电或水电的富裕国家则
+位于其下方。右图去掉了每个国家的平均收入和
+平均排放量，使每个国家只与自身相比：某一年
+收入比自身平均高出百分之十，其排放量便与自身的
+平均排放量相比。该斜率为 1.0，不足国家之间斜率的一半；
+国家之间的斜率为 2.7。 % figdata: co2_stats
+注意右图的横轴刻度。收入的变异几乎全部
+来自国家之间。留在国家内部的，只是一条
+宽约几个十分之一对数点的窄带，国家内部斜率仅由这一窄带
+估计得出。
+
+\begin{recall}
+第~1~册将面板数据介绍为一种数据形式：同一单位
+在若干日期被观测。第~2~册证明了Frisch-Waugh-Lovell定理（其中
+$x$ 的系数，即在以 $x$ 与 $W$ 为变量的回归中，$y$ 对
+$x$ 中不能由 $W$ 预测的部分的斜率），推导出遗漏变量偏误，
+并定义了聚类稳健标准误和Moulton因子。
+\Cref{ch:b3:instrumental-variables}介绍了\omterm{def:b3:instrumental-variables:endogenous}{内生解释变量}及其一种补救办法，
+即\omterm{def:b3:instrumental-variables:instrument}{工具变量}。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b3:panel-data:symbols}
+单位（国家、企业）记为 $i = 1, \dots, n$，时期记为 $t = 1, \dots, T$；
+这里 $T$ 为面板长度，而非税收。单位效应为 $a_i$，
+时期效应为 $\mu_t$。变量上方的横线表示该变量在同一单位各期
+上的均值 $\bar x_i = \frac1T \sum_t x_{it}$，上方加两点表示
+其与该均值的离差 $\ddot x_{it} = x_{it} - \bar x_i$。
+\end{notation}
+
+\section{同一单位随时间的变化}\label{sec:b3:panel-data:units}
+
+本章的模型为
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+单位效应 $a_i$ 汇集了关于单位 $i$ 的一切在整个面板中都不变
+且影响 $y$ 的因素。它不可观测。它可能与
+$x$ 相关，而在多数应用中确实如此：使用面板的理由正在于此。
+关于 $u_{it}$ 的条件称为严格外生性，表明其余误差
+在每一期（包括过去和未来）都与解释变量无关。
+
+\begin{definition}[混合回归]\label{def:b3:panel-data:pooled}
+\index{混合回归}
+称 $y_{it}$ 对 $x_{it}$（及常数项）的普通最小二乘回归为\emph{混合回归}，
+即在全部 $nT$ 个观测上回归，不考虑每个观测来自哪一单位。
+\end{definition}
+
+\omterm{def:b3:panel-data:pooled}{混合回归}把 $a_i$ 留在了误差项中。由遗漏变量公式可知，
+其斜率收敛到 $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$。下图
+以三个单位展示了这一规律：在每个单位内部，关系的斜率为
+$\beta$，但 $x$ 较高的单位其 $a_i$ 也较高，而\omterm{def:b3:panel-data:pooled}{混合
+回归}线比其中任一单位的斜率都陡，穿过各团点群。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {混合回归};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {单位 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {单位 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {单位 3};
+\end{tikzpicture}
+\par\smallskip{\small 三个单位斜率相同而截距不同，
+截距记为 $a_i$。$x$ 较大的单位，其 $a_i$ 也较大，因此\omterm{def:b3:panel-data:pooled}{混合
+回归}线（虚线）比每个单位内部的斜率都陡。}
+\end{omfigure}
+
+\section{固定效应}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[个体固定效应，组内估计量]\label{def:b3:panel-data:within}
+\index{个体固定效应}\index{组内估计量}
+在模型~\eqref{eq:b3:pd:model}中，将每个单位的 $a_i$ 视为待估计的参数，
+这使它成为\emph{个体固定效应}。\emph{组内估计量}
+（亦称固定效应估计量）是 $\beta$ 的估计量，即
+离差 $\ddot y_{it}$ 对离差 $\ddot x_{it}$ 的 OLS 斜率：
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+对模型~\eqref{eq:b3:pd:model}关于 $t$ 取平均，得 $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$；将其从模型中减去即可消去 $a_i$：
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$。在严格外生性假设下，
+$\ddot u_{it}$ 包含 $\bar u_i$，因而包含每一期的误差，
+与 $\ddot x_{it}$ 不相关，\omterm{def:b3:panel-data:within}{组内估计量}随
+$n$ 增大而一致。无论 $a_i$ 取何值、与 $x$ 有何关系，它都已被消去。
+
+\begin{proposition}[组内估计量与个体虚拟变量]\label{prop:b3:panel-data:dummies}
+\omterm{def:b3:panel-data:within}{组内估计量}等于 OLS 回归中 $x_{it}$ 的系数，该回归的被解释变量为
+$y_{it}$，解释变量为 $x_{it}$ 和 $n$ 个个体虚拟变量 $d^{(1)}_{it}, \dots, d^{(n)}_{it}$，
+其中 $d^{(j)}_{it} = 1$，若 $i = j$。
+\end{proposition}
+
+\begin{proof}
+由Frisch-Waugh-Lovell定理，$x$ 的系数是 $y$
+对 $x$ 的残差的斜率，该残差来自 $x$ 对虚拟变量的回归。
+对虚拟变量回归相当于为每个单位拟合一个常数，单位 $i$ 的最小二乘常数
+就是该单位的均值 $\bar x_i$。残差为 $x_{it} - \bar x_i = \ddot
+x_{it}$。定理还允许把 $y$ 换成它自身的残差，$\ddot
+y_{it}$，因而系数为 $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$。
+\end{proof}
+
+虚拟变量法给出相同斜率，但多出 $n$ 个参数；组内变换
+则不需要这些参数。无论哪种方法，残差方差的自由度
+为 $nT - n - 1$，这一点在使用变换的软件中必须
+加以处理。
+
+\begin{definition}[一阶差分估计量]\label{def:b3:panel-data:first-difference}
+\index{一阶差分估计量}
+\emph{一阶差分估计量}是 $\beta$ 的估计量，即 $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ 对 $\Delta x_{it} = x_{it} - x_{i,t-1}$ 的 OLS 斜率，其中 $t =
+2, \dots, T$。
+\end{definition}
+
+差分同样消去 $a_i$。当只有两期时，两个估计量
+完全相同（见\cref{exo:b3:panel-data:10}）。期数更多时，二者对数据的加权方式不同，
+但在严格外生性下两者都是一致的，二者在以下情形下会出现差异：
+误差存在序列相关、$x$ 存在测量误差，以及
+模型设定有误。二者若出现差距，就是值得细读的警示。
+
+\begin{definition}[双向固定效应]\label{def:b3:panel-data:twfe}
+\index{双向固定效应}
+\emph{双向固定效应}模型是在
+原模型~\eqref{eq:b3:pd:model}上加入时期效应，即 $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$。
+它可以用个体与时期虚拟变量估计，若为平衡面板，也可以通过
+$y_{it} - \bar y_i - \bar y_t + \bar y$ 对 $x$ 做同样变换后的斜率来估计。
+\end{definition}
+
+\Cref{lst:b3:panel-data:co2}计算了开篇图表背后的各斜率。
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{基于 World Development Indicators 数据计算混合、组间、组内、虚拟变量与\omterm{def:b3:panel-data:twfe}{双向固定效应}斜率。}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{人均 CO$_2$ 吨数（按收入对数的每单位计）。}\label{out:b3:panel-data:co2}
+
+混合斜率与组间斜率接近，分别为 2.756 和 2.716，因为大部分的变异
+来自国家之间；对数收入的方差中仅有 3.6~\%
+属于组内。 % output: pooled_vs_within
+组内斜率与含 200 个国家虚拟变量的斜率，在印出的每一位数字上都一致，
+均为 0.999，正如\cref{prop:b3:panel-data:dummies}所要求。加入年份效应后
+斜率翻倍，升至 2.068。 % output: pooled_vs_within
+年份效应消去了各国在同一年份共有的因素：世界收入
+在此期间上升，而一些大型富裕排放国削减了其人均排放，
+因此共同的时间路径拉低了单向组内斜率。
+哪种斜率回答哪个问题，正是
+\cref{sec:b3:panel-data:identifying}所要讨论的内容。
+
+\begin{model}{固定效应模型}
+\assumes 每个单位都有一个不变的不可观测水平 $a_i$，它可能与
+$x$ 相关；斜率 $\beta$ 对所有单位相同；其余误差在每一期都
+与解释变量无关（严格外生性）。
+\predicts \omterm{def:b3:panel-data:within}{组内估计量}与\omterm{def:b3:panel-data:first-difference}{一阶差分估计量}在
+抽样误差范围内一致；加入对每个单位都固定的变量不改变结果；
+将 $y$ 对 $x$ 的未来值回归，在已纳入当期 $x$ 后不再提供任何信息。
+\tested 并非一劳永逸：其预测在每次应用中都要检验，
+办法是比较组内、一阶差分与\omterm{def:b3:panel-data:twfe}{双向固定效应}估计，并通过
+\cref{exo:b3:panel-data:12}中的超前检验。其中一项工作假设已经
+用真实数据检验并未通过：误差随时间相互独立。在各州面板
+中，女性工资的安慰剂法律显著的频率远高于 5~\%
+（见\cref{sec:b3:panel-data:clustering}；Bertrand、Duflo 与 Mullainathan 2004）。 % ledger: b3pd:bdm04.placebo
+\breaks 当混杂因子随时间变化时（例如新的管理者，或随
+商业周期而变动的政策）；当期的 $x$ 对上一期的 $u$ 作出反应时
+（反馈，如动态面板，见\cref{sec:b3:panel-data:dynamic}）；当
+各单位的斜率不同，此时\omterm{def:b3:panel-data:within}{组内估计量}是
+各单位斜率的加权平均，权重为各单位 $x$ 的方差。
+\end{model}
+
+\section{随机效应}\label{sec:b3:panel-data:random-effects}
+
+固定效应估计量舍弃了组间变异，而组间变异占了
+数据的大部分。若已知 $a_i$ 与 $x$ 不相关，便无需舍弃任何数据：
+\omterm{def:b3:panel-data:pooled}{混合回归}是一致的，但其误差 $a_i +
+u_{it}$ 在每个单位内相关，而更好的估计量会利用
+这一结构。
+
+\begin{definition}[随机效应估计量]\label{def:b3:panel-data:random-effects}
+\index{随机效应估计量}
+在模型~\eqref{eq:b3:pd:model}中，设 $a_i$ 的方差为 $\sigma_a^2$，$u_{it}$
+的方差为 $\sigma_u^2$，二者彼此不相关，且均与
+$x$ 不相关。\emph{随机效应估计量}是经准去均值化处理后的 OLS 斜率，
+即 $y_{it} - \theta \bar y_i$ 对 $x_{it} - \theta \bar x_i$ 的回归（含常数项），
+其中 $\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$，方差以
+其估计值代替。
+\end{definition}
+
+权重 $\theta$ 从 0 变化到 1：当不存在个体效应时，
+随机效应即\omterm{def:b3:panel-data:pooled}{混合回归}；当个体效应占主导时，
+随机效应即\omterm{def:b3:panel-data:within}{组内估计量}。它是
+该误差结构下的广义最小二乘估计量。
+\admitted
+经准去均值化后，复合误差彼此不相关且方差相等，其证明是
+对 $T \times T$ 协方差矩阵
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$ 的计算，
+可参见面板计量经济学的研究生教材。
+
+\begin{proposition}[随机效应何时一致]\label{prop:b3:panel-data:re}
+在 $u$ 严格外生的条件下，且 $\theta < 1$，
+若 $\Cov(a_i, x_{it}) = 0$，则\omterm{def:b3:panel-data:random-effects}{随机效应估计量}一致；
+否则一般而言不一致。
+\end{proposition}
+
+\begin{proof}
+经准去均值化后，变换模型的误差为 $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$。由严格外生性，$u$ 的各项
+与变换后的解释变量 $x_{it} - \theta \bar x_i$ 不相关。$(1 -
+\theta)a_i$ 与之不相关，当且仅当 $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$，而这在 $a_i$ 于每一期都与 $x$ 不相关时成立。否则，
+变换后的误差与变换后的解释变量相关，
+由遗漏变量公式可得偏误，其大小与 $1 - \theta$ 成正比。
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{随机效应与固定效应的比较：个体效应相关与不相关两种情形。}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{两个面板中的真实斜率均为 1。}\label{out:b3:panel-data:re}
+
+当个体效应与 $x$ 无关时，两种估计量都找到了真值，分别为 0.996
+和 0.999。当相关系数为 0.45 时，固定效应估计仍为 1.003，
+而随机效应则变为 1.149。% output: random_effects
+这一比较正是 Hausman 检验的逻辑：原假设为“$a_i$ 与 $x$ 无关”，
+在此原假设下两个估计量收敛到同一数值；若二者差距较大，
+则拒绝随机效应。在观察性经济研究中，原假设很少成立。
+Mundlak（1978）提出了一种有用的折中方法：在随机效应回归中加入个体均值
+$\bar x_i$，此时 $x_{it}$ 的系数恰好等于组内估计值，
+而 $\bar x_i$ 的系数衡量
+组间与组内估计的分歧程度。
+
+\section{什么变异识别了系数}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[识别性变异]\label{def:b3:panel-data:identifying-variation}
+\index{识别性变异}
+估计量的\emph{识别性变异}是其所用的解释变量变异部分，
+即在去除固定效应与控制变量之后 $x$ 中剩下的变异；
+由Frisch-Waugh-Lovell定理可知，
+斜率所依赖的恰是这部分变异。
+\end{definition}
+
+这一定义把一个统计事实
+转化为关于现实世界的问题。开篇图中的组内斜率只利用了三十年间各国内部
+3.6~\% 的收入变异：% output: pooled_vs_within
+即繁荣、衰退与三十年的增长。它比较的是同一国家
+在景气年份与萧条年份的情况；萧条年份的排放下降，
+源于衰退期间能源使用的减少，
+而非组间斜率所反映的
+技术缓慢变化。两个斜率回答的是
+不同的问题，而二者都不是富裕程度提高对排放的长期效应。
+
+\begin{measure}[固定效应吸收了什么]
+\omterm{def:b3:panel-data:within}{个体固定效应}吸收了面板期间内在个体内部保持不变的所有变量：
+地理位置、气候、法律渊源、能源禀赋，以及企业的成立年份。
+这些变量的系数无法在含个体效应的回归中估计；
+若某个回归报告了这样的系数，那它报告的要么是噪声，要么是软件悄悄处理掉的共线性。
+时期效应吸收所有对各个体在同一时期都共同的因素：
+世界价格、全球衰退、调查方法的改变。
+剩下的部分——即\omterm{def:b3:panel-data:identifying-variation}{识别性变异}——往往很小：开篇图中，
+它只占对数收入方差的 3.6~\%。% output: pooled_vs_within
+由此产生两个后果。测量误差大多是个体内部的噪声，
+在剩下的变异中所占比例更大，
+因此组内估计中的衰减偏误比混合估计更严重。
+此外，固定效应估计的标准误确实更大，因为可用信息更少。
+\end{measure}
+
+\section{共同变动的误差：面板中的聚类}\label{sec:b3:panel-data:clustering}
+
+在面板中，个体的误差从一年到下一年很少相互独立。一家企业某年经营良好，
+往往下一年也经营良好；一个州的工资水平也缓慢漂移。
+当解释变量同样具有持续性时——例如一项法律一旦生效便长期持续——
+同一个体的观测所包含的信息远少于其数量所显示的。
+经典标准误与异方差稳健标准误都假定观测相互独立；
+按个体聚类的聚类稳健标准误
+则允许同一个体内部存在任意相关，
+而不同个体之间则不相关。
+
+\begin{record}[安慰剂法律]
+Bertrand、Duflo 和 Mullainathan（2004）使用了当前人口调查中女性工资的州级数据，
+时间跨度约二十年，并将法律随机分配给各州和各个日期。这些法律是虚构的，
+本应没有任何效应。在控制州效应和年份效应、
+并采用常规标准误进行估计时，多达 45~\% 的安慰剂法律
+显示出“效应”，且在
+5~\% 水平上显著。% ledger: b3pd:bdm04.placebo
+将标准误按州聚类，或将每个州的数据压缩为处理前与处理后两个时期，
+在州数较多时使拒绝率接近名义水平 5~\%。
+该论文改变了默认做法：在面板中，
+应按处理分配的层级进行聚类。
+\end{record}
+
+\Cref{lst:b3:panel-data:cluster} 用模拟数据重复了这一实验，
+共 50 个州、20 年，误差的持续性为 0.8。
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{模拟面板上的安慰剂法律；\texttt{ols\_cluster} 返回三种标准误。}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 个安慰剂法律。}\label{out:b3:panel-data:cluster}
+
+常规标准误与稳健标准误在约 40~\% 的样本中拒绝了真实的零假设；
+聚类标准误则为 6.6~\%。% output: cluster_sim
+（该代码以 $n - 1$ 作除数，而非去除州均值与年份均值后剩下的 $n - 70$ 个自由度，
+这使得常规标准误与稳健标准误约小 3.5~\%，从而使其拒绝率略微偏高；
+聚类的拒绝率几乎不受影响。）
+聚类并非没有代价：它需要足够多的类，
+因为其理论依据是
+类的个数趋于无穷时的渐近性。当类的个数少于约三十或四十时，
+聚类标准误本身也会偏小，
+此时改用对整个类进行重抽样的方法。
+
+\section{动态面板}\label{sec:b3:panel-data:dynamic}
+
+许多经济变量依赖于自身的过去：今年的就业依赖于
+去年的就业，今年的收入依赖于去年的收入。最自然的模型为
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+这里严格外生性不成立：解释变量 $y_{i,t-1}$ 依赖于
+$u_{i,t-1}$，它包含在 $\bar u_i$ 中，后者又包含在去均值后的
+误差项中。
+
+\begin{definition}[动态面板偏误]\label{def:b3:panel-data:nickell}
+\index{动态面板偏误}
+\emph{动态面板偏误}（又称尼克尔偏误）是指当 $n$ 增大、
+$T$ 固定时，在含滞后被解释变量与\omterm{def:b3:panel-data:within}{个体固定效应}的模型中，$\rho$ 的\omterm{def:b3:panel-data:within}{组内估计量}
+的不一致性。
+\end{definition}
+
+当 $T$ 较大时，该偏误近似为 $-(1 + \rho)/(T - 1)$（尼克尔，1981）。
+\admitted
+精确表达式是两个等比级数和的比，其
+推导及近似见尼克尔的论文。图中所示为
+一次模拟。
+
+\begin{omchart}{动态面板中含个体固定效应的持续性组内估计，
+随期数的变化（真实 $\rho = 0.5$；500 个个体；
+取 200 个模拟面板的均值）。虚线：近似式 $\rho - (1+\rho)/(T-1)$。}{模拟
+数据，本章的固定随机种子脚本}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={面板中的期数，$T$}, ylabel={估计的 $\rho$},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{组内估计, 近似值, 真实值}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+当期数为 5 时，估计值为 0.168，而非 0.5；期数为 30 时，估计值为 0.448。
+% figdata: nickell
+在跨越数十年的国家面板中，偏误很小；在跨越
+五年的企业面板中，偏误占估计值的大部分。解决办法是
+\cref{ch:b3:instrumental-variables}中介绍的工具。在一阶差分中，$\Delta y_{i,t-1}$
+与 $\Delta u_{it}$ 相关（经由 $u_{i,t-1}$），但 $y_{i,t-2}$，
+其日期早于该误差，则不相关。在 $u$ 无序列相关的条件下，
+两期之前的水平值是滞后差分的有效工具。基于这一思路的估计量，
+以所有更早的水平值作为工具，在动态面板中是标准做法，
+其\omterm{def:b3:instrumental-variables:weak}{弱工具变量}问题在 $\rho$ 接近
+1 时同样存在。
+
+\section{练习}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+读开篇图。
+\begin{enumerate}
+\item 以每人每对数点吨数计，写出组间斜率和组内斜率，
+并说明各自比较的是什么。
+\item 给出一个国家的两个特征，它们在三十年间大致保持不变，
+且二者都会提高该国的收入与排放。
+\item 右图的横轴范围从 $-0.8$ 到 $0.8$。为什么它
+比左图中对数收入的范围窄得多？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+个体 A 在三年中的观测值为 $(x, y) = (1, 2), (2, 4), (3, 5)$，个体 B 的
+观测值为 $(4, 9), (5, 10), (6, 12)$。
+\begin{enumerate}
+\item 计算\omterm{def:b3:panel-data:pooled}{混合回归}的斜率。
+\item 计算各个体均值的离差，并求组内斜率。
+\item 画出这六个点，并解释两个斜率的差异。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+对\cref{exo:b3:panel-data:2}中的数据，计算一阶差分和
+不含常数项的一阶差分斜率。为何在这些数据中，
+含常数项时斜率无法估计？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+固定效应模型假定个体效应在整个面板中保持不变。
+请描述两个结果，可由开篇图所用的面板数据算出，
+并能说明该假定不成立。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+利用\cref{lst:b3:panel-data:co2}中的面板数据和辅助函数
+\texttt{twoway\_demean} 与 \texttt{ols\_cluster}，估计组内斜率，
+分别只含国家效应、以及同时含国家与年份效应，每种情形都取常规标准误
+与按国家聚类的标准误。
+\begin{enumerate}
+\item 报告四个标准误，以及聚类标准误与常规标准误之比。
+\item 各国对数收入的跨国平均值在 1990 年至
+2022 年间上升了多少？用它解释年份效应为何会改变斜率。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+假设在各国之间，较富裕的国家拥有更清洁的技术，其
+原因在整个面板中都不变，因此 $\Cov(\bar x_i, a_i) < 0$，
+即在排放量对对数收入的回归中。
+\begin{enumerate}
+\item 组间斜率的偏误方向是什么？
+\item 开篇图中的组间斜率大于组内斜率。这
+与这一解释本身相符吗？还必须有哪些其他因素在起作用？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+在\cref{exo:b3:panel-data:5}中，组内斜率的常规标准
+误为 0.122，聚类稳健标准误为 0.265。
+\begin{enumerate}
+\item 计算两个方差之比（即设计效应）。
+\item 将 6\,419 个国家-年观测除以设计效应，得到一个
+“有效”的独立观测个数，并计算它。
+\item 对两种标准误，分别给出组内斜率的 95~\%
+置信区间。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+在\cref{out:b3:panel-data:re}中，随机效应与固定效应之间的
+差距在第一个面板中为 0.003，在第二个面板中为 0.146。
+\begin{enumerate}
+\item 当个体效应与 $x$ 相关时，哪一个估计会
+变动，另一个为何不变？
+\item 第一个面板中权重 $\theta$ 为 0.610。计算
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$，并与
+$\sigma_u^2 = \sigma_a^2 = 1$、$T = 6$ 时的真实值比较。
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+重复\cref{lst:b3:panel-data:co2}，以总和生育率
+（\texttt{SP.DYN.TFRT.IN}）代替排放量，时段为 1990--2022 年。
+\begin{enumerate}
+\item 报告组间斜率与组内斜率。
+\item 与排放量不同，这两个斜率接近。这说明，就该变量而言，
+各国之间的固定差异有何特点？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+证明：当 $T = 2$ 时，\omterm{def:b3:panel-data:within}{组内估计量}与\omterm{def:b3:panel-data:first-difference}{一阶差分估计量}
+（不含常数项）相等。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+模拟\cref{sec:b3:panel-data:dynamic}中的动态面板，取 $\rho = 0.5$，
+个体数为 500，$T = 5$、10 和 20。
+\begin{enumerate}
+\item 报告 200 个面板上组内估计值的均值及其偏误。
+\item 将偏误与 $-(1 + \rho)/(T - 1)$ 比较。对于哪些 $T$，
+该近似效果较好？
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+严格外生性可能因反馈而不成立：今年 $y$ 的冲击会改变
+明年的 $x$。
+\begin{enumerate}
+\item 证明：在存在反馈时，$\ddot x_{it}$ 与 $\ddot u_{it}$
+相关，即使 $x_{it}$ 与 $u_{it}$ 不相关。
+\item 提出一个检验：在组内回归中加入超前项 $x_{i,t+1}$。在
+严格外生性成立时，其系数应为多少？在反馈情形下，
+若 $u$ 提高了未来的 $x$，你预期其符号为何？
+\end{enumerate}
+\end{exercise}
+
+\section{问题：Brenland 企业的十五年}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{周末问题——Brenland 企业的十五年}]\label{pb:b3:panel-data:firms}
+Brenland（虚构）保存着 300 家制造企业的登记表，每年
+观察一次，时间为 2011 至 2025 年，共 4\,500 个企业-年。每个企业-年记录
+产出 $y_{it}$ 与资本 $k_{it}$ 的对数。企业的
+管理质量 $m_i$ 未被记录；它每高一个标准差，
+对产出的影响系数为 0.5，且各年相同。2018 年，一项培训
+补贴发放给 100 家企业，这些企业由一个小组挑选，
+该小组除其他因素外还判断了它们经营得如何；$s_{it} = 1$ 表示这些企业自 2018 年起获得补贴。表
+中给出统计学家的估计值，标准误计算了两次：
+一次假定所有企业-年相互独立，另一次按企业聚类。在
+登记表中，$k_{it}$ 的方差为 0.8675，它与 $m_i$ 的协方差为
+0.9512。% figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={模型}, column type=l, string replace={first difference}{一阶差分}, string replace={pooled}{\omterm{def:b3:panel-data:pooled}{混合回归}}, string replace={pooled with subsidy}{含补贴的\omterm{def:b3:panel-data:pooled}{混合回归}}, string replace={two-way}{\omterm{def:b3:panel-data:twfe}{双向固定效应}}, string replace={within}{组内}},
+  columns/coef/.style={column name={变量}, column type=c},
+  columns/estimate/.style={column name={估计值}, column type=c},
+  columns/se_iid/.style={column name={标准误 (iid)}, column type=c},
+  columns/se_cluster/.style={column name={标准误 （聚类）}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+这里“组内”使用企业固定效应，“\omterm{def:b3:panel-data:twfe}{双向固定效应}”使用企业与年份
+固定效应，“一阶差分”是将 $\Delta y$ 对 $\Delta k$ 回归。
+
+\medskip\noindent\textbf{第一部分——\omterm{def:b3:panel-data:pooled}{混合回归}。}
+\begin{enumerate}
+\item 用文字解释 $k$ 上的\omterm{def:b3:panel-data:pooled}{混合回归}系数，将其理解为弹性。
+\item 利用遗漏变量公式，以及登记表中的方差与
+协方差，预测\omterm{def:b3:panel-data:pooled}{混合回归}斜率的概率极限，设真实弹性为
+0.30。
+\item 将你的预测与混合估计值进行比较。
+\item 为什么统计学家不能简单地把管理质量加入
+回归之中？
+\item 若经营较好的企业使用的资本较少，混合估计
+将向哪个方向产生偏误？
+\item 计算\omterm{def:b3:panel-data:pooled}{混合回归}斜率的聚类稳健标准误与
+独立同分布标准误之比。精确的标准误是否足以说明估计值可信？
+\end{enumerate}
+
+\medskip\noindent\textbf{第二部分——组内与一阶差分。}
+\begin{enumerate}[resume]
+\item 解释组内估计值，并说明它利用了哪些比较。
+\item 组内估计值与一阶差分估计值相差约 0.05。给出两个
+可能导致二者不同的原因。
+\item \omterm{def:b3:panel-data:twfe}{双向固定效应}估计值比组内估计值更接近 0.30。
+年份效应消除了什么？
+\item 给出 $k$ 上\omterm{def:b3:panel-data:twfe}{双向固定效应}系数的 95~\% 置信区间，
+使用聚类稳健标准误。
+\item 资本的哪一部分变动识别了\omterm{def:b3:panel-data:twfe}{双向固定效应}估计值？
+\item 一位顾问自 2015 年起为部分企业提供建议，她称这
+同时提高了它们的资本与产出。\omterm{def:b3:panel-data:twfe}{双向固定效应}估计值是否仍然一致？
+请说明理由。
+\end{enumerate}
+
+\medskip\noindent\textbf{第三部分——培训补贴。}
+\begin{enumerate}[resume]
+\item 为什么补贴效应的混合估计值
+可能向上偏误？
+\item 比较补贴效应的混合估计值与\omterm{def:b3:panel-data:twfe}{双向固定效应}估计值。
+\item 将\omterm{def:b3:panel-data:twfe}{双向固定效应}估计值换算为产出的百分比变化。
+\item 在控制企业效应与年份效应的情况下，哪一种比较能识别补贴
+的效应？
+\item 要使该比较给出补贴的效应，处理组企业与
+对照组企业的产出路径必须满足什么条件？
+\item 如何利用 2011--2017 年的数据检验这一假设？
+\item 假设面板所选企业恰好是产出刚刚下降的企业，
+\omterm{def:b3:panel-data:twfe}{双向固定效应}估计值会向哪个方向偏误？
+\end{enumerate}
+
+\medskip\noindent\textbf{第四部分——标准误。}
+\begin{enumerate}[resume]
+\item 计算双向补贴估计值的聚类标准误与独立同分布标准误之比，
+以及该比值的平方。
+\item 对补贴效应，分别用每一种
+标准误给出 95~\% 置信区间。
+\item 为什么此处独立同分布标准误偏小？
+请指出数据中两个相互叠加的特征。
+\item 若设计效应（即第~20 题中你算得的平方）为 $1 + (T - 1)\rho$，
+且 $T = 15$，则它蕴含的相关系数 $\rho$ 为多少？
+\item 对该系数而言，该面板相当于多少个独立的企业-年观测？
+\item 陈述本题的两个结果，并分别给出其聚类 95~\%
+置信区间。
+\end{enumerate}
+\end{problem}

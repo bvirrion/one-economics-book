@@ -1,0 +1,365 @@
+\chapter{Variabel Acak untuk Ekonometrika}\label{ch:b1:random-variables-for-econometrics}
+
+Ambil secara acak lima pria dari 2\,490 orang dalam sampel PSID, lalu hitung rata-rata
+pendapatan mereka pada 1978; ambil lima pria lagi dan hitung rata-ratanya. Jika diulang
+10\,000 kali, rata-rata itu menyebar dengan simpangan baku 6\,979 dolar di sekitar
+rata-rata populasi sebesar 21\,554 (dolar 1982, sebagaimana di seluruh bab ini untuk
+pendapatan). % ledger: b1:nsw-1982dollars
+Dengan tiga puluh pria, penyebarannya turun menjadi 2\,840; dengan dua
+ratus, menjadi 1\,093. % figdata: means_stats
+% figdata: pop
+Setiap angka itu mendekati simpangan baku populasi dibagi
+akar kuadrat ukuran sampel. Bab ini memberikan peluang di balik
+aturan itu --- \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{ekspektasi bersyarat}, distribusi yang
+digunakan dalam uji, hukum bilangan besar dan teorema limit pusat --- serta
+kasus ketika aturan itu gagal.
+
+\begin{openingchart}{Rata-rata sampel pendapatan 1978, 10\,000 sampel berukuran 5 (abu-abu muda),
+30 (biru) dan 200 (merah) pria yang diambil dengan pengembalian dari sampel PSID,
+kepadatan per 10\,000 dolar; rata-rata populasi digambar putus-putus.}{National
+Supported Work comparison sample (PSID); simulasi dengan seed tetap}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Rata-rata sampel pendapatan (dolar 1982)}, ylabel={Kepadatan}, xmin=0, xmax=50000, ymin=0,
+  ymax=3.8, xtick={0,10000,...,50000}, width=0.7\linewidth, height=0.38\linewidth, scaled x ticks=false]
+  \addplot[gray, thick, const plot mark mid] table[x=mid, y=n5, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omDef, thick, const plot mark mid] table[x=mid, y=n30, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=mid, y=n200, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/means.csv};
+  \draw[black, dashed] (axis cs:21553.9,0) -- (axis cs:21553.9,3.8);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Pendapatan itu sendiri miring ke kanan (lihat \cref{ch:b1:describing-data});
+rata-rata dari lima orang kurang miring, dan rata-rata dari dua ratus orang
+tampak seperti kurva lonceng yang berpusat pada rata-rata populasi.
+
+\begin{recall}
+Variabel acak, ekspektasi, varians, independensi, hukum binomial dan
+normal, serta hukum bilangan besar, pernah dipelajari dalam buku-buku matematika
+di sekolah; teorema limit pusat dibuktikan dalam buku ketiga
+perkuliahan. Deskripsi data dibahas pada \cref{ch:b1:describing-data}.
+\end{recall}
+
+\section{Ekspektasi, varians, kovarians}\label{sec:b1:random-variables-for-econometrics:moments}
+
+Untuk variabel acak $X$, $Y$ dan bilangan $a$, $b$: $\E[aX + b] = a\E[X] + b$, $\E[X + Y] = \E[X] + \E[Y]$
+dan $\Var(aX + b) = a^2\Var(X)$.
+
+\begin{notation}
+Kovarians dua variabel acak adalah $\Cov(X, Y) = \E[(X - \E X)(Y - \E Y)]$, didefinisikan dalam
+buku-buku matematika (buku kedua perkuliahan). Maka
+$\Var(X + Y) = \Var(X) + \Var(Y) + 2\Cov(X, Y)$, dan untuk $X_1, \dots, X_n$ yang independen dengan varians $\sigma^2$,
+$\Var(\bar X) = \sigma^2/n$.
+\end{notation}
+
+\section{Distribusi gabungan dan bersyarat}\label{sec:b1:random-variables-for-econometrics:joint}
+
+\begin{definition}[Distribusi gabungan dan bersyarat]\label{def:b1:random-variables-for-econometrics:joint}
+\index{distribusi gabungan}\index{distribusi bersyarat}
+Yang disebut \emph{distribusi gabungan} dua variabel acak diskret memberikan
+$P(X = x, Y = y)$ untuk setiap pasangan; distribusi marginalnya adalah jumlah baris dan
+jumlah kolomnya. Adapun \emph{distribusi bersyarat} dari $Y$ diberikan $X = x$ adalah
+$P(Y = y \mid X = x) = P(X = x, Y = y)/P(X = x)$.
+\end{definition}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/joint_table.py}{1}{14}{\omterm{def:b1:random-variables-for-econometrics:joint}{Distribusi gabungan} dari sampel,
+dengan marginalnya, dan \omterm{def:b1:random-variables-for-econometrics:joint}{distribusi bersyarat}.}\label{lst:b1:random-variables-for-econometrics:joint}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/joint_table.txt}{Dari pria dengan lama sekolah lebih
+dari 12 tahun, $39.2\%$ berpenghasilan di atas 30\,000 dolar; dari pria dengan
+kurang dari 12 tahun, $10.3\%$.}\label{out:b1:random-variables-for-econometrics:joint}
+
+\section{Ekspektasi bersyarat}\label{sec:b1:random-variables-for-econometrics:cef}
+
+\begin{definition}[Ekspektasi bersyarat]\label{def:b1:random-variables-for-econometrics:conditional-expectation}
+\index{ekspektasi bersyarat}
+Yang disebut \emph{ekspektasi bersyarat} dari $Y$ diberikan $X = x$ adalah $\E[Y \mid X = x] = \sum_y y\,P(Y = y \mid X = x)$.
+Sebagai fungsi dari $x$, ia disebut fungsi ekspektasi bersyarat; $\E[Y \mid X]$ adalah fungsi tersebut
+yang diterapkan pada $X$, suatu variabel acak.
+\end{definition}
+
+\begin{theorem}[Hukum ekspektasi berulang]\label{thm:b1:random-variables-for-econometrics:lie}
+\index{hukum ekspektasi berulang}
+$\E\big[\E[Y \mid X]\big] = \E[Y]$.
+\end{theorem}
+
+\begin{proof}
+Dalam kasus diskret,
+$\sum_x P(X = x)\sum_y y\,P(Y = y \mid X = x) = \sum_x\sum_y y\,P(X = x, Y = y) = \sum_y y\,P(Y = y) = \E[Y]$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/iterated.py}{1}{9}{\omterm{thm:b1:random-variables-for-econometrics:lie}{Hukum ekspektasi berulang}
+diperiksa pada sampel: rata-rata dari \omterm{def:b1:describing-data:conditional-mean}{rata-rata bersyarat}, dibobot dengan
+pangsa kelompok.}\label{lst:b1:random-variables-for-econometrics:iterated}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/iterated.txt}{Sama dengan digit terakhir
+yang dicetak.}\label{out:b1:random-variables-for-econometrics:iterated}
+
+\begin{proposition}[Prediktor terbaik]\label{prop:b1:random-variables-for-econometrics:best}
+Di antara semua fungsi $g$, $\E[(Y - g(X))^2]$ paling kecil untuk $g(X) = \E[Y \mid X]$.
+\end{proposition}
+
+\begin{proof}
+Tulis $m(X) = \E[Y \mid X]$. Maka $\E[(Y - g)^2] = \E[(Y - m)^2] + \E[(m - g)^2] + 2\E[(Y - m)(m - g)]$. Secara bersyarat pada
+$X = x$, $m - g$ adalah sebuah bilangan dan $\E[Y - m \mid X = x] = 0$, sehingga suku terakhir bernilai nol menurut \omterm{thm:b1:random-variables-for-econometrics:lie}{hukum
+ekspektasi berulang}. Suku tengah paling sedikit nol, dan nol untuk $g = m$.
+\end{proof}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/best_predictor.py}{1}{14}{Tiga
+prediktor pendapatan dari lama sekolah.}\label{lst:b1:random-variables-for-econometrics:best}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt}{\omterm{def:b1:describing-data:conditional-mean}{Rata-rata bersyarat}
+memprediksi paling baik dalam sampel; sebuah garis mendekati.}\label{out:b1:random-variables-for-econometrics:best}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xlabel={Lama sekolah (tahun)}, ylabel={Rata-rata pendapatan (dolar 1982)}, xmin=7.5, xmax=17.5,
+  ymin=10000, ymax=35000, width=0.56\linewidth, height=0.36\linewidth, xtick={8,...,17},
+  scaled y ticks=false]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=education, y=re78, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+  \addplot[omThm, thick, sharp plot, mark=none] table[x=education, y=line, col sep=comma] {figdata/bachelor-1/30-random-variables-for-econometrics/out/cef.csv};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:conditional-mean}{Rata-rata bersyarat} pendapatan menurut lama sekolah (titik) dan
+garis kuadrat terkecil (merah): garis mendekati fungsi \omterm{def:b1:random-variables-for-econometrics:conditional-expectation}{ekspektasi
+bersyarat}, dengan kesalahan kuadrat rata-rata hanya $1.4\%$ lebih besar.
+% computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/best_predictor.txt
+}
+\end{omfigure}
+
+\begin{definition}[Independen dalam rata-rata]\label{def:b1:random-variables-for-econometrics:mean-independence}
+\index{independen dalam rata-rata}
+$Y$ \emph{independen dalam rata-rata} terhadap $X$ ketika $\E[Y \mid X = x]$ tidak bergantung pada $x$. Independensi
+menyiratkan independen dalam rata-rata, yang menyiratkan $\Cov(X, Y) = 0$; kebalikan dari keduanya tidak berlaku
+(lihat \cref{exo:b1:random-variables-for-econometrics:mean-indep}).
+\end{definition}
+
+\section{Alat-alat}\label{sec:b1:random-variables-for-econometrics:laws}
+
+\begin{definition}[Distribusi khi-kuadrat, $t$ Student, dan $F$]\label{def:b1:random-variables-for-econometrics:laws}
+\index{distribusi khi-kuadrat}\index{distribusi t Student}\index{distribusi F}
+Misalkan $Z, Z_1, \dots, Z_k$ variabel normal baku yang saling independen. $V = Z_1^2 + \dots + Z_k^2$ memiliki
+\emph{distribusi khi-kuadrat} dengan $k$ derajat kebebasan, $\chi^2_k$. Jika $V$ independen
+terhadap $Z$, $Z/\sqrt{V/k}$ memiliki \emph{distribusi $t$ Student} dengan $k$ derajat kebebasan. Jika
+$V_1 \sim \chi^2_k$ dan $V_2 \sim \chi^2_m$ saling independen, $(V_1/k)/(V_2/m)$ memiliki \emph{distribusi $F$} dengan $k$
+dan $m$ derajat kebebasan.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omrecord, grid=none, xlabel={$x$}, ylabel={Kepadatan}, xmin=-4, xmax=4, ymin=0, ymax=0.42,
+  width=0.6\linewidth, height=0.36\linewidth, samples=121, domain=-4:4,
+  legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[black, thick] {exp(-x^2/2)/sqrt(2*pi)};
+  \addplot[omThm, thick, dashed] {1/(2*sqrt(2))*(1 + x^2/2)^(-1.5)};
+  \addplot[omDef, thick] {0.37960669*(1 + x^2/5)^(-3)};
+  \addplot[gray, thick, dotted] {0.39563218*(1 + x^2/30)^(-15.5)};
+  \legend{normal, $t_2$, $t_5$, $t_{30}$}
+\end{axis}
+\end{tikzpicture}
+
+{\small Distribusi $t$ Student dibandingkan dengan normal: dengan 2 derajat kebebasan ekornya
+jauh lebih tebal; dengan 30 kedua kurva sulit dibedakan.}
+\end{omfigure}
+
+Konstanta-konstanta tersebut adalah faktor normalisasi yang tepat: $1/(2\sqrt2)$ untuk $t_2$, dan
+$\Gamma(\frac{k+1}2)/(\sqrt{k\pi}\,\Gamma(\frac k2))$, yang bernilai $0.3796$ untuk $k = 5$ dan $0.3956$ untuk $k = 30$.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/distributions.py}{1}{16}{Nilai-nilai
+kritis untuk dua bab berikutnya.}\label{lst:b1:random-variables-for-econometrics:critical}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/distributions.txt}{\omterm{def:b1:describing-data:quantile}{Kuantil} ekor atas
+pada $5\%$ dan $2.5\%$.}\label{out:b1:random-variables-for-econometrics:critical}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/build_t.py}{1}{14}{Distribusi $t$ Student
+dibangun dari definisinya.}\label{lst:b1:random-variables-for-econometrics:build-t}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/build_t.txt}{\omterm{def:b1:describing-data:quantile}{Kuantil} hasil simulasi
+cocok dengan \omterm{def:b1:describing-data:quantile}{kuantil} eksak dalam selisih $0.03$.}\label{out:b1:random-variables-for-econometrics:build-t}
+
+\begin{measure}[Membangkitkan sampel di komputer]
+Komputer membangkitkan bilangan ``acak'' dari suatu barisan deterministik yang
+dimulai dari sebuah \emph{seed}. Seed yang sama menghasilkan bilangan yang sama, sehingga sebuah
+simulasi dapat dijalankan ulang dan menghasilkan digit yang sama, itulah sebabnya setiap
+simulasi dalam buku ini menetapkan seed-nya. Seed yang berbeda menghasilkan digit yang berbeda dan
+jika simulasinya cukup besar, kesimpulan yang sama.
+\end{measure}
+
+\section{Hukum bilangan besar dan teorema limit pusat}\label{sec:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Distribusi sampling]\label{def:b1:random-variables-for-econometrics:sampling-distribution}
+\index{distribusi sampling}
+Yang disebut \emph{distribusi sampling} dari suatu statistik adalah distribusinya atas
+sampel berulang dengan ukuran yang sama dari populasi yang sama.
+\end{definition}
+
+Menurut hukum bilangan besar, rata-rata dari $n$ pengambilan independen akan konvergen ke
+rata-rata populasi ketika $n$ bertambah.
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/lln.py}{1}{12}{Rata-rata berjalan
+dari pengambilan acak.}\label{lst:b1:random-variables-for-econometrics:lln}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/lln.txt}{Setelah 100\,000 pengambilan
+rata-ratanya berada dalam sekitar 30 dolar dari rata-rata populasi.}\label{out:b1:random-variables-for-econometrics:lln}
+
+\begin{theorem}[Teorema limit pusat]\label{thm:b1:random-variables-for-econometrics:clt}
+Jika $X_1, X_2, \dots$ saling independen dengan distribusi yang sama, rata-rata $\mu$ dan variansi berhingga
+$\sigma^2$, maka untuk setiap $z$, $P\big(\sqrt n(\bar X_n - \mu)/\sigma \le z\big) \to \Phi(z)$ ketika $n \to \infty$, dengan $\Phi$ adalah fungsi distribusi
+normal baku.
+\end{theorem}
+
+\admitted{Dibuktikan dalam seri matematika, buku universitas ketiga.}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/clt.py}{1}{17}{Angka-angka pada
+bagan pembuka: sebaran dan \omterm{def:b1:describing-data:skewness}{kemiringan} rata-rata sampel.}\label{lst:b1:random-variables-for-econometrics:clt}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/clt.txt}{Sebaran mengikuti
+$\sigma/\sqrt n$; \omterm{def:b1:describing-data:skewness}{kemiringan} turun dari $1.24$ menjadi $0.12$.}\label{out:b1:random-variables-for-econometrics:clt}
+
+\begin{definition}[Sampel acak]\label{def:b1:random-variables-for-econometrics:random-sample}
+\index{pengambilan sampel acak}\index{sampel acak}
+\emph{Sampel acak} berukuran $n$ adalah himpunan $n$ observasi yang diambil
+secara independen dari satu populasi, masing-masing dengan
+distribusi populasi tersebut; mengambil sampel seperti itu disebut \emph{pengambilan sampel acak}.
+\end{definition}
+
+\begin{model}{Sampling acak}
+\assumes Observasi diambil secara independen dari satu populasi dengan
+varians yang berhingga.
+\predicts Rata-rata sampel berpusat pada rata-rata populasi, dengan simpangan baku
+$\sigma/\sqrt n$, dan kira-kira normal untuk $n$ besar.
+\tested Diperiksa, bukan diuji, dengan simulasi dari populasi nyata yang miring
+(bagan pembuka): simpangan baku rata-rata berada
+dalam $1\%$ dari $\sigma/\sqrt n$ untuk 5, 30, dan 200 laki-laki, % figdata: means_stats
+tetapi pengambilannya independen secara konstruksi. Apakah observasi survei nyata
+independen merupakan sifat dari cara pengambilannya; sebuah uji
+membandingkan taksirannya dengan total yang diketahui, atau sebaran taksirannya
+dengan sebaran yang diimplikasikan desainnya (\cref{ch:b1:sampling-and-inference}).
+\breaks Pengambilan dependen --- bulan dalam satu \omterm{def:b1:economic-data-python:shapes}{deret waktu}, anggota satu
+keluarga, siswa satu kelas --- membuat sebaran lebih besar daripada $\sigma/\sqrt n$
+(tahun kedua perkuliahan membahasnya); populasi berekor tebal sehingga
+varians tidak ada membuat rata-rata konvergen jauh lebih lambat.
+\end{model}
+
+\omcode{code/bachelor-1/30-random-variables-for-econometrics/listings/heavy_tails.py}{1}{10}{Dua puluh
+rata-rata sampel dari populasi tanpa varians.}\label{lst:b1:random-variables-for-econometrics:heavy}
+
+\omoutput{code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt}{Sepuluh ribu
+kali lebih banyak data mempersempit rentang rata-rata hanya dengan faktor
+sekitar 36.}\label{out:b1:random-variables-for-econometrics:heavy}
+
+Dengan varians yang berhingga, sepuluh ribu kali lebih banyak data akan mempersempit
+rentang seratus kali lipat. Di sini, dari sampel berukuran 100 hingga sampel berukuran satu juta, rentang
+menyusut dari $10.12$ menjadi $0.28$, yaitu faktor 36. % computed: code/bachelor-1/30-random-variables-for-econometrics/outputs/heavy_tails.txt
+
+\section*{Latihan}\label{sec:b1:random-variables-for-econometrics:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:linear}
+$\E[X] = 5$ dan $\Var(X) = 2$. Tentukan $\E[2X + 3]$ dan $\Var(2X + 3)$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:cond}
+Dari tabel gabungan yang dibulatkan pada \cref{out:b1:random-variables-for-econometrics:joint}, hitung
+$P(\text{lebih dari } 30\,000 \mid \text{lebih dari 12 tahun})$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:read}
+Dari \cref{out:b1:random-variables-for-econometrics:clt}, berikan simpangan baku dari
+rata-rata untuk $n = 30$ dan bandingkan dengan $\sigma/\sqrt{30}$.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:random-variables-for-econometrics:predict}
+Perkirakan simpangan baku rata-rata untuk $n = 120$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:two-groups}
+$40\%$ dari populasi berada di kelompok A, dengan rata-rata pendapatan 10, dan $60\%$ di kelompok B,
+dengan rata-rata 20. Tentukan rata-rata pendapatan.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:var-sum}
+$\Var(X) = 4$, $\Var(Y) = 9$, $\Cov(X, Y) = 1.5$. Tentukan $\Var(X + Y)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:interval}
+Dengan teorema limit pusat dan nilai populasi pada
+\cref{out:b1:random-variables-for-econometrics:clt}, berikan interval yang memuat $95\%$ dari
+rata-rata 200 laki-laki.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:chi2}
+Tentukan rata-rata dan varians dari $\chi^2_k$, dengan menggunakan $\E[Z^2] = 1$ dan $\E[Z^4] = 3$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:random-variables-for-econometrics:brothers}
+Sebuah survei atas $n$ laki-laki mengambil $n/2$ pasang saudara laki-laki, yang pendapatannya memiliki
+korelasi $\rho > 0$ dalam setiap pasangan. Perkirakan varians rata-ratanya.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:best}
+Buktikan \cref{prop:b1:random-variables-for-econometrics:best} dengan menuliskan $\E[(Y - c)^2 \mid X = x]$ sebagai
+fungsi dari bilangan $c$, untuk setiap $x$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:mean-indep}
+Tunjukkan bahwa \omterm{def:b1:random-variables-for-econometrics:mean-independence}{independen dalam rata-rata} menyiratkan kovarians nol, dan berikan contoh
+kovarians nol tanpa \omterm{def:b1:random-variables-for-econometrics:mean-independence}{independen dalam rata-rata}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:random-variables-for-econometrics:fail}
+Hasil simulasi apa yang akan menunjukkan bahwa pendekatan normal gagal untuk
+rata-rata dari 30 pengambilan dari sebuah populasi tertentu?
+\end{exercise}
+
+\section{Soal: Lotre survei Brenland}\label{sec:b1:random-variables-for-econometrics:problem}
+
+\begin{problem}[{Soal akhir pekan --- sebuah populasi dan 10\,000 survei atasnya}]\label{pb:b1:random-variables-for-econometrics:lottery}
+Anggap 2\,000 rumah tangga dalam survei Brenland (rekaan) sebagai seluruh
+populasi. Perusahaan survei mengambil 100 rumah tangga dengan pengembalian; sebuah skrip
+mensimulasikan 10\,000 survei seperti itu dengan seed tetap.
+
+\medskip\noindent\textbf{Bagian I --- Distribusi gabungan.} Golongkan rumah tangga menurut
+ukuran (1 sampai 5) dan \omterm{def:b1:national-accounts-in-depth:gni}{pendapatan yang dapat dibelanjakan} (di bawah 20\,000, 20\,000 sampai 30\,000, 30\,000 atau
+lebih dalen).
+\begin{enumerate}
+  \item Berikan distribusi marjinal dari ukuran.
+  \item Berikan $P(\text{ukuran } 1, \text{ pendapatan } 30\,000 \text{ atau lebih})$.
+  \item Berikan $P(\text{pendapatan } 30\,000 \text{ atau lebih} \mid \text{ukuran } 1)$ dan $\mid \text{ukuran } 4$.
+  \item Apakah ukuran dan pendapatan independen?
+  \item Mengapa rumah tangga yang lebih besar mungkin memiliki pendapatan lebih tinggi?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian II --- Ekspektasi bersyarat.}
+\begin{enumerate}[resume]
+  \item Berikan rata-rata pendapatan menurut ukuran rumah tangga.
+  \item Periksa \omterm{thm:b1:random-variables-for-econometrics:lie}{hukum ekspektasi berulang}.
+  \item Apakah pendapatan \omterm{def:b1:random-variables-for-econometrics:mean-independence}{independen dalam rata-rata} terhadap ukuran?
+  \item Prediktor pendapatan dari ukuran mana yang memiliki kesalahan kuadrat rata-rata terkecil?
+  \item Apakah pendapatan rata-rata per orang berperilaku dengan cara yang sama?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian III --- Distribusi sampling.}
+\begin{enumerate}[resume]
+  \item Berikan rata-rata dan simpangan baku populasi.
+  \item Perkirakan simpangan baku rata-rata survei.
+  \item Berikan simpangan baku hasil simulasi.
+  \item Dalam jarak berapa dari rata-rata sebenarnya $95\%$ rata-rata survei jatuh, menurut simulasi?
+  \item Bagaimana menurut teorema limit pusat?
+  \item Bagaimana jarak itu berubah dengan 400 rumah tangga?
+  \item Mengapa pengambilan dilakukan dengan pengembalian?
+\end{enumerate}
+
+\medskip\noindent\textbf{Bagian IV --- Statistik $t$.} Pada setiap survei, hitung
+$t = (\bar y - \mu)/(s/\sqrt{100})$ dengan $s$ simpangan baku survei itu.
+\begin{enumerate}[resume]
+  \item Distribusi apa yang dimiliki $t$ jika pendapatan berdistribusi normal?
+  \item Berikan \omterm{def:b1:describing-data:quantile}{kuantil} atas $2.5\%$ dari $t_{99}$.
+  \item Berapa pangsa survei yang memiliki $|t|$ di atasnya?
+  \item Berikan simpangan baku dari 10\,000 nilai $t$.
+  \item Mengapa pangsanya dekat dengan $5\%$ meskipun pendapatannya menceng?
+  \item Apa yang akan membuatnya jauh dari $5\%$?
+  \item Apa yang dipelajari perusahaan survei dari $t$ satu survei, ketika $\mu$ tidak diketahui?
+  \item Nyatakan hasilnya: dalam jarak berapa dari nilai sebenarnya rata-rata pendapatan 100 rumah tangga berada pada $95\%$ survei?
+\end{enumerate}
+\end{problem}

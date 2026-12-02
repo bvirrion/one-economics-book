@@ -1,0 +1,882 @@
+\chapter{期望效用}\label{ch:b2:expected-utility}
+
+给一群人提供一个选择：确定得到 \num{2400}，或者一场赌博，它以
+概率 $0.33$ 得到 \num{2500}，以概率 $0.66$ 得到 \num{2400}，以概率 $0.01$ 一无所获。多数人
+选择确定的 \num{2400}。现在给同一批人提供第二个选择：以概率 $0.33$ 得到 \num{2500}，或者
+以概率 $0.34$ 得到 \num{2400}。多数人选择 \num{2500}。每一个选择单独看都是合理的。
+两者合在一起，便打破了经济学各处普遍使用的风险下选择理论，这一理论从
+保险、养老金到股票定价，无处不在。本章将说明其中的原因。下图给出了
+卡尼曼与特沃斯基（1979）的受访者的回答，所问的两道题奖金以以色列镑计，
+（当时中位数家庭的月净收入约为 \num{3000} 镑），
+% ledger: b2:kt1979-income
+以及用同样方式构造的另外两道题。
+
+\begin{openingchart}{阿莱悖论。两组问题中，各自选择风险较小方案的受访者百分比：
+  第一组带确定奖金，第二组两个方案均按比例缩小。期望效用理论认为，
+  每位受访者两次的选择相同，因此每组中的两根柱应当
+  等高。}{Kahneman 与 Tversky (1979)，问题 1--4；第一组 72 名受访者，第二组 95 名受访者}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=16pt, ymin=0, ymax=100, xmin=0.5, xmax=2.5,
+    xtick={1,2}, xticklabels={{问题 1 和 2}, {问题 3 和 4}},
+    ylabel={受访者百分比}, legend pos=north east, grid=none, ymajorgrids,
+    nodes near coords, every node near coord/.append style={font=\footnotesize}]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=certain]
+    {figdata/bachelor-2/01-expected-utility/out/allais.csv};
+  \addplot[fill=omThm!45, draw=omThm] table[x=pos, y=scaled]
+    {figdata/bachelor-2/01-expected-utility/out/allais.csv};
+  \legend{带确定奖金, 按比例缩小}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+在第一组中，82\% 的人选择确定的 \num{2400}，而只有 17\% 的人选择
+% figdata: allais (certain 82, scaled 17); ledger: b2:kt1979-p1, b2:kt1979-p2
+两个前景按比例缩小后对应的方案。第二组中的数字分别为 80\% 和 35\%。
+% figdata: allais (certain 80, scaled 35); ledger: b2:kt1979-p3, b2:kt1979-p4
+差距即为违背理论的程度：第一组中至少有 65\% 的受访者，以及
+% figdata: allais (gap 65, 45)
+第二组中 45\% 的受访者做出了一对任何期望效用最大化者都不会做出的选择。本章
+先以一条含四条公理的定理建立理论，再用它度量人们对风险的态度，
+最后讨论该理论在何处受到检验、又在何处失效。
+
+\begin{recall}
+中学课本中的内容：赌博由其奖金及其概率描述；其期望
+值是各奖金以概率为权重的平均值；若某人偏好确定得到期望值，
+也不愿参与该赌博，则称其为\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}者；她认为与该赌博等价的确定金额，即为该赌博的
+\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}。数学中的内容：期望、方差、凹函数与詹森
+不等式，以及二阶泰勒公式。
+\end{recall}
+
+\begin{notation}[本章符号]\label{not:b2:expected-utility:symbols}
+货币数额记为 $z$，奖金为 $z_1 < z_2 < \dots < z_n$。\omterm{def:b2:expected-utility:lottery}{彩票}记为 $\ell = (\ell_1, \dots,
+\ell_n)$，$\ell'$、$\ell''$ 为其他\omterm{def:b2:expected-utility:lottery}{彩票}；$\theta \in [0,1]$ 为混合权重。\omterm{def:b2:expected-utility:risk-premium}{风险溢价}记为
+$\rho$，\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}系数记为 $a$ 或 $\gamma$，阿罗–普拉特系数为
+$\mathcal{A}(z)$ 与 $\mathcal{R}(z)$。一项索赔发生的概率为 $\mu$；保险的
+保额为 $\chi$，以每单位保额 $\psi$ 的价格购买。（在本系列中，$p$ 表示价格，$w$ 表示工资，$\pi$ 表示通货膨胀，
+$\alpha$ 表示资本份额，$P$ 表示价格水平，$C$ 表示消费，因此本章均不使用。）
+\end{notation}
+
+\section{彩票}\label{sec:b2:expected-utility:lotteries}
+
+选择的对象不是商品，而是结果上的概率分布。给定一个有限的
+奖金集合 $Z = \{z_1, \dots, z_n\}$：可以是货币数额，也可以是任何结果。
+
+\begin{definition}[彩票]\label{def:b2:expected-utility:lottery}
+称\emph{彩票}\index{彩票}为奖金 $z_1, \dots, z_n$ 上的向量 $\ell = (\ell_1, \dots,
+\ell_n)$，满足 $\ell_i \ge 0$ 且 $\sum_i \ell_i = 1$，其中 $\ell_i$ 为获得
+$z_i$ 的概率。所有彩票构成的集合为单纯形 $\Delta = \{\ell \in \mathbb{R}^n : \ell_i \ge 0, \sum_i
+\ell_i = 1\}$。\emph{退化彩票} $\delta_i$ 确定地给出 $z_i$。当奖金
+为货币数额时，$\mathbb{E}[\ell] = \sum_i \ell_i z_i$ 为该彩票的期望值。
+\end{definition}
+
+\begin{definition}[复合彩票]\label{def:b2:expected-utility:compound-lottery}
+一个\emph{复合彩票}\index{复合彩票}给出\omterm{def:b2:expected-utility:lottery}{彩票} $\ell^{(k)}$，
+以概率 $\theta_k$，$k = 1, \dots, K$（$\theta_k \ge 0$，$\sum_k \theta_k = 1$）：先由第一次抽签选定一个\omterm{def:b2:expected-utility:lottery}{彩票}，
+再由第二次抽签确定奖金。其\emph{简化\omterm{def:b2:expected-utility:lottery}{彩票}}为 $\sum_k \theta_k \ell^{(k)}$，它
+给出 $z_i$ 的总概率为 $\sum_k \theta_k \ell^{(k)}_i$。混合 $\theta\ell +
+(1-\theta)\ell'$ 即为该复合\omterm{def:b2:expected-utility:lottery}{彩票}的简化\omterm{def:b2:expected-utility:lottery}{彩票}，该复合\omterm{def:b2:expected-utility:lottery}{彩票}给出 $\ell$ 的概率为
+$\theta$，否则给出 $\ell'$。
+\end{definition}
+
+全文中，人们只关心简化\omterm{def:b2:expected-utility:lottery}{彩票}：两个具有相同简化\omterm{def:b2:expected-utility:lottery}{彩票}的\omterm{def:b2:expected-utility:compound-lottery}{复合彩票}
+被视为同一个选择对象。这是一条假设而非定理，它也是
+经验所检验的内容之一。
+
+\begin{example}[阿莱彩票]\label{ex:b2:expected-utility:allais-lotteries}
+取奖金 $z_1 = 0$、$z_2 = \num{2400}$、$z_3 = \num{2500}$。开篇图
+中第一组问题的四个方案为
+\[
+\ell^{A} = (0.01, 0.66, 0.33),\quad \ell^{B} = (0, 1, 0),\quad
+\ell^{C} = (0.67, 0, 0.33),\quad \ell^{D} = (0.66, 0.34, 0).
+\]
+设 $\ell^{*} = (\tfrac{1}{34}, 0, \tfrac{33}{34})$，它以概率 $33/34$ 支付 \num{2500}。
+于是
+\[
+\ell^{A} = 0.34\,\ell^{*} + 0.66\,\delta_2,\quad \ell^{B} = 0.34\,\delta_2 + 0.66\,\delta_2,\quad
+\ell^{C} = 0.34\,\ell^{*} + 0.66\,\delta_1,\quad \ell^{D} = 0.34\,\delta_2 + 0.66\,\delta_1 .
+\]
+验算第一式：$0.34 \times \tfrac{1}{34} = 0.01$ 为 $0$ 的概率，$0.66$ 为 \num{2400} 的概率，$0.34 \times
+\tfrac{33}{34} = 0.33$ 为 \num{2500} 的概率。每一组都混合了同样的两个\omterm{def:b2:expected-utility:lottery}{彩票} $\ell^{*}$ 与确定的
+\num{2400}，并带有共同的后果：第一组中以概率 $0.66$ 得到
+\num{2400}，第二组中以概率 $0.66$ 一无所获。
+\end{example}
+
+三个奖金时，\omterm{def:b2:expected-utility:lottery}{彩票}由两个数 $\ell_1$ 与 $\ell_3$ 确定，因为 $\ell_2 = 1 - \ell_1
+- \ell_3$。\emph{概率三角形}以横轴表示 $\ell_1$（最差奖金的概率），
+纵轴表示 $\ell_3$（最好奖金的概率）。三角形的三个顶点对应三个确定奖金：原点处为 $\delta_2$，
+$\delta_1$ 位于 $(1, 0)$ 处，$\delta_3$ 位于 $(0, 1)$ 处。向上或向左移动，概率便转向更好的
+奖金。\cref{prop:b2:expected-utility:parallel}之后的图在其中画出了阿莱\omterm{def:b2:expected-utility:lottery}{彩票}。
+
+\section{期望效用定理}\label{sec:b2:expected-utility:theorem}
+
+某人有一个偏好关系 $\succsim$，它定义在 $\Delta$ 上：$\ell \succsim \ell'$ 读作“$\ell$
+至少与 $\ell'$ 一样好”；$\succ$ 与 $\sim$ 分别是它的严格部分与无差异关系，与
+第~1~册中商品束的情形相同。共施加四条公理。
+
+\begin{enumerate}
+  \item \textbf{完备性：}对所有 $\ell, \ell'$，$\ell \succsim \ell'$ 或 $\ell' \succsim \ell$。
+  \item \textbf{可传递性：}$\ell \succsim \ell'$ 且 $\ell' \succsim \ell''$ 蕴含 $\ell \succsim
+        \ell''$。
+  \item \textbf{连续性：}对所有 $\ell, \ell', \ell''$，集合 $\{\theta \in [0,1] : \theta\ell +
+        (1-\theta)\ell' \succsim \ell''\}$ 与 $\{\theta \in [0,1] : \ell'' \succsim \theta\ell +
+        (1-\theta)\ell'\}$ 都是闭集。
+  \item \textbf{独立性}，见下文定义。
+\end{enumerate}
+
+\begin{definition}[独立性公理]\label{def:b2:expected-utility:independence-axiom}
+若偏好 $\succsim$ 满足\emph{独立性公理}\index{独立性公理}，对
+所有\omterm{def:b2:expected-utility:lottery}{彩票} $\ell, \ell', \ell''$ 及每个 $\theta \in (0, 1]$，
+\[
+\ell \succsim \ell' \iff \theta\ell + (1-\theta)\ell'' \succsim \theta\ell' + (1-\theta)\ell'' .
+\]
+将两个\omterm{def:b2:expected-utility:lottery}{彩票}与第三个\omterm{def:b2:expected-utility:lottery}{彩票}按相同比例混合，排序保持不变。
+\end{definition}
+
+由于该公理为一个等价式，它对 $\succ$ 与 $\sim$ 同样成立。其逻辑与
+\omterm{def:b2:expected-utility:compound-lottery}{复合彩票}相同：无论她如何选择，以概率 $1-\theta$ 得到的都是 $\ell''$，因此只有
+$\ell$ 与 $\ell'$ 不同的那一支才应起作用。连续性排除了字典序偏好，例如
+无论差别多么微小，一律优先选择死亡概率较小的\omterm{def:b2:expected-utility:lottery}{彩票}，
+也不论它还提供什么。
+
+\begin{definition}[期望效用表示]\label{def:b2:expected-utility:eu-representation}
+若偏好 $\succsim$ 定义在 $\Delta$ 上，具有\emph{期望效用
+表示}\index{期望效用表示}，则存在函数 $u : Z \to \mathbb{R}$，
+称为\emph{货币效用}（或伯努利效用函数），使得
+\[
+\ell \succsim \ell' \iff U(\ell) \ge U(\ell'), \qquad U(\ell) = \sum_{i=1}^{n} \ell_i\,u(z_i) .
+\]
+$U$ 为该\omterm{def:b2:expected-utility:lottery}{彩票}的\emph{期望效用}。对随机金额 $\tilde z$，记 $U =
+\mathbb{E}[u(\tilde z)]$。
+\end{definition}
+
+$U$ 关于概率是线性的：$U(\theta\ell + (1-\theta)\ell') = \theta U(\ell) + (1-\theta)
+U(\ell')$。这一性质便是整个理论的全部内容，定理则说明四条公理恰好
+足以保证它成立。
+
+\begin{theorem}[期望效用定理（冯·诺依曼–摩根斯特恩）]\label{thm:b2:expected-utility:vnm}
+\index{期望效用定理}
+有限个奖金上的\omterm{def:b2:expected-utility:lottery}{彩票}所构成的偏好关系，若满足完备、可传递、连续，
+且满足独立性，则当且仅当它具有\omterm{def:b2:expected-utility:eu-representation}{期望效用表示}。
+\end{theorem}
+
+\begin{proof}
+\emph{充分性。}设 $U(\ell) = \sum_i \ell_i u(z_i)$ 表示 $\succsim$。完备性与可传递性
+成立，因为数上的 $\ge$ 具有这两条性质。由于 $U(\theta\ell + (1-\theta)\ell')$ 是
+$\theta$ 的仿射函数，故连续性所涉及的集合形如 $\{\theta : \text{某个仿射函数，其自变量为 }\theta
+\ge \text{ 某常数}\}$，它们都是闭区间。对于独立性，
+$U(\theta\ell + (1-\theta)\ell'') - U(\theta\ell' + (1-\theta)\ell'') = \theta\,(U(\ell) - U(\ell'))$,
+它与 $U(\ell) - U(\ell')$ 同号，只要 $\theta > 0$。
+
+\emph{必要性。}共六步。
+
+\emph{第 1 步：最优与最劣\omterm{def:b2:expected-utility:lottery}{彩票}。}$n$ 个确定奖金由完备性与可传递性排出次序；
+设 $\bar\delta$ 为其中最优者，$\underline\delta$ 为最劣者。我们证明 $\bar\delta
+\succsim \ell \succsim \underline\delta$ 对每个 $\ell$ 成立，对取正概率的奖金个数用归纳法。
+只有一个奖金时，$\ell$ 即为确定奖金。否则，不妨设 $\ell_1 \in (0,1)$，
+记 $\ell = \ell_1 \delta_1 + (1-\ell_1)\ell^{(1)}$，
+其中 $\ell^{(1)}$ 为 $\ell$ 在未赢得 $z_1$ 的条件下得到的\omterm{def:b2:expected-utility:lottery}{彩票}，它的奖金较少，故 $\bar\delta \succsim \ell^{(1)}$。两次应用独立性，
+得到
+\[
+\ell = \ell_1\delta_1 + (1-\ell_1)\ell^{(1)} \precsim \ell_1\bar\delta + (1-\ell_1)\ell^{(1)} \precsim
+\ell_1\bar\delta + (1-\ell_1)\bar\delta = \bar\delta ,
+\]
+第一步以 $\ell^{(1)}$ 为共同部分，第二步以 $\bar\delta$ 为共同部分。另一个
+不等式的论证相同。若 $\bar\delta \sim \underline\delta$，则任意\omterm{def:b2:expected-utility:lottery}{彩票}彼此无差异，
+故常数 $u$ 可表示 $\succsim$；以下假设 $\bar\delta \succ
+\underline\delta$。
+
+\emph{第 2 步：对最优奖金赋予更大权重更好。}记 $m(\theta) = \theta\bar\delta +
+(1-\theta)\underline\delta$。若 $1 \ge \theta > \theta' \ge 0$，则 $m(\theta) \succ m(\theta')$。
+事实上，取 $\beta = (\theta - \theta')/(1 - \theta') \in (0, 1]$，有 $m(\theta) = \beta\bar\delta +
+(1-\beta) m(\theta')$。由独立性（严格形式，共同部分为 $\bar\delta$）得 $\bar\delta =
+\theta'\bar\delta + (1-\theta')\bar\delta \succ m(\theta')$；再以 $m(\theta')$ 为共同部分，
+$m(\theta) = \beta\bar\delta + (1-\beta)m(\theta') \succ \beta m(\theta') + (1-\beta) m(\theta') =
+m(\theta')$。
+
+\emph{第 3 步：每个\omterm{def:b2:expected-utility:lottery}{彩票}都有校准权重。}固定 $\ell$。集合 $S^{+} = \{\theta :
+m(\theta) \succsim \ell\}$ 与 $S^{-} = \{\theta : \ell \succsim m(\theta)\}$ 由连续性可知都是闭集，
+$1 \in S^{+}$ 且 $0 \in S^{-}$（由第 1 步），又 $S^{+} \cup S^{-} = [0,1]$（由
+完备性）。区间是连通的，因此两个覆盖它的非空闭集必相交，即存在
+$\theta_\ell$，使得 $\ell \sim m(\theta_\ell)$。由第 2 步，它是唯一的。
+
+\emph{第 4 步：权重表示偏好。}令 $U(\ell) = \theta_\ell$。由可传递性，
+$\ell \succsim \ell' \iff m(\theta_\ell) \succsim m(\theta_{\ell'})$，再由第 2 步与完备性，
+此式当且仅当 $\theta_\ell \ge \theta_{\ell'}$ 时成立。
+
+\emph{第 5 步：$U$ 是线性的。}由于 $\ell \sim m(\theta_\ell)$ 且 $\ell' \sim m(\theta_{\ell'})$，
+对每个\omterm{def:b2:expected-utility:lottery}{彩票}各使用一次无差异形式的独立性，可得
+\[
+\theta\ell + (1-\theta)\ell' \sim \theta\, m(\theta_\ell) + (1-\theta)\ell' \sim \theta\, m(\theta_\ell)
++ (1-\theta)\, m(\theta_{\ell'}) = m\bigl(\theta\theta_\ell + (1-\theta)\theta_{\ell'}\bigr).
+\]
+由第 3 步的唯一性，$U(\theta\ell + (1-\theta)\ell') = \theta U(\ell) + (1-\theta)U(\ell')$。
+
+\emph{第 6 步：期望效用形式。}每个\omterm{def:b2:expected-utility:lottery}{彩票}都是确定奖金的混合，$\ell = \sum_i
+\ell_i\delta_i$。反复应用第 5 步（对 $n$ 归纳）可得 $U(\ell) = \sum_i \ell_i
+U(\delta_i)$。令 $u(z_i) = U(\delta_i)$。
+\end{proof}
+
+证明还说明了如何测定 $u$：$u(z_i)$ 是最优奖金的概率 $\theta$，
+使本人在确定得到 $z_i$ 与\omterm{def:b2:expected-utility:lottery}{彩票} $m(\theta)$ 之间恰好无差异。货币效用
+是由这类回答构成的一张表。
+
+\begin{proposition}[在正仿射变换意义下唯一]\label{prop:b2:expected-utility:affine}
+若 $u$ 给出 $\succsim$ 的\omterm{def:b2:expected-utility:eu-representation}{期望效用表示}，则 $v$ 也给出表示，当且仅当
+$v = \kappa_0 + \kappa_1 u$，对某些数 $\kappa_0$ 与 $\kappa_1 > 0$ 成立。
+\end{proposition}
+
+\begin{proof}
+若 $v = \kappa_0 + \kappa_1 u$，则 $\sum_i \ell_i v(z_i) = \kappa_0 + \kappa_1 \sum_i \ell_i u(z_i)$，
+它是 $U(\ell)$ 的递增函数，因此 $v$ 对\omterm{def:b2:expected-utility:lottery}{彩票}的排序与 $u$ 相同。反之，设二者均
+表示 $\succsim$，且 $\bar\delta \succ \underline\delta$（否则二者均为常数，
+取 $\kappa_1 = 1$、$\kappa_0 = v - u$ 即可）。记 $\bar u, \underline u, \bar v, \underline v$ 分别为
+最好与最差奖励的效用。对每个奖励，$\delta_i \sim m(\theta_i)$ 对唯一的
+$\theta_i$ 成立，且两种表示必须给出两个\omterm{def:b2:expected-utility:lottery}{彩票}相等的值：
+\[
+u(z_i) = \theta_i\bar u + (1-\theta_i)\underline u, \qquad v(z_i) = \theta_i\bar v +
+(1-\theta_i)\underline v .
+\]
+消去 $\theta_i = (u(z_i) - \underline u)/(\bar u - \underline u)$，得 $v(z_i) = \underline v +
+\kappa_1 (u(z_i) - \underline u)$，其中 $\kappa_1 = (\bar v - \underline v)/(\bar u - \underline u) >
+0$。
+\end{proof}
+
+因此，$u$ 的单位与零点都没有意义，只有效用差之比才有意义。我们
+总可令最差奖励的 $u$ 为 $0$，最好奖励的 $u$ 为 $1$。诸如“她因 \num{2500}
+而获得的快乐是因 \num{1000} 的两倍”的说法，在此理论中没有内容；“从 \num{1000} 到 \num{2500}
+这一步的价值是从 $0$ 到 \num{1000} 那一步的三倍”则有内容。
+
+\begin{proposition}[直线平行的无差异线]\label{prop:b2:expected-utility:parallel}
+在期望效用下，设三个奖励 $z_1 < z_2 < z_3$ 且 $u(z_1) < u(z_2) < u(z_3)$，则
+概率三角形中的无差异曲线是斜率为
+\[
+\frac{\dd\ell_3}{\dd\ell_1} = \frac{u(z_2) - u(z_1)}{u(z_3) - u(z_2)} > 0,
+\]
+的平行直线，且效用向左上方上升。
+\end{proposition}
+
+\begin{proof}
+代入 $\ell_2 = 1 - \ell_1 - \ell_3$，得 $U = u(z_2) - \ell_1\,(u(z_2) - u(z_1)) + \ell_3\,(u(z_3) -
+u(z_2))$，这是 $(\ell_1, \ell_3)$ 的仿射函数。其等值线为平行直线，令
+$\dd U = 0$ 即得斜率。$U$ 随 $\ell_1$ 增大而下降，随 $\ell_3$ 增大而上升。
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=6.2]
+  \draw[econ axes, <->] (0,1.08) node[left]{$\ell_3$} -- (0,0) -- (1.08,0) node[below]{$\ell_1$};
+  \draw[thick] (1,0) -- (0,1);
+  \node[below left] at (0,0) {$\delta_2$};
+  \node[below] at (1,0) {$\delta_1$};
+  \node[left] at (0,1) {$\delta_3$};
+  \foreach \c in {0.08,0.36,0.64,0.92} {
+    \draw[guide] ({max(0,-\c/2)},{\c+2*max(0,-\c/2)}) -- ({(1-\c)/3},{\c+2*(1-\c)/3});
+  }
+  \draw[guide] (0.16,0) -- ({0.16+0.28},{0.56});
+  \draw[guide] (0.44,0) -- ({0.44+0.187},{0.373});
+  \node[eqpoint, label={[font=\footnotesize]above right:$\ell^{B}$}] (B) at (0,0) {};
+  \node[eqpoint, label={[font=\footnotesize]left:$\ell^{A}$}] (A) at (0.01,0.33) {};
+  \node[eqpoint, label={[font=\footnotesize]below:$\ell^{D}$}] (D) at (0.66,0) {};
+  \node[eqpoint, label={[font=\footnotesize]right:$\ell^{C}$}] (C) at (0.67,0.33) {};
+  \draw[omExo, very thick] (B) -- (A);
+  \draw[omExo, very thick] (D) -- (C);
+  \node[font=\footnotesize, align=left, anchor=west] at (0.52,0.78)
+    {点线：同一货币效用的无差异线 \\效用向左上方上升};
+\end{tikzpicture}
+
+{\small 概率三角形，其中 $z_1 = 0$，$z_2 = \num{2400}$，$z_3 = \num{2500}$。线段
+从 $\ell^{B}$ 到 $\ell^{A}$ 与从 $\ell^{D}$ 到 $\ell^{C}$ 的两条线段平行（二者均为向量
+$(0.01, 0.33)$）。在直线平行的无差异线下，$\ell^{A}$ 位于过 $\ell^{B}$ 的
+直线的较优一侧，当且仅当 $\ell^{C}$ 位于过
+$\ell^{D}$ 的直线的较优一侧：两种选择的方向必须一致。}
+\end{omfigure}
+
+\section{风险态度}\label{sec:b2:expected-utility:attitudes}
+
+从此处起，奖励为货币数额，$u$ 递增且连续。该定理
+可推广到结果有无穷多个的\omterm{def:b2:expected-utility:lottery}{彩票}（随机数额 $\tilde z$ 在某个
+区间上的分布），但需附加一个连续性条件，此处予以承认：$U = \mathbb{E}[u(\tilde z)]$。
+
+\begin{definition}[风险厌恶]\label{def:b2:expected-utility:risk-aversion}
+若某人的货币效用为 $u$，则其表现出\emph{风险厌恶}\index{风险厌恶}（为风险厌恶者），
+即对每个\omterm{def:b2:expected-utility:lottery}{彩票}，她弱偏好该\omterm{def:b2:expected-utility:lottery}{彩票}期望值的确定收益，而非\omterm{def:b2:expected-utility:lottery}{彩票}本身：
+$u(\mathbb{E}[\tilde z]) \ge \mathbb{E}[u(\tilde z)]$。若该式总取等号，则她为\emph{风险中性}者，
+若不等式总反向成立，则她为\emph{风险偏好}者。
+\end{definition}
+
+\begin{proposition}[风险厌恶即凹性]\label{prop:b2:expected-utility:concave}
+某人为\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}者，当且仅当其货币效用为凹函数；为风险中性者，当且仅当
+其货币效用为仿射函数。
+\end{proposition}
+
+\begin{proof}
+若 $u$ 为凹函数，由詹森不等式得 $\mathbb{E}[u(\tilde z)] \le u(\mathbb{E}[\tilde z])$
+对每个分布成立。反之，对两个数额 $z, z'$ 与 $\theta \in [0,1]$，
+给出 $z$ 的概率为 $\theta$、否则给出 $z'$ 的\omterm{def:b2:expected-utility:lottery}{彩票}，其期望值为 $\theta z + (1-\theta) z'$，因此\omterm{def:b2:expected-utility:risk-aversion}{风险
+厌恶}意味着 $u(\theta z + (1-\theta) z') \ge \theta u(z) + (1-\theta) u(z')$：这即
+凹性的定义。仿射情形则两个不等式同时应用。
+\end{proof}
+
+\begin{definition}[确定性等价]\label{def:b2:expected-utility:certainty-equivalent}
+随机数额的\emph{确定性等价}\index{确定性等价} $c(\tilde z)$ 为
+与之具有相同期望效用的确定数额：$u(c(\tilde z)) = \mathbb{E}[u(\tilde z)]$。
+\end{definition}
+
+当 $u$ 连续且递增时，\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}存在且唯一（由介值定理，它
+位于最小与最大奖励之间），并且当 $u$ 被替换为
+$\kappa_0 + \kappa_1 u$ 时保持不变：它以货币计量，而非以效用单位计量。
+
+\begin{definition}[风险溢价]\label{def:b2:expected-utility:risk-premium}
+随机数额的\emph{风险溢价}\index{风险溢价}为 $\rho(\tilde z) = \mathbb{E}[\tilde z]
+- c(\tilde z)$：此人为用一笔确定的
+支付替换\omterm{def:b2:expected-utility:lottery}{彩票}所愿放弃的期望值数额。
+\end{definition}
+
+\begin{proposition}[风险溢价与态度]\label{prop:b2:expected-utility:premium-sign}
+此人为\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}，当且仅当她所拥有的每个\omterm{def:b2:expected-utility:risk-premium}{风险溢价}均非负，且
+为风险中性，当且仅当每个\omterm{def:b2:expected-utility:risk-premium}{风险溢价}均为零。
+\end{proposition}
+
+\begin{proof}
+$u$ 递增，故 $c(\tilde z) \le \mathbb{E}[\tilde z] \iff u(c(\tilde z)) \le
+u(\mathbb{E}[\tilde z]) \iff \mathbb{E}[u(\tilde z)] \le u(\mathbb{E}[\tilde z])$.
+\end{proof}
+
+\begin{example}[平方根效用]\label{ex:b2:expected-utility:sqrt}
+设 $u(z) = \sqrt z$，又设 $\tilde z$ 以各 $\tfrac12$ 的概率取 \num{36} 或 \num{196}。
+其期望值为 $116$；期望效用为 $\tfrac12(6 + 14) = 10$；\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}为
+$c = 10^2 = 100$；\omterm{def:b2:expected-utility:risk-premium}{风险溢价}为 $116 - 100 = 16$。
+下图画出了这一情形：期望效用位于弦上、曲线之下，
+而\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}则由曲线达到该高度处读出。
+\end{example}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.46\linewidth, xmin=0, xmax=225, ymin=0,
+    ymax=16, xlabel={金额 $z$}, ylabel={$u(z) = \sqrt{z}$}, grid=none,
+    xtick={36,100,116,196}, ytick={6,10,14}, axis lines=left]
+  \addplot[curve, domain=0:225, samples=120] {sqrt(x)};
+  \draw[omThm, thick] (axis cs:36,6) -- (axis cs:196,14);
+  \draw[guide] (axis cs:36,0) -- (axis cs:36,6);
+  \draw[guide] (axis cs:196,0) -- (axis cs:196,14);
+  \draw[guide] (axis cs:116,0) -- (axis cs:116,{sqrt(116)});
+  \draw[guide] (axis cs:0,10) -- (axis cs:116,10);
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,10);
+  \node[eqpoint] at (axis cs:116,10) {};
+  \node[eqpoint] at (axis cs:100,10) {};
+  \node[eqpoint] at (axis cs:116,{sqrt(116)}) {};
+  \draw[omDef, very thick, <->] (axis cs:100,2.2) -- node[above, font=\footnotesize]{$\rho = 16$}
+    (axis cs:116,2.2);
+  \node[font=\footnotesize, anchor=north west] at (axis cs:118,9.8) {$\mathbb{E}[u] = 10$};
+  \node[font=\footnotesize, anchor=south east] at (axis cs:114,{sqrt(116)+0.2})
+    {$u(\mathbb{E}[\tilde z])$};
+\end{axis}
+\end{tikzpicture}
+
+{\small 货币的凹效用。\omterm{def:b2:expected-utility:lottery}{彩票}支付 \num{36} 或 \num{196}；其期望效用 $10$，
+位于均值 $116$ 上方的弦上。曲线达到 $10$ 的点为 $z = 100$，即\omterm{def:b2:expected-utility:certainty-equivalent}{确定性
+等价}，因此\omterm{def:b2:expected-utility:risk-premium}{风险溢价}为 $116 - 100 = 16$。}
+\end{omfigure}
+
+某些\omterm{def:b2:expected-utility:lottery}{彩票}会被每一个偏好多钱胜于少钱的人排序，
+无论其对风险持何种态度。
+
+\begin{definition}[一阶随机占优]\label{def:b2:expected-utility:fosd}
+设 $F_\ell(z) = \sum_{i : z_i \le z} \ell_i$ 为\omterm{def:b2:expected-utility:lottery}{彩票} $\ell$ 关于
+金额的分布函数。$\ell$ 具有\emph{一阶随机占优}\index{一阶随机占优}
+于 $\ell'$（亦即 $\ell'$ 被一阶随机占优），若 $F_\ell(z) \le F_{\ell'}(z)$ 对每个
+$z$ 成立：对任一金额，$\ell$ 支付该金额或更少的可能性不超过 $\ell'$。
+\end{definition}
+
+\begin{proposition}[占优与递增效用]\label{prop:b2:expected-utility:fosd}
+$\ell$ \omterm{def:b2:expected-utility:fosd}{一阶随机占优}于 $\ell'$，当且仅当 $\sum_i \ell_i u(z_i) \ge \sum_i \ell'_i u(z_i)$
+对每个递增函数 $u$ 成立。
+\end{proposition}
+
+\begin{proof}
+将两个\omterm{def:b2:expected-utility:lottery}{彩票}置于相同的奖金 $z_1 < \dots < z_n$ 上，并记 $F, F'$ 为它们的分布
+函数。分部求和，并注意 $F(z_n) = F'(z_n) = 1$，
+\[
+\sum_i (\ell_i - \ell'_i)\,u(z_i) = \sum_{i=1}^{n-1} \bigl(F'(z_i) - F(z_i)\bigr)\bigl(u(z_{i+1}) -
+u(z_i)\bigr).
+\]
+若 $F \le F'$ 且 $u$ 递增，则每一项均 $\ge 0$。反之，递增函数 $u(z)
+= 1$（当 $z > z_k$ 时）、其余情形为 $0$，则 $\sum_i (\ell_i - \ell'_i)u(z_i) = F'(z_k) - F(z_k)$，
+于是必须 $\ge 0$，对每个 $k$ 均如此。
+\end{proof}
+
+在阿莱配对中两个选项互不占优：$\ell^{A}$ 比 $\ell^{B}$ 更可能
+支付 $0$（$F_A(0) = 0.01 > 0 = F_B(0)$），但支付 \num{2400} 或更少的可能性较小（$0.67 < 1$）。
+风险态度的理论正是在占优无法作出判断之处才有必要。
+
+\section{风险厌恶的度量}\label{sec:b2:expected-utility:arrow-pratt}
+
+凹性只说明一个人是否\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}，并不说明程度有多大。曲率 $u''$ 并不是
+一种度量，因为当 $u$ 乘以常数时它会随之改变。除以 $u'$ 即可消去尺度。
+
+\begin{definition}[绝对风险厌恶系数]\label{def:b2:expected-utility:ara}
+对二阶可微的递增 $u$，
+在财富 $z$ 处的\emph{绝对风险厌恶系数}\index{绝对风险厌恶系数}为 $\mathcal{A}(z) =
+-u''(z)/u'(z)$，以每单位货币计量。
+\end{definition}
+
+\begin{definition}[相对风险厌恶系数]\label{def:b2:expected-utility:rra}
+\emph{相对风险厌恶系数}\index{相对风险厌恶系数}为
+$\mathcal{R}(z) = z\,\mathcal{A}(z) = -z\,u''(z)/u'(z)$，一个纯数。
+\end{definition}
+
+两者在 $u \mapsto \kappa_0 + \kappa_1 u$ 下保持不变，
+这正是基于\cref{prop:b2:expected-utility:affine}所构造的度量必须具有的性质。下一结论说明它们度量的是什么。
+
+\begin{proposition}[小风险近似]\label{prop:b2:expected-utility:small-risk}
+设财富为 $z$ 的人面对一个小风险 $\tilde\varepsilon$，
+其均值为 $0$、方差为 $\sigma^2$。在风险大小的二阶近似下，其\omterm{def:b2:expected-utility:risk-premium}{风险溢价}为
+\[
+\rho \approx \tfrac12\,\mathcal{A}(z)\,\sigma^2 .
+\]
+若风险与财富成比例，即 $z(1 + \tilde\varepsilon)$，则\omterm{def:b2:expected-utility:risk-premium}{风险溢价}占财富的份额为
+$\rho/z \approx \tfrac12\,\mathcal{R}(z)\,\sigma^2$。
+\end{proposition}
+
+\begin{proof}
+\omterm{def:b2:expected-utility:risk-premium}{风险溢价}满足 $u(z - \rho) = \mathbb{E}[u(z + \tilde\varepsilon)]$。左边
+关于 $\rho$ 取一阶近似：$u(z - \rho) \approx u(z) - \rho\,u'(z)$。右边取二阶近似，
+$\mathbb{E}[u(z + \tilde\varepsilon)] \approx u(z) + \mathbb{E}[\tilde\varepsilon]\,u'(z) +
+\tfrac12\mathbb{E}[\tilde\varepsilon^2]\,u''(z) = u(z) + \tfrac12\sigma^2 u''(z)$。令二者相等，得 $\rho
+\approx -\tfrac12\sigma^2 u''(z)/u'(z)$。（\omterm{def:b2:expected-utility:risk-premium}{风险溢价}与 $\sigma^2$ 同阶，因此
+左边略去的项 $\rho^2 u''$ 为更高阶的）。对于与财富成比例的风险，其方差为
+$z^2\sigma^2$，故 $\rho \approx \tfrac12\mathcal{A}(z) z^2\sigma^2$，且 $\rho/z \approx
+\tfrac12\mathcal{R}(z)\sigma^2$。
+\end{proof}
+
+\omterm{def:b2:expected-utility:risk-premium}{风险溢价}与方差成正比，而非与标准差成正比。二阶可导的效用函数
+因此对极小的风险近似为风险中性：减半风险，溢价
+缩小为原来的四分之一。这称为二阶\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}，它在最后一节中
+再次出现。
+
+两类效用函数族各自保持其中一个系数不变。
+
+\begin{definition}[绝对风险厌恶不变]\label{def:b2:expected-utility:cara}
+货币效用表现出\emph{绝对风险厌恶不变}\index{绝对风险厌恶不变}
+（CARA），系数为 $a > 0$，若 $u(z) = -e^{-az}/a$；则 $\mathcal{A}(z) = a$，对每个 $z$ 均如此。
+\end{definition}
+
+\begin{definition}[相对风险厌恶不变]\label{def:b2:expected-utility:crra}
+货币效用表现出\emph{相对风险厌恶不变}\index{相对风险厌恶不变}
+（CRRA），系数为 $\gamma > 0$，若
+\[
+u(z) = \frac{z^{1-\gamma}}{1-\gamma} \quad (\gamma \ne 1), \qquad u(z) = \ln z \quad (\gamma = 1),
+\]
+其中 $z > 0$；则 $\mathcal{R}(z) = \gamma$，且 $\mathcal{A}(z) = \gamma / z$。
+\end{definition}
+
+对数是一种极限情形：$(z^{1-\gamma} - 1)/(1-\gamma)$ 与 CRRA 效用
+仅相差一个常数和一个因子，其极限为 $\ln z$（$\gamma \to 1$）。对于 $\gamma > 1$，效用
+为负，并以 $0$ 为上界，这一事实在下文中很重要。
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.7\linewidth, height=0.46\linewidth, xmin=0.2, xmax=3, ymin=-3,
+    ymax=2.2, xlabel={财富 $z$（以参照财富为单位）}, ylabel={$u(z)$}, grid=none,
+    legend pos=south east]
+  \addplot[omDef, thick, domain=0.2:3, samples=80] {(x^0.5 - 1)/0.5};
+  \addplot[omThm, thick, domain=0.2:3, samples=80] {ln(x)};
+  \addplot[omMeth, thick, domain=0.2:3, samples=80] {(x^(-1) - 1)/(-1)};
+  \addplot[omProp, thick, domain=0.2:3, samples=80] {(x^(-4) - 1)/(-4)};
+  \legend{$\gamma = 0.5$, $\gamma = 1$, $\gamma = 2$, $\gamma = 5$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:expected-utility:crra}{相对风险厌恶不变}，$u(z) = (z^{1-\gamma} - 1)/(1-\gamma)$，经缩放使每条曲线都
+通过 $(1, 0)$，且斜率为 $1$。$\gamma$ 越大，边际效用下降越快，
+参照财富之上的曲线也越平坦。}
+\end{omfigure}
+
+\begin{proposition}[保持不变的量]\label{prop:b2:expected-utility:cara-crra}
+\begin{enumerate}
+  \item 在 CARA 下，附加风险 $\tilde\varepsilon$ 的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}与财富无关：
+        $c(z + \tilde\varepsilon) = z + c(\tilde\varepsilon)$，精确成立。
+  \item 在 CRRA 下，成比例风险的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}与财富成正比：$c(z(1 +
+        \tilde\varepsilon)) = z\,c(1 + \tilde\varepsilon)$，精确成立。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) $u(z + x) = -e^{-az}e^{-ax}/a = e^{-az}u(x)$：加上 $z$ 相当于把每个效用乘以同一个
+正数，这不改变排序，因此与 $z + \tilde\varepsilon$ 对应的确定金额
+为 $z$ 加上与 $\tilde\varepsilon$ 对应的那一个。(2) 当 $\gamma \ne 1$ 时，$u(zx) = z^{1-\gamma}u(x)$；
+当 $\gamma = 1$ 时，$\ln(zx) = \ln z + \ln x$。无论哪种情形，财富乘以 $z$ 都是对 $u$ 的一个递增仿射
+变换，排序保持不变。
+\end{proof}
+
+\begin{example}[财富增加时的风险溢价]\label{ex:b2:expected-utility:wealth}
+设某人面临一场 50--50 的盈利或亏损，金额为 \usd{5000}。取 CRRA $\gamma = 2$，$u(z) = -1/z$，并有
+\[
+\mathbb{E}[u] = -\tfrac12\Bigl(\frac{1}{z - h} + \frac{1}{z + h}\Bigr) = -\frac{z}{z^2 - h^2}, \qquad
+c = \frac{z^2 - h^2}{z}, \qquad \rho = \frac{h^2}{z},
+\]
+其中 $h = \num{5000}$：财富为 \usd{20000} 时，\omterm{def:b2:expected-utility:risk-premium}{风险溢价}为 \usd{1250}；财富为 \usd{50000} 时为 \usd{500}。取 CARA 且 $a =
+\num{0.0001}$ 每美元（即 CRRA $\gamma = 2$ 在 \usd{20000} 时的绝对\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}），$\rho = \ln\cosh(ah)/a = \ln\cosh(0.5)/\num{0.0001} \approx \usd{1201}$，在每一财富水平下都相同
+（\cref{exo:b2:expected-utility:8} 推导了该公式）。
+下图同时画出了两者。在 CARA 下，拥有 \usd{1000000} 的家庭与
+拥有 \usd{15000} 的家庭为摆脱同一风险所付的溢价相同；周末问题第四部分将这
+两类效用函数族之间的差异转化为一项检验。
+\end{example}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, width=0.7\linewidth, height=0.44\linewidth, xmin=10000, xmax=60000, ymin=0,
+    ymax=2600, xlabel={财富 $z$（美元）}, ylabel={风险溢价 $\rho$（美元）}, grid=none,
+    legend pos=north east, xtick={10000,20000,30000,40000,50000,60000}]
+  \addplot[omDef, thick, domain=10000:60000, samples=100] {25e6/x};
+  \addplot[omThm, thick, dashed, domain=10000:60000, samples=2] {ln(cosh(0.5))/0.0001};
+  \legend{CRRA $\gamma = 2$, CARA $a = \num{0.0001}$}
+  \draw[guide] (axis cs:20000,0) -- (axis cs:20000,1250);
+\end{axis}
+\end{tikzpicture}
+
+{\small 金额为 \usd{5000} 的 50--50 盈利或亏损的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。在 CRRA $\gamma = 2$ 下，其为 $h^2/z$，
+且随财富上升而下降；在 CARA 下，它在每一财富水平下都相同。两种效用在
+\usd{20000} 处绝对\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}相同（虚线所示），两者的溢价在该点几乎一致。}
+\end{omfigure}
+
+这些系数还可用于比较两个人。
+
+\begin{proposition}[风险厌恶的比较（普拉特）]\label{prop:b2:expected-utility:pratt}
+设 $u$ 与 $v$ 为二阶可导的递增货币效用函数。以下三条等价：
+\begin{enumerate}
+  \item $\mathcal{A}_u(z) \ge \mathcal{A}_v(z)$，对每个 $z$；
+  \item $u = \varphi \circ v$，其中 $\varphi$ 为递增凹函数；
+  \item 对每一财富水平与每一风险，$u$ 下的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}都不小于 $v$ 下的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1)$\iff$(2)。由于 $v$ 递增，$\varphi = u \circ v^{-1}$ 存在，递增且
+二阶可导，并有 $u = \varphi(v)$。两次求导，$u' = \varphi'(v)v'$ 与 $u'' =
+\varphi''(v)v'^2 + \varphi'(v)v''$，从而
+\[
+\mathcal{A}_u = -\frac{u''}{u'} = \mathcal{A}_v - \frac{\varphi''(v)}{\varphi'(v)}\,v' ,
+\]
+于是 $\mathcal{A}_u \ge \mathcal{A}_v$ 处处成立，当且仅当 $\varphi'' \le 0$。(2)$\Rightarrow$(3)。
+由詹森不等式，$u(c_u) = \mathbb{E}[\varphi(v(\tilde z))] \le \varphi(\mathbb{E}[v(\tilde z)]) =
+\varphi(v(c_v)) = u(c_v)$，故 $c_u \le c_v$，且 $\rho_u \ge \rho_v$。(3)$\Rightarrow$(1)。对小风险应用 (3)：
+由\cref{prop:b2:expected-utility:small-risk}，$\tfrac12\mathcal{A}_u(z)\sigma^2 \ge
+\tfrac12\mathcal{A}_v(z)\sigma^2$（忽略高阶项），令 $\sigma \to 0$ 即得 (1)。
+\end{proof}
+
+\section{哪些地方检验了模型，哪些地方失效}\label{sec:b2:expected-utility:tests}
+
+\begin{model}{期望效用}
+\assumes 个人依据一种完备、可传递且连续、并满足独立性的偏好对\omterm{def:b2:expected-utility:lottery}{彩票}排序，
+并且只关心最终结果上的简化\omterm{def:b2:expected-utility:lottery}{彩票}。
+\predicts 选择在概率上是线性的：三角形中为平行的直线型无差异线；
+阿莱悖论的两个问题中选择相同；\omterm{def:b2:expected-utility:risk-premium}{风险溢价}随方差缩小，适用于
+小风险；保险按期望成本出售时，人们会选择完全投保。
+\tested 在实验室中的赌博选择里，多数受访者在阿莱悖论中违背了它
+（Kahneman 与 Tversky 1979）；在家庭与洪水保险中，免赔额的选择意味着高得不合情理的
+\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}（Sydnor 2010；Collier et al.\ 2018）。
+\breaks 接近确定时（阿莱悖论中的确定性效应），以及小额赌注：为解释这些选择所需的
+曲率，会在较大赌注上导致荒谬的选择。
+\end{model}
+
+\subsection{阿莱悖论}
+
+\begin{proposition}[共同结果]\label{prop:b2:expected-utility:common-consequence}
+在期望效用下，$\ell^{A} \succ \ell^{B}$ 当且仅当 $\ell^{C} \succ \ell^{D}$，
+\omterm{def:b2:expected-utility:lottery}{彩票}见\cref{ex:b2:expected-utility:allais-lotteries}。
+\end{proposition}
+
+\begin{proof}
+直接计算：$U(\ell^{A}) - U(\ell^{B}) = 0.01\,u(0) + 0.66\,u(\num{2400}) + 0.33\,u(\num{2500}) -
+u(\num{2400}) = 0.01\,u(0) - 0.34\,u(\num{2400}) + 0.33\,u(\num{2500})$，而 $U(\ell^{C}) - U(\ell^{D})
+= 0.67\,u(0) + 0.33\,u(\num{2500}) - 0.66\,u(0) - 0.34\,u(\num{2400})$ 为同一个数。或者
+由独立性：两对都是将 $\ell^{*}$ 与 $\delta_2$ 以权重 $0.34$ 混合。
+\end{proof}
+
+\begin{proposition}[共同比率]\label{prop:b2:expected-utility:common-ratio}
+设 $\ell^{A'}$ 以概率 $0.8$ 支付 \num{4000}，$\ell^{B'}$ 确定支付 \num{3000}，
+$\ell^{C'}$ 以概率 $0.2$ 支付 \num{4000}，$\ell^{D'}$ 以概率
+$0.25$ 支付 \num{3000}（其余情况无所得）。在期望效用下，$\ell^{A'} \succ \ell^{B'} \iff \ell^{C'} \succ
+\ell^{D'}$。
+\end{proposition}
+
+\begin{proof}
+$\ell^{C'} = 0.25\,\ell^{A'} + 0.75\,\delta_0$，$\ell^{D'} = 0.25\,\ell^{B'} + 0.75\,\delta_0$，其中
+$\delta_0$ 表示一无所得；取 $\theta = 0.25$ 应用独立性即可。
+\end{proof}
+
+\begin{record}[阿莱悖论]
+这些配对是阿莱（1953）提出的反例的变体。Kahneman 与 Tversky（1979）
+用中等奖金对其进行了提问。在共同结果配对中（问题 1 和问题 2，72 名受访者），
+82\% 的人选择了 $\ell^{B}$，即确定的 \num{2400}，83\% 的人选择了 $\ell^{C}$。
+% ledger: b2:kt1979-p1, b2:kt1979-p2
+在共同比率配对中（问题 3 和问题 4，95 名受访者），80\% 的人选择了确定的 \num{3000}，
+65\% 的人选择了概率为 $0.2$ 的 \num{4000}。
+% ledger: b2:kt1979-p3, b2:kt1979-p4
+多数人的两种选择模式均与\cref{prop:b2:expected-utility:common-consequence}和
+\cref{prop:b2:expected-utility:common-ratio}相矛盾。记录表明：人们对从
+概率 $0.99$ 到确定性的跨越，远比从 $0.33$ 到 $0.34$ 的跨越更受重视；线性于概率的理论
+则给予两个 $0.01$ 的跨越相同的权重。Kahneman 与 Tversky 将此称为确定性效应。
+这些选择是假设性的，作者讨论了这一局限：该方法
+假定人们知道自己会如何选择。
+\end{record}
+
+在三角形中，多数人的选择表明：经过 $\ell^{B}$ 的无差异线比
+从 $\ell^{B}$ 到 $\ell^{A}$ 的线段更陡（斜率为 $33$），而经过 $\ell^{D}$ 的直线比
+与之平行的、从 $\ell^{D}$ 到 $\ell^{C}$ 的线段更平缓。在三角形左侧比右侧更陡的无差异曲线
+被称为\emph{扇形展开}；\cref{exo:b2:expected-utility:11}对此作了几何推导。
+第~\ref{ch:b2:behavioural-evidence}~章讨论为拟合这一模式而建立的模型
+及其自身的检验。
+
+\subsection{小额赌注}
+
+拒绝一次输 \usd{100} 或赢 \usd{110} 的掷硬币赌局？许多人会这样做，这看似只是轻微的
+谨慎。期望效用则把它变成了一个强有力的结论。
+
+\begin{proposition}[校准界]\label{prop:b2:expected-utility:calibration}
+设 $u$ 为递增、凹且可微的函数。若某人在每个财富水平上都拒绝输
+\usd{100} 或赢 \usd{110} 的五五开赌局，则对任意 $z$，
+\[
+u'(z + 210) \le \tfrac{10}{11}\,u'(z), \qquad\text{从而}\qquad u'(z + 210k) \le
+\bigl(\tfrac{10}{11}\bigr)^{k} u'(z) \quad (k = 1, 2, \dots),
+\]
+并且她拒绝每一个输 \usd{2400} 的五五开赌局，无论赢得多少。
+\end{proposition}
+
+\begin{proof}
+在财富为 $x$ 时拒绝该赌局意味着 $\tfrac12 u(x - 100) + \tfrac12 u(x + 110) \le u(x)$，
+即 $u(x + 110) - u(x) \le u(x) - u(x - 100)$。由凹性，弦的斜率位于两端
+导数之间：$u(x + 110) - u(x) \ge 110\,u'(x + 110)$，且 $u(x) - u(x - 100) \le
+100\,u'(x - 100)$。于是 $110\,u'(x + 110) \le 100\,u'(x - 100)$；令 $x = z + 100$。
+第二个不等式通过迭代得到。对于赢得的 $G$，将 $[z, z + G]$ 切分为长度为 $210$ 的小段；第 $k$
+段上（$k = 0, 1, \dots$）斜率至多为 $u'(z + 210k)$，因此
+\[
+u(z + G) - u(z) \le \sum_{k \ge 0} 210\,\bigl(\tfrac{10}{11}\bigr)^{k} u'(z) = 210 \times 11\,u'(z) =
+\num{2310}\,u'(z).
+\]
+对于输的情形，凹性给出 $u(z) - u(z - \num{2400}) \ge \num{2400}\,u'(z)$。于是 $\tfrac12 u(z -
+\num{2400}) + \tfrac12 u(z + G) - u(z) \le \tfrac12(\num{2310} - \num{2400})\,u'(z) < 0$。
+\end{proof}
+
+该界表明：每增加 \usd{210} 的财富，一美元的边际价值至少下降
+十分之一。在 \usd{21000}（$k = 100$）范围内，该系数为 $(10/11)^{100} \approx \num{7.3e-5}$：较高财富水平上的一美元，
+% code: exercises/solutions.py ex_calibration
+其价值还不到较低财富水平上一美元的一万三千分之一。没有人的货币边际效用
+在 \usd{21000} 的范围内会这样变化。Rabin（2000）的校准结果
+以同样方式加强了该界；其结论是：在期望效用下，
+对小额赌博的厌恶不可能来自财富效用的曲率。
+% ledger: b2:rabin2000
+
+\begin{example}[所需的曲率]\label{ex:b2:expected-utility:rabin-gamma}
+采用 CRRA 效用、财富为 \usd{100000} 时，使 \usd{100}/\usd{110}
+赌局恰好无差异的系数为 $\gamma \approx 91$（小风险近似中，平均收益 $5$ 与 $\tfrac12
+\tfrac{\gamma}{z}\,105^2$ 相比较，同样得到 $91$）。这样的人会拒绝一次输
+% code: exercises/solutions.py ex_rabin_gamma
+\usd{769} 的五五开赌局，无论其赢得多少：当 $\gamma > 1$ 时，效用的上界为 $0$，因此她一旦
+满足 $\tfrac12 u(z - L) < u(z)$ 即拒绝，也就是 $L > z\bigl(1 - 2^{-1/(\gamma - 1)}\bigr)$。若改取
+$\gamma = 2$，同样财富下掷硬币赌局的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}约为 $\tfrac12 \times
+(2/\num{100000}) \times 105^2 \approx \usd{0.11}$，远低于其平均收益 \usd{5}：她会接受它。
+\end{example}
+
+\begin{measure}[从保险免赔额读出风险厌恶]
+免赔额是理赔中由家庭自己承担的部分。免赔额越低，
+保费越高。设家庭额外支付保费 $\nu$，以将免赔额从 $d_h$ 降至
+$d_\ell$，且其在一年内提出理赔的概率为 $\mu$。期望节省为 $\mu(d_h -
+d_\ell)$，比率 $\nu / (\mu(d_h - d_\ell))$ 为附加费率，即每一美元期望
+节省的成本。在 CARA 下，家庭的选择界定了 $a$：仅当
+\[
+e^{a\,\nu}\bigl(1 - \mu + \mu e^{a d_\ell}\bigr) \le 1 - \mu + \mu e^{a d_h} ,
+\]
+家庭选择了低免赔额，该不等式给出 $a$ 的一个下界，并在财富水平确定后
+给出\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}。理赔率取自保险公司对类似住房的记录。Sydnor（2010）利用
+一家美国大型住房保险公司的记录发现，多数客户在保费远高于
+期望价值的情况下仍选择低免赔额，标准的\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}模型只能在大得不合情理的
+系数下才能拟合。
+% ledger: b2:sydnor2010
+Collier 等人（2018）研究了超过 \num{100000} 户美国家庭的洪水保险选择，其中超过 94\%
+% ledger: b2:cskm2018-households, b2:cskm2018-lowdeduct
+的家庭选择了六档免赔额中最低的两档之一，保费中位数为 2.7 倍的期望
+% ledger: b2:cskm2018-load
+理赔额，免赔额的选择隐含的\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}中位数为 108。
+% ledger: b2:cskm2018-rra
+\end{measure}
+
+两类证据指向同一结论。接近 $100$ 的系数可以解释低免赔额的选择或拒绝掷硬币，
+并预测对更大赌局的荒谬拒绝；系数为 $2$ 则预测
+掷硬币会被接受，且在附加费率为 $2.7$ 时不会购买低免赔额。一种关于期末财富的
+效用函数无法同时做到两者。能拟合小额赌注的替代模型（损失的权重大于收益、以参照点度量，
+且概率被非线性加权）及其证据
+在\cref{ch:b2:behavioural-evidence}中讨论。
+
+\begin{remark}[保留的部分]\label{rem:b2:expected-utility:kept}
+对于赌注占财富相当大份额的决策（住房或收成的保险、养老储蓄，
+投资组合的选择），中等系数的期望效用仍是
+接下来三章所用的模型，因为它给出可由数据检验的尖锐预测：完全
+保险（按公平价格）、绝对\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}递减时随财富增加而缩小的保费，
+以及随超额收益上升的组合份额。其预测失效之处，
+失效情况随模型一并记录。
+\end{remark}
+
+\section{练习}\label{sec:b2:expected-utility:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:1}
+阅读开篇图表。在每一对中，遵循期望效用的受访者要么两次都选较安全的选项，
+要么两次都选较冒险的选项。第一对中违背期望效用的受访者比例至少为多少？
+第二对中呢？为什么这只是一个下界？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:2}
+\omterm{def:b2:expected-utility:compound-lottery}{复合彩票}以各 $\tfrac12$ 的概率给出\omterm{def:b2:expected-utility:lottery}{彩票} $\ell$（以概率 $0.2$ 得 0，
+以概率 $0.8$ 得 \num{100}）或\omterm{def:b2:expected-utility:lottery}{彩票} $\ell'$（以概率 $0.6$ 得 0，以概率
+$0.4$ 得 \num{100}）。求简化\omterm{def:b2:expected-utility:lottery}{彩票}及其期望值。取 $u(z) = \sqrt z$，求其
+期望效用与\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:3}
+取 $u(z) = \ln z$，某\omterm{def:b2:expected-utility:lottery}{彩票}以各 $\tfrac12$ 的概率支付 \num{50} 或 \num{200}。求其
+期望值、\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}与\omterm{def:b2:expected-utility:risk-premium}{风险溢价}，并将溢价与小风险
+近似（在均值处）相比较。
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:expected-utility:4}
+求 $\mathcal{A}(z)$ 与 $\mathcal{R}(z)$，分别对应效用函数 $u(z) = -e^{-0.002z}$、$\sqrt z$、$\ln z$ 与 $-1/z$，
+并求其在 $z = \num{1000}$ 处的值。哪些是 CARA，哪些是 CRRA？哪一个
+的绝对\omterm{def:b2:expected-utility:risk-aversion}{风险厌恶}随财富增加而下降？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:5}
+在第 1 题与第 2 题中，将 $u(0) = 0$ 与 $u(\num{2400}) = 1$ 归一化（为什么允许这样做？）。求
+$u(\num{2500})$ 的取值集合，使期望效用最大化者在第 1 题中选择 $\ell^{B}$；
+以及使她在第 2 题中选择 $\ell^{C}$ 的取值集合。对第 3 题与第 4 题做同样的计算，取 $u(0)
+= 0$，$u(\num{4000}) = 1$。哪一对观察到的选择会在单个
+受访者身上证伪期望效用？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:6}
+\omterm{def:b2:expected-utility:lottery}{彩票} $\ell$ 支付 0、\num{50} 或 \num{100}，概率分别为 $0.2$、$0.3$、$0.5$；$\ell'$ 支付
+这些金额，概率分别为 $0.3$、$0.3$、$0.4$；$\ell''$ 的概率分别为 $0.1$、$0.6$、$0.3$。在
+这些\omterm{def:b2:expected-utility:lottery}{彩票}中，哪一个\omterm{def:b2:expected-utility:fosd}{一阶随机占优}于哪一个？对每一对不能排序的\omterm{def:b2:expected-utility:lottery}{彩票}，
+求一个递增效用函数，使其分别偏好其中每一个\omterm{def:b2:expected-utility:lottery}{彩票}（可试 $u(z) = z$ 与 $u(z) = \sqrt z$）。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:7}
+一户家庭具有 CRRA 效用、$\gamma = 3$，财富为 \usd{50000}，面临一项 50--50 的收益或损失，
+金额为 \usd{5000}。先用小风险近似预测其\omterm{def:b2:expected-utility:risk-premium}{风险溢价}，再精确计算。若其财富翻倍，
+\omterm{def:b2:expected-utility:risk-premium}{风险溢价}大约变化多少？为什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:8}
+证明：在系数为 $a$ 的 CARA 下，幅度为 $h$ 的 50--50 收益或损失的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}
+为 $\ln\cosh(ah)/a$，且与财富水平无关。取 $a = \num{0.0005}$ 每美元、$h = \usd{1000}$，
+求其值，并与小风险近似进行比较。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:expected-utility:9}
+一户家庭每年支付 \usd{54}，以将其住房保险免赔额从 \usd{2000} 降至 \usd{1000}；
+其一年内提出理赔的概率为 $0.02$。求期望节省与附加费率，并将
+附加费率与测量框中的中位数相比较。利用框中的不等式，求最小的 CARA
+系数，使其能解释该选择，并求财富为
+\usd{200000} 时的\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数}。其数量级是否与框中所示相同？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:10}
+推广\cref{prop:b2:expected-utility:calibration}：一个人的效用函数 $u$ 递增、凹且
+可微，在每一财富水平下都拒绝亏损 $l$ 或赢得 $g$ 的 50--50 赌局，其中 $0
+< l < g$。证明 $u'(z + l + g) \le (l/g)\,u'(z)$，并证明她拒绝每一个
+亏损超过 $(l + g)\,g/(g - l)$ 的 50--50 赌局，无论其赢得多少。验证界 \num{2310}，取 $l = 100$、$g =
+110$。并说明何种观察能够表明，一个人对小赌局的厌恶
+并不来自财富效用函数的曲率。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:11}
+在奖金为 $z_1 < z_2 < z_3$ 的概率三角形中，设效用为 $u = \varphi
+\circ v$，$\varphi$ 递增且凹，则其无差异线至少与
+效用为 $v$ 的人的一样陡峭。证明问题 1 与问题 2 中最常见的选择要求，一条经过 $\ell^{B}$ 的无差异线
+比 $33$ 更陡，另一条经过 $\ell^{D}$ 的则比 $33$ 更平缓。怎样的选择模式，
+在三角形内放置的许多对\omterm{def:b2:expected-utility:lottery}{彩票}上，能表明无差异线
+呈扇形展开而非彼此平行？
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:expected-utility:12}
+在一张十行的表中，受访者每一行都要在较安全的\omterm{def:b2:expected-utility:lottery}{彩票}（\dal{20}
+或 \dal{16}）与较冒险的\omterm{def:b2:expected-utility:lottery}{彩票}（\dal{38} 或 \dal{1}）之间作出选择；第 $k$ 行中，两种\omterm{def:b2:expected-utility:lottery}{彩票}各自较好的奖金
+以概率 $k/10$ 出现。证明：任何效用递增的期望效用最大化者，至
+多切换一次，且只能由较安全的\omterm{def:b2:expected-utility:lottery}{彩票}转向较冒险的\omterm{def:b2:expected-utility:lottery}{彩票}，随 $k$ 上升。一位受访者
+在第 1 至 6 行选择较安全的\omterm{def:b2:expected-utility:lottery}{彩票}，第 7 至 10 行选择较冒险的\omterm{def:b2:expected-utility:lottery}{彩票}。若奖金的效用为\omterm{def:b2:expected-utility:crra}{相对风险厌恶不变}，则
+与她的选择相容的 $\gamma$ 取值区间为何（用数值方法求解）？一位受访者
+在两种\omterm{def:b2:expected-utility:lottery}{彩票}间来回切换，这又说明了什么？
+\end{exercise}
+
+\section{问题：Brenland 一位谷物农户的收成}\label{sec:b2:expected-utility:problem}
+
+\begin{problem}[{周末问题——虚构经济体 Brenland 中一位农户，其收入取决于
+降雨：将收成视为彩票、种子的选择、干旱保险的报价，以及她的储蓄
+变动的影响}]
+\label{pb:b2:expected-utility:1}
+农户在丰收后的收入为 \dal{60000}，丰收的概率为 $0.7$，而
+在干旱后的收入为 \dal{20000}，干旱的概率为 $0.3$。她没有其他收入，并以最大化
+的期望效用 $\mathbb{E}[\ln \tilde z]$，$\tilde z$ 为其收入。金额以 dalen 计，四舍五入
+到最近的 dalen。
+
+\medskip
+\noindent\textbf{第一部分——作为\omterm{def:b2:expected-utility:lottery}{彩票}的收成。}
+\begin{enumerate}
+  \item 求她收入的均值与标准差。
+  \item 求她的期望效用。
+  \item 求这一收成的\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}。
+  \item 求其\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。
+  \item 计算均值处\omterm{def:b2:expected-utility:risk-premium}{风险溢价}的小风险近似值。为何它偏差如此之大？
+  \item 一位收成相同的邻居，其效用 $u(z) = \sqrt z$。求他的\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}与\omterm{def:b2:expected-utility:risk-premium}{风险
+        溢价}，并用\cref{prop:b2:expected-utility:pratt}解释二者的排序。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——选择种子。}
+农户通常使用的种子即上文所述的那一种（记为 T）。更耐旱的种子 S 在丰收年
+产出 \dal{55000}，干旱年产出 \dal{30000}。
+\begin{enumerate}[resume]
+  \item 求种子 S 下的平均收入。风险中性的农户会选择哪一种种子？
+  \item 两种种子中是否有一种\omterm{def:b2:expected-utility:fosd}{一阶随机占优}于另一种？
+  \item 求她在种子 S 下的期望效用与\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}，并说明她会选择哪一种种子。
+  \item 对于哪个\omterm{def:b2:expected-utility:rra}{相对风险厌恶系数} $\gamma$，农户对 S 与 T 无差异（用数值
+        方法求解）？更厌恶风险的农户会选择哪一种种子？
+  \item 种子 V 在丰收与干旱时分别产出 \dal{61000} 和 \dal{20000}。无需计算，对每一位
+        偏好更多收入而非更少收入的农户，给出 V 与 T 的排序。
+  \item 她将一半土地种植 T，另一半种植 S。求她在各状态下的收入、期望
+        效用与\omterm{def:b2:expected-utility:certainty-equivalent}{确定性等价}，并与全部种植 S 的情形相比较，说明其原因。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——干旱保险的报价。}
+她种植 T。保险公司提出，在干旱年支付 \dal{40000}，条件是每年缴纳保费。
+\begin{enumerate}[resume]
+  \item 求等于赔付期望值的保费（公平保费）及她在各状态下的收入，
+        即她按该保费投保时的收入，并判断她是否投保。
+  \item 求她为此保险愿意支付的最高保费。
+  \item 附加费率为保费除以赔付期望值再减一。求她愿意接受的
+        最高附加费率。
+  \item 保险公司现在出售任意数量的保额 $\chi$（干旱时支付的 dalen 数），
+        每 dalen 保额的价格为 $\psi$。写出她在各状态下的收入，并证明她的最优保额为 $\chi^{*} =
+        (\num{18000} - \num{32000}\,\psi)/(\psi (1-\psi))$，只要其值介于 $0$ 与 \num{40000} 之间。
+  \item 求 $\chi^{*}$ 在公平价格 $\psi  = 0.3$ 下的值，并解释结果。
+  \item 求附加费率为 20\% 时的 $\chi^{*}$（$\psi  = 0.36$）。
+  \item 价格高于何值时她完全不购买保险？以附加费率表示，并解释
+        它为何高于第 15 题的答案。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——储蓄，以及一项检验。}
+\begin{enumerate}[resume]
+  \item 第二位农户的效用为\omterm{def:b2:expected-utility:cara}{绝对风险厌恶不变}，其系数 $a$ 使她对
+        收成的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}与第一位农户相同。数值求出 $a$，并将其与 $\mathcal{A}$
+        （即 $\ln z$ 在平均收入处的值）相比较。
+  \item 两位农户现在都持有 \dal{30000} 的储蓄，两种状态下均可领取。求两人各自
+        收成的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}。
+  \item 对于第三部分中的保险，求两人各自所能接受的最高保费与最高
+        附加费率。
+  \item 保险公司以 30\% 的附加费率向有储蓄与无储蓄的农户提供保险。
+        两种模型各自预测谁会购买？何种投保率数据能够否定各自的模型？
+  \item 陈述结论：收成的\omterm{def:b2:expected-utility:risk-premium}{风险溢价}，以及农户针对完全干旱保险所能接受的
+        最高附加费率，分别为无储蓄与持有 \dal{30000} 储蓄两种情形。
+\end{enumerate}
+\end{problem}

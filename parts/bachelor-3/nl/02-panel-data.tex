@@ -1,0 +1,612 @@
+\chapter{Paneeldata}\label{ch:b3:panel-data}
+
+Rijkere landen stoten per persoon meer koolstofdioxide uit. Over 200 landen heen
+geldt dat een land waarvan het inkomen per persoon één logpunt hoger ligt, gemiddeld
+2.7 ton per persoon meer uitstoot. % figdata: co2_stats (between 2.71597)
+Volg daarentegen elk land in de tijd, dan krimpt de helling tot ongeveer één
+ton. % figdata: co2_stats (within 0.999459)
+Beide getallen komen uit dezelfde 6\,419 waarnemingen. Het eerste getal vergelijkt
+landen met elkaar; het tweede vergelijkt elk land met zichzelf in andere jaren.
+Ze verschillen omdat landen op veel vaste manieren van elkaar verschillen --- steenkool
+in de bodem, een koude winter, een stad die op de auto is gebouwd --- die samengaan
+met zowel hun inkomen als hun uitstoot. Een dataset die dezelfde eenheden in de tijd
+volgt, kan die vaste verschillen wegnemen zonder ze te meten. Dit hoofdstuk gaat over
+hoe dat gebeurt, tegen welke prijs, en wat de methode niet kan wegnemen.
+
+\begin{openingchart}{Koolstofdioxide-uitstoot per persoon tegen inkomen per
+persoon, 1990--2022, 200 landen. Links: tussen landen, elke stip het gemiddelde
+van een land over de jaren (bbp per persoon in constante dollars van 2015, logaritmische
+schaal). Rechts: binnen landen, elke stip het gemiddelde van een twintigste van de
+6\,419 landenjaren, na aftrek van het eigen gemiddelde van elk land. Lijnen:
+kleinstekwadratenschattingen. Palau, met 104 ton, ligt boven de schaal van het linkerpaneel.}% figdata: between (PLW 104.489)
+{Wereldbank, World Development Indicators
+(EN.GHG.CO2.PC.CE.AR5, ton CO$_2$ per persoon; NY.GDP.PCAP.KD); onze
+berekening}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.5\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={BBP per persoon (2015 \$, log-schaal)}, ylabel={CO$_2$ per persoon (ton)},
+  title={\small Tussen landen}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.5\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={Log-inkomen min landgemiddelde}, ylabel={CO$_2$ min landgemiddelde},
+  title={\small Binnen landen},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+Het linkerpaneel is de bekende dwarsdoorsnede. De rijke olieproducenten liggen hoog
+boven de lijn, en verscheidene rijke landen met kern- of waterkracht liggen eronder.
+Het rechterpaneel haalt bij elk land het gemiddelde inkomen en het gemiddelde uitstoot
+weg, zodat een land alleen nog met zichzelf wordt vergeleken: een jaar waarin het
+tien procent rijker was dan zijn eigen gemiddelde, wordt vergeleken met zijn eigen
+gemiddelde uitstoot. Die helling, 1.0, is minder dan de helft van de helling tussen
+landen, 2.7. % figdata: co2_stats
+Let op de horizontale schaal van het rechterpaneel. Bijna alle variatie in inkomen
+zit tussen landen. Wat binnen landen overblijft, is een band van enkele
+tienden van een logpunt, en de within-helling wordt uitsluitend uit die smalle
+band geschat.
+
+\begin{recall}
+Boek~1 introduceerde paneeldata als een datavorm: dezelfde eenheden, waargenomen
+op meerdere tijdstippen. Boek~2 bewees de stelling van Frisch-Waugh-Lovell (de
+coëfficiënt op $x$ in een regressie op $x$ en $W$ is de helling van $y$ op het
+deel van $x$ dat $W$ niet voorspelt), leidde de bias door weggelaten variabele af en
+definieerde clusterrobuuste standaardfouten en de Moulton-factor.
+\Cref{ch:b3:instrumental-variables} behandelde een \omterm{def:b3:instrumental-variables:endogenous}{endogene regressor} en één remedie,
+de \omterm{def:b3:instrumental-variables:instrument}{instrumentele variabele}.
+\end{recall}
+
+\begin{notation}[Symbolen van dit hoofdstuk]\label{not:b3:panel-data:symbols}
+Een eenheid (een land, een onderneming) is $i = 1, \dots, n$ en een periode $t = 1, \dots, T$;
+hier is $T$ de lengte van het paneel, niet belastingen. Het eenheidseffect is $a_i$ en een
+periode-effect $\mu_t$. Een streepje boven een variabele is het gemiddelde over de periodes van
+één eenheid, $\bar x_i = \frac1T \sum_t x_{it}$, en een dubbele stip de afwijking
+daarvan, $\ddot x_{it} = x_{it} - \bar x_i$.
+\end{notation}
+
+\section{Dezelfde eenheden in de tijd}\label{sec:b3:panel-data:units}
+
+Het model van dit hoofdstuk is
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+Het eenheidseffect $a_i$ bevat alles over eenheid $i$ dat in het paneel niet verandert
+en $y$ beïnvloedt. Het is niet waarneembaar. Het kan samenhangen met $x$, en in de meeste
+toepassingen doet het dat ook: de reden om een paneel te gebruiken is juist dat het dat doet.
+De voorwaarde op $u_{it}$, strikte exogeniteit genoemd, zegt dat de overblijvende
+fout in elke periode, in het verleden en in de toekomst, niet samenhangt met de regressor.
+
+\begin{definition}[Gepoolde regressie]\label{def:b3:panel-data:pooled}
+\index{gepoolde regressie}
+De \emph{gepoolde regressie} is de OLS-regressie van $y_{it}$ op $x_{it}$ (en een
+constante) over alle $nT$ waarnemingen, waarbij wordt genegeerd uit welke eenheid elke waarneming komt.
+\end{definition}
+
+De \omterm{def:b3:panel-data:pooled}{gepoolde regressie} laat $a_i$ in haar fout zitten. Volgens de formule voor de
+weggelaten variabele convergeert haar helling naar $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$. De figuur
+hieronder toont het patroon met drie eenheden: binnen elke eenheid heeft het verband
+helling $\beta$, maar de eenheden met een hoge $x$ hebben ook een hoge $a_i$, en de
+gepoolde lijn, steiler dan elk van hen, loopt door de wolken heen.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {gepoold};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {eenheid 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {eenheid 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {eenheid 3};
+\end{tikzpicture}
+\par\smallskip{\small Drie eenheden met dezelfde helling en verschillende
+intercepten $a_i$. De eenheden met een grotere $x$ hebben een grotere $a_i$, dus de
+gepoolde lijn (gestreept) is steiler dan de helling binnen elke eenheid.}
+\end{omfigure}
+
+\section{Vaste effecten}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[Individueel vast effect, within-schatter]\label{def:b3:panel-data:within}
+\index{individueel vast effect}\index{within-schatter}
+In model~\eqref{eq:b3:pd:model} wordt $a_i$, behandeld als een per eenheid te schatten parameter,
+voor elke eenheid maakt dat er een \emph{individueel vast effect} van. De \emph{within-schatter}
+(of fixed-effectsschatter) van $\beta$ is de OLS-helling van de afwijkingen
+$\ddot y_{it}$ op de afwijkingen $\ddot x_{it}$:
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+Het middelen van model~\eqref{eq:b3:pd:model} over $t$ levert $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$ op; door dit van het model af te trekken, verdwijnt $a_i$:
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$. Onder strikte exogeniteit,
+$\ddot u_{it}$, dat $\bar u_i$ en dus de fouten van elke periode bevat,
+is ongecorreleerd met $\ddot x_{it}$, en de \omterm{def:b3:panel-data:within}{within-schatter} is consistent naarmate
+$n$ groeit. Wat $a_i$ ook is en hoe het ook samenhangt met $x$, het verdwijnt.
+
+\begin{proposition}[Within-schatter en eenheidsdummy's]\label{prop:b3:panel-data:dummies}
+De \omterm{def:b3:panel-data:within}{within-schatter} is gelijk aan de coëfficiënt op $x_{it}$ in de OLS-regressie van
+$y_{it}$ op $x_{it}$ en $n$ eenheidsdummy's $d^{(1)}_{it}, \dots, d^{(n)}_{it}$,
+waarbij $d^{(j)}_{it} = 1$ als $i = j$.
+\end{proposition}
+
+\begin{proof}
+Volgens de stelling van Frisch-Waugh-Lovell is de coëfficiënt op $x$ de helling van $y$
+op het residu van $x$ na een regressie van $x$ op de dummy's. Regressie op de
+dummy's levert één constante per eenheid, en de kleinstekwadratenconstante voor eenheid $i$
+is het gemiddelde van die eenheid, $\bar x_i$. Het residu is $x_{it} - \bar x_i = \ddot
+x_{it}$. De stelling staat ook toe dat $y$ wordt vervangen door zijn eigen residu, $\ddot
+y_{it}$, zodat de coëfficiënt gelijk is aan $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$.
+\end{proof}
+
+De dummy's geven dezelfde helling met $n$ parameters meer; de within-transformatie
+geeft haar zonder die parameters. Hoe dan ook zijn de vrijheidsgraden van de
+residuvariantie zijn $nT - n - 1$, een punt waar software die de transformatie gebruikt rekening mee moet
+houden.
+
+\begin{definition}[Eerstedifferentieschatter]\label{def:b3:panel-data:first-difference}
+\index{eerstedifferentieschatter}
+De \emph{eerstedifferentieschatter} van $\beta$ is de OLS-helling van $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ op $\Delta x_{it} = x_{it} - x_{i,t-1}$, voor $t =
+2, \dots, T$.
+\end{definition}
+
+Differentiëren verwijdert ook $a_i$. Bij twee perioden zijn de twee schatters
+identiek (\cref{exo:b3:panel-data:10}). Bij meer perioden wegen ze de data
+verschillend en zijn ze beide consistent onder strikte exogeniteit; ze verschillen wanneer
+de fouten serieel gecorreleerd zijn, wanneer $x$ met meetfout is gemeten, en wanneer
+het model onjuist is. Een verschil tussen beide is een waarschuwing die het lezen waard is.
+
+\begin{definition}[Tweeweg vaste effecten]\label{def:b3:panel-data:twfe}
+\index{tweeweg vaste effecten}
+Het \emph{tweeweg vaste effecten}-model voegt een periode-effect toe aan
+model~\eqref{eq:b3:pd:model}: $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$.
+Het wordt geschat met eenheids- en periodedummy's, of, in een gebalanceerd paneel, door de
+helling van $y_{it} - \bar y_i - \bar y_t + \bar y$ op dezelfde transformatie van $x$.
+\end{definition}
+
+\Cref{lst:b3:panel-data:co2} berekent de hellingen achter de openingsgrafiek.
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{Gepoolde, tussen-, within-, dummy- en tweeweg-hellingen, op basis van de World Development Indicators.}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{Ton CO$_2$ per persoon per logaritmepunt van inkomen.}\label{out:b3:panel-data:co2}
+
+De gepoolde en de tussen-hellingen liggen dicht bij elkaar, 2.756 en 2.716, omdat het grootste deel van de
+variatie tussen landen zit; slechts 3.6~\% van de variantie van het logaritme van het inkomen zit
+binnen landen. % output: pooled_vs_within
+De within-helling en de helling met 200 landendummy's komen tot op elk afgedrukt cijfer overeen,
+0.999, zoals \cref{prop:b3:panel-data:dummies} vereist. Het toevoegen van jaareffecten
+verdubbelt de helling tot 2.068. % output: pooled_vs_within
+De jaareffecten halen weg wat alle landen in een jaar gemeen hebben: het wereldinkomen
+steeg over de periode, terwijl enkele grote rijke emittenten hun uitstoot per
+persoon terugbrachten, zodat een gemeenschappelijk tijdpad de eendimensionale within-helling naar beneden trok. Welke
+helling op welke vraag antwoordt, is het onderwerp van
+\cref{sec:b3:panel-data:identifying}.
+
+\begin{model}{Het fixed-effectsmodel}
+\assumes Elke eenheid heeft een constant niet-waargenomen niveau $a_i$, mogelijk gecorreleerd
+met $x$; de helling $\beta$ is voor alle eenheden gelijk; de overblijvende fout is
+in elke periode ongecorreleerd met de regressor (strikte exogeniteit).
+\predicts De within- en \omterm{def:b3:panel-data:first-difference}{eerstedifferentieschatters} komen overeen, op steekproeffout na
+verandert niets; het toevoegen van variabelen die voor elke eenheid vast zijn, verandert niets;
+het regresseren van $y$ op toekomstige waarden van $x$ levert niets op zodra het huidige $x$ is opgenomen.
+\tested Niet eens voor altijd: de voorspellingen worden in elke toepassing gecontroleerd,
+door within-, eerstedifferentie- en tweeweg-schattingen te vergelijken en door de leadtoets
+van \cref{exo:b3:panel-data:12}. Een van de werkhypothesen is
+op echte data getoetst en faalde: fouten die over de tijd onafhankelijk zijn. In statelijke panels
+van vrouwenlonen kwamen placebowetten veel vaker significant uit dan 5~\%
+(\cref{sec:b3:panel-data:clustering}; Bertrand, Duflo en Mullainathan 2004). % ledger: b3pd:bdm04.placebo
+\breaks Wanneer de confounder in de tijd verandert (een nieuwe manager, een beleid dat
+meebeweegt met de conjunctuurcyclus); wanneer het huidige $x$ reageert op het vorige $u$
+(terugkoppeling, zoals in een dynamisch paneel, \cref{sec:b3:panel-data:dynamic}); wanneer
+de helling per eenheid verschilt, in welk geval de \omterm{def:b3:panel-data:within}{within-schatter} een
+gewogen gemiddelde van de eenheidshellingen is, gewogen met de variantie van $x$ per eenheid.
+\end{model}
+
+\section{Het random-effectsmodel}\label{sec:b3:panel-data:random-effects}
+
+De fixed-effectsschatter gooit de tussen-variatie weg, die het grootste deel van
+de data uitmaakt. Als bekend zou zijn dat $a_i$ ongecorreleerd is met $x$, hoefde niets
+weggegooid te worden: de \omterm{def:b3:panel-data:pooled}{gepoolde regressie} zou dan consistent zijn, maar haar fouten $a_i +
+u_{it}$ zouden binnen elke eenheid gecorreleerd zijn, en een betere schatter zou die
+structuur benutten.
+
+\begin{definition}[Random-effectsschatter]\label{def:b3:panel-data:random-effects}
+\index{random-effectsschatter}
+In model~\eqref{eq:b3:pd:model} veronderstellen we dat $a_i$ variantie $\sigma_a^2$ heeft, $u_{it}$
+variantie $\sigma_u^2$, en dat beide onderling en met
+$x$ ongecorreleerd zijn. De \emph{random-effectsschatter} is de OLS-helling na quasi-demeaning,
+$y_{it} - \theta \bar y_i$ op $x_{it} - \theta \bar x_i$ (met een constante), waarbij
+$\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$, waarbij de varianties
+vervangen worden door schattingen.
+\end{definition}
+
+Het gewicht $\theta$ loopt van 0, wanneer er geen individueel effect is en random effects
+de \omterm{def:b3:panel-data:pooled}{gepoolde regressie} is, tot 1, wanneer het individuele effect domineert en random
+effects de \omterm{def:b3:panel-data:within}{within-schatter} is. Het is de gegeneraliseerde kleinstekwadratenschatter
+voor deze foutstructuur.
+\admitted
+Het bewijs dat quasi-demeaning de samengestelde fouten ongecorreleerd met gelijke varianties maakt,
+is een berekening met de $T \times T$-covariantiematrix
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$, te vinden in gevorderde handboeken over
+paneeleconometrie.
+
+\begin{proposition}[Wanneer random effects consistent is]\label{prop:b3:panel-data:re}
+Onder strikte exogeniteit van $u$, en met $\theta < 1$, is de \omterm{def:b3:panel-data:random-effects}{random-effectsschatter}
+consistent als $\Cov(a_i, x_{it}) = 0$, en in het algemeen inconsistent
+anders.
+\end{proposition}
+
+\begin{proof}
+Na quasi-demeaning is de fout van het getransformeerde model $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$. De termen in $u$ zijn ongecorreleerd met de getransformeerde
+regressor $x_{it} - \theta \bar x_i$ door strikte exogeniteit. De term $(1 -
+\theta)a_i$ is daarmee ongecorreleerd dan en slechts dan als $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$, wat geldt wanneer $a_i$ in elke periode ongecorreleerd is met $x$. Wanneer
+dat niet zo is, is de getransformeerde fout gecorreleerd met de getransformeerde regressor
+en geeft de formule voor weggelaten variabelen een bias evenredig met $1 - \theta$.
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{Random-effects tegenover vaste effecten, met en zonder gecorreleerd unit-effect.}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{Ware helling 1 in beide panelen.}\label{out:b3:panel-data:re}
+
+Met een individueel effect dat niet samenhangt met $x$, vinden beide schatters de waarheid, namelijk 0.996
+en 0.999. Wanneer de correlatie 0.45 is, blijft de schatting met vaste effecten steken op
+1.003 en random effects beweegt naar 1.149. % output: random_effects
+De vergelijking volgt de logica van de Hausman-toets: onder de nulhypothese dat $a_i$
+niet samenhangt met $x$, convergeren de twee schattingen naar dezelfde waarde, en een grote
+afwijking verwerpt random effects. In observationele economie houdt de nulhypothese zelden
+stand. Een bruikbaar compromis, door Mundlak (1978) voorgesteld, voegt de individuele gemiddelden
+$\bar x_i$ toe aan een random-effectsregressie; de coëfficiënt op $x_{it}$ is dan
+precies de within-schatting, en de coëfficiënt op $\bar x_i$ meet hoe
+ver tussen- en within-schattingen uiteenlopen.
+
+\section{Welke variatie de coëfficiënt identificeert}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[Identificerende variatie]\label{def:b3:panel-data:identifying-variation}
+\index{identificerende variatie}
+De \emph{identificerende variatie} van een schatter is het deel van de
+variatie van de regressor dat de schatter gebruikt: de variatie die in $x$ overblijft nadat de
+vaste effecten en controlevariabelen zijn verwijderd en die volgens de stelling van Frisch-Waugh-Lovell
+alles is waarvan de helling afhangt.
+\end{definition}
+
+De definitie maakt van een statistisch feit een vraag over de wereld. De
+within-helling van de openingsgrafiek gebruikt alleen de 3.6~\% van de inkomensvariatie die zich
+binnen landen voordoet over drie decennia: % output: pooled_vs_within
+conjuncturele hoogte- en dieptepunten en drie decennia groei. De vergelijking gaat tussen
+een land in een goed jaar en hetzelfde land in een slecht jaar, en de uitstoot in een slecht jaar
+daalt om redenen die te maken hebben met het energiegebruik in een recessie,
+niet met de langzame verandering in technologie die de between-helling weerspiegelt. De twee
+hellingen beantwoorden verschillende vragen, en geen van beide is het effect op de lange termijn
+van rijker worden op de uitstoot.
+
+\begin{measure}[Wat een vast effect absorbeert]
+Een \omterm{def:b3:panel-data:within}{individueel vast effect} absorbeert elke variabele die binnen de eenheid constant is
+over het paneel: geografie, klimaat, rechtsoorsprong, de energiedotatie, het
+oprichtingsjaar van een onderneming. Hun coëfficiënten kunnen niet worden geschat met individuele effecten,
+en een regressie die er een rapporteert, rapporteert ruis of een collineariteit die de software
+stilzwijgend heeft opgelost. Een periode-effect absorbeert alles wat alle eenheden in een periode gemeen hebben:
+wereldprijzen, wereldwijde recessies, een wijziging in de methode van een enquête. Wat overblijft
+--- de \omterm{def:b3:panel-data:identifying-variation}{identificerende variatie} --- is vaak klein: 3.6~\%
+van de variantie van het logaritme van het inkomen in de openingsgrafiek. % output: pooled_vs_within
+Twee gevolgen volgen hieruit. Meetfouten, die vooral ruis binnen de eenheid zijn,
+worden een groter aandeel van wat overblijft, dus attenuatiebias is erger in de \omterm{def:b3:panel-data:within}{within-schatter}
+dan in de gepoolde. En de standaardfouten van een fixed-effects-schatting zijn
+eerlijk gezegd groter, omdat er minder informatie is.
+\end{measure}
+
+\section{Fouten die samen bewegen: clustering in panels}\label{sec:b3:panel-data:clustering}
+
+In een panel zijn de fouten van een eenheid zelden onafhankelijk van het ene jaar op het volgende. Een
+onderneming die een goed jaar heeft, heeft meestal ook een goed volgend jaar, en het loon van een staat
+verschuift langzaam. Wanneer de regressor ook persistent is --- een wet die
+ingaat en van kracht blijft --- dragen de waarnemingen van één eenheid veel minder
+informatie dan hun aantal doet vermoeden. Klassieke en heteroskedasticiteitsrobuuste
+standaardfouten gaan beide uit van onafhankelijke waarnemingen; clusterrobuuste
+standaardfouten, geclusterd per eenheid, laten elke correlatie binnen een eenheid toe en
+geen enkele tussen eenheden.
+
+\begin{record}[Placebowetten]
+Bertrand, Duflo en Mullainathan (2004) gebruikten gegevens op staatsniveau over de lonen van vrouwen
+uit de Current Population Survey, ongeveer twintig jaar lang, en kenden
+wetten willekeurig toe aan staten en tijdstippen. De wetten waren fictief en konden geen
+effect hebben. Geschat met staats- en jaareffecten en conventionele standaardfouten
+had tot 45~\% van deze placebowetten een ``effect'' dat significant was op
+5~\%. % ledger: b3pd:bdm04.placebo
+Door de standaardfouten per staat te clusteren, of door de gegevens van elke staat samen te voegen tot een
+periode vóór en een periode ná, bracht het verwerpingspercentage dicht bij het nominale 5~\%
+wanneer het aantal staten groot was. De auteurs veranderden de standaardinstelling: in een panel
+cluster je op het niveau waarop de behandeling wordt toegewezen.
+\end{record}
+
+\Cref{lst:b3:panel-data:cluster} herhaalt het experiment op gesimuleerde gegevens met
+50 staten, 20 jaar en fouten waarvan de persistentie 0.8 is.
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{Placebowetten op een gesimuleerd panel; \texttt{ols\_cluster} geeft de drie soorten standaardfout.}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 placebowetten.}\label{out:b3:panel-data:cluster}
+
+Conventionele en robuuste standaardfouten verwerpen de ware nul in ongeveer 40~\% van de
+steekproeven; geclusterde fouten in 6.6~\%. % output: cluster_sim
+(Het listing deelt door $n - 1$ in plaats van door de $n - 70$ vrijheidsgraden die overblijven
+nadat de staats- en jaargemiddelden zijn verwijderd, waardoor de conventionele en robuuste
+standaardfouten ongeveer 3.5~\% te klein zijn en hun verwerpingspercentages iets flatteren; het
+geclusterde percentage wordt nauwelijks beïnvloed.)
+Clustering is niet gratis: het heeft veel clusters nodig, want de onderbouwing is
+asymptotisch in het aantal clusters. Bij minder dan ongeveer dertig of veertig
+zijn geclusterde standaardfouten zelf te klein, en worden in plaats daarvan methoden
+gebruikt die hele clusters opnieuw bemonsteren.
+
+\section{Dynamische panels}\label{sec:b3:panel-data:dynamic}
+
+Veel economische variabelen hangen af van hun eigen verleden: de werkgelegenheid van dit jaar hangt af van die van vorig jaar,
+het inkomen van dit jaar van dat van vorig jaar. Het natuurlijke model is
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+Hier kan strikte exogeniteit niet gelden: de regressor $y_{i,t-1}$ hangt af van
+$u_{i,t-1}$, dat zit in $\bar u_i$, dat op zijn beurt in de gecentreerde
+fout.
+
+\begin{definition}[Bias bij dynamisch paneel]\label{def:b3:panel-data:nickell}
+\index{bias bij dynamisch paneel}
+De \emph{bias bij dynamisch paneel} (Nickell-bias) is de inconsistentie, naarmate $n$ groeit bij vaste $T$,
+van de \omterm{def:b3:panel-data:within}{within-schatter} van $\rho$ in een model met een vertraagde afhankelijke variabele
+en unit-effecten.
+\end{definition}
+
+Voor grote $T$ is de bias ongeveer $-(1 + \rho)/(T - 1)$ (Nickell 1981).
+\admitted
+De exacte uitdrukking is een verhouding van twee sommen van meetkundige reeksen; de afleiding
+en de benadering staan in het artikel van Nickell. De grafiek toont een
+simulatie.
+
+\begin{omchart}{De within-schatting van persistentie in een dynamisch panel met
+unit-effecten, tegen het aantal perioden (werkelijke $\rho = 0.5$; 500 units; gemiddelde
+van 200 gesimuleerde panels). Gestreept: de benadering $\rho - (1+\rho)/(T-1)$.}{gesimuleerde
+data, het gezaaide script van het hoofdstuk}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Perioden in het panel, $T$}, ylabel={Geschatte $\rho$},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{within-schatting, benadering, werkelijke waarde}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Bij vijf perioden is de schatting 0.168 in plaats van 0.5; bij dertig is ze 0.448.
+% figdata: nickell
+In een panel van landen over decennia is de bias klein; in een panel van ondernemingen over
+vijf jaar is ze het grootste deel van de schatting. De remedie is het instrument uit
+\cref{ch:b3:instrumental-variables}. In eerste verschillen is $\Delta y_{i,t-1}$ gecorreleerd
+met $\Delta u_{it}$ via $u_{i,t-1}$, maar $y_{i,t-2}$, gedateerd vóór die fout, is dat niet:
+onder geen seriële correlatie in $u$ is het niveau twee perioden terug een geldig instrument
+voor het vertraagde verschil. Schatters die op dit idee zijn gebouwd, waarbij elk eerder
+niveau als instrument wordt gebruikt, zijn standaard in dynamische panels, en dat geldt ook
+voor hun zwakke-instrumentproblemen wanneer
+$\rho$ dicht bij één ligt.
+
+\section{Oefeningen}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+Lees de grafiek.
+\begin{enumerate}
+\item Geef de between- en within-hellingen in ton per persoon per logpunt,
+en zeg welke vergelijking elk van beide maakt.
+\item Geef twee kenmerken van een land die over drie decennia ongeveer vast zijn en
+zowel zijn inkomen als zijn emissies doen stijgen.
+\item De horizontale as van het rechterpaneel loopt van $-0.8$ tot $0.8$. Waarom is die
+veel smaller dan het bereik van de loginkomens in het linkerpaneel?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+Unit A heeft $(x, y) = (1, 2), (2, 4), (3, 5)$ in drie jaar, en unit B heeft
+$(4, 9), (5, 10), (6, 12)$.
+\begin{enumerate}
+\item Bereken de gepoolde helling.
+\item Bereken de afwijkingen van de gemiddelden per unit en de within-helling.
+\item Teken de zes punten en verklaar het verschil.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+Bereken voor de gegevens van \cref{exo:b3:panel-data:2} de eerste verschillen en
+de helling van de \omterm{def:b3:panel-data:first-difference}{eerstedifferentieschatter}, zonder constante. Waarom kan de helling in deze
+gegevens niet met een constante worden geschat?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+Het fixed-effects-model gaat ervan uit dat het unit-effect over het panel constant is.
+Beschrijf twee resultaten, uit gegevens die men met het panel van de openingsgrafiek kan
+berekenen die laten zien dat het niet zo is.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+Schat met het panel van \cref{lst:b3:panel-data:co2} en de hulpfuncties
+\texttt{twoway\_demean} en \texttt{ols\_cluster} de within-helling, eerst met alleen landeneffecten
+en daarna met landen- en jaareffecten, elk met conventionele en
+landgeclusterde standaardfouten.
+\begin{enumerate}
+\item Rapporteer de vier standaardfouten en de verhouding van geclusterd tot conventioneel.
+\item Hoeveel steeg het gemiddelde loginkomen over de landen tussen 1990
+en 2022? Gebruik dat om te verklaren waarom de jaareffecten de helling veranderen.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+Veronderstel dat, onder de landen, de rijkere schonere technologieën hebben om
+redenen die over het panel niet veranderen, zodat $\Cov(\bar x_i, a_i) < 0$ in een
+regressie van emissies op loginkomen.
+\begin{enumerate}
+\item In welke richting is de between-helling vertekend?
+\item De between-helling van de openingsgrafiek is groter dan de within-helling. Is dat
+verenigbaar met dit verhaal alleen? Wat moet er nog meer spelen?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+In \cref{exo:b3:panel-data:5} heeft de within-helling een conventionele
+standaardfout van 0.122 en een clusterrobuuste standaardfout van 0.265.
+\begin{enumerate}
+\item Bereken de verhouding van de twee varianties (het designeffect).
+\item Het delen van de 6\,419 landjaren door het designeffect levert een
+``effectief'' aantal onafhankelijke waarnemingen op. Bereken dat.
+\item Geef een 95~\% betrouwbaarheidsinterval voor de within-helling met elk van
+beide standaardfouten.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+In \cref{out:b3:panel-data:re} is het verschil tussen de \omterm{def:b3:panel-data:random-effects}{random-effectsschatter} en
+de fixed-effectsschatter 0.003 in het eerste paneel en 0.146 in het tweede.
+\begin{enumerate}
+\item Welke schatting verandert wanneer het individuele vast effect gecorreleerd
+wordt met $x$, en waarom verandert de andere niet?
+\item Het gewicht $\theta$ is 0.610 in het eerste paneel. Bereken
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$ en vergelijk die met de ware waarde
+wanneer $\sigma_u^2 = \sigma_a^2 = 1$ en $T = 6$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+Herhaal \cref{lst:b3:panel-data:co2} met het totale vruchtbaarheidscijfer
+(\texttt{SP.DYN.TFRT.IN}) in plaats van emissies, voor 1990--2022.
+\begin{enumerate}
+\item Rapporteer de between- en within-helling.
+\item Anders dan bij emissies liggen de twee hellingen dicht bij elkaar. Wat suggereert dat over
+de vaste verschillen tussen landen, voor deze variabele?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+Bewijs dat voor $T = 2$ de \omterm{def:b3:panel-data:within}{within-schatter} en de \omterm{def:b3:panel-data:first-difference}{eerstedifferentieschatter}
+(zonder constante) gelijk zijn.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+Simuleer het dynamische paneel uit \cref{sec:b3:panel-data:dynamic} met $\rho = 0.5$
+en 500 eenheden, voor $T = 5$, 10 en 20.
+\begin{enumerate}
+\item Rapporteer de gemiddelde within-schatting over 200 panelen en de bijbehorende bias.
+\item Vergelijk de bias met $-(1 + \rho)/(T - 1)$. Voor welke $T$ is de
+benadering goed?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+Strikte exogeniteit kan falen door terugkoppeling: een schok in $y$ dit jaar verandert
+$x$ volgend jaar.
+\begin{enumerate}
+\item Toon aan dat onder terugkoppeling $\ddot x_{it}$ gecorreleerd is met $\ddot u_{it}$
+ook als $x_{it}$ niet gecorreleerd is met $u_{it}$.
+\item Stel een toets voor: voeg de lead $x_{i,t+1}$ toe aan de within-regressie. Wat moet onder
+strikte exogeniteit de coëfficiënt daarvan zijn? Welk teken verwacht men bij terugkoppeling
+als $u$ toekomstige $x$ verhoogt?
+\end{enumerate}
+\end{exercise}
+
+\section{Probleem: Vijftien jaar ondernemingen van Brenland}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{Weekendprobleem --- vijftien jaar ondernemingen van Brenland}]\label{pb:b3:panel-data:firms}
+Brenland (fictief) houdt een register bij van 300 industriële ondernemingen, die elk
+jaar van 2011 tot en met 2025 waargenomen: 4\,500 ondernemingsjaren. Voor elk ondernemingsjaar registreert het
+logaritme van de output $y_{it}$ en van het kapitaal $k_{it}$. De managementkwaliteit van een
+onderneming, $m_i$, wordt niet geregistreerd; zij verhoogt de output met een coëfficiënt van 0.5
+per standaarddeviatie en is in elk jaar hetzelfde. In 2018 werd een opleidingssubsidie
+toegekend aan 100 ondernemingen, gekozen door een panel dat onder meer oordeelde
+hoe goed ze werden geleid; $s_{it} = 1$ voor die ondernemingen vanaf 2018. De
+tabel geeft de schattingen van een statisticus, met standaardfouten die
+twee keer zijn berekend: alsof alle ondernemingsjaren onafhankelijk zijn, en geclusterd per onderneming. In het
+register is de variantie van $k_{it}$ gelijk aan 0.8675, en de covariantie met $m_i$
+is gelijk aan 0.9512. % figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={Model}, column type=l, string replace={first difference}{eerste verschillen}, string replace={pooled}{\omterm{def:b3:panel-data:pooled}{gepoolde regressie}}, string replace={pooled with subsidy}{\omterm{def:b3:panel-data:pooled}{gepoolde regressie} met subsidie}, string replace={two-way}{vaste effecten in twee dimensies}},
+  columns/coef/.style={column name={Variabele}, column type=c},
+  columns/estimate/.style={column name={Schatting}, column type=c},
+  columns/se_iid/.style={column name={s.e. (iid)}, column type=c},
+  columns/se_cluster/.style={column name={s.e. (geclusterd)}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+Hier gebruikt ``within'' ondernemingseffecten, ``two-way'' ondernemings- en jaareffecten, en
+``first difference'' regresseert $\Delta y$ op $\Delta k$.
+
+\medskip\noindent\textbf{Deel I --- de gepoolde regressie.}
+\begin{enumerate}
+\item Interpreteer de gepoolde coëfficiënt van $k$ in woorden, als elasticiteit.
+\item Gebruik de formule voor weggelaten variabelen en de variantie en covariantie uit het
+register om de kansgrenswaarde van de gepoolde helling te voorspellen, als de ware
+elasticiteit 0.30 is.
+\item Vergelijk de voorspelling met de gepoolde schatting.
+\item Waarom kan de statisticus de managementkwaliteit niet eenvoudigweg aan de
+regressie toevoegen?
+\item Als beter geleide ondernemingen minder kapitaal gebruikten, in welke richting zou de
+gepoolde schatting dan vertekend zijn?
+\item Bereken de verhouding van de geclusterde tot de iid-standaardfout van de gepoolde
+helling. Is een nauwkeurige standaardfout een reden om de schatting te vertrouwen?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel II --- within en eerstedifferenties.}
+\begin{enumerate}[resume]
+\item Interpreteer de within-schatting en geef aan welke vergelijkingen ze maakt.
+\item De within- en eerstedifferentieschattingen verschillen ongeveer 0.05. Geef twee
+redenen waarom ze kunnen verschillen.
+\item De tweeweg-schatting ligt dichter bij 0.30 dan de within-schatting. Wat
+verwijdert het jaareffect?
+\item Geef een 95~\% betrouwbaarheidsinterval voor de tweeweg-coëfficiënt van $k$ met
+de geclusterde standaardfout.
+\item Welk deel van de variatie in het kapitaal identificeert de tweeweg-schatting?
+\item Een adviseur gaf vanaf 2015 advies aan sommige ondernemingen en verhoogde, naar zij zegt, zowel hun
+kapitaal als hun output. Zou de tweeweg-schatting dan nog consistent zijn?
+Licht toe.
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel III --- de opleidingssubsidie.}
+\begin{enumerate}[resume]
+\item Waarom is de gepoolde schatting van het effect van de subsidie waarschijnlijk
+naar boven vertekend?
+\item Vergelijk de gepoolde en de tweeweg-schatting van het effect van de subsidie.
+\item Reken de tweeweg-schatting om naar een procentuele verandering van de output.
+\item Met vaste effecten voor onderneming en jaar: welke vergelijking identificeert het
+effect van de subsidie?
+\item Wat moet waar zijn voor de outputpaden van de behandelde en de niet-behandelde
+ondernemingen, opdat die vergelijking het effect van de subsidie oplevert?
+\item Hoe kan men de jaren 2011--2017 gebruiken om die aanname te controleren?
+\item Stel dat het paneel ondernemingen had uitgekozen waarvan de output net was
+gedaald. In welke richting zou de tweeweg-schatting dan vertekend zijn?
+\end{enumerate}
+
+\medskip\noindent\textbf{Deel IV --- de standaardfouten.}
+\begin{enumerate}[resume]
+\item Bereken de verhouding van de geclusterde tot de iid-standaardfout van de
+tweeweg-schatting van de subsidie, en het kwadraat daarvan.
+\item Geef 95~\%-betrouwbaarheidsintervallen voor het effect van de subsidie met
+elk van beide standaardfouten.
+\item Waarom is de iid-standaardfout hier te klein? Noem de twee kenmerken van de
+data die samenkomen.
+\item Als het designeffect (het kwadraat uit vraag~20) gelijk is aan $1 + (T - 1)\rho$
+met $T = 15$, welke correlatie $\rho$ impliceert dat dan?
+\item Hoeveel onafhankelijke onderneming-jaarwaarnemingen is het paneel voor deze coëfficiënt waard?
+\item Geef de twee resultaten van dit probleem, elk met het geclusterde
+95~\%-betrouwbaarheidsinterval.
+\end{enumerate}
+\end{problem}

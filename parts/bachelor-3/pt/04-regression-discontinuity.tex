@@ -1,0 +1,574 @@
+\chapter{Descontinuidade de regressão}\label{ch:b3:regression-discontinuity}
+
+Um candidato que vence uma eleição por cem votos e outro que perde por cem
+são, para a maioria dos efeitos, o mesmo: o mesmo tipo de distrito, a mesma
+campanha, o mesmo partido. Um deles assume o cargo e o outro não. Se o
+partido que venceu por pouco se sai melhor na eleição seguinte do que o
+partido que perdeu por pouco, a diferença é o efeito de ocupar a cadeira, e
+quase nada mais. Uma regra que liga um tratamento ao cruzar um limiar --- uma
+margem de votos igual a zero, uma nota de corte, uma idade, uma matrícula que
+obriga a escola a abrir uma nova turma --- cria, em torno do limiar, algo
+próximo de um experimento randomizado. Este capítulo mostra como lê-lo, como
+estimar o salto e como um desenho que parece tão limpo ainda pode ser enganado.
+
+\begin{openingchart}{Eleições simuladas por margem estreita: a participação do partido nos votos na
+próxima eleição contra sua margem de vitória nesta eleição (6\,000 eleições; os pontos são
+médias em intervalos de 0.02 na margem; as linhas são ajustes lineares locais dentro de 0.25
+do limiar). A simulação é calibrada com base em uma estimativa publicada: um salto de 0.077
+na participação nos votos da próxima eleição para um partido que venceu
+por pouco.}{dados simulados calibrados com base em Lee (2008), Tabela II; o script com
+semente fixa do capítulo}
+\begin{tikzpicture}
+\begin{axis}[omscatter, width=0.78\linewidth, height=0.45\linewidth, xmin=-0.5, xmax=0.5,
+  ymin=0, ymax=1, xlabel={Margem de vitória nesta eleição},
+  ylabel={Participação nos votos na próxima eleição},
+  x tick label style={/pgf/number format/.cd, fixed, precision=2},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=margin, y=share] {figdata/bachelor-3/04-regression-discontinuity/out/elections_bins.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_left.csv};
+  \addplot[omThm, very thick, no marks, sharp plot] table[x=margin, y=fit] {figdata/bachelor-3/04-regression-discontinuity/out/elections_fit_right.csv};
+  \draw[guide] (axis cs:0,0) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+Os pontos sobem suavemente com a margem dos dois lados: partidos que vencem com folga
+numa eleição tendem a ir bem na seguinte. Em zero, a curva se quebra. As duas retas
+ajustadas atingem o limiar em 0.4597 e 0.5353, um salto de 0.0756 na participação nos
+votos. % figdata: elections_fit_left, elections_fit_right
+A estimativa publicada, na qual a simulação se baseia, é 0.077, com erro padrão de
+0.011, para eleições disputadas por pouco na Câmara dos Representantes dos Estados Unidos; o
+mesmo estudo constata que a participação do partido nos votos na eleição anterior
+\emph{não} salta no limiar, com uma estimativa de $-0.002$ (0.011). % ledger: b3rd:lee08.vote
+Esse segundo número é a razão para acreditar no primeiro: logo acima e logo abaixo do
+limiar, os distritos eram parecidos antes da eleição.
+
+\begin{recall}
+\Cref{ch:b3:instrumental-variables} definiu o \omterm{def:b3:instrumental-variables:wald}{estimador de Wald}, a razão
+entre o efeito de um instrumento sobre o desfecho e seu efeito sobre o
+tratamento, e mostrou que ele estima um \omterm{def:b3:instrumental-variables:late}{efeito médio local do tratamento}: o
+efeito sobre as unidades cujo tratamento o instrumento altera.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b3:regression-discontinuity:symbols}
+A \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte} é $x$, o \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} é $c$, e $D_i = 1$ marca o tratamento.
+Os resultados potenciais são $Y_i(1)$ e $Y_i(0)$, e $\mu_d(x) = \E[Y_i(d) \mid
+x_i = x]$ é sua média em um valor da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}. A janela é $h$.
+\end{notation}
+
+\section{Uma regra que salta}\label{sec:b3:regression-discontinuity:rule}
+
+\begin{definition}[Variável de corte; ponto de corte]\label{def:b3:regression-discontinuity:running-variable}
+\index{variável de corte}\index{ponto de corte}
+Em um desenho no qual uma regra atribui o tratamento conforme se uma variável observada
+ultrapassa um limiar, a variável é a \emph{variável de corte} e o
+limiar, o \emph{ponto de corte}.
+\end{definition}
+
+Os exemplos são muitos porque as instituições adoram limiares. Bolsas vão para quem
+tira nota acima de certo valor, benefícios para quem tem renda abaixo de certo patamar, bebida liberada para quem
+tem mais de certa idade, uma turma extra para escolas acima de certa matrícula. Em cada caso
+as unidades dos dois lados do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} diferem na \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}, e
+em tudo o que está correlacionado a ela, mas só gradualmente; diferem no tratamento
+de forma abrupta. Se nada mais salta no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, um salto no desfecho
+ali é o efeito do tratamento.
+
+\section{O desenho nítido}\label{sec:b3:regression-discontinuity:sharp}
+
+\begin{definition}[Regressão descontínua nítida]\label{def:b3:regression-discontinuity:sharp}
+\index{regressão descontínua nítida}
+Um desenho de \emph{regressão descontínua nítida} é aquele em que o tratamento é uma
+função determinística da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}: $D_i = 1$ se $x_i \ge c$ e
+$D_i = 0$ caso contrário. Seu estimando é o salto $\lim_{x \downarrow c} \E[Y_i
+\mid x_i = x] - \lim_{x \uparrow c} \E[Y_i \mid x_i = x]$.
+\end{definition}
+
+\begin{proposition}[A continuidade identifica o efeito no ponto de corte]\label{prop:b3:regression-discontinuity:continuity}
+Em um desenho nítido, se $\mu_0(x)$ e $\mu_1(x)$ são contínuas em $x = c$, o
+salto na média do desfecho no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} é igual ao efeito médio do tratamento no
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, $\mu_1(c) - \mu_0(c) = \E[Y_i(1) - Y_i(0) \mid x_i = c]$.
+\end{proposition}
+
+\begin{proof}
+Para $x \ge c$, toda unidade é tratada, logo $\E[Y_i \mid x_i = x] = \mu_1(x)$; para $x <
+c$, $\E[Y_i \mid x_i = x] = \mu_0(x)$. O limite pela direita é $\mu_1(c)$ e
+o limite pela esquerda é $\mu_0(c)$, ambos pela continuidade. Sua diferença é
+$\mu_1(c) - \mu_0(c)$, que é $\E[Y_i(1) - Y_i(0) \mid x_i = c]$ pela
+definição de $\mu_d$.
+\end{proof}
+
+A demonstração não usa nada sobre como as unidades chegaram a um ou outro lado: elas podem
+ter escolhido sua \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}, como candidatos escolhem o quanto se empenhar na
+campanha. Ela precisa apenas que não pudessem escolhê-la \emph{com precisão}. Um
+candidato pode elevar a margem esperada, mas a contagem da noite tem um componente
+aleatório, de modo que, entre disputas decididas por poucos votos, qual lado
+venceu é tão aleatório quanto cara ou coroa. Quando as unidades podem se distribuir com precisão em torno do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte},
+a continuidade de $\mu_0$ e $\mu_1$ falha, e o desenho também
+(na \cref{sec:b3:regression-discontinuity:manipulation}).
+
+O outro custo está no estimando: o efeito no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, para as unidades
+ali. O efeito de ocupar o cargo sobre partidos que vencem por quarenta pontos, ou
+o de uma bolsa sobre alunos que tiram vinte pontos acima da linha, não é
+identificado.
+
+\section{Estimação: ajustes lineares locais e a janela}\label{sec:b3:regression-discontinuity:estimation}
+
+O salto é uma diferença entre dois limites, e os dados nunca estão no limite.
+O estimador precisa usar observações a alguma distância do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, e não
+pode confundir a inclinação da curva com um salto.
+
+\begin{definition}[Janela; regressão linear local]\label{def:b3:regression-discontinuity:local-linear}
+\index{janela (regressão descontínua)}\index{regressão linear local}
+A \emph{janela} (ou largura de banda) $h$ é a distância ao \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} dentro da qual
+as observações são usadas. Uma \emph{regressão linear local} estima cada limite pelo
+intercepto, no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, de uma reta ajustada por mínimos quadrados ponderados
+em cada lado do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, às observações dentro da janela. Com pesos
+triangulares, uma observação à distância $|x_i - c|$ recebe peso $1 - |x_i -
+c|/h$.
+\end{definition}
+
+O estimador mais simples, uma \emph{constante local}, compara as médias dos
+resultados nos dois lados dentro da janela. Se a curva tem inclinação positiva, a média logo acima
+do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} fica acima do valor da curva nesse ponto, e a média logo abaixo
+fica abaixo dele: a diferença das médias superestima o salto em aproximadamente a inclinação
+multiplicada pela janela. Um ajuste linear local elimina esse erro de primeira ordem, restando um
+erro que depende da curvatura, da ordem de $h^2$.
+
+\admitted
+As afirmações precisas --- o viés do estimador de constante local é
+proporcional a $h$, e o do estimador linear local a $h^2$, sob
+suavidade de $\mu_0$ e $\mu_1$ --- são expansões de Taylor dos dois limites;
+a variância de ambos é proporcional a $1/(nh)$, o número de observações
+na janela.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_sharp.py}{1}{18}{Um desenho nítido nas eleições simuladas; \texttt{local\_linear} ajusta cada lado com pesos triangulares.}\label{lst:b3:regression-discontinuity:sharp}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_sharp.txt}{Salto verdadeiro 0.077; erros padrão robustos.}\label{out:b3:regression-discontinuity:sharp}
+
+As três estimativas lineares locais são 0.078, 0.081 e 0.076; a diferença das médias
+dentro de 0.05 é 0.102, cerca de um terço maior. % output: rd_sharp
+A última linha é o teste de balanceamento: a participação de votos na eleição \emph{anterior},
+decidida antes de qualquer coisa acontecer no limiar, não mostra salto.
+
+\begin{definition}[Teste de manipulação; teste de balanceamento das covariáveis]\label{def:b3:regression-discontinuity:tests}
+\index{teste de balanceamento das covariáveis}\index{teste de manipulação}
+Um \emph{teste de balanceamento das covariáveis} estima o salto no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} em uma
+variável determinada antes do tratamento; sob as hipóteses do desenho, ele é zero. Um
+\emph{teste de manipulação} (ou teste de densidade) estima o salto no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} na
+densidade da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}; um desenho em que as unidades não conseguem se distribuir
+com precisão não apresenta nenhum salto.
+\end{definition}
+
+Qual deve ser a janela? Uma janela larga usa mais dados e é menos ruidosa; uma estreita
+é menos enviesada. O gráfico mostra o compromisso em 300 amostras simuladas das
+eleições do gráfico de abertura.
+
+\begin{omchart}{Estimativas de um salto de 0.077 em função da janela, em 300 amostras simuladas
+de 6\,000 eleições: estimativa média (linhas) e um desvio padrão para cada lado (faixas),
+para a diferença das médias e o
+ajuste linear local.}{dados simulados, o script do capítulo com semente fixa}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.42\linewidth, xmin=0, xmax=0.52,
+  ymin=0.04, ymax=0.21, xlabel={Janela $h$ (margem de votos)}, ylabel={Salto estimado},
+  legend pos=north west, xtick={0,0.1,0.2,0.3,0.4,0.5},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=2}]
+  \addplot[name path=cu, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}+\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=cl, draw=none, forget plot] table[x=h, y expr=\thisrow{const_mean}-\thisrow{const_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omMeth!25, forget plot] fill between[of=cu and cl];
+  \addplot[name path=lu, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}+\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[name path=ll, draw=none, forget plot] table[x=h, y expr=\thisrow{lin_mean}-\thisrow{lin_sd}] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef!25, forget plot] fill between[of=lu and ll];
+  \addplot[omMeth, very thick, no marks] table[x=h, y=const_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \addplot[omDef, very thick, no marks] table[x=h, y=lin_mean] {figdata/bachelor-3/04-regression-discontinuity/out/bandwidth.csv};
+  \draw[guide] (axis cs:0,0.077) -- (axis cs:0.52,0.077);
+  \legend{diferença das médias, linear local}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+A diferença das médias se afasta da verdade quase linearmente à medida que a janela
+se alarga; o ajuste linear local permanece sobre ela até cerca de 0.2 e então
+se curva para baixo, quando a curvatura da cúbica a alcança. Sua faixa, larga em janelas
+pequenas, se estreita de forma constante. A \Cref{lst:b3:regression-discontinuity:bandwidth}
+traz números para o gráfico.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_bandwidth.py}{1}{21}{Viés, ruído e a combinação de ambos em função da janela.}\label{lst:b3:regression-discontinuity:bandwidth}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_bandwidth.txt}{500 amostras; salto verdadeiro 0.077.}\label{out:b3:regression-discontinuity:bandwidth}
+
+O ajuste linear local tem a menor raiz do erro quadrático médio, 0.006, em uma
+janela de 0.25; a diferença das médias tem a sua na janela mais estreita, 0.02, e mesmo
+ali se sai pior do que o ajuste linear local em seu melhor ponto.
+% output: rd_bandwidth
+
+\begin{measure}[Escolha da janela]
+A raiz do erro quadrático médio troca um viés que cresce com $h$ por uma variância que
+diminui com a janela, e seu mínimo depende da curvatura de $\mu_0$ e
+$\mu_1$ perto do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} e do ruído --- ambos estimáveis. Imbens e
+Kalyanaraman (2012) derivaram uma janela que minimiza uma estimativa desse erro;
+Calonico, Cattaneo e Titiunik (2014) mostraram que intervalos construídos em torno de uma
+janela que minimiza o erro são centrados em uma estimativa enviesada e cobrem a verdade
+com pouca frequência, e os corrigiram estimando e subtraindo o viés, com um
+erro padrão que leva em conta a correção. Dois hábitos decorrem disso. Deve-se apresentar a
+estimativa na janela escolhida e na metade e no dobro dessa janela: uma estimativa
+que se move muito não é confiável. Não se deve ajustar um polinômio de ordem elevada
+a todos os dados de cada lado; esses ajustes dão grande peso a
+observações distantes do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} e produzem saltos erráticos
+(o \cref{exo:b3:regression-discontinuity:5}).
+\end{measure}
+
+\section{O desenho fuzzy}\label{sec:b3:regression-discontinuity:fuzzy}
+
+Muitas regras não se aplicam de forma exata. Uma bolsa é oferecida acima de uma nota, mas
+nem todos a aceitam, e alguns abaixo da nota encontram financiamento em outro lugar. O tratamento
+então apresenta, no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, um salto menor que um.
+
+\begin{definition}[Regressão descontínua fuzzy]\label{def:b3:regression-discontinuity:fuzzy}
+\index{regressão descontínua fuzzy}
+Um desenho de \emph{regressão descontínua fuzzy} é aquele em que a probabilidade de
+tratamento salta no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} em menos de um: $0 < \lim_{x \downarrow c}
+\Pr(D_i = 1 \mid x) - \lim_{x \uparrow c} \Pr(D_i = 1 \mid x) < 1$. Seu estimando
+é a razão entre o salto na média do resultado e o salto na probabilidade de
+tratamento.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.8]
+  \begin{scope}
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omDef] (0,0.05) -- (2.6,0.05);
+    \draw[curve, omDef] (2.6,2.6) -- (5,2.6);
+    \node[font=\footnotesize] at (2.5,-0.9) {nítido};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[econ axes] (0,3.2) node[above] {$\Pr(D = 1)$} |- (5.2,0) node[right] {$x$};
+    \draw[guide] (2.6,0) node[below] {$c$} -- (2.6,3);
+    \draw[curve, omThm] (0,0.1) .. controls (1.5,0.2) .. (2.6,0.35);
+    \draw[curve, omThm] (2.6,1.9) .. controls (3.8,2.1) .. (5,2.25);
+    \draw[<->, thick] (2.85,0.35) -- node[right, font=\scriptsize] {salto $<1$} (2.85,1.9);
+    \node[font=\footnotesize] at (2.5,-0.9) {difuso};
+    \node[font=\scriptsize, left] at (0,2.6) {1};
+    \draw[guide] (0,2.6) -- (5,2.6);
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip{\small A probabilidade de tratamento em função da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}.
+No desenho nítido ela salta de 0 para 1 no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}; no desenho fuzzy ela salta
+em menos.}
+\end{omfigure}
+
+\begin{proposition}[Regressão descontínua fuzzy como razão de Wald]\label{prop:b3:regression-discontinuity:fuzzy}
+Suponha-se que, próximo ao \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, o salto no tratamento seja causado pela regra, que
+cruzar o \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} afete o resultado apenas por meio do tratamento, que nenhuma unidade seja
+tratada abaixo do corte e não tratada acima dele, quando teria ocorrido o
+contrário (monotonicidade), e que as médias dos resultados potenciais e as
+proporções de tratamento de cada tipo de unidade sejam contínuas em $c$. Então o
+estimando fuzzy é igual ao efeito médio do tratamento no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} para os \omterm{def:b3:instrumental-variables:compliance}{compliers},
+as unidades tratadas se, e somente se, estiverem acima dele.
+\end{proposition}
+
+\begin{proof}
+Seja $Z_i = 1$ se $x_i \ge c$: $Z$ é um instrumento para $D$ para as unidades no
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}. Tomar limites de cada lado desempenha o papel de comparar $Z = 1$ com
+$Z = 0$ entre unidades com o mesmo $x = c$. A demonstração do teorema do LATE no
+\cref{ch:b3:instrumental-variables} aplica-se então termo a termo, com as
+esperanças substituídas por esses limites: o salto em $\E[Y]$ é a proporção de
+\omterm{def:b3:instrumental-variables:compliance}{compliers} em $c$ vezes o efeito médio deles, o salto em $\Pr(D = 1)$ é a proporção
+de \omterm{def:b3:instrumental-variables:compliance}{compliers}, e a razão é o efeito médio deles.
+\end{proof}
+
+O exemplo clássico de desenho fuzzy está nas escolas. Angrist e Lavy (1999) notaram que
+escolas israelenses dividem uma série em turmas de no máximo 40, de modo que uma série com 40
+alunos fica em uma turma de 40, e uma série com 41 em duas turmas de 20 ou 21.
+% ledger: b3rd:al.rule
+O tamanho da turma previsto pela regra cai abruptamente nas matrículas de 41, 81 e
+121, e o tamanho real das turmas acompanha essa queda, embora não exatamente.
+
+\begin{omchart}{Tamanho da turma em função do número de matriculados na série. Linha: o tamanho previsto por um
+limite de 40 por turma, $r/(\lfloor (r-1)/40 \rfloor + 1)$. Pontos: tamanho médio da turma em cada número de
+matriculados em 4\,000 escolas simuladas, três quartos das quais seguem a
+regra e o restante um tamanho-alvo próprio.}{a regra conforme apresentada em
+Angrist, Lavy, Leder-Luis e Shany (2019); escolas simuladas, script do
+capítulo com semente}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.4\linewidth, xmin=0, xmax=162,
+  ymin=0, ymax=45, xlabel={Alunos matriculados na série}, ylabel={Alunos por turma},
+  xtick={0,40,80,120,160}, legend pos=south east]
+  \addplot[omDef, thick, no marks] table[x=enrol, y=rule] {figdata/bachelor-3/04-regression-discontinuity/out/rule.csv};
+  \addplot[omThm, only marks, mark=*, mark size=1.1pt] table[x=enrol, y=size] {figdata/bachelor-3/04-regression-discontinuity/out/schools.csv};
+  \legend{a regra, escolas simuladas}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/rd_fuzzy.py}{1}{22}{Um desenho fuzzy no primeiro \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}: \omterm{def:b3:instrumental-variables:tsls}{primeiro estágio}, \omterm{def:b3:instrumental-variables:tsls}{forma reduzida} e a razão entre eles.}\label{lst:b3:regression-discontinuity:fuzzy}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/rd_fuzzy.txt}{Efeito verdadeiro de $-0.25$ pontos por aluno.}\label{out:b3:regression-discontinuity:fuzzy}
+
+Passar de 40 para 41 alunos reduz o tamanho da turma em 14.0 alunos e eleva a média
+da nota em 4.0 pontos; a razão é $-0.29$ pontos por aluno adicional, contra um
+$-0.25$ verdadeiro. % output: rd_fuzzy
+(A partir dos números impressos, $4.04/(-14.01) = -0.288$; o script divide os
+saltos não arredondados.)
+
+\begin{record}[Tamanho da turma em Israel]
+Em dados de testes israelenses de 1991, Angrist e Lavy (1999) encontraram que o padrão
+de subida e descida do tamanho da turma induzido pela regra era acompanhado por um padrão
+de descida e subida nas notas dos testes: turmas menores elevavam as notas de leitura e
+matemática dos alunos do quinto ano, com ganhos menores para os do quarto ano e pouco para os do
+terceiro ano. % ledger: b3rd:al99.result
+Vinte anos depois, os mesmos autores e dois colegas repetiram o estudo com dados
+israelenses de 2002--2011. A regra ainda alterava fortemente o tamanho da turma, mas
+o efeito estimado do tamanho da turma sobre o desempenho passou a ser zero. Eles também
+encontraram escolas demais com matrículas logo acima dos \omterm{def:b3:regression-discontinuity:running-variable}{pontos de corte} --- um aluno a mais
+compra uma turma inteira extra --- e verificaram que essa seleção não explicava
+nem o efeito antigo nem o novo zero. % ledger: b3rd:alls.redux
+\end{record}
+
+\section{A variável de corte pode ser manipulada?}\label{sec:b3:regression-discontinuity:manipulation}
+
+O ponto fraco do desenho é a seleção. Se os que estão logo acima do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} chegaram lá de
+propósito --- um aluno que implora por mais um ponto, uma escola que matricula mais uma
+criança, uma família que ganha um pouco menos para ficar abaixo de um limite de benefício
+--- então os que estão logo acima diferem dos que estão logo abaixo em sua disposição e
+habilidade para se selecionar, e a continuidade falha. A seleção deixa um rastro: muitas unidades
+logo acima do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} e poucas logo abaixo.
+
+\begin{omchart}{Notas de prova (pontos inteiros) de 20\,000 candidatos simulados, com
+nota de aprovação de 70, depois que um corretor realocou metade das provas com notas de 66 a 69 para
+70. Barras: as notas após a nova correção; linha: as notas antes da nova correção.}{dados simulados,
+o script do capítulo, com semente fixa}
+\begin{tikzpicture}
+\begin{axis}[omtime, width=0.78\linewidth, height=0.38\linewidth, xmin=29, xmax=96,
+  ymin=0, ymax=1700, xlabel={Notas}, ylabel={Candidatos}, legend pos=north east,
+  xtick={30,40,...,90}]
+  \addplot[ybar, area legend, bar width=3.5pt, fill=omDef!45, draw=omDef] table[x=score, y=remarked] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \addplot[omThm, thick, sharp plot, no marks] table[x=score, y=clean] {figdata/bachelor-3/04-regression-discontinuity/out/scores.csv};
+  \draw[guide] (axis cs:69.5,0) -- (axis cs:69.5,1700);
+  \legend{notas após revisão, antes}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+O teste de densidade de McCrary (2008) estima a densidade da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}
+logo acima e logo abaixo do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, por ajustes lineares locais a um histograma, e
+testa se o logaritmo da razão entre elas é zero.
+
+\omcode{code/bachelor-3/04-regression-discontinuity/listings/density_test.py}{1}{15}{O teste de densidade sobre as notas limpas e as notas corrigidas novamente.}\label{lst:b3:regression-discontinuity:density}
+
+\omoutput{code/bachelor-3/04-regression-discontinuity/outputs/density_test.txt}{Logaritmo da razão entre as densidades logo acima e logo abaixo de 70.}\label{out:b3:regression-discontinuity:density}
+
+Nas notas limpas o teste não encontra nada, $t = -1.1$; depois que 982 provas são
+movidas, o logaritmo da densidade salta 1.86, $t = 29.9$. % output: density_test
+A manipulação real raramente é tão escancarada, e o teste tem um ponto cego óbvio:
+se algumas unidades são empurradas para cima e igual número para baixo, a densidade é suave
+enquanto a composição de cada lado não é. Testes de balanceamento sobre covariáveis predeterminadas
+as complementam. Nenhum dos dois pode provar que o desenho é válido; uma falha em qualquer deles
+é difícil de explicar. Quando a seleção se restringe a poucas
+unidades no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, um desenho de \emph{rosquinha} descarta as observações mais próximas dele
+e estima a partir das demais (\cref{exo:b3:regression-discontinuity:8}).
+
+\section{Limiares na prática}\label{sec:b3:regression-discontinuity:applications}
+
+\begin{record}[A idade mínima legal para beber]
+Nos Estados Unidos, a idade mínima legal para beber é 21 anos, e a idade é uma \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}
+que ninguém consegue manipular. Carpenter e Dobkin (2009) constataram que, aos 21 anos, o número de dias
+em que jovens adultos bebem salta 21~\%, e a taxa de mortalidade
+salta 9~\%. % ledger: b3rd:cd09.mortality
+O desenho responde com clareza a uma pergunta: o que acontece com as pessoas que completam 21 anos
+sob uma lei de 21. Se uma idade diferente mudaria a mortalidade total ou
+apenas a deslocaria, é uma questão que o limiar não consegue responder.
+\end{record}
+
+\begin{model}{Regressão descontínua}
+\assumes O tratamento, ou sua probabilidade, salta em um \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} conhecido de uma
+\omterm{def:b3:regression-discontinuity:running-variable}{variável de corte} observada; as unidades não conseguem se posicionar com precisão de um lado; o
+valor médio dos resultados potenciais é contínuo no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}; em um desenho fuzzy,
+atravessar o \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} afeta o resultado apenas por meio do tratamento.
+\predicts Um salto no resultado no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} igual ao efeito ali; nenhum salto
+nas covariáveis predeterminadas; densidade suave da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte}; nenhum salto em
+\omterm{def:b3:regression-discontinuity:running-variable}{pontos de corte} placebo, onde nada muda.
+\tested Em eleições apertadas, a participação nos votos antes da eleição não salta
+enquanto a de depois salta; histogramas da \omterm{def:b3:regression-discontinuity:running-variable}{variável de corte} já detectaram seleção real,
+como nos \omterm{def:b3:regression-discontinuity:running-variable}{pontos de corte} de matrícula nas escolas israelenses.
+\breaks Quando as unidades se selecionam com precisão (matrículas, provas corrigidas novamente, renda logo abaixo
+de um limite); quando outra política usa o mesmo \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} (a idade de 21 anos também pode alterar outras regras);
+quando a curva é ajustada longe demais do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}; e
+para perguntas sobre unidades distantes do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, para as quais ele nada diz.
+\end{model}
+
+\section{Exercícios}\label{sec:b3:regression-discontinuity:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:1}
+Leia o gráfico de abertura: os valores das duas retas ajustadas no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} e
+o salto. Por que os pontos próximos de $\pm 0.4$ estão mais dispersos do que os próximos do
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:2}
+Calcule o tamanho de turma previsto pela regra de Maimônides para matrículas de 40, 41, 80,
+81 e 121. Em quais matrículas ela salta, e de quanto em cada uma?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:3}
+Entre os candidatos que tiraram 68 ou 69 em um teste de admissão, 40\,\% conseguem emprego em
+um ano; entre os que tiraram 70 ou 71 e foram admitidos em um programa de capacitação, 52\,\%.
+Estime o efeito do programa sobre o emprego. O que a estimativa supõe e
+por que ela pode superestimar o efeito se a taxa de emprego sobe com a nota?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:regression-discontinuity:4}
+Um teste de balanceamento constata que a renda dos pais salta 8~\% no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} de uma
+bolsa. O que isso sugere e o que se examinaria em seguida?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:5}
+Em 300 amostras de 800 eleições simuladas, compare polinômios globais de ordem
+1, 2, 4 e 6 em cada lado, ajustados a todos os dados, com um ajuste linear local dentro de 0.25.
+Informe o viés e o desvio-padrão de cada um e diga qual deles
+seria o preferível.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:6}
+No limiar de idade, a proporção de pessoas com plano de saúde salta de 0.60
+para 0.85, e a proporção que consulta um médico em um ano salta de 0.70 para 0.75.
+\begin{enumerate}
+\item Estime o efeito do plano de saúde sobre as consultas e diga para quem ele vale.
+\item Por que a razão não é o efeito do plano de saúde sobre os 60~\% que já tinham plano
+abaixo do limiar?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:7}
+Estudantes que tiram nota logo abaixo do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} de uma bolsa podem pedir que a prova
+seja corrigida novamente, e os mais determinados o fazem. Se a determinação eleva os
+ganhos futuros, em que direção uma estimativa nítida do efeito da bolsa
+fica viesada?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:8}
+Atribua às provas revisadas da \cref{lst:b3:regression-discontinuity:density} um
+resultado: o logaritmo dos rendimentos, que cresce com a nota verdadeira em 0.01 por ponto e salta
+0.10 para quem é aprovado. Estime o salto com todas as notas registradas e com
+donuts que descartam uma e duas notas de cada lado do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}. Explique os
+resultados.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:regression-discontinuity:9}
+Uma cidade anuncia que domicílios abaixo de uma linha de renda receberão um subsídio,
+mas só fixa a linha depois que as rendas do ano foram informadas. Que padrão nos dados
+sugeriria que a linha foi escolhida para incluir
+domicílios específicos, e por que isso importaria para um estudo de regressão descontínua?
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:10}
+Mostre que, com pesos uniformes, a estimativa linear local do limite pela
+direita, $\hat a_1$, é uma média ponderada dos resultados na janela acima do
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, $\hat a_1 = \sum_i \omega_i Y_i$, com pesos $\omega_i = (S_2 - S_1
+x_i)/(n_1 S_2 - S_1^2)$, em que $x_i$ é medido a partir do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}, $n_1$ é o
+número de observações e $S_k = \sum_i x_i^k$. Mostre que os pesos somam
+um, que alguns são negativos, e quais são.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:11}
+Em 500 amostras simuladas das eleições do gráfico de abertura, calcule com que frequência o
+intervalo de 95~\% da estimativa linear local cobre o salto verdadeiro, nas janelas
+0.02, 0.10, 0.25 e 0.50. Explique o padrão usando a \cref{out:b3:regression-discontinuity:bandwidth}.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:regression-discontinuity:12}
+Um estudo de regressão descontínua constata que uma bolsa oferecida a partir de uma nota
+de 70 aumenta os rendimentos em 12~\% para alunos com nota 70. Um ministro propõe baixar
+o \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} para 50. Dê duas razões pelas quais o efeito em 50 poderia ser diferente, e
+descreva um desenho que poderia estimá-lo.
+\end{exercise}
+
+\section{Problema: a bolsa Brenmoor}\label{sec:b3:regression-discontinuity:problem}
+
+\begin{problem}[{Problema de fim de semana --- a bolsa Brenmoor}]\label{pb:b3:regression-discontinuity:scholarship}
+Brenmoor, a capital de Brenland (inventada), oferece uma bolsa a todo
+concluinte da escola que obtenha 70 ou mais de 100 pontos no exame final. As notas são
+números inteiros. Um estudo acompanha 6\,000 concluintes até os 30 anos de idade e registra
+seus logaritmos dos rendimentos, se receberam a bolsa ou um auxílio equivalente
+de outra fonte, e o logaritmo da renda dos pais no momento do exame. Um
+estatístico ajusta regressões lineares locais com pesos triangulares, com o
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} fixado em 69.5, primeiro para todos os alunos e depois para todos, exceto
+os de uma escola, na qual, como se descobriu, um professor havia revisado provas, elevando
+algumas delas, de 67--69 para 70. Os erros padrão robustos
+estão entre parênteses. % figdata: scholarship
+
+\begin{center}\small
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns={quantity,window,all,without},
+  columns/quantity/.style={column name={Salto em}, column type=l, string replace={award}{bolsa concedida}, string replace={earnings}{rendimentos}, string replace={earnings at 60}{rendimentos aos 60 anos}, string replace={parents' income}{renda dos pais}},
+  columns/window/.style={column name={Janela}, column type=c},
+  columns/all/.style={column name={Todos os alunos}, column type=l},
+  columns/without/.style={column name={Sem a escola}, column type=l},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/04-regression-discontinuity/out/scholarship.csv}
+\end{center}
+``Earnings'' e ``award'' estão no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} de 70; ``earnings at 60'' coloca
+o \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} em 59.5, onde nada acontece. Um teste de densidade no \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte}
+(janela 10) dá um salto logarítmico na densidade das notas de 0.3036 (0.0798) para todos os
+alunos e 0.0623 (0.0841) sem a escola. % figdata: scholarship_density
+
+\medskip\noindent\textbf{Parte I --- a oferta.}
+\begin{enumerate}
+\item O desenho é nítido ou fuzzy para a oferta? E para o auxílio?
+\item Interprete o salto nos rendimentos com janela de 10, para todos os alunos, como um
+efeito de ter sido oferecida a bolsa.
+\item Dê o intervalo de confiança de 95~\% desse efeito. O efeito da oferta é
+distinguível de zero?
+\item Compare as estimativas nas janelas 5, 10 e 20. O que sua estabilidade
+sugere, e por que os erros padrão diminuem?
+\item Interprete o salto na renda dos pais. Por que isso é tranquilizador?
+\item Por que o efeito da oferta é menor que o efeito da
+própria bolsa?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- adesão.}
+\begin{enumerate}[resume]
+\item Interprete o salto no auxílio com janela de 10.
+\item Calcule a estimativa fuzzy do efeito do auxílio sobre o logaritmo dos rendimentos com
+janela de 10, e converta-a em porcentagem.
+\item Calcule-a nas janelas 5 e 20.
+\item Aproxime o erro padrão da estimativa fuzzy com janela de 10 dividindo o
+erro padrão do salto nos rendimentos pelo salto no auxílio, e dê um
+intervalo de 95~\%.
+\item Para quem a estimativa fuzzy é um efeito? Descreva os dois tipos de aluno
+que ela deixa de fora.
+\item Enuncie a hipótese de que a oferta afeta os rendimentos somente por meio do
+auxílio, e dê uma forma pela qual ela poderia falhar.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- verificações.}
+\begin{enumerate}[resume]
+\item Interprete o salto nos rendimentos em 60.
+\item O placebo usa notas somente de 50 a 69. Por que a janela de um
+\omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} placebo deve parar antes do \omterm{def:b3:regression-discontinuity:running-variable}{ponto de corte} real?
+\item Em qual janela se deve reportar a estimativa principal, e o que mais deve
+ser reportado ao lado dela?
+\item Os críticos do estudo dizem que o efeito da bolsa é sobretudo o efeito de
+ultrapassar um limiar prestigioso, que os empregadores percebem. Que evidências poderiam
+separar os dois?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- o professor.}
+\begin{enumerate}[resume]
+\item Calcule a estatística $t$ do teste de densidade para todos os alunos e sem
+a escola. O que elas mostram?
+\item Converta o salto logarítmico para todos os alunos em uma razão de densidades.
+\item Quem são os alunos cujas provas foram revisadas, e em que diferem dos demais logo
+acima de 70?
+\item Em qual direção a revisão deveria enviesar o salto nos rendimentos? Compare
+as estimativas com e sem a escola em cada janela.
+\item Por que o salto na renda dos pais não revela a revisão?
+\item Descartar a escola elimina a manipulação, mas também alguns alunos honestos.
+Quando isso seria um problema?
+\item Proponha um desenho com donut para a amostra completa e diga o que ele descartaria.
+\item Enuncie o resultado: o efeito da bolsa sobre os rendimentos no
+limiar, com seu intervalo e as evidências do teste de densidade.
+\end{enumerate}
+\end{problem}

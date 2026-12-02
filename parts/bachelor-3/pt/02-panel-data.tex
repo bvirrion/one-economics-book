@@ -1,0 +1,611 @@
+\chapter{Dados em painel}\label{ch:b3:panel-data}
+
+Países mais ricos emitem mais dióxido de carbono por pessoa. Entre 200 países,
+um país cuja renda por pessoa é um ponto de logaritmo maior emite, em média,
+2.7 toneladas a mais por pessoa. % figdata: co2_stats (between 2.71597)
+Acompanhe cada país ao longo do tempo, e a inclinação cai para cerca de uma
+tonelada. % figdata: co2_stats (within 0.999459)
+Os dois números vêm das mesmas 6\,419 observações. O primeiro compara
+países entre si; o segundo compara cada país consigo mesmo em
+outros anos. Eles diferem porque os países se distinguem em muitos aspectos fixos --- carvão
+no subsolo, um inverno rigoroso, uma cidade feita para o carro --- que acompanham
+tanto a renda quanto as emissões. Um conjunto de dados que acompanha as mesmas
+unidades ao longo do tempo pode eliminar essas diferenças fixas, sem precisar medi-las. Este
+capítulo trata de como isso é feito, a que custo, e do que o método não consegue remover.
+
+\begin{openingchart}{Emissões de dióxido de carbono por pessoa em relação à renda
+por pessoa, 1990--2022, 200 países. À esquerda: entre países, cada ponto a
+média de cada país ao longo dos anos (PIB per capita em dólares constantes de 2015,
+escala logarítmica). À direita: dentro dos países, cada ponto a média de um vigésimo das
+6\,419 observações país-ano, depois de retirar a média própria de cada país. Linhas:
+ajustes por mínimos quadrados. Palau, com 104 toneladas, fica acima da escala do painel da esquerda.}% figdata: between (PLW 104.489)
+{Banco Mundial, World Development Indicators
+(EN.GHG.CO2.PC.CE.AR5, toneladas de CO$_2$ por pessoa; NY.GDP.PCAP.KD); nosso
+cálculo}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=14mm},
+  omscatter, height=0.5\linewidth]
+\nextgroupplot[xmode=log, width=0.5\linewidth, xmin=100, xmax=200000,
+  xtick={100,1000,10000,100000}, log ticks with fixed point, ymin=0, ymax=50,
+  xlabel={PIB per capita (2015 \$, escala logarítmica)}, ylabel={CO$_2$ por pessoa (toneladas)},
+  title={\small Entre países}]
+  \addplot table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=gdp, y=co2] {figdata/bachelor-3/02-panel-data/out/between_line.csv};
+\nextgroupplot[width=0.5\linewidth, xmin=-0.8, xmax=0.8, ymin=-1.2, ymax=1.2,
+  xlabel={Logaritmo da renda, menos a média do país}, ylabel={CO$_2$, menos a média do país},
+  title={\small Dentro dos países},
+  x tick label style={/pgf/number format/.cd, fixed, precision=1},
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}]
+  \addplot table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_bins.csv};
+  \addplot[omThm, thick, no marks, sharp plot] table[x=dly, y=dco2] {figdata/bachelor-3/02-panel-data/out/within_line.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+O painel da esquerda é o corte transversal familiar. Os produtores de petróleo ricos ficam bem
+acima da reta, e vários países ricos com energia nuclear ou hidrelétrica
+ficam abaixo dela. O painel da direita retira a renda média de cada país e
+as emissões médias, de modo que um país só se encontra consigo mesmo: um ano em que
+ele foi dez por cento mais rico do que a sua própria média é comparado com
+as emissões médias do próprio país. Essa inclinação, 1.0, é menos da metade da inclinação entre
+países, 2.7. % figdata: co2_stats
+Observe a escala horizontal do painel da direita. Quase toda a variação da
+renda está entre países. O que sobra dentro deles é uma faixa de poucos
+décimos de ponto de logaritmo, e a inclinação dentro dos países é estimada somente
+a partir dessa faixa estreita.
+
+\begin{recall}
+O volume do ano 1 apresentou os dados em painel como um formato de dados: as mesmas unidades observadas
+em várias datas. O volume do ano 2 demonstrou o teorema de Frisch--Waugh--Lovell (o
+coeficiente de $x$ em uma regressão sobre $x$ e $W$ é a inclinação de $y$ sobre a
+parte de $x$ que $W$ não prevê), derivou o viés de variável omitida e
+definiu os erros padrão robustos por clusters e o fator de Moulton.
+\Cref{ch:b3:instrumental-variables} tratou de um \omterm{def:b3:instrumental-variables:endogenous}{regressor endógeno} e de um remédio:
+o instrumento.
+\end{recall}
+
+\begin{notation}[Símbolos deste capítulo]\label{not:b3:panel-data:symbols}
+Uma unidade (um país, uma empresa) é $i = 1, \dots, n$ e um período $t = 1, \dots, T$;
+aqui $T$ é o comprimento do painel, não impostos. O efeito da unidade é $a_i$ e um
+efeito de período $\mu_t$. Uma barra sobre uma variável é a sua média ao longo dos períodos de
+uma unidade, $\bar x_i = \frac1T \sum_t x_{it}$, e um duplo ponto indica o desvio
+em relação a ela, $\ddot x_{it} = x_{it} - \bar x_i$.
+\end{notation}
+
+\section{As mesmas unidades ao longo do tempo}\label{sec:b3:panel-data:units}
+
+O modelo deste capítulo é
+\begin{equation}\label{eq:b3:pd:model}
+  y_{it} = \beta x_{it} + a_i + u_{it}, \qquad \E[u_{it} \mid x_{i1}, \dots, x_{iT}, a_i] = 0.
+\end{equation}
+O efeito da unidade $a_i$ reúne tudo o que diz respeito à unidade $i$ e não muda
+ao longo do painel e afeta $y$. Ele não é observado. Pode estar correlacionado com
+$x$, e na maioria das aplicações isso acontece: a razão para usar um painel é justamente essa.
+A condição sobre $u_{it}$, chamada exogeneidade estrita, diz que o erro restante
+não está relacionado ao regressor em nenhum período, passado ou futuro.
+
+\begin{definition}[Regressão empilhada]\label{def:b3:panel-data:pooled}
+\index{regressão empilhada}
+A \emph{regressão empilhada} é a regressão por mínimos quadrados ordinários de $y_{it}$ sobre $x_{it}$ (e uma
+constante) sobre todas as $nT$ observações, ignorando de qual unidade cada uma provém.
+\end{definition}
+
+A \omterm{def:b3:panel-data:pooled}{regressão empilhada} deixa $a_i$ no seu erro. Pela fórmula de variável omitida,
+sua inclinação converge para $\beta + \Cov(x_{it}, a_i)/\Var(x_{it})$. A figura
+abaixo mostra o padrão com três unidades: dentro de cada unidade a relação tem
+inclinação $\beta$, mas as unidades com $x$ alto também têm $a_i$ alto, e a
+reta empilhada, mais inclinada que qualquer uma delas, une as nuvens.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, scale=0.85]
+  \draw[econ axes] (0,5.4) node[above] {$y$} |- (8,0) node[right] {$x$};
+  \foreach \cx/\cy/\col in {1.6/0.9/omDef, 3.9/2.7/omThm, 6.2/4.5/omMeth} {
+    \draw[\col, very thick] (\cx-0.9,\cy-0.225) -- (\cx+0.9,\cy+0.225);
+    \foreach \dx/\dy in {-0.7/-0.12, -0.3/0.14, 0.1/-0.1, 0.5/0.12, 0.8/-0.08} {
+      \fill[\col] (\cx+\dx,\cy+0.25*\dx+\dy) circle (1.6pt);
+    }
+  }
+  \draw[curve, dashed] (0.6,0.12) -- (7.3,5.35) node[right] {empilhada};
+  \node[font=\footnotesize, omDef, anchor=north] at (1.6,0.45) {unidade 1};
+  \node[font=\footnotesize, omThm, anchor=north] at (3.9,2.25) {unidade 2};
+  \node[font=\footnotesize, omMeth, anchor=north] at (6.2,4.05) {unidade 3};
+\end{tikzpicture}
+\par\smallskip{\small Três unidades com a mesma inclinação e diferentes
+interceptos $a_i$. As unidades com $x$ maior têm $a_i$ maior, de modo que a
+reta empilhada (tracejada) é mais inclinada que a inclinação dentro de cada unidade.}
+\end{omfigure}
+
+\section{Efeitos fixos}\label{sec:b3:panel-data:fixed-effects}
+
+\begin{definition}[Efeito fixo individual, estimador within]\label{def:b3:panel-data:within}
+\index{efeito fixo individual}\index{estimador within}
+No modelo~\eqref{eq:b3:pd:model}, tratar $a_i$ como um parâmetro a ser estimado
+para cada unidade faz dele um \emph{efeito fixo individual}. O \emph{estimador within}
+(ou estimador de efeitos fixos) de $\beta$ é a inclinação de MQO dos desvios
+$\ddot y_{it}$ sobre os desvios $\ddot x_{it}$:
+\[
+  \hat\beta_{\mathrm{FE}} = \frac{\sum_i \sum_t \ddot x_{it}\, \ddot y_{it}}{\sum_i \sum_t \ddot x_{it}^2}.
+\]
+\end{definition}
+
+Tomando a média do modelo~\eqref{eq:b3:pd:model} em $t$, obtém-se $\bar y_i = \beta \bar
+x_i + a_i + \bar u_i$; subtraindo-a do modelo, elimina-se $a_i$:
+$\ddot y_{it} = \beta \ddot x_{it} + \ddot u_{it}$. Sob exogeneidade estrita,
+$\ddot u_{it}$, que contém $\bar u_i$ e, portanto, os erros de todos os períodos,
+não é correlacionado com $\ddot x_{it}$, e o \omterm{def:b3:panel-data:within}{estimador within} é consistente à medida que
+$n$ cresce. Qualquer que seja $a_i$ e qualquer que seja sua relação com $x$, ele desaparece.
+
+\begin{proposition}[Estimador within e variáveis dummy por unidade]\label{prop:b3:panel-data:dummies}
+O \omterm{def:b3:panel-data:within}{estimador within} é igual ao coeficiente de $x_{it}$ na regressão de MQO de
+$y_{it}$ sobre $x_{it}$ e $n$ variáveis dummy por unidade $d^{(1)}_{it}, \dots, d^{(n)}_{it}$,
+em que $d^{(j)}_{it} = 1$ se $i = j$.
+\end{proposition}
+
+\begin{proof}
+Pelo teorema de Frisch--Waugh--Lovell, o coeficiente de $x$ é a inclinação de $y$
+sobre o resíduo de $x$ após uma regressão de $x$ sobre as dummies. Regredir sobre as
+dummies ajusta uma constante por unidade, e a constante de mínimos quadrados para a unidade $i$
+é a média da unidade, $\bar x_i$. O resíduo é $x_{it} - \bar x_i = \ddot
+x_{it}$. O teorema também permite substituir $y$ por seu próprio resíduo, $\ddot
+y_{it}$, de modo que o coeficiente é $\sum \ddot x_{it} \ddot y_{it} / \sum \ddot
+x_{it}^2$.
+\end{proof}
+
+As dummies dão a mesma inclinação com $n$ parâmetros a mais; a transformação within
+a dá sem eles. De qualquer modo, os graus de liberdade da variância residual são
+$nT - n - 1$, um ponto que o software que usa a transformação deve
+tratar.
+
+\begin{definition}[Estimador em primeiras diferenças]\label{def:b3:panel-data:first-difference}
+\index{estimador em primeiras diferenças}
+O \emph{estimador em primeiras diferenças} de $\beta$ é a inclinação de MQO de $\Delta
+y_{it} = y_{it} - y_{i,t-1}$ sobre $\Delta x_{it} = x_{it} - x_{i,t-1}$, para $t =
+2, \dots, T$.
+\end{definition}
+
+A diferenciação também elimina $a_i$. Com dois períodos, os dois estimadores são
+idênticos (\cref{exo:b3:panel-data:10}). Com mais períodos, eles atribuem pesos
+diferentes aos dados e ambos são consistentes sob exogeneidade estrita; diferem quando
+os erros são serialmente correlacionados, quando $x$ é medido com erro e quando
+o modelo está errado. Uma diferença entre eles é um alerta que vale a pena examinar.
+
+\begin{definition}[Efeitos fixos em dois sentidos]\label{def:b3:panel-data:twfe}
+\index{efeitos fixos em dois sentidos}
+O modelo de \emph{efeitos fixos em dois sentidos} acrescenta um efeito de período ao
+modelo~\eqref{eq:b3:pd:model}: $y_{it} = \beta x_{it} + a_i + \mu_t + u_{it}$.
+Ele é estimado com dummies por unidade e por período ou, em um painel balanceado, pela
+inclinação de $y_{it} - \bar y_i - \bar y_t + \bar y$ sobre a mesma transformação de $x$.
+\end{definition}
+
+\Cref{lst:b3:panel-data:co2} calcula as inclinações por trás do gráfico de abertura.
+
+\omcode{code/bachelor-3/02-panel-data/listings/pooled_vs_within.py}{1}{24}{Inclinações empilhada, entre, within, dummies e de dois sentidos, com dados do World Development Indicators.}\label{lst:b3:panel-data:co2}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/pooled_vs_within.txt}{Toneladas de CO$_2$ por pessoa por ponto logarítmico de renda.}\label{out:b3:panel-data:co2}
+
+As inclinações empilhada e entre são próximas, 2.756 e 2.716, porque a maior parte da
+variação está entre países; apenas 3.6~\% da variância do logaritmo da renda está
+dentro. % output: pooled_vs_within
+A inclinação within e a inclinação com 200 dummies por país concordam em cada
+dígito impresso, 0.999, como a \cref{prop:b3:panel-data:dummies} exige. Acrescentar
+efeitos de ano dobra-o, chegando a 2.068. % output: pooled_vs_within
+Os efeitos de ano eliminam o que todos os países têm em comum em um ano: a renda mundial
+cresceu ao longo do período enquanto alguns grandes emissores ricos reduziram suas emissões per
+capita, de modo que uma trajetória comum no tempo puxou para baixo a inclinação within de um só sentido. Qual
+inclinação responde a qual pergunta é o tema da
+a \cref{sec:b3:panel-data:identifying}.
+
+\begin{model}{O modelo de efeitos fixos}
+\assumes Cada unidade tem um nível não observado e constante $a_i$, possivelmente correlacionado
+com $x$; a inclinação $\beta$ é a mesma para todas as unidades; o erro remanescente é
+não relacionado ao regressor em nenhum período (exogeneidade estrita).
+\predicts Os \omterm{def:b3:panel-data:within}{estimadores within} e em primeiras diferenças concordam, a menos de
+erro amostral; acrescentar variáveis fixas para cada unidade não altera nada;
+regredir $y$ sobre valores futuros de $x$ não acrescenta nada quando o $x$ atual já está incluído.
+\tested Não de uma vez por todas: suas previsões são verificadas em cada aplicação,
+comparando as estimativas within, em primeiras diferenças e de dois sentidos e pelo teste
+de defasagem futura do \cref{exo:b3:panel-data:12}. Uma de suas hipóteses de trabalho foi
+testada com dados reais e falhou: erros independentes ao longo do tempo. Em painéis estaduais
+de salários femininos, leis placebo apareceram como significativas muito mais vezes do que 5~\%
+(\cref{sec:b3:panel-data:clustering}; Bertrand, Duflo e Mullainathan 2004). % ledger: b3pd:bdm04.placebo
+\breaks Quando o fator de confusão muda ao longo do tempo (um novo gestor, uma política que
+acompanha o ciclo econômico); quando o $x$ de hoje responde ao $u$ de ontem (realimentação,
+como em um painel dinâmico, \cref{sec:b3:panel-data:dynamic}); quando a inclinação difere
+entre as unidades, caso em que o \omterm{def:b3:panel-data:within}{estimador within} é uma média ponderada das inclinações das
+unidades, com pesos dados pela variância de $x$ de cada unidade.
+\end{model}
+
+\section{Efeitos aleatórios}\label{sec:b3:panel-data:random-effects}
+
+O estimador de efeitos fixos descarta a variação entre unidades, que é a maior parte
+dos dados. Se soubéssemos que $a_i$ não é correlacionado com $x$, nada precisaria ser
+descartado: a \omterm{def:b3:panel-data:pooled}{regressão empilhada} seria consistente, mas seus erros $a_i +
+u_{it}$ seriam correlacionados dentro de cada unidade, e um estimador melhor usaria
+essa estrutura.
+
+\begin{definition}[Estimador de efeitos aleatórios]\label{def:b3:panel-data:random-effects}
+\index{estimador de efeitos aleatórios}
+No modelo~\eqref{eq:b3:pd:model}, suponha que $a_i$ tenha variância $\sigma_a^2$, $u_{it}$
+tenha variância $\sigma_u^2$, e que ambos sejam não correlacionados entre si e com
+$x$. O \emph{estimador de efeitos aleatórios} é a inclinação de MQO após a quase-desmedia,
+$y_{it} - \theta \bar y_i$ sobre $x_{it} - \theta \bar x_i$ (com uma constante), em que
+$\theta = 1 - \sqrt{\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)}$, sendo as variâncias
+substituídas por estimativas.
+\end{definition}
+
+O peso $\theta$ vai de 0, quando não há efeito individual e os efeitos aleatórios
+são a \omterm{def:b3:panel-data:pooled}{regressão empilhada}, a 1, quando o efeito individual domina e os efeitos aleatórios
+são o \omterm{def:b3:panel-data:within}{estimador within}. Trata-se do estimador de mínimos quadrados generalizados
+para essa estrutura de erros.
+\admitted
+A demonstração de que a quase-desmedia torna os erros compostos não correlacionados,
+com variâncias iguais, é um cálculo com a matriz de covariância $T \times T$
+$\sigma_u^2 I + \sigma_a^2 \mathbf 1 \mathbf 1'$, encontrado em textos de pós-graduação
+sobre econometria de dados em painel.
+
+\begin{proposition}[Quando o estimador de efeitos aleatórios é consistente]\label{prop:b3:panel-data:re}
+Sob exogeneidade estrita de $u$, e com $\theta < 1$, o \omterm{def:b3:panel-data:random-effects}{estimador de efeitos aleatórios}
+é consistente se $\Cov(a_i, x_{it}) = 0$ e, em geral, inconsistente caso contrário.
+\end{proposition}
+
+\begin{proof}
+Após a quase-desmedia, o erro do modelo transformado é $(1 - \theta)a_i +
+u_{it} - \theta \bar u_i$. Os termos em $u$ são não correlacionados com o regressor transformado
+$x_{it} - \theta \bar x_i$ pela exogeneidade estrita. O termo $(1 -
+\theta)a_i$ é não correlacionado com ele se, e somente se, $\Cov(a_i, x_{it} - \theta \bar
+x_i) = 0$, o que vale quando $a_i$ não é correlacionado com $x$ em todos os períodos. Quando não é,
+o erro transformado é correlacionado com o regressor transformado, e a fórmula do viés de variável omitida
+fornece um viés proporcional a $1 - \theta$.
+\end{proof}
+
+\omcode{code/bachelor-3/02-panel-data/listings/random_effects.py}{1}{33}{Efeitos aleatórios contra efeitos fixos, com e sem efeito individual correlacionado.}\label{lst:b3:panel-data:re}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/random_effects.txt}{Inclinação verdadeira 1 nos dois painéis.}\label{out:b3:panel-data:re}
+
+Com o efeito individual não relacionado a $x$, os dois estimadores encontram a verdade, 0.996
+e 0.999. Quando a correlação é 0.45, a estimativa de efeitos fixos permanece em
+1.003 e os efeitos aleatórios passam a 1.149. % output: random_effects
+A comparação é a lógica do teste de Hausman: sob a hipótese nula de que $a_i$ não é
+relacionado a $x$, as duas estimativas convergem para o mesmo valor, e uma diferença grande
+rejeita os efeitos aleatórios. Em economia observacional, a hipótese nula raramente se sustenta.
+Um compromisso útil, devido a Mundlak (1978), acrescenta as médias por unidade $\bar x_i$
+a uma regressão de efeitos aleatórios; o coeficiente de $x_{it}$ é então exatamente a
+estimativa within, e o coeficiente de $\bar x_i$ mede o quanto
+as estimativas entre e dentro discordam.
+
+\section{O que a variação identifica o coeficiente}\label{sec:b3:panel-data:identifying}
+
+\begin{definition}[Variação identificadora]\label{def:b3:panel-data:identifying-variation}
+\index{variação identificadora}
+A \emph{variação identificadora} de um estimador é a parte da variação
+do regressor que o estimador usa: a variação que resta em $x$ depois que os
+efeitos fixos e os controles são removidos, que, pelo teorema de Frisch-Waugh-Lovell,
+é tudo do que a inclinação depende.
+\end{definition}
+
+A definição transforma um fato estatístico em uma pergunta sobre o mundo. A
+inclinação within do gráfico de abertura usa apenas os 3.6~\% da variação da renda que
+ocorre dentro dos países ao longo de três décadas: % output: pooled_vs_within
+expansões, recessões e três décadas de crescimento. Sua comparação é entre um
+país em um bom ano e o mesmo país em um ano ruim, e as emissões de um ano ruim
+caem por razões ligadas à energia usada em uma recessão,
+não à lenta mudança na tecnologia que a inclinação entre países reflete. As duas
+inclinações respondem a perguntas diferentes, e nenhuma delas é o efeito de longo prazo de
+se tornar mais rico sobre as emissões.
+
+\begin{measure}[O que um efeito fixo absorve]
+Um \omterm{def:b3:panel-data:within}{efeito fixo individual} absorve toda variável que é constante dentro da unidade
+ao longo do painel: geografia, clima, origem jurídica, a dotação de energia, o
+ano de fundação de uma empresa. Seus coeficientes não podem ser estimados com efeitos individuais,
+e uma regressão que relata um deles está relatando ruído ou uma colinearidade que o software
+resolveu silenciosamente. Um efeito de período absorve tudo o que é comum a todas as unidades
+em um período: preços mundiais, recessões globais, uma mudança no método de uma pesquisa.
+O que sobra --- a \omterm{def:b3:panel-data:identifying-variation}{variação identificadora} --- costuma ser pequeno: 3.6~\%
+da variância do logaritmo da renda no gráfico de abertura. % output: pooled_vs_within
+Duas consequências decorrem disso. Erros de medição, que são sobretudo ruído dentro da unidade,
+passam a ser uma parcela maior do que sobra, de modo que o viés de atenuação é pior na
+estimativa within do que na agrupada. E os erros padrão de uma estimativa de efeitos fixos são
+maiores, sinceramente, porque há menos informação.
+\end{measure}
+
+\section{Erros que se movem juntos: agrupamento em painéis}\label{sec:b3:panel-data:clustering}
+
+Em um painel, os erros de uma unidade raramente são independentes de um ano para o outro. Uma
+empresa que tem um bom ano tende a ter um bom ano seguinte, e o nível salarial de um estado varia
+lentamente. Quando o regressor também é persistente --- uma lei que é ativada e
+permanece ativa --- as observações de uma unidade carregam muito menos
+informação do que o número delas sugere. Os erros padrão clássicos e os robustos à
+heterocedasticidade pressupõem observações independentes; os erros padrão robustos
+por clusters, agrupados por unidade, permitem qualquer correlação dentro de uma unidade e
+nenhuma entre unidades.
+
+\begin{record}[Leis placebo]
+Bertrand, Duflo e Mullainathan (2004) usaram dados estaduais sobre salários de mulheres
+da Current Population Survey, cerca de vinte anos deles, e atribuíram
+leis aleatoriamente a estados e datas. As leis eram fictícias e não podiam ter
+efeito algum. Estimadas com efeitos de estado e de ano e erros padrão convencionais,
+até 45~\% dessas leis placebo tiveram um ``efeito'' significativo a
+5~\%. % ledger: b3pd:bdm04.placebo
+Agrupar os erros padrão por estado, ou reduzir os dados de cada estado a
+um período anterior e um posterior, levou a taxa de rejeição para perto dos 5~\% nominais
+quando o número de estados era grande. O artigo mudou o padrão: em um painel
+agrupe no nível em que o tratamento é atribuído.
+\end{record}
+
+A \Cref{lst:b3:panel-data:cluster} repete o experimento com dados simulados, com
+50 estados, 20 anos e erros cuja persistência é 0.8.
+
+\omcode{code/bachelor-3/02-panel-data/listings/cluster_sim.py}{1}{30}{Leis placebo em um painel simulado; \texttt{ols\_cluster} retorna os três tipos de erro padrão.}\label{lst:b3:panel-data:cluster}
+
+\omoutput{code/bachelor-3/02-panel-data/outputs/cluster_sim.txt}{500 leis placebo.}\label{out:b3:panel-data:cluster}
+
+Os erros padrão convencionais e robustos rejeitam o zero verdadeiro em cerca de 40~\% das
+amostras; os erros agrupados, em 6.6~\%. % output: cluster_sim
+(A listagem divide por $n - 1$ em vez de pelos $n - 70$ graus de liberdade que restam
+depois que as médias de estado e de ano são removidas, o que torna os erros convencionais e robustos
+cerca de 3.5~\% pequenos demais e favorece um pouco suas taxas de rejeição; a
+taxa agrupada quase não é afetada.)
+O agrupamento não é gratuito: ele exige muitos clusters, já que sua justificativa é
+assintótica no número de clusters. Com menos de uns trinta ou quarenta,
+os erros padrão agrupados são eles mesmos pequenos demais, e métodos que reamostram
+clusters inteiros são usados em seu lugar.
+
+\section{Painéis dinâmicos}\label{sec:b3:panel-data:dynamic}
+
+Muitas variáveis econômicas dependem do seu próprio passado: o emprego deste ano, do
+ano anterior; a renda deste ano, da renda do ano anterior. O modelo natural é
+\[
+  y_{it} = \rho\, y_{i,t-1} + a_i + u_{it}, \qquad |\rho| < 1.
+\]
+Aqui a exogeneidade estrita não se sustenta: o regressor $y_{i,t-1}$ depende de
+$u_{i,t-1}$, que está dentro de $\bar u_i$, que está no
+erro centrado na média.
+
+\begin{definition}[Viés de painel dinâmico]\label{def:b3:panel-data:nickell}
+\index{viés de painel dinâmico}
+O \emph{viés de painel dinâmico} (viés de Nickell) é a inconsistência, à medida que $n$ cresce
+com $T$ fixo, do \omterm{def:b3:panel-data:within}{estimador within} de $\rho$ em um modelo com a
+variável dependente defasada e efeitos fixos individuais.
+\end{definition}
+
+Para $T$ grande, o viés é aproximadamente $-(1 + \rho)/(T - 1)$ (Nickell 1981).
+\admitted
+A expressão exata é uma razão entre duas somas de séries geométricas; sua
+derivação e a aproximação estão no artigo de Nickell. O gráfico mostra uma
+simulação.
+
+\begin{omchart}{A estimativa within de persistência em um painel dinâmico com efeitos
+individuais, em função do número de períodos ($\rho = 0.5$ verdadeiro; 500 unidades; média de
+200 painéis simulados). Tracejada: a aproximação $\rho - (1+\rho)/(T-1)$.}{dados
+simulados, o script do capítulo com semente fixa}
+\begin{tikzpicture}
+\begin{axis}[omtime, xlabel={Períodos no painel, $T$}, ylabel={$\rho$ estimado},
+  xmin=0, xmax=31, ymin=-0.3, ymax=0.6, legend pos=south east,
+  y tick label style={/pgf/number format/.cd, fixed, precision=1}, height=0.42\linewidth]
+  \addplot+[mark=*, mark size=1.4pt] table[x=T, y=estimate] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot+[dashed, no marks] table[x=T, y=approx] {figdata/bachelor-3/02-panel-data/out/nickell.csv};
+  \addplot[guide, thick, domain=0:31, samples=2] {0.5};
+  \legend{estimativa within, aproximação, valor verdadeiro}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Com cinco períodos, a estimativa é 0.168 em vez de 0.5; com trinta, 0.448.
+% figdata: nickell
+Em um painel de países ao longo de décadas, o viés é pequeno; em um painel de empresas ao longo de
+cinco anos, ele é quase toda a estimativa. O remédio é a ferramenta do
+\cref{ch:b3:instrumental-variables}. Nas primeiras diferenças, $\Delta y_{i,t-1}$ é
+correlacionado com $\Delta u_{it}$ por meio de $u_{i,t-1}$, mas $y_{i,t-2}$, datado
+antes desse erro, não está: sob ausência de correlação serial em $u$, o nível de dois
+períodos atrás é um instrumento válido para a diferença defasada. Estimadores construídos
+sobre essa ideia, usando cada nível anterior como instrumento, são padrão em
+painéis dinâmicos, assim como seus problemas de \omterm{def:b3:instrumental-variables:weak}{instrumento fraco} quando $\rho$ está
+próximo de um.
+
+\section{Exercícios}\label{sec:b3:panel-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:1}
+Leia o gráfico de abertura.
+\begin{enumerate}
+\item Indique as inclinações between e within, em toneladas por pessoa por ponto logarítmico,
+e diga qual comparação cada uma faz.
+\item Dê duas características de um país que são aproximadamente fixas ao longo de três
+décadas e elevam tanto sua renda quanto suas emissões.
+\item O eixo horizontal do painel da direita vai de $-0.8$ a $0.8$. Por que ele é tão
+muito mais estreito que o intervalo do painel da esquerda para o logaritmo da renda?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:2}
+A unidade A tem $(x, y) = (1, 2), (2, 4), (3, 5)$ em três anos, e a unidade B tem
+$(4, 9), (5, 10), (6, 12)$.
+\begin{enumerate}
+\item Calcule a inclinação empilhada.
+\item Calcule os desvios em relação à média de cada unidade e a inclinação within.
+\item Desenhe os seis pontos e explique a diferença.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:3}
+Para os dados do \cref{exo:b3:panel-data:2}, calcule as primeiras diferenças e
+a inclinação em primeiras diferenças, sem constante. Por que a inclinação não pode ser
+estimada com constante nesses dados?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b3:panel-data:4}
+O modelo de efeitos fixos supõe que o efeito individual é constante ao longo do painel.
+Descreva dois resultados, a partir de dados que seria possível calcular com o painel do
+gráfico de abertura, que mostrariam que ele não é constante.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:5}
+Usando o painel da \cref{lst:b3:panel-data:co2} e as funções auxiliares
+\texttt{twoway\_demean} e \texttt{ols\_cluster}, estime a inclinação within com
+apenas efeitos de país e com efeitos de país e de ano, cada um com erros padrão convencionais
+e erros padrão agrupados por país.
+\begin{enumerate}
+\item Informe os quatro erros padrão e a razão entre o agrupado e o convencional.
+\item Em quanto subiu, entre 1990
+e 2022, a média entre países do logaritmo da renda? Use-a para explicar por que os efeitos de ano mudam a inclinação.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:6}
+Suponha que, entre os países, os mais ricos tenham tecnologias mais limpas por
+razões que não mudam ao longo do painel, de modo que $\Cov(\bar x_i, a_i) < 0$ em uma
+regressão de emissões sobre o logaritmo da renda.
+\begin{enumerate}
+\item Em que sentido a inclinação between é enviesada?
+\item A inclinação between do gráfico de abertura supera sua inclinação within. Isso é
+compatível apenas com essa história? O que mais deve estar atuando?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:7}
+No \cref{exo:b3:panel-data:5}, a inclinação within tem um erro padrão
+convencional de 0.122 e um erro padrão agrupado de 0.265.
+\begin{enumerate}
+\item Calcule a razão entre as duas variâncias (o efeito do plano amostral).
+\item Dividindo as 6\,419 observações país-ano pelo efeito do plano amostral, obtém-se um
+``efetivo'' número de observações independentes. Calcule-o.
+\item Dê um intervalo de confiança de 95~\% para a inclinação within com cada um dos
+erros padrão.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:8}
+Na \cref{out:b3:panel-data:re}, a diferença entre os efeitos aleatórios e fixos é
+de 0.003 no primeiro painel e de 0.146 no segundo.
+\begin{enumerate}
+\item Qual estimativa se move quando o efeito individual passa a ser correlacionado com $x$, e
+por que a outra não se move?
+\item O peso $\theta$ é 0.610 no primeiro painel. Calcule
+$\sigma_u^2/(\sigma_u^2 + T\sigma_a^2)$ e compare-o com o valor verdadeiro
+quando $\sigma_u^2 = \sigma_a^2 = 1$ e $T = 6$.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b3:panel-data:9}
+Repita a \cref{lst:b3:panel-data:co2} com a taxa de fecundidade total
+(\texttt{SP.DYN.TFRT.IN}) no lugar das emissões, para 1990--2022.
+\begin{enumerate}
+\item Informe as inclinações between e within.
+\item Diferentemente das emissões, as duas inclinações são próximas. O que isso sugere sobre
+as diferenças fixas entre países, para essa variável?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:10}
+Prove que, com $T = 2$, o \omterm{def:b3:panel-data:within}{estimador within} e o \omterm{def:b3:panel-data:first-difference}{estimador em primeiras diferenças}
+(sem constante) são iguais.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:11}
+Simule o painel dinâmico da \cref{sec:b3:panel-data:dynamic} com $\rho = 0.5$
+e 500 unidades, para $T = 5$, 10 e 20.
+\begin{enumerate}
+\item Informe a estimativa within média sobre 200 painéis e seu viés.
+\item Compare o viés com $-(1 + \rho)/(T - 1)$. Para quais valores de $T$ a
+aproximação é boa?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b3:panel-data:12}
+A exogeneidade estrita pode falhar por meio de retroalimentação: um choque em $y$ neste ano altera
+$x$ no ano seguinte.
+\begin{enumerate}
+\item Mostre que, sob retroalimentação, $\ddot x_{it}$ é correlacionado com $\ddot u_{it}$
+mesmo quando $x_{it}$ não é correlacionado com $u_{it}$.
+\item Proponha um teste: acrescente o avanço $x_{i,t+1}$ à regressão within. Sob
+exogeneidade estrita, qual deve ser seu coeficiente? Sob retroalimentação, que sinal se espera
+se $u$ eleva o $x$ futuro?
+\end{enumerate}
+\end{exercise}
+
+\section{Problema: quinze anos das empresas de Brenland}\label{sec:b3:panel-data:problem}
+
+\begin{problem}[{Problema de fim de semana --- quinze anos das empresas de Brenland}]\label{pb:b3:panel-data:firms}
+Brenland (fictícia) mantém um registro de 300 empresas industriais, observadas em todos os
+anos de 2011 a 2025: 4\,500 observações empresa-ano. Para cada observação empresa-ano, o registro informa o
+logaritmo da produção $y_{it}$ e do capital $k_{it}$. A qualidade da gestão de uma empresa,
+$m_i$, não é registrada; ela eleva a produção com um coeficiente de 0.5
+por desvio padrão e é a mesma em todos os anos. Em 2018, um subsídio de treinamento
+foi concedido a 100 empresas, escolhidas por um painel que julgou, entre outras
+coisas, quão bem elas eram administradas; $s_{it} = 1$ para essas empresas a partir de 2018. A
+tabela apresenta as estimativas de um estatístico, com erros padrão calculados
+de duas maneiras: como se todas as observações empresa-ano fossem independentes e agrupados por empresa. No
+registro, a variância de $k_{it}$ é 0.8675 e sua covariância com $m_i$ é
+0.9512. % figdata: firms_facts
+\begin{center}
+\pgfplotstabletypeset[col sep=comma, string type,
+  columns/model/.style={column name={Modelo}, column type=l, string replace={first difference}{primeiras diferenças}, string replace={pooled}{regressão agrupada}, string replace={pooled with subsidy}{regressão agrupada com subsídio}, string replace={two-way}{efeitos fixos de duas vias}},
+  columns/coef/.style={column name={Variável}, column type=c},
+  columns/estimate/.style={column name={Estimativa}, column type=c},
+  columns/se_iid/.style={column name={e.p. (iid)}, column type=c},
+  columns/se_cluster/.style={column name={e.p. (agrupado)}, column type=c},
+  every head row/.style={after row=\hline}, every last row/.style={after row=\hline}]
+  {figdata/bachelor-3/02-panel-data/out/firms_results.csv}
+\end{center}
+Aqui, ``within'' usa efeitos de empresa, ``two-way'' usa efeitos fixos de empresa e de ano, e
+``first difference'' regride $\Delta y$ sobre $\Delta k$.
+
+\medskip\noindent\textbf{Parte I --- a regressão empilhada.}
+\begin{enumerate}
+\item Interprete, em palavras e como elasticidade, o coeficiente empilhado de $k$.
+\item Use a fórmula de variável omitida e a variância e a
+covariância do registro para prever o limite em probabilidade da inclinação empilhada, se a
+elasticidade verdadeira for 0.30.
+\item Compare sua previsão com a estimativa empilhada.
+\item Por que o estatístico não pode simplesmente acrescentar a qualidade da gestão à
+regressão?
+\item Se empresas mais bem administradas usassem menos capital, em que direção a
+estimativa empilhada seria enviesada?
+\item Calcule a razão entre o erro padrão agrupado e o erro padrão iid da inclinação
+empilhada. Um erro padrão preciso é motivo para confiar na estimativa?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- within e primeiras diferenças.}
+\begin{enumerate}[resume]
+\item Interprete a estimativa within e diga quais comparações ela faz.
+\item As estimativas within e de primeiras diferenças diferem em cerca de 0.05. Dê duas
+razões pelas quais elas podem diferir.
+\item A estimativa two-way está mais próxima de 0.30 do que a estimativa within. O que
+o efeito de ano remove?
+\item Dê um intervalo de confiança de 95~\% para o coeficiente de $k$ no modelo two-way, com
+o erro padrão agrupado.
+\item Que parte da variação do capital identifica a estimativa two-way?
+\item Uma consultora orientou algumas empresas a partir de 2015 e, segundo ela, elevou
+tanto o capital quanto a produção delas. A estimativa two-way continuaria consistente?
+Explique.
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- o subsídio de treinamento.}
+\begin{enumerate}[resume]
+\item Por que a estimativa empilhada do efeito do subsídio tende a ser viesada para
+cima?
+\item Compare as estimativas empilhada e two-way do efeito do subsídio.
+\item Converta a estimativa two-way em uma variação percentual da produção.
+\item Com efeitos de empresa e de ano, qual comparação identifica o efeito do
+subsídio?
+\item O que precisa ser verdadeiro sobre as trajetórias de produção das empresas tratadas e não tratadas para
+que essa comparação forneça o efeito do subsídio?
+\item Como os anos 2011--2017 podem ser usados para verificar essa suposição?
+\item Suponha que o painel tenha selecionado empresas cuja produção acabara de cair. Em qual
+direção a estimativa two-way estaria viesada?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- os erros padrão.}
+\begin{enumerate}[resume]
+\item Calcule a razão entre o erro padrão agrupado e o erro padrão iid da
+estimativa two-way do efeito do subsídio, e também o seu quadrado.
+\item Obtenha intervalos de confiança de 95~\% para o efeito do subsídio com cada um dos
+erros padrão.
+\item Por que o erro padrão iid é pequeno demais aqui? Indique as duas características dos
+dados que se combinam.
+\item Se o efeito do plano amostral (o seu quadrado da Questão~20) for $1 + (T - 1)\rho$
+com $T = 15$, qual correlação $\rho$ ele implica?
+\item Quantas observações independentes de empresa-ano o painel vale para este coeficiente?
+\item Enuncie os dois resultados deste problema, cada um com seu
+intervalo de 95~\% agrupado.
+\end{enumerate}
+\end{problem}

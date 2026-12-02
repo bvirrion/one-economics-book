@@ -1,0 +1,394 @@
+\chapter{Konsumsi}\label{ch:b2:consumption}
+
+Konsumsi rumah tangga sekitar dua pertiga dari PDB di Amerika Serikat (lihat grafik kedua), dan bagaimana konsumsi itu merespons pendapatan merupakan salah satu
+pertanyaan tertua dalam makroekonomi. Grafik ini menunjukkan, kuartal demi kuartal selama lima puluh tahun, pertumbuhan belanja riil rumah tangga Amerika
+dan pertumbuhan pendapatan riil mereka setelah pajak.
+
+\begin{openingchart}{Pertumbuhan triwulanan belanja konsumsi pribadi riil dan pendapatan pribadi yang dapat dibelanjakan riil,
+  Amerika Serikat, K2 1959--K3 2009, persen (perubahan logaritmik).}{Data bawaan statsmodels (domain publik), macrodata;
+  perhitungan kami}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.86\linewidth, height=0.42\linewidth, xmin=1959, xmax=2010, ymin=-4, ymax=6,
+    xlabel={Tahun}, ylabel={Persen per kuartal}, xtick={1960,1970,1980,1990,2000,2010},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}}]
+  \addplot[omThm!70, thin] table[x=t, y=dy] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \addplot[omDef, thick] table[x=t, y=dc] {figdata/bachelor-2/19-consumption/out/growth.csv};
+  \legend{Pendapatan yang dapat dibelanjakan, Konsumsi}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: growth_summary (n 202, sd_dc 0.69, sd_dy 0.9, corr 0.44, mean_dc 0.84, mean_dy 0.83)
+Keduanya tumbuh sekitar 0.8 persen per kuartal rata-rata. Namun pertumbuhan pendapatan lebih bervariasi, dengan simpangan baku 0.90
+poin persentase dibandingkan 0.69 untuk konsumsi, dan keduanya hanya berkorelasi lemah, dengan korelasi 0.44.
+Rumah tangga tidak membelanjakan setiap kuartal sebesar yang mereka peroleh pada kuartal itu; mereka meratakannya.
+
+Fungsi konsumsi paling sederhana, yaitu konsumsi sebagai pecahan tetap dari pendapatan saat ini ditambah sebuah konstanta, tidak dapat menghasilkan
+pola ini. Bab ini membangun model-model yang dapat, dari pilihan rumah tangga sepanjang waktu pada \cref{ch:b2:intertemporal-choice},
+menurunkan prediksi mereka untuk lintasan konsumsi, dan mengujinya. Ketika model-model itu gagal, kegagalannya memberi informasi: banyak
+rumah tangga membelanjakan sebagian besar pembayaran sekali waktu segera setelah pembayaran itu diterima.
+
+\begin{recall}
+Dari buku sekolah: fungsi konsumsi dan kecenderungan mengonsumsi marginal. Dari
+\cref{ch:b2:intertemporal-choice}: kendala anggaran antartemporal, \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler}, dan \omterm{def:b2:intertemporal-choice:smoothing}{perataan konsumsi}.
+Dari \cref{ch:b2:expected-utility}: utilitas yang diharapkan dan kecembungan utilitas marginal.
+\end{recall}
+
+\begin{notation}[Simbol-simbol bab ini]\label{not:b2:consumption:symbols}
+$c_t$ adalah konsumsi dan $y_t$ pendapatan pada periode $t$; $A_t$ kekayaan finansial pada awal $t$; $r$ suku bunga riil; $\beta$ \omterm{def:b2:intertemporal-choice:discount-factor}{faktor
+diskonto}; $y^P$ \omterm{def:b2:consumption:permanent-income}{pendapatan permanen}; $\lambda$ pangsa pendapatan yang diterima rumah tangga yang membelanjakan pendapatan saat ini.
+\end{notation}
+
+\section{Fungsi konsumsi sederhana melawan data}\label{sec:b2:consumption:keynesian}
+
+\begin{definition}[Rata-rata kecenderungan mengonsumsi]\label{def:b2:consumption:apc}
+Yang disebut \emph{rata-rata kecenderungan mengonsumsi}\index{rata-rata kecenderungan mengonsumsi} adalah rasio konsumsi terhadap pendapatan,
+$c/y$.
+\end{definition}
+
+Fungsi konsumsi $c = a + by$ dengan $a > 0$ dan $0 < b < 1$ memiliki rata-rata kecenderungan $a/y + b$ yang turun ketika pendapatan naik menuju $b$. Seiring pendapatan
+meningkat, konsumsi suatu negara seharusnya mengambil pangsa yang semakin kecil dari pendapatannya. Grafik menunjukkan konsumsi rumah tangga sebagai
+pangsa PDB di empat negara selama setengah abad, ketika PDB riil per orang naik 2.6 dan 2.7 kali di Amerika Serikat
+dan Jepang serta 18.7 kali di Korea (Jerman, yang hanya ditampilkan dari 1991, naik 1.4 kali sejak itu).
+
+\begin{omchart}{Pengeluaran konsumsi akhir rumah tangga sebagai pangsa PDB, persen, 1970 hingga tahun terbaru; Jerman dari
+  1991, karena data sebelumnya bukan data untuk Jerman pada masa itu.}{Bank Dunia,
+  World Development Indicators (NE.CON.PRVT.ZS)}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.8\linewidth, height=0.42\linewidth, xmin=1970, xmax=2025, ymin=40, ymax=80,
+    xlabel={Tahun}, ylabel={Persen dari PDB}, xtick={1970,1980,1990,2000,2010,2020},
+    xticklabel style={/pgf/number format/1000 sep=}, legend style={at={(0.5,-0.3)}, anchor=north,
+    legend columns=4, /tikz/every even column/.append style={column sep=8pt}}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omThm, thick, dashed] table[x=year, y=JPN] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[omMeth, thick, dotted] table[x=year, y=KOR] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \addplot[black!60, thick, dashdotted] table[x=year, y=DEU] {figdata/bachelor-2/19-consumption/out/share.csv};
+  \legend{Amerika Serikat, Jepang, Korea, Jerman}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+% figdata: share_summary (USA 60.3 to 67.9, JPN 44.6 to 53.1, KOR 73.5 to 48, DEU 55.5 (1991) to 53.2; gdp_ratio 2.6, 2.7, 18.7, 1.4)
+Di Korea pangsanya turun dari 73.5 menjadi 48 persen; di Amerika Serikat naik dari
+60.3 menjadi 67.9; di Jerman, sejak 1991, hampir tidak berubah. Pangsa itu bukan fungsi yang stabil terhadap tingkat pendapatan. Apa yang dibelanjakan rumah tangga
+bergantung pada lebih dari sekadar pendapatan tahun ini.
+
+\section{Model siklus hidup dan pendapatan permanen}\label{sec:b2:consumption:pih}
+
+\begin{definition}[Hipotesis siklus hidup]\label{def:b2:consumption:life-cycle}
+Yang disebut \emph{hipotesis siklus hidup}\index{hipotesis siklus hidup} menyatakan bahwa rumah tangga merencanakan konsumsi sepanjang
+seluruh hidup mereka, menabung ketika mereka bekerja dan menarik tabungan mereka saat pensiun, sehingga konsumsi mengikuti sumber daya seumur hidup
+alih-alih pendapatan saat ini.
+\end{definition}
+
+\begin{definition}[Pendapatan permanen]\label{def:b2:consumption:permanent-income}
+Bagi sebuah rumah tangga, \emph{pendapatan permanen}\index{pendapatan permanen} adalah pendapatan konstan yang nilai sekarangnya selama
+sisa hidupnya sama dengan kekayaannya ditambah nilai sekarang pendapatan yang diharapkan.
+\end{definition}
+
+\begin{definition}[Hipotesis pendapatan permanen]\label{def:b2:consumption:pih}
+Yang disebut \emph{hipotesis pendapatan permanen}\index{hipotesis pendapatan permanen} menyatakan bahwa rumah tangga mengonsumsi
+\omterm{def:b2:consumption:permanent-income}{pendapatan permanen} mereka, sehingga konsumsi merespons sepenuhnya perubahan \omterm{def:b2:consumption:permanent-income}{pendapatan permanen} dan sedikit terhadap perubahan pendapatan yang
+diperkirakan bersifat sementara.
+\end{definition}
+
+Keduanya mengikuti dari masalah rumah tangga pada \cref{ch:b2:intertemporal-choice}. Jika $\beta(1 + r) = 1$, \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler} $u'(c_t) =
+\beta(1 + r)u'(c_{t+1})$ memberikan $c_t = c_{t+1}$: konsumsi datar, dan kendala anggaran menentukan tingkatnya. Dengan $r = 0$ demi kesederhanaan dan
+$T$ tahun tersisa, $c = (A_0 + \sum_t y_t)/T$.
+
+Ambil seorang pekerja yang akan memperoleh 30 ribu dalen per tahun selama 40 tahun, lalu hidup 20 tahun dalam masa pensiun, tanpa kekayaan
+di awal. Ia mengonsumsi $40 \times 30/60 = 20$ per tahun, menabung 10 per tahun selama bekerja, mengumpulkan 400 pada saat pensiun dan menghabiskannya hingga
+nol.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=62, ymin=0, ymax=36, width=0.62\linewidth,
+    height=0.4\linewidth, xlabel={Tahun sejak awal masa kerja}, ylabel={Ribuan dalen per tahun},
+    xtick={0,40,60}, ytick={20,30}, legend style={at={(1.03,0.5)}, anchor=west}]
+  \addplot[omThm, very thick, const plot] coordinates {(0,30) (40,0) (60,0)};
+  \addplot[omDef, very thick, dashed, domain=0:60, samples=2] {20};
+  \addplot[fill=omDef!12, draw=none, forget plot] coordinates {(0,20) (40,20) (40,30) (0,30)} -- cycle;
+  \addplot[fill=omThm!12, draw=none, forget plot] coordinates {(40,0) (60,0) (60,20) (40,20)} -- cycle;
+  \node[font=\footnotesize] at (axis cs:20,25) {tabungan};
+  \node[font=\footnotesize] at (axis cs:50,10) {tabungan negatif};
+  \legend{Pendapatan, Konsumsi}
+\end{axis}
+\end{tikzpicture}
+
+{\small Siklus hidup. Pendapatan 30 selama empat puluh tahun dan nol saat pensiun; konsumsi tetap pada 20. Rumah tangga menabung
+10 per tahun selama bekerja dan menarik tabungannya, 400 saat pensiun, selama dua puluh tahun terakhir.}
+\end{omfigure}
+
+Model-model ini menyiratkan bahwa kecenderungan mengonsumsi marginal bergantung pada seberapa lama perubahan pendapatan berlangsung. Pembayaran satu kali
+sebesar $W$ menaikkan konsumsi sebesar $W/T$ per tahun: dengan lima puluh tahun tersisa, yakni 2 persen dari pembayaran. Kenaikan yang berlangsung selama sisa
+masa kerja menaikkan konsumsi sebesar pangsa sisa umur yang dihabiskan untuk bekerja (separuhnya dalam grafik di bawah, dua pertiga dalam
+contoh di atas), dan kenaikan seumur hidup sebesar seluruhnya.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, ybar, bar width=18pt, width=0.55\linewidth, height=0.4\linewidth, ymin=0, ymax=1.15,
+    xmin=0.4, xmax=3.6, xtick={1,2,3}, xticklabels={Sekali waktu, Masa kerja, Seumur hidup},
+    ylabel={Kenaikan konsumsi per dalen pendapatan}, xmajorgrids=false, nodes near coords,
+    nodes near coords style={font=\footnotesize, /pgf/number format/fixed, /pgf/number format/precision=2}]
+  \addplot[fill=omDef!50, draw=omDef] coordinates {(1,0.02) (2,0.5) (3,1)};
+\end{axis}
+\end{tikzpicture}
+
+{\small Kecenderungan mengonsumsi marginal atas perubahan pendapatan, bagi rumah tangga dengan lima puluh tahun tersisa, yang
+dua puluh lima di antaranya adalah tahun kerja, $r = 0$: pembayaran satu kali, kenaikan selama sisa masa kerja, dan kenaikan seumur hidup
+(termasuk pensiun).}
+\end{omfigure}
+
+\begin{model}{Siklus hidup dan pendapatan permanen}
+\assumes Rumah tangga yang merencanakan sepanjang sisa hidupnya, meminjam dan meminjamkan pada satu suku bunga, serta mengetahui
+pendapatan yang dapat mereka harapkan.
+\predicts Konsumsi lebih halus daripada pendapatan; tabungan selama masa kerja dan tabungan negatif saat pensiun; respons kecil terhadap
+pendapatan sementara dan respons penuh terhadap \omterm{def:b2:consumption:permanent-income}{pendapatan permanen}; tidak ada respons ketika pembayaran yang telah diantisipasi tiba.
+\tested Pertumbuhan konsumsi lebih halus daripada pertumbuhan pendapatan (grafik pembuka); pendapatan berjeda tidak memprediksi
+pertumbuhan konsumsi dalam data Amerika pascaperang (Hall 1978).
+\breaks Ketika pembayaran sekali waktu tiba: rumah tangga membelanjakan pangsa besar dari pengembalian pajak dalam hitungan bulan (Johnson, Parker, dan
+Souleles 2006).
+\end{model}
+
+\section{Persamaan Euler dan random walk}\label{sec:b2:consumption:random-walk}
+
+Dengan pendapatan yang tidak pasti, \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler} berlaku dalam ekspektasi: $u'(c_t) = \beta(1 + r)E_t u'(c_{t+1})$. Jika $\beta(1 + r) = 1$ dan utilitas kuadratik, sehingga
+utilitas marginal linear dalam konsumsi, $c_t = E_t c_{t+1}$.
+
+\begin{definition}[Hipotesis random walk konsumsi]\label{def:b2:consumption:random-walk-hypothesis}
+Yang disebut \emph{hipotesis random walk}\index{hipotesis random walk} konsumsi menyatakan bahwa prakiraan terbaik untuk
+konsumsi periode berikutnya adalah konsumsi periode ini, sehingga perubahan konsumsi tidak dapat diprediksi dari apa pun
+yang diketahui hari ini.
+\end{definition}
+
+\begin{proposition}[Konsumsi adalah random walk]\label{prop:b2:consumption:random-walk}
+Jika utilitas kuadratik, $\beta(1 + r) = 1$ dan rumah tangga dapat meminjam dan meminjamkan secara bebas pada $r$, maka $c_{t+1} = c_t + \varepsilon_{t+1}$, dengan $\varepsilon_{t+1}$ memiliki rata-rata nol bersyarat pada
+semua informasi pada $t$. Secara khusus, perubahan pendapatan yang dapat diprediksi tidak memprediksi perubahan konsumsi.
+\end{proposition}
+
+\begin{proof}
+Dengan $u(c) = c - \tfrac{a}{2}c^2$, $u'(c) = 1 - ac$, dan \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler} dengan $\beta(1 + r) = 1$ memberikan $1 - ac_t = 1 - aE_t c_{t+1}$, sehingga $E_t c_{t+1} = c_t$. Misalkan $\varepsilon_{t+1} = c_{t+1} - E_t c_{t+1}$;
+ekspektasinya pada $t$ bernilai nol menurut konstruksi, sehingga tidak berkorelasi dengan apa pun yang diketahui pada $t$, termasuk perubahan yang diharapkan dalam
+pendapatan. Kenaikan pendapatan yang dapat diprediksi sudah termasuk dalam \omterm{def:b2:consumption:permanent-income}{pendapatan permanen} rumah tangga, dan dengan demikian sudah ada dalam $c_t$.
+\end{proof}
+
+\begin{definition}[Sensitivitas berlebihan]\label{def:b2:consumption:excess-sensitivity}
+Yang disebut \emph{sensitivitas berlebihan}\index{sensitivitas berlebihan} konsumsi adalah respons konsumsi terhadap perubahan pendapatan
+yang dapat diprediksi sebelumnya, yang tidak mungkin terjadi menurut \omterm{def:b2:consumption:random-walk-hypothesis}{hipotesis random walk}.
+\end{definition}
+
+Uji ini meregresikan pertumbuhan konsumsi pada pertumbuhan pendapatan yang dapat diprediksi: jika sebagian rumah tangga membelanjakan
+pendapatan saat ini, pangsa $\lambda$ dari pertumbuhan pendapatan diteruskan ke pertumbuhan konsumsi, $\Delta c_t = \mu + \lambda\Delta y_t + \varepsilon_t$. Karena pertumbuhan pendapatan
+berkorelasi dengan informasi baru dalam $\varepsilon_t$, metode kuadrat terkecil biasa bias; uji ini hanya menggunakan bagian dari pertumbuhan pendapatan yang dapat
+diprediksi dari variabel yang diketahui dua kuartal atau lebih sebelumnya, yaitu taksiran variabel instrumental. Listing ini menjalankannya
+pada data grafik pembuka.
+
+\omcode{code/bachelor-2/19-consumption/listings/lambda_iv.py}{1}{33}{Menaksir pangsa konsumen kaidah praktis
+dengan variabel instrumental pada data kuartalan Amerika Serikat.}\label{lst:b2:consumption:lambda}
+
+\omoutput{code/bachelor-2/19-consumption/outputs/lambda_iv.txt}{Pangsa terinstrumen sekitar 0.6, tetapi
+instrumen memprediksi pertumbuhan pendapatan dengan buruk: $F$ tahap pertama adalah 2.5.}\label{out:b2:consumption:lambda}
+
+% code: listings/lambda_iv.py
+% ledger: b2:cm1989, b2:hall1978
+Taksiran itu, 0.62 dengan galat baku 0.20, menolak $\lambda = 0$, yakni \omterm{def:b2:consumption:random-walk-hypothesis}{hipotesis random walk}. Namun keenam instrumen hanya menjelaskan 7 persen
+dari pertumbuhan pendapatan, dengan statistik $F$ sebesar 2.5, jauh di bawah tingkat ketika taksiran variabel instrumental
+dapat diandalkan; instrumen lemah semacam ini menarik taksiran ke arah kemiringan metode kuadrat terkecil biasa dan membuat
+galat bakunya menyesatkan. Campbell dan Mankiw (1989) membaca bukti Amerika sebagai sekitar separuh
+konsumen yang membelanjakan pendapatan saat ini. Hall (1978) menemukan bahwa pendapatan berjeda tidak memprediksi konsumsi, tetapi
+harga saham berjeda satu kuartal memang memprediksinya.
+
+\section{Tabungan berjaga-jaga dan batas pinjaman}\label{sec:b2:consumption:precautionary}
+
+Utilitas kuadratik memang praktis, tetapi menyiratkan bahwa ketidakpastian tidak mengubah tabungan. Dengan utilitas marginal yang
+cembung, seperti pada utilitas apa pun dengan \omterm{def:b2:expected-utility:crra}{aversi risiko relatif konstan}, ketidakpastian memang mengubahnya.
+
+\begin{definition}[Berhati-hati]\label{def:b2:consumption:prudence}
+Rumah tangga disebut \emph{berhati-hati}\index{berhati-hati} jika utilitas marginalnya cembung, $u''' > 0$, sehingga sebaran
+konsumsi di masa depan meningkatkan utilitas marginal yang diharapkan.
+\end{definition}
+
+\begin{definition}[Tabungan berjaga-jaga]\label{def:b2:consumption:precautionary}
+Yang disebut \emph{tabungan berjaga-jaga}\index{tabungan berjaga-jaga} adalah tabungan tambahan yang disebabkan oleh ketidakpastian tentang pendapatan masa depan,
+dibandingkan dengan tabungan yang akan dilakukan rumah tangga jika pendapatan yang diharapkan itu pasti.
+\end{definition}
+
+Ambil dua periode, $r = 0$, $\beta = 1$ dan $u = \ln c$. Pendapatan sekarang 100 dan periode berikutnya 100. Dengan kepastian rumah tangga tidak menabung sama sekali. Jika pendapatan periode berikutnya
+bernilai 50 atau 150 dengan peluang sama besar, \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler} $1/(100 - s) = \tfrac12/(50 + s) + \tfrac12/(150 + s)$ tereduksi menjadi $s^2 + 100s - 1\,250 = 0$, sehingga $s = 11.24$. Rumah tangga menabung
+11 persen dari pendapatannya meskipun pendapatan masa depannya yang diharapkan tidak berubah, karena hasil buruk menaikkan utilitas marginal
+lebih besar daripada penurunan yang disebabkan hasil baik: $\tfrac12(1/50 + 1/150) = 0.0133$, dibandingkan $1/100 = 0.01$.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=30, xmax=170, ymin=0, ymax=0.026, width=0.6\linewidth,
+    height=0.4\linewidth, xlabel={Konsumsi}, ylabel={Utilitas marginal $1/c$}, xtick={50,100,150},
+    ytick={0.0067,0.01,0.0133,0.02}, yticklabels={0.0067,0.0100,0.0133,0.0200},
+    scaled y ticks=false]
+  \addplot[omDef, very thick, domain=40:170, samples=80] {1/x};
+  \draw[black!60] (axis cs:50,0.02) -- (axis cs:150,0.006667);
+  \node[eqpoint] at (axis cs:100,0.01) {};
+  \node[eqpoint] at (axis cs:100,0.013333) {};
+  \draw[guide] (axis cs:100,0) -- (axis cs:100,0.013333);
+  \node[anchor=west, font=\footnotesize] at (axis cs:102,0.0138) {utilitas marginal yang diharapkan};
+  \node[anchor=north east, font=\footnotesize] at (axis cs:99,0.0098) {pada rata-rata};
+\end{axis}
+\end{tikzpicture}
+
+{\small Mengapa ketidakpastian menaikkan tabungan. Dengan utilitas marginal cembung, rata-rata utilitas marginal pada 50 dan 150 (pada
+garis tali busur) berada di atas utilitas marginal pada rata-ratanya, yaitu 100. Untuk memulihkan \omterm{def:b2:intertemporal-choice:euler-equation}{persamaan Euler}, rumah tangga memindahkan sumber daya ke
+masa depan: ia menabung.}
+\end{omfigure}
+
+Batas pinjaman memiliki efek serupa. Rumah tangga yang pendapatannya akan naik tetapi tidak dapat meminjam berdasarkan pendapatan itu mengonsumsi
+pendapatan sekarangnya, dan membelanjakan setiap kas tambahan begitu diterima, sampai ia mencapai konsumsi yang akan dipilihnya jika ia dapat
+meminjam. Bersama-sama, sikap \omterm{def:b2:consumption:prudence}{berhati-hati} dan batas pinjaman membuat rumah tangga menyimpan stok tabungan yang kecil sebagai penyangga terhadap
+masa sulit, dan membuat rumah tangga yang tabungannya sedikit membelanjakan penerimaan tak terduga dengan cepat.
+
+\section{Di mana ia gagal: pembayaran satu kali}\label{sec:b2:consumption:rebates}
+
+\begin{definition}[Rumah tangga hand-to-mouth]\label{def:b2:consumption:hand-to-mouth}
+\emph{rumah tangga hand-to-mouth}\index{rumah tangga hand-to-mouth} adalah rumah tangga yang mengonsumsi seluruh atau hampir seluruh
+pendapatan yang dapat dibelanjakan pada setiap periode, karena kekayaan likuidnya sedikit atau ia tidak dapat meminjam.
+\end{definition}
+
+\begin{record}[Pengembalian pajak 2001 dan 2008]
+% ledger: b2:jps2006, b2:psjm2013
+Pada 2001 dan kembali pada 2008 pemerintah Amerika Serikat mengirimkan pembayaran satu kali kepada rumah tangga, dan tanggal setiap rumah tangga
+menerima pembayarannya ditetapkan dengan cara yang tidak berkaitan dengan keadaannya, sehingga rumah tangga yang dibayar lebih awal dapat dibandingkan
+dengan rumah tangga yang dibayar kemudian. Pada 2001 rumah tangga membelanjakan 20 sampai 40 persen pengembaliannya untuk barang tidak tahan lama dalam tiga
+bulan sejak pembayaran diterima, dan sekitar dua pertiga dalam enam bulan; respons lebih besar pada rumah tangga dengan sedikit
+kekayaan likuid atau pendapatan rendah (Johnson, Parker dan Souleles 2006). Pada 2008 rumah tangga membelanjakan 12 sampai 30 persen pembayaran mereka untuk
+barang tidak tahan lama dalam tiga bulan sejak diterima, dan bersama barang tahan lama, sebagian besar kendaraan, 50 sampai 90 persen secara keseluruhan
+(Parker, Souleles, Johnson dan McClelland 2013). Menurut model \omterm{def:b2:consumption:permanent-income}{pendapatan permanen}, pembayaran satu kali seharusnya dibagi selama
+sisa hidup rumah tangga, sehingga paling banyak beberapa persen yang dibelanjakan pada kuartal pertama.
+\end{record}
+
+Jika pangsa $h$ rumah tangga bersifat hand-to-mouth dan membelanjakan pembayaran satu kali secara penuh, dan sisanya mengikuti
+model \omterm{def:b2:consumption:permanent-income}{pendapatan permanen}, maka kecenderungan agregat mengonsumsi pembayaran dalam satu kuartal adalah $h + (1 - h)m$, dengan $m$ adalah kecenderungan rumah tangga
+yang berorientasi ke masa depan per kuartal. Dengan lima puluh tahun tersisa dan $r = 0$, $m = 1/200 = 0.005$; respons 20 sampai 40 persen kemudian menyiratkan bahwa 20 sampai 40 persen dari
+rumah tangga hidup dengan pola hand-to-mouth.
+
+\begin{measure}[Tingkat tabungan rumah tangga]
+Tingkat tabungan rumah tangga adalah pendapatan yang dapat dibelanjakan dikurangi konsumsi, dibagi pendapatan yang dapat dibelanjakan. Kedua suku ini diukur dalam
+neraca nasional, yang memperkirakannya dari survei pengeluaran, catatan pajak, dan data usaha, sehingga tingkat tabungan adalah
+selisih kecil dari dua taksiran besar: galat satu persen pada konsumsi menggeser tingkat tabungan 5 persen
+hampir satu poin persentase. Neraca nasional juga memasukkan sebagai konsumsi pembelian barang tahan lama, seperti mobil, yang dipakai selama
+bertahun-tahun, meskipun membelinya sebagian merupakan cara memindahkan sumber daya ke masa depan.
+\end{measure}
+
+\section{Latihan}\label{sec:b2:consumption:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:1}
+Baca grafik pembuka dan ringkasannya. Deret mana yang lebih mulus, dan seberapa jauh? Apa yang akan diprediksi oleh fungsi konsumsi
+$c = 0.9y$ untuk dua simpangan baku dan korelasinya?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:2}
+Seorang pekerja akan memperoleh 36 ribu dalen per tahun selama 30 tahun dan kemudian hidup 15 tahun dalam masa pensiun; ia memiliki kekayaan 90; $r = 0$. Tentukan
+konsumsinya, tabungannya selama bekerja, dan kekayaannya ketika pensiun.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:3}
+Baca catatan tentang pengembalian pajak. Mengapa tanggal penerimaan yang tidak berkaitan dengan keadaan penting bagi studi tersebut?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:consumption:4}
+Prediksi, lalu hitung: jika respons kuartalan terhadap suatu pembayaran adalah 0.12 dan rumah tangga yang berorientasi ke masa depan memiliki $m = 0.005$, berapa pangsa
+rumah tangga yang bersifat hand-to-mouth?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:5}
+Dalam contoh \omterm{def:b2:consumption:precautionary}{tabungan berjaga-jaga}, misalkan pendapatan periode berikutnya 25 atau 175. Tentukan tabungannya dan bandingkan dengan contoh tersebut.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:6}
+Sebuah rumah tangga hidup selama dua periode dengan pendapatan 20 dan 40, $r = 0$, dan tidak dapat meminjam. Tentukan konsumsinya sekarang, dan responsnya terhadap
+pembayaran satu kali sekarang sebesar 6, 10, dan 30.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:7}
+Jelaskan mengapa metode kuadrat terkecil biasa melebihkan atau meremehkan $\lambda$ dalam regresi pertumbuhan konsumsi terhadap pertumbuhan pendapatan,
+dan mengapa instrumen lemah menjadi masalah. Apa kata $F$ tahap pertama pada listing?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:8}
+Ubah listing agar hanya menggunakan pertumbuhan pendapatan tertinggal sebagai instrumen. Laporkan $\lambda$ dan $F$ tahap pertama, dan jelaskan perubahannya.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:consumption:9}
+Baca grafik pangsa konsumsi. Berikan dua alasan, selain tingkat pendapatan, mengapa pangsa itu mungkin turun di satu
+negara dan naik di negara lain.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:10}
+Dengan $r > 0$, $\beta(1 + r) = 1$, dan horizon tak hingga, tunjukkan bahwa konsumsi sama dengan $rA_t/(1 + r)$ ditambah nilai anuitas dari pendapatan yang diharapkan, dan
+bahwa pembayaran satu kali $W$ menaikkan konsumsi sebesar $rW/(1 + r)$ per tahun.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:11}
+Tunjukkan bahwa dengan $u = \ln c$, $r = 0$, dan $\beta = 1$, tabungan dari contoh dua periode memenuhi $s^2 + 100s - 1\,250 = 0$ ketika pendapatan periode berikutnya 50 atau 150, dan bahwa
+tabungan naik seiring sebaran ketika pendapatan adalah $100 - \delta$ atau $100 + \delta$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:consumption:12}
+Tunjukkan bahwa jika pangsa $\lambda$ pendapatan mengalir ke rumah tangga yang mengonsumsi pendapatan sekarangnya, dan sisanya ke rumah tangga yang
+konsumsinya mengikuti random walk, maka $\Delta c_t = \lambda\Delta y_t + (1 - \lambda)\varepsilon_t$, dan bahwa $\lambda$ adalah koefisien pada pertumbuhan pendapatan yang dapat diprediksi.
+\end{exercise}
+
+\section{Soal: Rumah tangga Brenland menerima bonus}\label{sec:b2:consumption:problem}
+
+\begin{problem}[{Soal akhir pekan --- rumah tangga Brenland menerima bonus: berapa yang dibelanjakannya menurut
+model pendapatan permanen, dengan batas pinjaman, dan dalam populasi tempat sebagian rumah tangga hidup hand-to-mouth}]
+\label{pb:b2:consumption:1}
+Nilai dinyatakan dalam ribuan dalen; suku bunga nol dan rumah tangga tidak melakukan diskonto.
+
+\medskip
+\noindent\textbf{Bagian I --- Pendapatan permanen.} Sebuah rumah tangga akan hidup 50 tahun, dan 25 tahun di antaranya adalah tahun kerja dengan pendapatan 30
+per tahun; ia memiliki kekayaan 250.
+\begin{enumerate}
+  \item Berapa sumber daya seumur hidupnya?
+  \item Berapa yang dikonsumsinya setiap tahun?
+  \item Berapa yang ditabungnya setiap tahun bekerja?
+  \item Berapa kekayaannya saat pensiun?
+  \item Bagaimana kekayaannya berkembang selama masa pensiun?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian II --- Perubahan sementara dan permanen.}
+\begin{enumerate}[resume]
+  \item Rumah tangga menerima bonus sekali bayar sebesar 10. Seberapa besar konsumsinya naik, dan berapa kecenderungan mengonsumsinya?
+  \item Sebagai gantinya, rumah tangga menerima kenaikan gaji sebesar 2 per tahun selama 25 tahun kerjanya. Seberapa besar konsumsinya naik?
+  \item Sebagai gantinya, kenaikan gaji itu juga menaikkan pendapatan pensiunnya sebesar 2 per tahun. Seberapa besar konsumsinya naik?
+  \item Bonus sebesar 10 diumumkan satu tahun sebelum dibayarkan. Kapan konsumsinya naik?
+  \item Seperti apa \omterm{def:b2:consumption:excess-sensitivity}{sensitivitas berlebihan} di sini?
+  \item Mengapa kecenderungan pada Pertanyaan 6 melebih-lebihkan respons dalam satu kuartal?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian III --- Batas peminjaman.} Sebuah rumah tangga muda hidup selama dua periode dengan pendapatan 20 dan 40 serta tidak dapat
+meminjam.
+\begin{enumerate}[resume]
+  \item Berapa yang akan dikonsumsinya pada setiap periode jika ia dapat meminjam?
+  \item Berapa yang dikonsumsinya sekarang?
+  \item Berapa yang dibelanjakannya dari bonus sebesar 6 yang diterima sekarang?
+  \item Dari bonus sebesar 10?
+  \item Dari bonus sebesar 30?
+  \item Mengapa kecenderungan belanjanya turun seiring membesarnya bonus?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Bagian IV --- Suatu populasi.} Brenland mengirimkan pembayaran sekali bayar sebesar 0.6 (600 dalen) kepada masing-masing 2\,000 rumah tangga. Rumah tangga yang berpandangan ke depan
+serupa dengan rumah tangga pada Bagian I; suatu bagian $h$ hidup sebagai \omterm{def:b2:consumption:hand-to-mouth}{rumah tangga hand-to-mouth}.
+\begin{enumerate}[resume]
+  \item Berapa kecenderungan rumah tangga yang berpandangan ke depan untuk membelanjakan pembayaran itu dalam satu kuartal?
+  \item Jika total belanja dalam kuartal itu 30 persen dari pembayaran, berapa yang dibelanjakan?
+  \item Berapa bagian $h$ yang diimplikasikan oleh hasil itu?
+  \item Rentang $h$ berapa yang diimplikasikan oleh respons kuartalan sebesar 20 hingga 40 persen?
+  \item Jika $h$ sama dengan setengah, berapa kecenderungan agregatnya?
+  \item Mengapa rumah tangga dengan kekayaan besar tetapi tidak likuid mungkin berperilaku sebagai hand-to-mouth?
+  \item Mengapa $h$ penting bagi pemerintah yang memutuskan apakah akan mengirimkan pembayaran semacam itu dalam resesi?
+  \item Nyatakan hasilnya: kecenderungan agregat untuk mengonsumsi pembayaran sekali bayar dan bagian \omterm{def:b2:consumption:hand-to-mouth}{rumah tangga hand-to-mouth} yang
+    diimplikasikannya.
+\end{enumerate}
+\end{problem}

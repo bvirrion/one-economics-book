@@ -1,0 +1,625 @@
+% Provenance (never printed): sources/book2/BRIEFS.md, g10-01. Data and models; statements of fact
+% and of value; correlation and cause. Every number about a real country comes from
+% figdata/grade-10/01-economic-models/ (Maddison Project Database 2023, WDI); Brenland is invented.
+\chapter{Economische modellen}\label{ch:g10:economic-models}
+
+Denk aan een bediende in 1929 met een liniaal, een vel papier met een schaal van machten van tien en zestig
+jaar aan cijfers. Gevraagd het inkomen van een gemiddelde Amerikaan en van een gemiddelde Argentijn in 2022 te schatten,
+drieënnegentig jaar later, doet de bediende het eenvoudigste dat kan:
+hij zet het inkomen per persoon jaar na jaar uit sinds 1870, legt de liniaal langs de punten en trekt de lijn door.
+In 1929 was dat geen dwaze gok. Argentinië behoorde toen tot de rijkere landen van de wereld,
+met een inkomen per persoon van ongeveer 58\,\% van dat van de Verenigde Staten, en in de zestig jaar daarvoor
+was het iets sneller gegroeid.
+% figdata: trend_points (ARG 6961 / USA 11954 = 0.582, 1929); trend_fit (rates 1.64 and 1.53 % a year)
+
+Het openingsdiagram laat zien wat er met de twee lijnen van de bediende gebeurde. Voor de Verenigde Staten
+lag de in 2022 waargenomen waarde ongeveer 17\,\% boven de lijn: op de schaal van het diagram dichtbij. Voor
+Argentinië was de in 2022 waargenomen waarde iets meer dan de helft van de waarde van de lijn. Dezelfde
+methode, dezelfde jaren, twee zeer verschillende uitkomsten. Dit hoofdstuk gaat over de methode: wat een model van
+de economie is, hoe het wordt geformuleerd, hoe het wordt getoetst aan wat toen werd waargenomen, en
+waar het niet meer klopt. Het eindigt met de vraag die het openingsdiagram oproept en niet beantwoordt:
+als twee zaken samen bewegen, hoe kunnen we dan nagaan of de ene de andere veroorzaakt?
+% figdata: trend_fit (USA pct 117: observed / line = 1.17; ARG pct 56)
+
+\begin{openingchart}{Inkomen per persoon in de Verenigde Staten en Argentinië, 1870--2022 (doorgetrokken),
+en de lijn met constante groei die is aangepast aan de punten van elk land over 1870--1929 en daarna verlengd
+tot 2022 (gestreept), op een schaal van machten van tien. De lijn is de rechte lijn die het dichtst langs de
+punten van 1870--1929 loopt; na 1929 is niets gebruikt om hem te tekenen. Maddison heeft geen schattingen voor
+Argentinië in 1871--1874.}{Maddison Project Database 2023; bbp per persoon in dollars van 2011 tegen koopkrachtpariteit}
+\begin{tikzpicture}
+\begin{semilogyaxis}[omtimesten, width=0.94\linewidth, height=7.4cm, xmin=1865, xmax=2028,
+  ymin=1000, ymax=100000, xlabel={jaar}, ylabel={dollars per persoon (prijzen van 2011)},
+  xtick={1870,1890,...,2010}, legend pos=north west]
+\addplot[omDef, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_usa.csv};
+\addlegendentry{Verenigde Staten, waargenomen}
+\addplot[omThm, thick] table[x=year, y=gdppc] {figdata/grade-10/01-economic-models/out/obs_arg.csv};
+\addlegendentry{Argentinië, waargenomen}
+\addplot[omDef, thick, dashed] table[x=year, y=usa] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Verenigde Staten, lijn van 1870--1929}
+\addplot[omThm, thick, dashed] table[x=year, y=arg] {figdata/grade-10/01-economic-models/out/trend_lines.csv};
+\addlegendentry{Argentinië, lijn van 1870--1929}
+\draw[black!55, line width=0.6pt] (axis cs:1929.5,1000) -- (axis cs:1929.5,100000);
+\node[font=\footnotesize, anchor=south east, text=black!70] at (axis cs:1928,1150) {aangepast aan deze jaren};
+\node[font=\footnotesize, anchor=south west, text=black!70] at (axis cs:1931,1150) {getoetst aan deze jaren};
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{openingchart}
+
+\begin{recall}
+Uit het deel voor de leerjaren 6--9: het \emph{groeipercentage} van een grootheid is haar verandering over een jaar, als
+percentage van haar beginwaarde; groei in hetzelfde percentage jaar na jaar is \emph{samengestelde
+groei}, die de grootheid elk jaar met dezelfde factor $1+g$ vermenigvuldigt. Op een
+\emph{schaal van machten van tien}, elke stap op de as vermenigvuldigt met tien, dus samengestelde groei tegen een vast percentage
+tekent een rechte lijn. Dat deel gaf ook kleine modellen in vier onderdelen en zei dat een
+\emph{correlatie} tussen landen is nog geen oorzaak.
+\end{recall}
+
+\section{Wat een model is}\label{sec:g10:economic-models:what}
+
+Een plattegrond laat bijna alles van een stad weg: de kleur van de huizen, de mensen,
+het weer, de hoogte van de bomen. Juist daarom is ze bruikbaar. Een kaart op ware grootte, met
+elk detail, zou even groot zijn als de stad zelf en niet helpen om het station te vinden. Een model van de
+economie doet hetzelfde: het houdt een paar grootheden over, geeft aan hoe ze met elkaar samenhangen en laat de rest
+met opzet weg. Wat het weglaat is een keuze, en die keuze wordt expliciet gemaakt.
+
+\begin{definition}[Economisch model]\label{def:g10:economic-models:model}
+Een \emph{economisch model}\index{economisch model} is een vereenvoudigde beschrijving van een deel van de economie,
+opgebouwd op genoemde aannames, waaruit voorspellingen over waarneembare grootheden
+worden afgeleid.
+\end{definition}
+
+De liniaal van de bediende is een model. Noteer $y_t$ voor het inkomen per persoon $t$ jaar na een startjaar,
+$y_0$ voor de waarde in het startjaar, en $g$ voor het groeipercentage, geschreven als decimaal ($g =
+0.02$ voor 2\,\% per jaar). De aanname is dat $g$ elk jaar gelijk is. Dan vermenigvuldigt het inkomen elk jaar
+met $1+g$, en na $t$ jaar geldt
+\begin{equation}\label{eq:g10:economic-models:growth}
+  y_t = y_0\,(1+g)^t .
+\end{equation}
+Het model neemt $y_0$ en $g$ als gegeven: het zegt niet waar ze vandaan komen. Het verklaart $y_t$,
+voor elke $t$. Economen geven de twee rollen een naam.
+
+\begin{definition}[Endogene en exogene variabelen]\label{def:g10:economic-models:endogenous}
+Een \emph{endogene variabele}\index{endogene variabele} is een grootheid waarvan de waarde door een model
+wordt verklaard: de vergelijkingen van het model geven haar zodra de andere grootheden bekend zijn. Een \emph{exogene
+variabele}\index{exogene variabele} is een grootheid die het model van buitenaf als gegeven neemt: het
+model gebruikt haar waarde maar verklaart haar niet.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:exogenous}
+
+In \eqref{eq:g10:economic-models:growth} is $y_t$ endogeen; $y_0$, $g$ en het aantal jaren
+$t$ zijn exogeen. Dezelfde grootheid kan in verschillende modellen beide rollen spelen. Een model van het
+sparen en investeren van een land, dat in leerjaar~12 aan bod komt, zal proberen het groeipercentage $g$ te verklaren
+dat dit model als gegeven neemt. Geen enkel model verklaart alles; elk model trekt een grens tussen wat het
+verklaart en wat het van buiten neemt, en een goed model trekt de grens daar waar de exogene
+grootheden bekend zijn of gemeten kunnen worden.
+
+\begin{example}[Een bakkerij in Brenland]\label{ex:g10:economic-models:bakery}
+Brenland is een verzonnen economie die deze reeks voor oefeningen gebruikt; de valuta is de dalen. Een
+bakkerij in Brenland verkoopt $q$ broden per dag tegen een prijs van $p$ dalen per stuk, en haar omzet is $R =
+p\,q$ dalen per dag. In dit eenvoudige model is $R$ endogeen, $p$ en $q$ zijn exogeen. Een groter model
+van dezelfde bakkerij zou kunnen toevoegen dat er minder broden worden verkocht als de prijs hoger is; dan wordt $q$
+endogeen, verklaard door $p$, en is alleen $p$ (en wat er verder het aantal kopers verandert)
+exogeen.
+\end{example}
+
+Een model heeft ook een voorwaarde nodig die gewone spreektaal impliciet laat. ``Een hogere broodprijs betekent
+dat er minder broden worden verkocht'' klopt niet als in dezelfde week een hittegolf de concurrent van de bakker sluit of een
+feestdag bezoekers naar de stad brengt: het aantal verkochte broden verandert dan om meerdere redenen tegelijk.
+De uitspraak betekent dat alleen de prijs is veranderd.
+
+\begin{definition}[Ceteris paribus]\label{def:g10:economic-models:other-things-equal}
+Een voorspelling geldt \emph{ceteris paribus}\index{ceteris paribus} wanneer ze het effect beschrijft van een verandering in één \omterm{def:g10:economic-models:endogenous}{exogene variabele}, terwijl elke andere \omterm{def:g10:economic-models:endogenous}{exogene variabele} van het model haar
+waarde behoudt.
+waarde.
+\end{definition}
+
+``Other things equal'' is geen manier om een toets te ontlopen. Het vertelt de toetser waarnaar hij moet zoeken: een geval
+waarin de ene variabele is veranderd en de andere niet, of een manier om de verandering in de andere mee te nemen.
+Een groot deel van dit boek, en de hele econometrie van de universitaire delen, gaat over
+het vinden van zulke gevallen.
+
+\section{Het kader met vier punten}\label{sec:g10:economic-models:frame}
+
+Elk model in dit boek wordt samengevat in een kader met vier velden, altijd in dezelfde volgorde. Het
+deel voor de leerjaren 6--9 gebruikte dezelfde kaders; deze paragraaf zegt wat elk veld moet bevatten.
+
+\begin{itemize}
+\item \textbf{Veronderstelt.} De aannames, zo geformuleerd dat men kan nagaan of een reëel geval
+  eraan voldoet. ``De groeivoet is elk jaar dezelfde'' kan worden nagegaan; ``de economie gedraagt zich normaal''
+  kan dat niet.
+\item \textbf{Voorspelt.} Een waarneembare grootheid, een richting en, waar mogelijk, een omvang. ``Het inkomen
+  per persoon zal hoger zijn'' is een zwakke voorspelling; ``het inkomen per persoon zal ongeveer
+  \usd{50000} in 2022 bedragen'' is een sterke, omdat veel waarnemingen haar zouden tegenspreken.
+\item \textbf{Getoetst.} Waar de voorspelling is vergeleken met gegevens die \emph{niet} zijn gebruikt om
+  het model te bouwen. Een lijn die is gefit op de jaren 1870--1929 loopt altijd dicht langs de punten van
+  1870--1929: zo is ze getekend, en dat bewijst niets. De toets is wat de lijn zegt over
+  1930--2022, voordat iemand die jaren heeft gezien.
+\item \textbf{Breekt.} De reële gevallen waarin een aanname faalt en de voorspelling met haar. Een
+  model waarvan nooit wordt gezegd waar het breekt, is niet getoetst.
+\end{itemize}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, node distance=4mm and 9mm,
+  box/.style={draw=omModel!75!black, fill=omModel!6, rounded corners=1.5mm, minimum width=31mm,
+    minimum height=15mm, align=center, text width=29mm, font=\small}]
+\node[box] (a) {\textbf{Veronderstelt}\\[1pt] wat het model als waar aanneemt};
+\node[box, right=of a] (p) {\textbf{Voorspelt}\\[1pt] een grootheid, een richting, een omvang};
+\node[box, below=of p] (t) {\textbf{Getoetst}\\[1pt] aan gegevens die niet zijn gebruikt om het te bouwen};
+\node[box, below=of a] (b) {\textbf{Breekt}\\[1pt] waar een aanname faalt};
+\draw[->, thick, omModel!75!black] (a) -- (p);
+\draw[->, thick, omModel!75!black] (p) -- (t);
+\draw[->, thick, omModel!75!black] (t) -- (b);
+\draw[->, thick, omModel!75!black, dashed] (b) -- node[left, font=\footnotesize, align=right]
+  {herzien} (a);
+\end{tikzpicture}
+
+{\small Het kader met vier punten. Een model wordt geformuleerd via zijn aannames, beoordeeld aan de hand van zijn voorspellingen op gegevens
+waarop het niet is opgebouwd, en bekend door de plaats waar het faalt; een falen stuurt de modelbouwer terug naar de
+aannames.}
+\end{omfigure}
+
+Om de lijn van de bediende met de hand te fitten, volstaan twee punten: het eerste en het laatste jaar van de
+fitperiode. Als het inkomen van $y_0$ naar $y_T$ in $T$ jaar tegen een constant tempo gaat, dan geldt $y_T = y_0(1+g)^T$,
+dus $(1+g)^T = y_T/y_0$, en $1+g$ is het getal dat, $T$ keer met zichzelf vermenigvuldigd, de
+verhouding $y_T/y_0$ oplevert. Een rekenmachine vindt het als de macht $(y_T/y_0)^{1/T}$.
+
+\begin{method}[Een prognose met constante groei uit twee punten]\label{met:g10:economic-models:two-points}
+Om het model met constante groei te fitten op de waarden $y_0$ en $y_T$, $T$ jaar uit elkaar, en het $s$
+jaar na het laatste jaar te projecteren:
+\begin{enumerate}
+\item bereken de verhouding $y_T / y_0$;
+\item bereken de jaarlijkse factor $1 + g = (y_T/y_0)^{1/T}$, en de groeivoet $g$;
+\item projecteer: $y_{T+s} = y_T\,(1+g)^s$.
+\end{enumerate}
+\end{method}
+
+\begin{example}[De Verenigde Staten, gefit op 1870 en 1929]\label{ex:g10:economic-models:us}
+% figdata: trend_points (USA 4803, 11954, 58488)
+Het inkomen per persoon in de Verenigde Staten was \usd{4803} in 1870 en \usd{11954} in 1929, 59 jaar
+later (dollars van 2011).
+\begin{enumerate}
+\item De verhouding is $11954 / 4803 \approx 2.489$.
+\item De jaarlijkse factor is $2.489^{1/59} \approx 1.0156$: een groeivoet van ongeveer 1.56\,\% per jaar.
+\item Van 1929 tot 2022 zijn er 93 jaar, dus de prognose voor 2022 is $11954 \times 1.0156^{93}
+  \approx 11954 \times 4.219 \approx \usd{50434}$.
+\end{enumerate}
+De waarde waargenomen in 2022 was \usd{58488}, dus de waarneming was $58488 / 50434 \approx 1.16$
+keer de prognose: 16\,\% erboven. De computerlijn op de openingsgrafiek, die alle zestig
+punten van 1870--1929 gebruikt in plaats van twee, geeft 17\,\%.
+% figdata: trend_fit (USA pct 117)
+\end{example}
+
+\begin{measure}[Hoe een trendlijn wordt getekend op een schaal van machten van tien]
+Een \emph{trendlijn} vat een periode van jaren samen in één rechte lijn op een schaal van machten van tien, dat wil zeggen
+in één constante groeivoet. Met de hand wordt ze getekend door het eerste en het laatste punt van de
+periode, zoals in \cref{met:g10:economic-models:two-points}. Dat gebruikt twee getallen van de zestig, en
+als een van beide jaren ongewoon was (een oorlog, een slechte oogst), kantelt de lijn mee. Een computer kiest in plaats daarvan
+de rechte lijn die zo dicht mogelijk langs alle punten tegelijk loopt; op de
+openingsgrafiek geeft die voor de Verenigde Staten 1.53\,\% per jaar in plaats van de tweepuntswaarde van 1.56\,\%, en voor Canada 2.01\,\% in plaats van 1.87\,\%, genoeg om een bijna perfecte prognose om te zetten in een misser van 13\,\%.
+Twee regels wegen zwaarder dan de methode. Ten eerste: zeg welke jaren de lijn is gefit. Ten tweede: beoordeel
+de lijn alleen op andere jaren.
+% figdata: trend_fit (USA rate 1.53); trend_misses (CAN 2.01, pct 87); trend_points (CAN two-point 1.87)
+\end{measure}
+
+Het model van de liniaal van de bediende kan nu in zijn kader worden gezet.
+
+\begin{model}{Constante groei van het inkomen per persoon}
+\assumes Het inkomen per persoon groeit in elk jaar met dezelfde jaarlijkse groeivoet $g$; de groeivoet van een voorbije
+  periode van jaren zet zich voort in de toekomst.
+\predicts Op een schaal van machten van tien volgt het inkomen per persoon een rechte lijn; uit de waarden van
+  1870 en 1929 volgt een waarde voor elk later jaar, bijvoorbeeld \usd{50434} voor de Verenigde
+  Staten in 2022.
+\tested Bij 21 landen met lange Maddison-reeksen komt een lijn gefit op 1870--1929 binnen 25\,\%
+  van de in 2022 waargenomen waarde uit bij vier van hen: Canada, Chili, de Verenigde Staten en
+  Zwitserland.
+\breaks Door oorlogen en depressies (de Verenigde Staten in de jaren 1930), in lange stagnaties
+  (Argentinië na 1930), en bij een snel inhaalproces, wanneer een land veel sneller groeit dan voorheen
+  (West-Europa na 1950: de meeste landen eindigden ver boven hun lijn).
+\end{model}
+% figdata: trend_misses (CAN 87, CHL 88, USA 117, CHE 122; 21 countries)
+
+\begin{omchart}{Wat de lijn van 1870--1929 miste: het inkomen per persoon waargenomen in 2022, als
+percentage van de waarde die de lijn met constante groei, gefit op 1870--1929, voor 2022 voorspelde. Bij 100\,\%
+was de voorspelling exact. Landen met minstens 50 van de 60 jaren van 1870--1929 in de
+database.}{Maddison Project Database 2023; bbp per persoon in dollars van 2011 tegen koopkrachtpariteit}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xbar, width=0.82\linewidth, height=10.5cm, xmin=0, xmax=1050,
+  ymin=0.3, ymax=21.7, y dir=reverse, ytick=data, grid=none, xmajorgrids,
+  yticklabels={{Argentinië},{Canada},{Chili},{Verenigde Staten},{Zwitserland},{Zweden},{Denemarken},{Frankrijk},{Nieuw-Zeeland},{Verenigd Koninkrijk},{België},{Nederland},{Duitsland},{Finland},{Italië},{Uruguay},{Australië},{Noorwegen},{Spanje},{Portugal},{Brazilië}},
+  xlabel={waargenomen in 2022, als \% van de voorspelling van de lijn}, bar width=2.6mm,
+  y tick label style={font=\footnotesize}, xtick={0,100,200,...,1000},
+  nodes near coords, nodes near coords style={font=\scriptsize}, point meta=x]
+\addplot[fill=omDef!55, draw=omDef!80!black] table[x=pct, y=pos] {figdata/grade-10/01-economic-models/out/trend_misses.csv};
+\draw[omThm!85!black, thick] (axis cs:100,0.3) -- (axis cs:100,21.7);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+De grafiek van de afwijkingen is even leerzaam als de openingsgrafiek. De vier landen rond 100\,\% groeiden
+niet altijd even snel: de Verenigde Staten verloren een derde van hun inkomen per persoon
+tussen 1929 en 1933 ($8048 / 11954 \approx 0.67$). Ze keerden terug naar de buurt van hun lijn. De meeste andere landen deden dat niet: zestien van de
+eenentwintig eindigden op meer dan anderhalf keer de waarde die hun lijn voorspelde, en één,
+Argentinië, op ongeveer de helft daarvan.
+% figdata: obs_usa (1929 11954, 1933 8048: a fall of 33 %); trend_misses (16 at >= 153 %; ARG 56)
+Een daling van een derde in vier jaar, gevolgd door een terugkeer naar de lijn, is precies wat het model van constante groei
+niet kan beschrijven en ook niet probeert te beschrijven.
+
+\begin{record}[Een voorspelling die standhield, en een die dat niet deed]
+% figdata: trend_points (ARG 6961 and USA 11954 in 1929; 18292 and 58488 in 2022)
+In 1929 bedroeg het inkomen per persoon in Argentinië \usd{6961} en in de Verenigde Staten \usd{11954}:
+Argentinië had 58\,\% van het Amerikaanse niveau. Beide landen waren sinds 1870 met iets meer dan
+1.5\,\% per jaar gegroeid, en het model van constante groei voorspelde dat de twee in
+ongeveer dezelfde verhouding zouden blijven. In 2022 bedroeg het inkomen per persoon in Argentinië \usd{18292} en het
+Amerikaanse \usd{58488}: Argentinië had 31\,\% van het Amerikaanse niveau. Het model klopte voor het ene land en
+brak voor het andere. Wat de gegevens tonen, is \emph{dat} het brak en \emph{wanneer}:
+de Argentijnse curve verlaat zijn lijn in de jaren 1930 en keert nooit meer terug. Het laat niet zien
+\emph{waarom}. Een model dat een lijn doortrekt, bevat helemaal geen oorzaak, en het kan dus niet zeggen wat
+er in Argentinië veranderde; dat vraagt om een ander soort model, over instituties,
+investeringen en beleid, dat in leerjaar~12 aan bod komt.
+\end{record}
+
+Het model van constante groei levert een nuttige eigenschap op die latere hoofdstukken vaak gebruiken, wanneer twee
+landen met elkaar worden vergeleken.
+
+\begin{proposition}[De verhouding van twee paden met constante groei]\label{prop:g10:economic-models:ratio}
+Als het inkomen per persoon in het ene land met het constante tempo $g_1$ groeit en in het andere met $g_2$, dan
+wordt de verhouding van het eerste inkomen tot het tweede elk jaar vermenigvuldigd met $(1+g_1)/(1+g_2)$. Die is
+constant wanneer $g_1 = g_2$, stijgt wanneer $g_1 > g_2$ en daalt wanneer $g_1 < g_2$.
+\end{proposition}
+\begin{proof}
+Na $t$ jaar zijn de twee inkomens $a(1+g_1)^t$ en $b(1+g_2)^t$, waarbij $a$ en $b$ de
+beginwaarden zijn. Hun verhouding is
+\[
+  \frac{a(1+g_1)^t}{b(1+g_2)^t} = \frac{a}{b}\left(\frac{1+g_1}{1+g_2}\right)^{t},
+\]
+dus vermenigvuldigt elk extra jaar de verhouding met $(1+g_1)/(1+g_2)$. Deze factor is gelijk aan 1 wanneer $g_1 = g_2$,
+is groter dan 1 wanneer $g_1 > g_2$, en kleiner dan 1 wanneer $g_1 < g_2$.
+\end{proof}
+
+Met de lijnen van de openingsgrafiek, de Verenigde Staten op 1.53\,\% en Argentinië op 1.64\,\%, is de
+factor $1.0153/1.0164 \approx 0.9989$: het model voorspelde dat Argentinië heel langzaam
+zou inlopen op de Verenigde Staten. Het verloor juist terrein, en dat maakt de Argentijnse lijn een duidelijke
+mislukking in plaats van een bijna-geslaagde voorspelling.
+% figdata: trend_fit (rates 1.53 and 1.64)
+
+\section{Feiten en waarden}\label{sec:g10:economic-models:facts-values}
+
+``Het inkomen per persoon in Argentinië groeide na 1929 trager dan dat in Canada'' en ``Argentinië zou
+sneller moeten zijn gegroeid'' zijn beide zinnen over Argentinië, maar ze zijn van een verschillende soort. De
+eerste kan worden getoetst aan de gegevens; de tweede niet, omdat hij zegt wat goed zou zijn, en de gegevens
+zeggen alleen wat er gebeurd is.
+
+\begin{definition}[Positieve en normatieve stellingen]\label{def:g10:economic-models:positive}
+Een \emph{positieve stelling}\index{positieve stelling} zegt wat is, wat was of wat zou zijn; waarneming
+kan, althans in beginsel, aantonen of ze waar of onwaar is. Een
+\emph{normatieve stelling}\index{normatieve stelling} zegt wat er zou moeten zijn, of wat beter of slechter is; ze berust op waarden, en geen
+waarneming alleen kan dat beslechten.
+\end{definition}
+\phantomsection\label{def:g10:economic-models:normative}
+
+Drie opmerkingen houden het onderscheid nuttig.
+\begin{itemize}
+\item Een \omterm{def:g10:economic-models:positive}{positieve stelling} kan onwaar zijn. ``Een verhoging van de prijs van een buskaartje met 10\,\% zou het
+  aantal passagiers halveren'' is positief, en waarschijnlijk onjuist; de soort staat vast omdat
+  gegevens het kunnen beslechten.
+\item Een \omterm{def:g10:economic-models:positive}{positieve stelling} over een beleidsmaatregel blijft positief. ``Een belasting van één dalen per liter op
+  benzine zou de in Brenland verkochte benzine met ongeveer 3\,\% verlagen'' is een voorspelling. Of de belasting
+  die vermindering waard is, is normatief.
+\item Woorden kunnen een oordeel dragen zonder dat ze het zeggen. ``Prijzen zijn te hoog'', ``een eerlijk loon'' en
+  ``een overmatige winst'' bevatten elk een normatief oordeel verborgen in wat op een
+  beschrijving lijkt. Zonder het oordeel geschreven, worden ze toetsbaar: ``prijzen stegen met 8\,\% terwijl
+  lonen stegen met 3\,\%''.
+\end{itemize}
+
+\begin{remark}[Wat dit boek met waarden doet]\label{rem:g10:economic-models:values}
+Dit boek formuleert modellen en toetst ze: de zinnen erin zijn positief. Wanneer een keuze afhangt van
+waarden --- hoeveel een winst voor de ene groep waard is tegenover een verlies voor een andere --- zegt het boek wat
+elke optie doet, voor wie en met hoeveel, en laat het afwegen aan de lezer. Positieve economie
+maakt zulke keuzes voor niemand; ze maakt mensen beter geïnformeerd.
+\end{remark}
+
+\section{Correlatie en oorzaak}\label{sec:g10:economic-models:cause}
+
+De grafiek hieronder zet een feit over de landbouw naast een vraag. In landen waarin boeren meer
+kunstmest per hectare land uitstrooien, oogsten ze meer graan per hectare. In de zestien landen
+die minder dan \qty{10}{kg} kunstmest per hectare gebruiken, oogst het middelste (mediane) land
+ongeveer \qty{920}{kg} granen per hectare; in de zesenvijftig die \qty{100}{kg} of meer gebruiken, ongeveer
+\qty{4900}{kg}, meer dan vijf keer zoveel.
+% figdata: yield_groups (n 16, 57, 56; median 920, 2250, 4900)
+
+\begin{omchart}{Graanopbrengst tegen kunstmestgebruik, 129 landen met minstens 100\,000 hectare
+onder granen, gemiddelden van 2018--2020, beide op schalen van machten van tien. Kunstmest wordt gemeten in kilogram
+van nutriënten per hectare bouwland.}{Wereldbank, World Development Indicators (uit FAO): graanopbrengst en kunstmestgebruik}
+\begin{tikzpicture}
+\begin{loglogaxis}[omscatter, log basis x=10, log basis y=10, log ticks with fixed point,
+  xtickten={0,...,3}, ytickten={2,...,5}, width=0.82\linewidth, height=7cm, xmin=1, xmax=1000,
+  ymin=300, ymax=20000, xlabel={kunstmest (kg per hectare)}, ylabel={graanopbrengst (kg per hectare)}]
+\addplot[omDef, only marks, mark=*, mark size=1.3pt, fill opacity=0.7]
+  table[x=fert, y=yld] {figdata/grade-10/01-economic-models/out/yield_fert.csv};
+\end{loglogaxis}
+\end{tikzpicture}
+\end{omchart}
+
+De punten stijgen van links naar rechts: de twee grootheden zijn gecorreleerd. Houdt dat in dat de
+kunstmest \emph{veroorzaakt} de hogere opbrengst, en in welke mate?
+
+\begin{definition}[Causaal effect]\label{def:g10:economic-models:causal-effect}
+Het \emph{causaal effect}\index{causaal effect} van een verandering van de ene variabele op de andere is de verandering
+in de tweede variabele die de eerste verandering teweegbrengt, \omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}.
+\end{definition}
+
+Een correlatie is wat we zien; een \omterm{def:g10:economic-models:causal-effect}{causaal effect} is wat we willen weten, want alleen een \omterm{def:g10:economic-models:causal-effect}{causaal effect}
+zegt wat er zou gebeuren als iemand de eerste variabele zou veranderen. Het spreidingsdiagram kan dat
+om twee redenen niet geven.
+
+De eerste reden is een derde variabele. Landen die veel kunstmest gebruiken, zijn over het algemeen
+rijker: hun boeren beschikken ook over trekkers, irrigatie, beter zaaizaad, wegen naar de markt en het
+advies van landbouwkundigen. Elk van deze factoren verhoogt op zichzelf de opbrengst. Een deel van de stijging van de wolk
+van punten --- misschien het grootste deel, misschien weinig --- komt van deze andere verschillen, die
+samen met de kunstmest meebewegen.
+
+\begin{definition}[Storende factor]\label{def:g10:economic-models:confounder}
+Een \emph{storende factor}\index{storende factor} van het verband tussen twee variabelen is een derde
+variabele die op beide invloed heeft. Ze zorgt voor een correlatie tussen die twee, ook waar geen van beide
+de ander veroorzaakt, en ze maakt dat een echt \omterm{def:g10:economic-models:causal-effect}{causaal effect} groter of kleiner lijkt dan het werkelijk is.
+\end{definition}
+
+De tweede reden is dat de oorzaak de andere kant op kan werken. Waar de bodem diep is en de regen
+betrouwbaar, betaalt een zak kunstmest zichzelf meerdere keren terug, dus kopen boeren er meer van. Hoge
+opbrengsten veroorzaken dan een hoog kunstmestgebruik, en niet andersom.
+
+\begin{definition}[Omgekeerde causaliteit]\label{def:g10:economic-models:reverse}
+Er is \emph{omgekeerde causaliteit}\index{omgekeerde causaliteit} wanneer de variabele die als gevolg wordt gezien
+ten minste gedeeltelijk de variabele veroorzaakt die als oorzaak wordt gezien.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ, v/.style={draw, rounded corners=1mm, minimum width=20mm, minimum
+  height=7mm, font=\small, fill=white}, c/.style={->, very thick, omDef!80!black},
+  k/.style={<->, thick, dashed, black!55}]
+\begin{scope}
+\node[v] (f1) at (0,0) {kunstmest}; \node[v] (y1) at (3.2,0) {opbrengst};
+\draw[c] (f1) -- (y1);
+\node[font=\small\bfseries] at (1.6,-1.2) {(a) een oorzaak};
+\end{scope}
+\begin{scope}[xshift=6.4cm]
+\node[v] (z2) at (1.6,1.5) {vermogen van de boer}; \node[v] (f2) at (0,0) {kunstmest}; \node[v] (y2) at (3.2,0) {opbrengst};
+\draw[c] (z2) -- (f2); \draw[c] (z2) -- (y2); \draw[k] (f2) -- (y2);
+\node[font=\small\bfseries] at (1.6,-1.2) {(b) een storende factor};
+\end{scope}
+\begin{scope}[yshift=-3.0cm, xshift=1.6cm]
+\node[v] (f3) at (0,0) {kunstmest}; \node[v] (y3) at (3.2,0) {opbrengst}; \node[v] (s3) at (6.4,0) {goede bodem};
+\draw[c] (y3) -- (f3); \draw[c] (s3) -- (y3);
+\node[font=\small\bfseries] at (3.2,-1.2) {(c) omgekeerde causaliteit};
+\end{scope}
+\end{tikzpicture}
+
+{\small Drie manieren om dezelfde correlatie te krijgen. Een volle pijl is een \omterm{def:g10:economic-models:causal-effect}{causaal effect}; de gestreepte lijn in
+(b) is een correlatie zonder directe oorzaak. Het spreidingsdiagram kan de drie niet van elkaar onderscheiden; in
+de praktijk kunnen alle drie tegelijk een rol spelen.}
+\end{omfigure}
+
+Hoe kan een \omterm{def:g10:economic-models:causal-effect}{causaal effect} dan worden gemeten? Het antwoord van landbouwkundigen is ouder dan de economie:
+neem een veld, verdeel het in percelen en laat het toeval bepalen welke percelen kunstmest krijgen.
+
+\begin{definition}[Gerandomiseerd experiment]\label{def:g10:economic-models:randomised-experiment}
+Een \emph{gerandomiseerd experiment}\index{gerandomiseerd experiment} is een vergelijking waarin het toeval --- een
+loterij, een munt, een tabel met willekeurige getallen --- bepaalt welke eenheden (percelen, mensen, ondernemingen,
+scholen) een behandeling krijgen en welke niet. De eenheden die die krijgen, vormen de \emph{behandelingsgroep}, de
+andere de \emph{controlegroep}.
+\end{definition}
+
+\begin{proposition}[Wat een loterij oplevert]\label{prop:g10:economic-models:lottery}
+In een \omterm{def:g10:economic-models:randomised-experiment}{gerandomiseerd experiment} met veel eenheden verschillen de behandelings- en de controlegroep gemiddeld
+alleen door de behandeling. Het verschil tussen het gemiddelde resultaat van de behandelingsgroep en het
+gemiddelde resultaat van de controlegroep schat dan het gemiddelde \omterm{def:g10:economic-models:causal-effect}{causaal effect} van de behandeling, en de
+schatting komt dichter bij dat effect naarmate het aantal eenheden groeit.
+\end{proposition}
+\admitted
+
+Het bewijs wordt geleverd in de universitaire delen, met de hulpmiddelen van de kansrekening. Het idee kan
+ook zonder die hulpmiddelen worden gezien. Wanneer een munt beslist, kunnen de bodemkwaliteit, de vaardigheid van de boer en de helling van het land
+niet beïnvloeden wie de behandeling krijgt, dus ze verdelen zich ongeveer op dezelfde manier over de twee groepen,
+en hoe meer percelen er zijn, hoe dichter de twee groepen bij elkaar liggen. Alleen de kunstmest wordt op de ene groep gezet
+en niet op de andere. Een \omterm{def:g10:economic-models:confounder}{storende factor} heeft dan niets om mee te werken, en \omterm{def:g10:economic-models:reverse}{omgekeerde causaliteit} is uitgesloten:
+de opbrengst kan niet bepalen wie de kunstmest krijgt, want dat bepaalt de munt. Veldproeven van dit soort bestaan
+voor kunstmest en vele andere landbouwpraktijken, en een hoofdstuk voor leerjaar~11 gebruikt er een.
+
+Gerandomiseerde experimenten zijn niet altijd mogelijk: niemand kan loten trekken om te bepalen welke landen
+veilige eigendomsrechten krijgen. Het boek voor de leerjaren 6--9 behandelde het \emph{natuurlijk experiment}, waarin
+de geschiedenis of de natuur, en niet de onderzoeker, een bevolking in tweeën splitst, zoals de deling van Korea deed.
+Een natuurlijk experiment is maar zo goed als één veronderstelling: dat de twee delen zonder de behandeling
+op dezelfde manier zouden zijn geëvolueerd. Die veronderstelling kan niet rechtstreeks worden getoetst, want van elk
+deel wordt maar één van de twee paden ooit gezien. Wat wel gecontroleerd kan worden, is de periode vóór de splitsing: als
+de twee delen al uit elkaar liepen, staat de veronderstelling ter discussie.
+
+\begin{remark}[Waarom het model met constante groei hier buiten valt]\label{rem:g10:economic-models:no-cause}
+Het model van de openingsgrafiek voorspelt zonder een oorzaak te beweren: het zegt ``als het verleden tempo
+doorgaat, dan\ldots'', en niets over waarom het tempo is wat het is. Dat maakt het makkelijk te toetsen en
+onmogelijk te gebruiken voor een beslissing, want het kan niet zeggen wat er zou veranderen als een land
+iets anders zou doen. De modellen van de komende hoofdstukken zijn causaal: ze zeggen wat er met hoeveelheden
+gebeurt wanneer een prijs, een belasting of een technologie verandert, \omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}. Ze zijn moeilijker te
+toetsen, en het viervlakkenkader is de manier waarop dit boek ze eerlijk houdt.
+\end{remark}
+
+\section{Oefeningen}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:1}
+Lees de openingsgrafiek. Hoe groot was ruwweg het inkomen per persoon in de Verenigde Staten en in Argentinië in
+1929, en in 2022? In welk land bleef de waargenomen curve dichter bij zijn lijn?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:2}
+Zeg of elke stelling positief of normatief is.
+\begin{enumerate}
+\item In 2022 was het inkomen per persoon in Canada hoger dan in Chili.
+\item Brenland zou meer moeten uitgeven aan zijn spoorwegen.
+\item Als busritten gratis waren, zou het aantal busritten verdubbelen.
+\item Een minimumloon is oneerlijk voor werkgevers.
+\item Het inkomen per persoon in Argentinië groeide na 1929 langzamer dan ervoor.
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:3}
+In het model $y_t = y_0\,(1+g)^t$, welke variabelen zijn endogeen en welke exogeen? In het
+broodjesmodel $R = p\,q$ van \cref{ex:g10:economic-models:bakery}, welke variabele is endogeen?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:4}
+Lees de grafiek van de afwijkingen. Hoeveel landen eindigden tussen 75\,\% en 125\,\% van de
+voorspelling van hun lijn? Welk land eindigde het verst onder zijn lijn, en welk het verst erboven?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:g10:economic-models:5}
+``Wanneer de prijs van ijs stijgt, worden er minder ijsjes verkocht.'' In juli steeg de prijs van
+ijs in Brenland en werden er meer ijsjes verkocht dan in mei. Spreekt dit de stelling tegen?
+Gebruik in je antwoord de uitdrukking \emph{\omterm{def:g10:economic-models:other-things-equal}{ceteris paribus}}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:6}
+Het inkomen per persoon van een land bedraagt \usd{20000} en groeit constant met 2\,\% per jaar. Bereken
+het inkomen na 10 jaar en na 35 jaar. Schat ongeveer hoeveel jaar het duurt om te verdubbelen.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:7}
+% figdata: trend_points (CAN 2702, 8074, 45530)
+Het inkomen per persoon in Canada was \usd{2702} in 1870 en \usd{8074} in 1929. Gebruik
+\cref{met:g10:economic-models:two-points} om het groeipercentage van 1870--1929 te vinden, afgerond op twee
+decimalen in procent, en de voorspelling voor 2022. Het in 2022 waargenomen inkomen bedroeg \usd{45530}.
+Met hoeveel procent heeft de voorspelling ernaast gezeten?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:8}
+Twee landen beginnen met hetzelfde inkomen per persoon. Het ene groeit met 2\,\% per jaar, het andere met 1\,\%.
+Gebruik \cref{prop:g10:economic-models:ratio} om de verhouding van hun inkomens na 70 jaar te voorspellen.
+In de openingsgrafiek groeien de lijnen met 1.53\,\% (Verenigde Staten) en 1.64\,\% (Argentinië) per jaar.
+Met welke factor vermenigvuldigt het model de verhouding van het Argentijnse tot het Amerikaanse inkomen
+over de 93 jaar van 1929 tot 2022? In 1929 was die verhouding 0.582: wat voorspelt het model voor 2022?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:9}
+Lees het spreidingsdiagram van kunstmest en opbrengst af. Hoeveel keer groter is de mediane opbrengst van de
+landen die \qty{100}{kg} of meer kunstmest per hectare gebruiken dan die van de landen die
+minder dan \qty{10}{kg} gebruiken? Leg uit waarom dit getal niet het causale effect van kunstmest op de opbrengst is.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:10}
+Over landen heen is het aantal mobiele telefoons per honderd mensen positief gecorreleerd met de
+levensverwachting. Noem een \omterm{def:g10:economic-models:confounder}{storende factor} en leg in twee zinnen uit hoe die de correlatie veroorzaakt.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:g10:economic-models:11}
+Bedrijven die meer uitgeven aan reclame hebben grotere verkopen. Leg uit hoe de causaliteit, althans
+gedeeltelijk, van de verkopen naar de reclame kan lopen. Noem vervolgens één waarneming die op een
+effect van reclame op de verkopen zou wijzen.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:12}
+Geef twee waarnemingen, elk van een soort die in de gegevens van één land zou kunnen worden gevonden,
+die het model van constante groei van het inkomen per persoon zouden tegenspreken. Zeg bij elk welke
+veronderstelling van het model zij tegenspreken.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:13}
+Een landbouwdienst in Brenland wil weten hoeveel \qty{50}{kg} kunstmest per hectare de maisopbrengst
+verhoogt. Hij kan met 200 boerderijen werken. Beschrijf een \omterm{def:g10:economic-models:randomised-experiment}{gerandomiseerd experiment}: hoe de boerderijen
+voor de behandeling worden gekozen, wat er wordt gemeten en welk getal het effect schat. Leg uit waarom
+het toelaten van boeren die zich vrijwillig voor de kunstmest aanmelden een misleidend antwoord zou geven,
+en in welke richting dat antwoord het meest waarschijnlijk zou afwijken.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:14}
+% figdata: trend_fit (pred2022 50167 and 32520; act2022 58488 and 18292); trend_points (1929)
+De lijnen van de computer in de openingsgrafiek voorspelden \usd{50167} voor de Verenigde Staten en
+\usd{32520} voor Argentinië in 2022; de waargenomen waarden waren \usd{58488} en \usd{18292}. In 1929
+bedroegen de waarden \usd{11954} en \usd{6961}. Bereken de verhouding van het Amerikaanse tot het Argentijnse
+inkomen in 1929, de verhouding die de lijnen voor 2022 voorspelden, en de in 2022 waargenomen verhouding.
+Welke van de twee voorspellingen droeg meer bij aan de fout in de verhouding? Leg uit waarom deze waarneming
+het model tegenspreekt, ook al zijn beide landen gegroeid.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:g10:economic-models:15}
+In 2019 vernietigde een overstroming de oogst in de oostelijke helft van een dal in Brenland, maar niet in de
+westelijke helft. Een onderzoeker vergelijkt de inkomens van oostelijke en westelijke boerengezinnen in 2020
+om het effect van de overstroming te meten. Wat moet de onderzoeker veronderstellen opdat deze vergelijking het
+causale effect van de overstroming meet? Welke gegevens van vóór 2019 zouden die veronderstelling
+aannemelijker maken, en welke zouden eraan twijfel doen?
+\end{exercise}
+
+\section{Probleem: Brenlands trend}
+
+\begin{problem}[{Weekendprobleem --- een in 2007 gemaakte voorspelling, in 2025 beoordeeld}]
+\label{pb:g10:economic-models:1}
+% figdata: brenland_gdppc (2000 24675, 2007 27027, 2009 25840, 2010 26170, 2014 27905,
+% 2019 29997, 2020 28371, 2025 31470; Brenland is invented, code/shared/country)
+Eind 2007 wordt een econoom in Brenland gevraagd het reële bbp per persoon voor 2025 te voorspellen. Het
+statistiekbureau publiceert de reeks in dalen van 2015 per persoon. Enkele waarden, ook die later gepubliceerd
+zijn, zijn:
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+jaar & 2000 & 2007 & 2009 & 2010 & 2014 & 2019 & 2020 & 2025 \\
+\midrule
+dalen per persoon & 24\,675 & 27\,027 & 25\,840 & 26\,170 & 27\,905 & 29\,997 & 28\,371 & 31\,470 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent De econoom gebruikt het model van constante groei, gefit op 2000 en 2007 volgens
+\cref{met:g10:economic-models:two-points}. Rond groeipercentages af op twee decimalen in procent en
+groeifactoren per jaar op vier decimalen.
+
+\medskip
+\noindent\textbf{Deel I --- De gegevens.}
+\begin{enumerate}
+\item Met welk percentage steeg het reëel bbp per persoon van 2000 tot 2007?
+\item Met welk percentage veranderde het van 2007 tot 2009?
+\item Met welk percentage veranderde het van 2019 tot 2020?
+\item Is het reëel bbp per persoon van 2025 in het model van de econoom een endogene of een \omterm{def:g10:economic-models:endogenous}{exogene
+  variabele}? En het groeipercentage?
+\item ``Brenland groeide na 2008 te langzaam.'' Is deze stelling positief of normatief? Herschrijf
+  haar als een \omterm{def:g10:economic-models:positive}{positieve stelling} die de tabel kan toetsen.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel II --- Het geschatte groeipercentage.}
+\begin{enumerate}[resume]
+\item Bereken de verhouding van 2007 tot 2000 en het jaarlijkse groeipercentage $g$ van 2000--2007.
+\item Controleer de fit: wat geeft het model voor 2007, uitgaande van de waarde van 2000?
+\item Hoeveel jaar duurt het bij dit tempo ongeveer voordat het reëel bbp per persoon verdubbelt?
+\item Wat veronderstelt het model over de jaren na 2007? Noem één gebeurtenis die, als ze zich zou voordoen,
+  die veronderstelling zou doorbreken.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel III --- De projectie.}
+\begin{enumerate}[resume]
+\item Wat voorspelt het model voor 2009? Met welk percentage lag de waargenomen waarde van 2009 onder
+  deze voorspelling?
+\item Wat voorspelt het model voor 2025?
+\item Bereken de voorspellingsfout in 2025: de waargenomen waarde min de voorspelling, als percentage van
+  de voorspelling.
+\item Het verschil tussen voorspelling en waarneming in 2025 komt ongeveer overeen met hoeveel jaar groei
+  tegen het tempo $g$? Vergelijk $(1+g)^6$ met de verhouding van de voorspelling tot de waargenomen waarde.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Deel IV --- Wat brak.}
+\begin{enumerate}[resume]
+\item Bereken het groeipercentage van 2010--2019 uit de twee eindpunten. Vergelijk het met $g$.
+\item Veronderstel dat de econoom de voorspelling vanaf de waargenomen waarde van 2009 had herstart,
+  met behoud van het groeipercentage $g$. Wat zou de voorspelling voor 2025 dan zijn geweest, en wat zou de fout zijn geweest?
+\item Vergelijk de fouten van vragen 12 en 15. Welke veronderstelling van het model faalde het sterkst: dat het
+  groeipercentage gelijk blijft, of dat niets het verloop onderbreekt?
+\item Op de daling van 2020 volgde een herstel. Spreekt één jaar met dalend inkomen op zichzelf het model
+  tegen? Welk patroon over meerdere jaren zou dat wel doen?
+\item Een tweede econoom maakt in 2014 een voorspelling, waarbij het model op 2000 en 2014 wordt gefit.
+  Bereken het groeipercentage en de voorspelling voor 2025, en de fout daarin.
+\item De voorspelling van 2014 miste minder dan die van 2007. Bewijst die kleinere fout dat die methode beter was?
+  Leg uit.
+\item Geef het resultaat van het vraagstuk in één zin: de voorspellingsfout van de voorspelling van 2007 voor 2025 in procent,
+  en de gebeurtenis waaraan het grootste deel ervan te wijten is.
+\end{enumerate}
+\end{problem}

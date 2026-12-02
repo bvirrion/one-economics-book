@@ -1,0 +1,352 @@
+\chapter{Ciclos econômicos e choques}\label{ch:b2:business-cycles}
+
+A produção não cresce de forma suave: ela cresce mais rápido que sua tendência por um tempo, depois mais devagar, e às vezes cai. Este capítulo
+mede essas flutuações, separa-as da tendência e constrói o modelo de equilíbrio mais simples em que elas surgem
+de choques na tecnologia. O gráfico mostra o quanto o crescimento tem sido volátil nos países ricos ao longo de um século e meio.
+
+\begin{openingchart}{Desvio-padrão do crescimento anual do PIB real per capita nos dez anos que terminam em cada ano,
+  1880--2020, por cento, escala logarítmica: Estados Unidos, Reino Unido, Alemanha e a mediana de dezessete países
+  ricos.}{Jordà--Schularick--Taylor Macrohistory Database (rgdpmad); cálculo nosso}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.42\linewidth, xmin=1880, xmax=2020, ymode=log, ymin=0.4,
+    ymax=40, ytick={0.5,1,2,5,10,20}, yticklabels={0.5,1,2,5,10,20}, xticklabel style={/pgf/number format/1000 sep=},
+    ylabel={Por cento}, legend style={at={(0.5,-0.18)}, anchor=north, legend columns=4, font=\scriptsize}]
+  \addplot[omDef, thick] table[x=year, y=USA] {figdata/bachelor-2/28-business-cycles/out/vol.csv};
+  \addlegendentry{Estados Unidos}
+  \addplot[omThm, thick, dashed] table[x=year, y=GBR] {figdata/bachelor-2/28-business-cycles/out/vol.csv};
+  \addlegendentry{Reino Unido}
+  \addplot[omMeth, thick, dotted] table[x=year, y=DEU] {figdata/bachelor-2/28-business-cycles/out/vol.csv};
+  \addlegendentry{Alemanha}
+  \addplot[black, very thick] table[x=year, y=median] {figdata/bachelor-2/28-business-cycles/out/vol.csv};
+  \addlegendentry{mediana de 17}
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: vol_summary (median: 1913 2.34, 1950 6.20, 1975 2.21, 2000 1.54, 2007 1.13, 2019 0.89 (minimum), 2020 2.10; DEU 1950 27.29; USA 2007 1.11)
+No país mediano, o crescimento da renda por pessoa teve desvio-padrão de 2.34 por cento nos dez anos até 1913 e
+de 6.20 por cento nos dez anos até 1950, uma década de guerra e reconstrução; o da Alemanha chegou a 27.29. Foi de 2.21 na década até 1975, 1.54 em
+na década até 2000 e 1.13 na década até 2007. A crise de 2008--09 elevou esse indicador; a década tranquila de 2010--19 a levou a 0.89, o
+menor de todo o período; e somente 2020 o elevou novamente, para 2.10.
+As flutuações são uma característica permanente, mas seu tamanho mudou muito.
+
+\begin{recall}
+Dos volumes escolares: o ciclo econômico, as recessões e as expansões. Do volume do primeiro ano: os choques de demanda agregada e de
+oferta. Do \cref{ch:b2:ramsey-model}: o problema do planejador e a \omterm{def:b2:intertemporal-choice:euler-equation}{equação de Euler}. Do
+\cref{ch:b2:three-equation-model}: os choques de demanda e a política monetária.
+\end{recall}
+
+\section{Os fatos}\label{sec:b2:business-cycles:facts}
+
+\begin{definition}[Componente cíclico]\label{def:b2:business-cycles:cyclical-component}
+O \emph{componente cíclico}\index{componente cíclico} de uma série temporal é seu desvio em relação a uma tendência suave, geralmente do
+seu logaritmo, de modo que ele mede a distância, em por cento, em relação à tendência.
+\end{definition}
+
+\begin{definition}[Variável pró-cíclica]\label{def:b2:business-cycles:procyclical}
+Uma variável é \emph{pró-cíclica}\index{variável pró-cíclica} se seu \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} for positivamente correlacionado com o
+do produto, \emph{contracíclica}\index{variável contracíclica} se negativamente, e acíclica se a correlação estiver próxima de
+zero.
+\end{definition}
+
+A tabela resume o ciclo americano de 1959 a 2009: o desvio-padrão de cada \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico}, seu tamanho relativo
+ao do produto, sua correlação com a do produto e sua correlação com o próprio valor um trimestre antes.
+
+\begin{center}
+\pgfplotstabletypeset[col sep=comma,
+  columns={var,sd,rel,corr,ac1},
+  columns/var/.style={string type, column name={Variável}, column type={l}, string replace={consumption}{consumo}, string replace={government}{governo}, string replace={income}{renda}, string replace={investment}{investimento}, string replace={output}{produto}, string replace={unemployment}{desemprego}},
+  columns/sd/.style={column name={Desv.\ padrão}, column type={r}, fixed, fixed zerofill, precision=2},
+  columns/rel/.style={column name={Relativo ao produto}, column type={r}, fixed, fixed zerofill, precision=2},
+  columns/corr/.style={column name={Corr.\ com o produto}, column type={r}, fixed, fixed zerofill, precision=2},
+  columns/ac1/.style={column name={Autocorr.}, column type={r}, fixed, fixed zerofill, precision=2},
+  every head row/.style={before row=\toprule, after row=\midrule}, every last row/.style={after row=\bottomrule}]
+  {figdata/bachelor-2/28-business-cycles/out/moments.csv}
+
+{\small Estados Unidos, \omterm{def:b2:business-cycles:cyclical-component}{componentes cíclicos} HP (suavização 1600) de dados trimestrais, 1959--2009: logaritmos em por cento, a
+taxa de desemprego em pontos percentuais. Governo são as compras governamentais reais, renda é a renda disponível real. Fonte: statsmodels macrodata; cálculo nosso.}
+\end{center}
+
+% figdata: moments (consumption rel 0.80, corr 0.87; investment rel 4.66, corr 0.91; government corr -0.06; unemployment corr -0.88; output ac1 0.86)
+Três fatos se destacam. O consumo se move com o produto, mas menos: 0.80 vez tanto; o investimento se move junto e muito mais: 4.66
+vezes tanto. O desemprego é fortemente contracíclico, com correlação de $-0.88$; as compras governamentais são acíclicas, com
+$-0.06$. E os desvios são persistentes: o \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} do produto tem correlação de 0.86 com seu valor um trimestre antes.
+
+\begin{omchart}{Estados Unidos: componentes cíclicos HP do PIB real, do consumo e do investimento, trimestrais de 1959--2009, por
+  cento; em sombreado, as recessões.}{statsmodels macrodata; datas de recessão do NBER; cálculo nosso}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.72\linewidth, height=0.4\linewidth, xmin=1959, xmax=2009.75, ymin=-30, ymax=20,
+    xticklabel style={/pgf/number format/1000 sep=}, ylabel={Por cento em relação à tendência},
+    legend style={at={(0.5,-0.18)}, anchor=north, legend columns=3, font=\scriptsize}]
+  \omshadeperiods{figdata/bachelor-2/28-business-cycles/out/recessions.csv}
+  \addplot[omMeth, thin] table[x=t, y=inv] {figdata/bachelor-2/28-business-cycles/out/hp.csv};
+  \addlegendentry{investimento}
+  \addplot[omDef, thick] table[x=t, y=gdp] {figdata/bachelor-2/28-business-cycles/out/hp.csv};
+  \addlegendentry{PIB}
+  \addplot[omThm, thick, dashed] table[x=t, y=cons] {figdata/bachelor-2/28-business-cycles/out/hp.csv};
+  \addlegendentry{consumo}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\begin{measure}[Como se datam as recessões]
+% ledger: b2:nber-faq, b2:nber-dates
+As recessões americanas são datadas por um comitê do National Bureau of Economic Research. Ele define uma recessão como um
+declínio significativo da atividade econômica, espalhado pela economia e que dura mais de alguns meses, e pondera
+conjuntamente profundidade, difusão e duração. Ele examina séries mensais (renda pessoal real menos transferências, folha de pagamento,
+emprego, consumo real, vendas reais da indústria de transformação e do comércio, emprego nos domicílios, produção industrial) e
+o PIB real trimestral e a renda interna bruta real. Ele não usa a regra de dois trimestres consecutivos de queda do PIB: a
+recessão de 2001 não teve esses dois trimestres. Ele anuncia os pontos de inflexão somente quando está confiante neles, entre 4 e 21 meses
+depois de terem ocorrido. Os períodos sombreados do gráfico são as recessões dele, do trimestre de pico ao trimestre de vale.
+\end{measure}
+
+\section{Tendência e ciclo}\label{sec:b2:business-cycles:trend}
+
+\begin{definition}[Filtro de Hodrick--Prescott]\label{def:b2:business-cycles:hp-filter}
+O \emph{filtro de Hodrick--Prescott}\index{filtro de Hodrick--Prescott} separa uma série $y_t$ em uma tendência $\tau_t$ e um \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} $y_t - \tau_t$, escolhendo a tendência que minimiza
+$\sum_t(y_t - \tau_t)^2 + \lambda\sum_t\bigl((\tau_{t+1} - \tau_t) - (\tau_t - \tau_{t-1})\bigr)^2$; quanto maior $\lambda$, mais suave a tendência. Para dados trimestrais, $\lambda = 1600$ é a escolha usual.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=40, ymin=0, ymax=6, width=0.6\linewidth, height=0.36\linewidth,
+    xlabel={Tempo}, ylabel={Log do produto}, ytick=\empty, legend style={at={(1.03,0.5)}, anchor=west, font=\small}]
+  \addplot[omDef, thick, domain=0:40, samples=200] {1 + 0.1*x + 0.5*sin(deg(x/2.2)) + 0.2*sin(deg(x/0.9))};
+  \addlegendentry{série}
+  \addplot[omThm, thick, dashed, domain=0:40, samples=2] {1 + 0.1*x};
+  \addlegendentry{tendência}
+  \draw[<->, guide] (axis cs:3.45,1.345) -- (axis cs:3.45,1.718);
+\end{axis}
+\end{tikzpicture}
+
+{\small A decomposição: o \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} é a distância vertical entre a série e sua tendência (seta). Qual
+tendência é a correta não é observado; é escolhida pelo método.}
+\end{omfigure}
+
+A decomposição é uma convenção, não uma medida. A tendência de Hodrick–Prescott se inclina em direção às últimas observações, de modo que o ciclo no
+final de uma amostra é revisado à medida que chegam novos dados. Um filtro que elimina movimentos lentos pode criar ciclos em uma série que
+não apresenta nenhum: aplicado a um passeio aleatório, ele produz um \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} com período de aparência regular. As primeiras diferenças, a outra escolha usual, mantêm
+os movimentos lentos e amplificam o ruído de trimestre a trimestre. Os momentos do ciclo
+dependem, portanto, do método (Exercício 9).
+
+\section{O modelo de ciclos reais como modelo de brinquedo}\label{sec:b2:business-cycles:rbc}
+
+\begin{definition}[Choque tecnológico]\label{def:b2:business-cycles:technology-shock}
+Um \emph{choque tecnológico}\index{choque tecnológico} é uma mudança inesperada na produtividade total dos fatores, a eficiência com
+a qual os insumos são convertidos em produto.
+\end{definition}
+
+\begin{definition}[Modelo de ciclos reais]\label{def:b2:business-cycles:rbc}
+Um \emph{modelo de ciclos reais}\index{modelo de ciclos reais} é uma versão estocástica do \omterm{def:b2:ramsey-model:ramsey}{modelo de Ramsey} em que
+as flutuações surgem de \omterm{def:b2:business-cycles:technology-shock}{choques tecnológicos}, os mercados são competitivos e se equilibram, e preços e moeda não desempenham papel algum.
+\end{definition}
+
+O caso analítico tem utilidade logarítmica, produção Cobb--Douglas e depreciação total. Um planejador escolhe o consumo e o capital do
+período seguinte para maximizar $E_0\sum_t\beta^t\ln c_t$ sujeito a $c_t + k_{t+1} = a_tk_t^\alpha$, com $\ln a_t = \rho\ln a_{t-1} + \varepsilon_t$. Conjectura-se que uma parcela constante $s$ do produto seja poupada, $k_{t+1} = sy_t$. A \omterm{def:b2:intertemporal-choice:euler-equation}{equação de Euler}
+$1/c_t = \beta E_t[\alpha y_{t+1}/(k_{t+1}c_{t+1})]$ com $c = (1 - s)y$ torna-se $\frac{1}{(1 - s)y_t} = \beta E_t\bigl[\frac{\alpha y_{t+1}}{sy_t(1 - s)y_{t+1}}\bigr] = \frac{\alpha\beta}{s(1 - s)y_t}$, logo $s = \alpha\beta$: a conjectura é verificada (Exercício 10).
+
+Em desvios percentuais em relação ao estado estacionário, $\hat k_{t+1} = \hat y_t$ e $\hat y_t = \hat a_t + \alpha\hat k_t$, logo
+\begin{equation}\label{eq:b2:business-cycles:propagation}
+\hat y_t = \hat a_t + \alpha\hat y_{t-1}.
+\end{equation}
+O produto de hoje é alto porque a tecnologia é alta e porque o capital, formado a partir do produto de ontem, também é alto. O segundo
+termo é o mecanismo de propagação do modelo.
+
+\begin{definition}[Resposta ao impulso]\label{def:b2:business-cycles:impulse-response}
+A \emph{resposta ao impulso}\index{resposta ao impulso} de uma variável a um choque é a trajetória de seu desvio em relação ao que ela teria sido
+de outro modo, após um choque pontual de dado tamanho e sem outros choques.
+\end{definition}
+
+A listagem calcula a \omterm{def:b2:business-cycles:impulse-response}{resposta ao impulso} do produto a um \omterm{def:b2:business-cycles:technology-shock}{choque tecnológico} de 1 por cento, para um choque que desaparece de imediato ($\rho = 0$) e
+outro que decai à taxa de 10 por cento por período ($\rho = 0.9$), e simula os momentos do modelo.
+
+\omcode{code/bachelor-2/28-business-cycles/listings/rbc.py}{1}{35}{\omterm{def:b2:business-cycles:impulse-response}{Respostas ao impulso} e momentos do
+modelo analítico de ciclos reais.}\label{lst:b2:business-cycles:rbc}
+
+\omoutput{code/bachelor-2/28-business-cycles/outputs/rbc.txt}{Com um choque pontual, a resposta se extingue em um ou dois períodos;
+com um choque persistente ela tem uma corcova; consumo e investimento são exatamente tão voláteis quanto o produto.}\label{out:b2:business-cycles:rbc}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=-0.3, xmax=12.3, ymin=0, ymax=1.4, width=0.55\linewidth, height=0.36\linewidth,
+    xlabel={Períodos após o choque}, ylabel={Produto, por cento}, legend style={at={(1.03,0.5)}, anchor=west, font=\small}]
+  \addplot[omDef, thick, mark=*, mark size=1.3pt, samples at={0,...,12}] {(0.9^(x+1) - (1/3)^(x+1))/(0.9 - 1/3)};
+  \addlegendentry{$\rho = 0.9$}
+  \addplot[omThm, thick, mark=square*, mark size=1.3pt, samples at={0,...,12}] {(1/3)^x};
+  \addlegendentry{$\rho = 0$}
+  \addplot[black!50, thin, dashed, samples at={0,...,12}] {0.9^x};
+  \addlegendentry{tecnologia, $\rho = 0.9$}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:business-cycles:impulse-response}{Respostas ao impulso} do produto a um \omterm{def:b2:business-cycles:technology-shock}{choque tecnológico} de 1 por cento, $\alpha = 1/3$: $\hat y_t = (\rho^{t+1} - \alpha^{t+1})/(\rho - \alpha)$. Com $\rho = 0$ a resposta é $\alpha^t$: dois terços desaparecem após um período. Com $\rho = 0.9$ o produto sobe acima
+do choque por um tempo, à medida que o capital se acumula, e depois o acompanha na descida.}
+\end{omfigure}
+
+% code: listings/rbc.py
+Com um choque pontual, o produto fica 0.33 por cento acima da tendência após um período e 0.11 após dois: a acumulação de capital acrescenta
+quase nenhuma persistência. A persistência dos dados deve vir do próprio choque. Com $\rho = 0.9$ o produto atinge o pico de 1.23 por cento um
+período após o choque, e o produto simulado tem autocorrelação de 0.95.
+
+\begin{model}{Modelo de ciclos reais}
+\assumes Um \omterm{def:b2:ramsey-model:representative-household}{domicílio representativo}, mercados competitivos que sempre se equilibram, \omterm{def:b2:business-cycles:technology-shock}{choques tecnológicos} como única perturbação;
+no caso analítico, utilidade logarítmica, depreciação total e nenhuma escolha de trabalho.
+\predicts Consumo e investimento pró-cíclicos; produto persistente se os \omterm{def:b2:business-cycles:technology-shock}{choques tecnológicos} forem persistentes; nas versões
+com depreciação parcial, resolvidas numericamente, consumo mais suave que o produto, porque os domicílios distribuem um ganho temporário
+ao longo do tempo, e investimento mais volátil.
+\tested Contra os momentos da tabela. Os sinais concordam, sendo consumo e investimento pró-cíclicos, com correlações
+de 0.87 e 0.91 com o produto, mas quase todo modelo do ciclo prevê esses sinais, de modo que eles não distinguem este modelo.
+As afirmações próprias do modelo, as volatilidades relativas e a persistência, são o que a tabela testa, e o caso analítico
+falha nelas (campo seguinte); as versões numéricas, calibradas para reproduzi-las, são tema do livro~3.
+\breaks O modelo propaga os choques fracamente: a persistência precisa ser colocada nos choques. No caso analítico, consumo e
+investimento são exatamente tão voláteis quanto o produto, contra 0.80 e 4.66 nos dados. Não há papel para moeda, preços ou finanças, de modo que o
+modelo nada tem a dizer sobre recessões que seguem uma crise financeira (ver o \cref{ch:b2:banks-and-crises}).
+\end{model}
+
+\section{Choques tecnológicos, de demanda, financeiros e do petróleo}\label{sec:b2:business-cycles:shocks}
+
+Os \omterm{def:b2:business-cycles:technology-shock}{choques tecnológicos} são um candidato. Outros são choques de demanda (sobre os planos de gasto, a política fiscal ou a política monetária, que
+movem o produto quando os preços demoram a se ajustar, como no \cref{ch:b2:three-equation-model}), choques financeiros (uma queda na capacidade ou na disposição dos bancos
+de emprestar, tema do próximo capítulo) e choques no preço de um insumo, como o petróleo, que atuam
+como uma queda na tecnologia para um importador de petróleo.
+
+\begin{record}[Choques do petróleo e recessões]
+% ledger: b2:hamilton1983
+Hamilton (1983) constatou que todas, exceto uma, das recessões americanas após a Segunda Guerra Mundial tinham sido precedidas, tipicamente
+por cerca de três trimestres, por uma alta dramática no preço do petróleo bruto; a exceção foi a recessão de
+1960--61. Ele ressaltou que isso não mostra que os choques do petróleo causaram as recessões, mas constatou que, no período de 1948--72, a
+correlação foi estatisticamente significante e não espúria, o que sustenta a visão de que os choques do petróleo contribuíram para pelo menos
+algumas delas.
+\end{record}
+
+\section{Como um choque é identificado}\label{sec:b2:business-cycles:identification}
+
+O produto, os preços e as taxas de juros se movem juntos, de modo que uma correlação não diz qual choque os moveu. Empregam-se duas famílias de
+métodos. A abordagem narrativa lê o registro (atas do banco central, discursos orçamentários, eventos do mercado de petróleo) para
+identificar mudanças na política ou nos preços feitas por razões não relacionadas ao estado atual da economia, e acompanha o que se seguiu.
+Restrições de tempo supõem que algumas variáveis não podem responder dentro de um período a certos choques: por exemplo, que o produto
+não responde dentro do mês a uma mudança na taxa básica de juros, de modo que a surpresa do mês na taxa pode ser lida como
+um choque de política. Ambos fornecem \omterm{def:b2:business-cycles:impulse-response}{respostas ao impulso}; ambos repousam em pressupostos que não podem ser plenamente testados com os dados que usam.
+
+\section{A queda da volatilidade após 1985 e seu fim}\label{sec:b2:business-cycles:moderation}
+
+\begin{definition}[Grande Moderação]\label{def:b2:business-cycles:great-moderation}
+\emph{Grande Moderação}\index{Grande Moderação} é a queda da volatilidade da taxa de crescimento do produto e da inflação nos
+Estados Unidos e em outros países ricos, de meados da década de 1980 até 2007.
+\end{definition}
+
+\begin{record}[A Grande Moderação e o seu fim]
+% ledger: b2:stock-watson2002, b2:mcconnell2000; figdata: moderation (2.47, 1.58, 1.01)
+McConnell e Perez-Quiros (2000) datam uma quebra na volatilidade da taxa de crescimento do PIB americano para o primeiro trimestre de 1984 e
+a atribuem à produção de bens duráveis. Stock e Watson (2002) constataram que o desvio-padrão da taxa de crescimento anual do PIB caiu de 2.7 por cento em 1960--1983 para
+1.6 por cento em 1984--2001, e atribuíram 20 a 30 por cento da queda a políticas melhores, 20 a 30 por cento a boa sorte identificável em choques de produtividade
+e de preços de commodities, e 40 a 60 por cento a outra boa sorte. Nos dados deste capítulo, os valores são 2.47 e 1.58, e 1.01 para 2002--2008.
+O gráfico de abertura mostra o fim: a volatilidade mediana da década até 2020, 2.10, volta a ficar perto da que se observava na década até
+1975, 2.21.
+\end{record}
+
+\section{Exercícios}\label{sec:b2:business-cycles:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:business-cycles:1}
+Leia o gráfico de abertura. Dê a volatilidade mediana das décadas até 1913, 1950, 2007 e 2020. Por que o valor de 1950 é tão alto?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:business-cycles:2}
+Com base na tabela, indique quais variáveis são \omterm{def:b2:business-cycles:procyclical}{pró-cíclicas}, quais são \omterm{def:b2:business-cycles:procyclical}{contracíclicas} e quais são acíclicas. Qual delas é a mais volátil em relação ao produto?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:business-cycles:3}
+Compare os desvios-padrão da taxa de crescimento anual nos dois períodos de Stock e Watson com os calculados nos dados deste capítulo.
+Em que proporção caiu a volatilidade?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:business-cycles:4}
+Por que o comitê que data as recessões americanas não usa a regra de dois trimestres consecutivos de queda do PIB? Dê o exemplo que ele
+apresenta.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:business-cycles:5}
+Preveja e depois calcule: com $\rho = 0$ e $\alpha = 1/3$, quanto tempo leva para a resposta do produto cair à metade de seu tamanho inicial?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:business-cycles:6}
+Com $\alpha = 1/3$ e $\beta = 0.96$, quais são as participações do produto poupadas e consumidas no modelo analítico? Por que elas não dependem da tecnologia?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:business-cycles:7}
+Modifique a listagem para definir $\rho = 0.5$. Dê a resposta do produto nos primeiros quatro períodos e compare-a com a forma fechada.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:business-cycles:8}
+Explique por que o modelo analítico faz o consumo exatamente tão volátil quanto o produto, e que mudança no modelo o torna
+mais suave.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:business-cycles:9}
+\textbf{(D)} Com os dados macroeconômicos, calcule os desvios-padrão do crescimento trimestral em logaritmo do consumo e do investimento em relação
+ao do produto, e as correlações deles com o crescimento do produto. Compare com a tabela do filtro de Hodrick–Prescott.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:business-cycles:10}
+Verifique que $k_{t+1} = \alpha\beta y_t$ satisfaz a \omterm{def:b2:intertemporal-choice:euler-equation}{equação de Euler} do modelo analítico para toda realização de $a_{t+1}$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:business-cycles:11}
+A partir de \eqref{eq:b2:business-cycles:propagation} e $\hat a_t = \rho^t$, deduza $\hat y_t = (\rho^{t+1} - \alpha^{t+1})/(\rho - \alpha)$, e mostre que a soma das respostas é $1/((1 - \rho)(1 - \alpha))$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:business-cycles:12}
+Mostre que a tendência do filtro de Hodrick–Prescott é igual à série quando $\lambda = 0$, e que ela tende a uma reta quando $\lambda \to \infty$.
+\end{exercise}
+
+\section{Problema: choques na colheita de Brenland}\label{sec:b2:business-cycles:problem}
+
+\begin{problem}[{Problema de fim de semana --- choques na colheita de Brenland: o problema do planejador, a regra de política analítica, um choque de 1 por
+cento e persistência}]
+\label{pb:b2:business-cycles:1}
+O produto de Brenland é $y_t = a_tk_t^{0.3}$, em que $a_t$ é a colheita; o capital dura um ano; o planejador maximiza $E_0\sum_t 0.95^t\ln c_t$; e $\ln a_t = 0.8\ln a_{t-1} + \varepsilon_t$.
+
+\medskip
+\noindent\textbf{Parte I --- O problema do planejador.}
+\begin{enumerate}
+  \item Escreva a restrição de recursos.
+  \item Escreva a \omterm{def:b2:intertemporal-choice:euler-equation}{equação de Euler}.
+  \item Por que a depreciação total é irrealista para todo o estoque de capital de uma economia?
+  \item Encontre o capital do estado estacionário com $a = 1$.
+  \item Encontre o produto do estado estacionário.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte II --- A regra de política analítica.}
+\begin{enumerate}[resume]
+  \item Suponha $k_{t+1} = sy_t$ e encontre $s$.
+  \item Qual participação do produto é consumida?
+  \item Escreva a lei de movimento de $\hat y_t$.
+  \item Como o consumo se desvia do seu estado estacionário?
+  \item E o investimento?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte III --- Um choque de 1 por cento.} Uma boa colheita eleva $a$ em 1 por cento no ano 0.
+\begin{enumerate}[resume]
+  \item Qual é o produto no ano 0?
+  \item E no ano 1?
+  \item E no ano 2?
+  \item Quando a resposta atinge o pico, e por que ele ocorre depois do choque?
+  \item Qual é a resposta no ano 5?
+  \item Como o consumo responde?
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Parte IV --- Persistência.}
+\begin{enumerate}[resume]
+  \item Após quantos anos a resposta fica abaixo da metade do seu pico?
+  \item Com $\rho = 0$, quanto tempo a resposta levaria para cair à metade?
+  \item O que a comparação diz sobre a origem da persistência?
+  \item Encontre a soma das respostas em todos os anos.
+  \item Decomponha-a em um fator devido ao choque e um fator devido ao capital.
+  \item Com $\rho = 0.95$, quando a resposta atinge o pico, e após quantos anos ela fica abaixo da metade do pico?
+  \item Nos dados, o \omterm{def:b2:business-cycles:cyclical-component}{componente cíclico} do produto tem uma autocorrelação de 0.86 por trimestre. O que o modelo precisaria ter para reproduzi-la?
+  \item Enuncie o resultado: a \omterm{def:b2:business-cycles:impulse-response}{resposta ao impulso} do produto e sua meia-vida.
+\end{enumerate}
+\end{problem}

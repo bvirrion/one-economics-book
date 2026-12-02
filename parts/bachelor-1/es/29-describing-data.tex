@@ -1,0 +1,385 @@
+\chapter{Describir datos}\label{ch:b1:describing-data}
+
+En 1978, 2\,490 hombres estadounidenses de un panel de hogares ganaban de media 21\,554
+dólares de 1982, y el $51.4\%$ de ellos ganaba menos que esa media. (Las
+muestras de este capítulo y de los tres siguientes miden los ingresos en dólares de
+1982.) % ledger: b1:nsw-1982dollars
+% computed: code/bachelor-1/29-describing-data/outputs/histogram.txt
+En Estados Unidos, en 2022, la centésima parte más rica de la población tenía
+una renta media 9.37 veces la mediana. % figdata: pip_stats
+La media es un buen resumen de una distribución simétrica y un mal resumen de una
+asimétrica, y las rentas son asimétricas. Este capítulo describe los datos antes de
+cualquier modelo: distribuciones, su centro y su dispersión, cómo varían juntas dos variables
+cómo difieren las medias entre grupos --- y las trampas de cada una.
+
+\begin{openingchart}{Ingreso medio por persona de cada centésima parte de la
+población, Estados Unidos, 2022, dólares al día a paridad de poder adquisitivo de 2021, en
+un eje ordinario (izquierda) y en un eje logarítmico (derecha).}{Banco Mundial, Poverty
+and Inequality Platform (datos por \omterm{def:b1:describing-data:quantile}{percentiles})}
+\begin{tikzpicture}
+\begin{groupplot}[omrecord, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\linewidth,
+  height=0.36\linewidth, xmin=0, xmax=101, xlabel={Centésima parte de la población}]
+  \nextgroupplot[ylabel={Dólares al día}, ymin=0, ymax=650]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+  \nextgroupplot[ymode=log, ymin=0.2, ymax=1000, log basis y=10]
+  \addplot[omDef, thick, sharp plot] table[x=percentile, y=avg_welfare, col sep=comma] {figdata/bachelor-1/29-describing-data/out/pip_usa.csv};
+\end{groupplot}
+\end{tikzpicture}
+\end{openingchart}
+
+En el eje ordinario, los cuatro quintos inferiores aparecen apretados y la
+centésima superior aparece sola con 629 dólares al día. En el eje logarítmico,
+distancias iguales son razones iguales: la mediana, 67 dólares, es 2.7 veces la
+décima centésima y 0.4 veces la nonagésima. % figdata: pip_stats
+
+\begin{recall}
+La media, la mediana, los cuartiles, la varianza y la desviación típica se estudiaron en la
+serie de matemáticas; la curva de Lorenz, el coeficiente de Gini y las
+participaciones de los más ricos en la escuela. Python y pandas se tratan en el \cref{ch:b1:economic-data-python}.
+\end{recall}
+
+\begin{measure}[Renta en una encuesta]
+Las rentas del gráfico inicial proceden de una encuesta a hogares. La renta del hogar
+se divide entre el número de miembros, lo que supone que todas las personas del
+hogar comparten por igual; y los hogares ricos tienen menos probabilidad de responder,
+por lo que la distribución puede tener una cola superior demasiado delgada. % ledger: b1:pip-methods
+Los registros tributarios, que llegan mejor a la cúspide, dan participaciones mayores en ella.
+\end{measure}
+
+\section{Histogramas y cuantiles}\label{sec:b1:describing-data:histograms}
+
+\begin{definition}[Histograma]\label{def:b1:describing-data:histogram}
+\index{histograma}
+Un \emph{histograma} divide el recorrido de una variable en intervalos y dibuja sobre
+cada uno una barra cuya área es la participación de las observaciones en el intervalo: su altura
+es la participación dividida entre la anchura del intervalo, una \emph{densidad}, de modo que las áreas
+sumen 1 sean cuales sean las anchuras.
+\end{definition}
+
+\begin{definition}[Función de distribución empírica]\label{def:b1:describing-data:edf}
+\index{función de distribución empírica}
+La \emph{función de distribución empírica} de una muestra $x_1, \dots, x_n$ es
+$\hat F(t) = \frac1n\#\{i : x_i \le t\}$, la participación de las observaciones menores o iguales que $t$.
+\end{definition}
+
+\begin{definition}[Cuantil, percentil]\label{def:b1:describing-data:quantile}
+\index{cuantil}\index{percentil}
+El \emph{cuantil} de orden $p$ es el menor valor $t$ con $\hat F(t) \ge p$ (o bien una
+interpolación entre dos observaciones, como hace pandas por defecto); el
+$p$-ésimo \emph{percentil} es el cuantil de orden $p/100$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/histogram.py}{1}{17}{Un \omterm{def:b1:describing-data:histogram}{histograma} como tabla de
+densidades y cinco \omterm{def:b1:describing-data:quantile}{cuantiles}.}\label{lst:b1:describing-data:histogram}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/histogram.txt}{Una cola derecha larga: unos pocos hombres
+por encima de 100\,000 dólares, una décima parte con valor cero.}\label{out:b1:describing-data:histogram}
+
+\section{Media, varianza y asimetría}\label{sec:b1:describing-data:moments}
+
+\begin{definition}[Asimetría]\label{def:b1:describing-data:skewness}
+\index{asimetría}
+La \emph{asimetría} de una muestra es $\frac1n\sum_i (x_i - \bar x)^3/s^3$, con $s^2 = \frac1n\sum_i (x_i - \bar x)^2$:
+positiva cuando la cola derecha es más larga, negativa cuando lo es la izquierda,
+cero para una distribución simétrica.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/moments.py}{1}{13}{Los tres primeros momentos, de
+ingresos y de su logaritmo.}\label{lst:b1:describing-data:moments}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/moments.txt}{Ingresos positivos, asimétricos hacia la derecha
+($1.645$); su logaritmo, asimétrico hacia la izquierda ($-1.913$).}\label{out:b1:describing-data:moments}
+
+El logaritmo comprime la larga cola derecha, pero estira la izquierda:
+un hombre con ingresos positivos muy bajos queda muy por debajo de los demás en una
+escala logarítmica. En la encuesta de Brenland, donde ningún hogar tiene una renta cercana a cero, el
+logaritmo de la \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} tiene una \omterm{def:b1:describing-data:skewness}{asimetría} de $-0.123$, frente a $1.436$ para
+la renta en niveles (problema de fin de semana). % computed: code/bachelor-1/29-describing-data/exercises/solutions.py
+Si el logaritmo hace simétrica una distribución depende tanto de su parte inferior
+como de su parte superior.
+
+\section{Covarianza y correlación}\label{sec:b1:describing-data:correlation}
+
+\begin{definition}[Covarianza muestral, coeficiente de correlación]\label{def:b1:describing-data:correlation}
+\index{covarianza, muestral}\index{coeficiente de correlación}
+La \emph{covarianza muestral} de $x$ e $y$ es $s_{xy} = \frac1{n-1}\sum_i (x_i - \bar x)(y_i - \bar y)$; el
+\emph{coeficiente de correlación} es $r = s_{xy}/(s_x s_y)$.
+\end{definition}
+
+\begin{proposition}[Recorrido de la correlación]\label{prop:b1:describing-data:range}
+$-1 \le r \le 1$, con $|r| = 1$ si y solo si los puntos están sobre una recta
+que no es horizontal ni vertical.
+\end{proposition}
+
+\begin{proof}
+Sean $a_i = x_i - \bar x$ y $b_i = y_i - \bar y$. Por la desigualdad de Cauchy--Schwarz,
+$(\sum_i a_ib_i)^2 \le \sum_i a_i^2 \sum_i b_i^2$, así que $s_{xy}^2 \le s_x^2 s_y^2$ y $r^2 \le 1$. La igualdad se cumple cuando
+$b = \lambda a$ para algún $\lambda \ne 0$, es decir, $y_i - \bar y = \lambda(x_i - \bar x)$ para todo $i$.
+\end{proof}
+
+\omcode{code/bachelor-1/29-describing-data/listings/covariance.py}{1}{17}{Covarianza y correlación
+a mano y con pandas, y una correlación que no detecta una parábola.}\label{lst:b1:describing-data:covariance}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/covariance.txt}{Renta en 1975 y 1978:
+$r = 0.73$. Una parábola: $r$ cercano a 0.}\label{out:b1:describing-data:covariance}
+
+La correlación mide lo cerca que están los puntos de una recta. No dice nada
+sobre una relación que no es lineal: en un recorrido simétrico, $v = u^2$
+queda totalmente determinada por $u$, y la correlación es cercana a cero.
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{groupplot}[omscatter, group style={group size=3 by 1, horizontal sep=0.9cm}, width=0.34\linewidth,
+  height=0.3\linewidth, xticklabels={}, yticklabels={}]
+  \nextgroupplot[title={\small $r = 0.995$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x1, y=y1, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.62$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x2, y=y2, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+  \nextgroupplot[title={\small $r = 0.04$}]
+  \addplot[only marks, mark=*, mark size=0.8pt, omDef] table[x=x3, y=y3, col sep=comma] {figdata/bachelor-1/29-describing-data/out/clouds.csv};
+\end{groupplot}
+\end{tikzpicture}
+
+{\small Tres muestras simuladas de 200 puntos: cercana a una recta, una nube y una
+parábola cuya correlación es cercana a cero, aunque $y$ es una función de $x$.
+% figdata: clouds_r
+}
+\end{omfigure}
+
+\section{Medias condicionales}\label{sec:b1:describing-data:conditional}
+
+\begin{definition}[Media condicional (en datos)]\label{def:b1:describing-data:conditional-mean}
+\index{media condicional}
+La \emph{media condicional} de $y$ dado $x = a$ en una muestra es la media de $y$ sobre
+las observaciones con $x = a$; como función de $a$, describe cómo cambia la media
+de $y$ con $x$.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/group_means.py}{1}{8}{Media y mediana de la renta
+según los años de escolarización.}\label{lst:b1:describing-data:groups}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/group_means.txt}{La renta aumenta con
+la escolarización, con un descenso a los 11 años y un salto a los 12.}\label{out:b1:describing-data:groups}
+
+\begin{omchart}{Renta media en 1978 según los años de escolarización, muestra de comparación
+del PSID: los 2\,307 hombres con entre 8 y 17 años de escolarización (los recuentos encima de
+las barras).}{Muestras de LaLonde (1986) y Dehejia y
+Wahba (1999) de los datos de National Supported Work}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xlabel={Años de escolarización}, ylabel={Renta media (dólares de 1982)},
+  xmin=7.3, xmax=17.7, ymin=0, ymax=38000, width=0.62\linewidth, height=0.38\linewidth, xtick={8,...,17},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\tiny}]
+  \addplot[fill=omDef!60, draw=omDef] table[x=education, y=mean, meta=count, col sep=comma] {figdata/bachelor-1/29-describing-data/out/school.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+Las muestras se reunieron para comprobar si los métodos no experimentales pueden
+reproducir el resultado de un experimento (LaLonde 1986; Dehejia y Wahba
+1999). % ledger: b1:lalonde1986
+% ledger: b1:dehejia1999
+Las \omterm{def:b1:describing-data:conditional-mean}{medias condicionales} describen; si un año de escolarización causa el
+salto de $16\,153$ a $20\,564$ dólares entre los 11 y los 12 años es la pregunta de
+el \cref{ch:b1:simple-regression}.
+% computed: code/bachelor-1/29-describing-data/outputs/group_means.txt
+
+\section{Trampas}\label{sec:b1:describing-data:traps}
+
+\begin{definition}[Efecto de composición, paradoja de Simpson]\label{def:b1:describing-data:simpson}
+\index{efecto de composición}\index{paradoja de Simpson}
+Un \emph{efecto de composición} es un cambio o una diferencia en una media global que
+procede de las participaciones de los grupos y no de las medias dentro de
+ellos. La \emph{paradoja de Simpson} es su caso extremo: una comparación que va en un
+sentido dentro de cada grupo y en el otro sentido en el conjunto.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/simpson.py}{1}{12}{Hogares jóvenes y mayores
+en la encuesta de Brenland, en conjunto y dentro de los hogares con y sin empleo.}\label{lst:b1:describing-data:simpson}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/simpson.txt}{Los hogares mayores tienen más
+renta dentro de cada grupo, y menos en conjunto.}\label{out:b1:describing-data:simpson}
+
+\begin{omfigure}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0.5, xmax=3.5, ymin=5000, ymax=35000, xtick={1,2,3},
+  xticklabels={Sin empleo, Con empleo, Todos}, ylabel={Renta disponible media (dalens)}, width=0.56\linewidth,
+  height=0.38\linewidth, legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[only marks, mark=*, mark size=2pt, omDef] table[x=pos, y=young, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \addplot[only marks, mark=square*, mark size=2pt, omThm] table[x=pos, y=old, col sep=comma] {figdata/bachelor-1/29-describing-data/out/simpson.csv};
+  \legend{Cabeza de hogar menor de 50, Cabeza de hogar de 50 o más}
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b1:describing-data:simpson}{Paradoja de Simpson} en la encuesta de Brenland: dentro de los hogares sin empleo y dentro de los
+hogares con empleo, los hogares con cabeza de hogar mayor tienen más renta; en conjunto
+tienen menos, porque el $51.7\%$ de ellos no trabaja, frente al $5.6\%$ de los demás.}
+\end{omfigure}
+
+\begin{record}[Admisiones por departamento]
+En 1973 los seis departamentos más grandes de una escuela de posgrado admitieron el $44.5\%$ de
+2\,691 solicitantes varones y el $30.4\%$ de 1\,835 solicitantes mujeres. % ledger: b1:bickel1975
+Departamento por departamento la brecha prácticamente desapareció: las mujeres habían solicitado
+con más frecuencia los departamentos que admitían una pequeña proporción del total de
+solicitantes. Las cifras agregadas mostraban una pauta que las decisiones de los propios
+departamentos no mostraban (Bickel, Hammel y O'Connell 1975).
+\end{record}
+
+\begin{definition}[Codificación por arriba, censura]\label{def:b1:describing-data:top-coding}
+\index{codificación por arriba}\index{censura}
+Una variable está \emph{codificada por arriba} cuando los valores por encima de un tope se registran con el valor del tope.
+De forma más general, está \emph{censurada} cuando los valores que superan un límite solo se conocen
+como situados por encima de él.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/top_coding.py}{1}{15}{Un cuarto de la muestra en el
+tope.}\label{lst:b1:describing-data:top-coding}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/top_coding.txt}{4\,145 varones registrados en 25\,564.70
+dólares: la media registrada es una cota inferior.}\label{out:b1:describing-data:top-coding}
+
+\begin{omchart}{Ingresos en 1978 en dólares de 1982, densidad por cada 100\,000
+dólares, intervalos de 2\,000 dólares: muestra de comparación del PSID (azul) y muestra de comparación del CPS (rojo),
+con los valores superiores a 60\,000 incluidos en el último intervalo.}{Muestras de comparación
+del National Supported Work}
+\begin{tikzpicture}
+\begin{axis}[omrecord, xlabel={Ingresos en 1978 (dólares de 1982)}, ylabel={Densidad}, xmin=0, xmax=60000, ymin=0,
+  width=0.66\linewidth, height=0.36\linewidth, scaled x ticks=false]
+  \addplot[omDef, thick, const plot mark mid] table[x=lo, y=psid, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+  \addplot[omThm, thick, const plot mark mid] table[x=lo, y=cps, col sep=comma] {figdata/bachelor-1/29-describing-data/out/earn_hist.csv};
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+El pico de la muestra del CPS en su tope agrupa a un cuarto de los varones. Cada media,
+varianza o regresión calculada sobre ella trata 25\,564.70 dólares como sus
+ingresos.
+
+\begin{definition}[Valor atípico, media recortada]\label{def:b1:describing-data:outlier}
+\index{valor atípico}\index{media recortada}
+Un \emph{valor atípico} es una observación alejada de la mayor parte de los datos. La
+\emph{media recortada al $\alpha$} elimina la fracción $\alpha$ de las observaciones en cada extremo y
+promedia el resto.
+\end{definition}
+
+\omcode{code/bachelor-1/29-describing-data/listings/trimmed.py}{1}{13}{La media se desplaza con una
+sola observación; la mediana y la \omterm{def:b1:describing-data:outlier}{media recortada} apenas.}\label{lst:b1:describing-data:trimmed}
+
+\omoutput{code/bachelor-1/29-describing-data/outputs/trimmed.txt}{Al eliminar a un varón de cada 445, la
+media baja 124 dólares y la mediana 29.}\label{out:b1:describing-data:trimmed}
+
+\section*{Ejercicios}\label{sec:b1:describing-data:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:read}
+A partir de la tabla del gráfico de apertura, el centésimo mediano de los estadounidenses tenía 67.15
+dólares al día en 2022 y el nonagésimo, 169.65. % figdata: pip_stats
+Calcúlese la razón y explíquese en qué punto del panel logarítmico se sitúa cada uno.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:five}
+Calcúlense la media y la mediana de $2$, $3$, $3$, $4$, $18$. ¿Cuál describe el valor típico?
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:r}
+Dos variables tienen una covarianza de 12 y desviaciones típicas de 3 y 5.
+Calcúlese su \omterm{def:b1:describing-data:correlation}{coeficiente de correlación}.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b1:describing-data:trap}
+El salario medio de un país desciende en un año en el que el salario de cada
+ocupación aumenta. Identifíquese la trampa y propóngase un mecanismo.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:log}
+Para los varones del PSID que ganan al menos 5\,000 dólares, calcúlese la \omterm{def:b1:describing-data:skewness}{asimetría}
+de los ingresos y la de su logaritmo, y compárese con la \cref{out:b1:describing-data:moments}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:cap}
+Sustitúyanse los valores codificados por arriba de la muestra del CPS por 1.5 veces el tope. ¿En cuánto
+cambia la media? ¿Y la mediana?
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:step}
+A partir de la \cref{out:b1:describing-data:groups}, calcúlese el salto en los ingresos medios al pasar de 11 a 12
+años de escolarización, y el salto por año de 12 a 16 años.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:prove}
+Demuéstrese la \cref{prop:b1:describing-data:range} sin la desigualdad de Cauchy--Schwarz, usando
+$\sum_i (a_i/\sqrt{\sum a^2} \pm b_i/\sqrt{\sum b^2})^2 \ge 0$.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b1:describing-data:billionaire}
+Un multimillonario se muda a una ciudad de 10\,000 habitantes. Pronostíquese el cambio en
+la media y en la mediana de la riqueza.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:build}
+El departamento A admite a 80 de 100 solicitantes varones y a 18 de 20 solicitantes mujeres;
+el departamento B admite a 10 de 50 solicitantes varones y a 30 de 130 solicitantes mujeres. Calcúlense
+las tasas de admisión por departamento y en conjunto, y explíquese.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:minimise}
+Demuéstrese que $\bar x$ minimiza $\sum_i (x_i - c)^2$ respecto de $c$, y que una mediana minimiza
+$\sum_i |x_i - c|$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b1:describing-data:hidden}
+Un estudio informa de una correlación de $0.1$ entre dos variables. ¿Qué
+observación mostraría que tras ella existe una relación fuerte?
+\end{exercise}
+
+\section{Problema: encuesta de hogares de Brenland}\label{sec:b1:describing-data:problem}
+
+\begin{problem}[{Problema de fin de semana --- una encuesta, descrita}]\label{pb:b1:describing-data:survey}
+La encuesta de hogares de Brenland de 2025 (ficticia) tiene 2\,000 hogares, con
+\omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} y bruta, la edad, los años de escolarización y las horas del cabeza de familia, y el
+tamaño del hogar. Cada respuesta procede de un script.
+
+\medskip\noindent\textbf{Parte I --- La distribución.}
+\begin{enumerate}
+  \item Calcúlense los recuentos de la \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} en intervalos de 10\,000 dalens.
+  \item Calcúlense los recuentos de $\log_{10}$ de la \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} en intervalos de $0.2$ desde $3.8$ hasta $5$.
+  \item ¿Qué \omterm{def:b1:describing-data:histogram}{histograma} es más cercano a la simetría?
+  \item Calcúlense la media y la mediana.
+  \item ¿Qué proporción de hogares se sitúa por debajo de la media?
+  \item ¿Por qué la media es superior a la mediana?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte II --- Momentos y cuantiles.}
+\begin{enumerate}[resume]
+  \item Calcúlense la desviación típica y la \omterm{def:b1:describing-data:skewness}{asimetría}.
+  \item Calcúlese la \omterm{def:b1:describing-data:skewness}{asimetría} del logaritmo.
+  \item Calcúlense los \omterm{def:b1:describing-data:quantile}{percentiles} 10 y 90 y su razón.
+  \item ¿Qué proporción de toda la \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} corresponde al décimo superior de los hogares?
+  \item ¿Por qué una encuesta puede subestimar esa proporción?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte III --- Renta y escolarización.}
+\begin{enumerate}[resume]
+  \item Calcúlese la renta bruta media de los cabezas de familia con menos de 12, 12, 13--15 y 16 o
+    más años de escolarización.
+  \item Calcúlese la correlación de la escolarización con la renta bruta, y con
+    su logaritmo.
+  \item ¿Por qué la correlación podría subestimar cuánto están relacionadas la
+    escolarización y la renta?
+  \item ¿Muestra la tabla que la escolarización eleva la renta?
+\end{enumerate}
+
+\medskip\noindent\textbf{Parte IV --- La paradoja.} Divídanse los hogares según la
+edad del cabeza de familia (menores de 50, 50 o más) y según si trabaja.
+\begin{enumerate}[resume]
+  \item Calcúlese la \omterm{def:b1:national-accounts-in-depth:gni}{renta disponible} media de cada grupo de edad, en conjunto.
+  \item Calcúlense las cuatro medias dentro de los hogares con y sin empleo.
+  \item Calcúlese la proporción que trabaja en cada grupo de edad.
+  \item Reconstrúyase cada media global como media ponderada de las medias de cada grupo.
+  \item Calcúlese la media de los hogares mayores si trabajaran con la misma frecuencia que los más jóvenes.
+  \item ¿Qué comparación responde a «¿tienen más renta los hogares mayores
+    cuando trabajan?»?
+  \item ¿Qué responde a «¿tienen más renta los hogares mayores?»?
+  \item Nómbrese la trampa.
+  \item ¿Qué concluiría un lector que solo viera las medias globales?
+  \item Enúnciese el resultado.
+\end{enumerate}
+\end{problem}

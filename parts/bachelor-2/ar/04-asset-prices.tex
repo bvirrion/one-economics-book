@@ -1,0 +1,656 @@
+\chapter{أسعار الأصول: نموذج أوّلي}\label{ch:b2:asset-prices}
+
+وحدة من الثروة وُضعت في الأسهم الأمريكية في نهاية 1949، مع إعادة استثمار كلّ توزيعات الأرباح، كانت
+% figdata: summary (usa_eq_final 177.6, usa_bill_final 2.37)
+تساوي 177.6 وحدة من القوة الشرائية نفسها في 2020. وحين وُضعت في الأذونات الحكومية قصيرة الأجل،
+كانت تساوي 2.37. تروي اللوحات الأربع القصة نفسها في أربعة بلدان: الأسهم في المقدّمة بفارق كبير، والسندات الحكومية
+في المرتبة الثانية، والأذونات في الأخير. ولو توقّع المستثمرون هذه العوائد لاشتروا الأسهم حتى ينغلق
+الفارق. ويتساءل هذا الفصل لماذا لم ينغلق: ما الذي ينبغي أن يكون عليه سعر الأصل، وأيّ عائد ينبغي أن
+يدفعه مقابل مخاطره، وكم من الفارق يستطيع نموذج للمدّخرين النافرين من المخاطرة أن يفسّره.
+
+\begin{openingchart}{العوائد الإجمالية الحقيقية المتراكمة، 1950--2020، في أربعة بلدان: قيمة وحدة واحدة
+  من الثروة الحقيقية المستثمرة في نهاية 1949، مع إعادة استثمار كلّ الدخل، للأسهم والسندات الحكومية طويلة
+  الأجل والأذونات الحكومية قصيرة الأجل. مقياس رأسي لوغاريتمي أساسه عشرة.}{
+  \babelsublr{Jordà--Schularick--Taylor Macrohistory Database}: عوائد الأسهم والسندات الإجمالية، ومعدلات الأذونات، وأسعار المستهلك}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 2, horizontal sep=1.2cm, vertical sep=1.3cm},
+    omrecord, ymode=log, log basis y=10, log ticks with fixed point, ymin=0.3, ymax=300,
+    ytick={1,10,100}, xmin=1949, xmax=2020, xtick={1950,1985,2020},
+    x tick label style={/pgf/number format/1000 sep=}, width=0.5\linewidth, height=0.4\linewidth,
+    title style={font=\small, yshift=-1ex}]
+  \nextgroupplot[title={الولايات المتحدة}, legend to name=b2assetlegend, legend columns=3]
+    \addplot[omDef, very thick] table[x=year, y=USA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=USA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=USA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \legend{{الأسهم}, {السندات}, {الأذونات}}
+  \nextgroupplot[title={المملكة المتحدة}]
+    \addplot[omDef, very thick] table[x=year, y=GBR_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=GBR_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=GBR_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={فرنسا}]
+    \addplot[omDef, very thick] table[x=year, y=FRA_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=FRA_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=FRA_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+  \nextgroupplot[title={اليابان}]
+    \addplot[omDef, very thick] table[x=year, y=JPN_equity]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[omThm, thick] table[x=year, y=JPN_bond]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+    \addplot[black!60, thick, densely dashed] table[x=year, y=JPN_bill]
+      {figdata/bachelor-2/04-asset-prices/out/cumulative.csv};
+\end{groupplot}
+\node[anchor=north] at ($(group c1r2.south)!0.5!(group c2r2.south) + (0,-0.9cm)$)
+  {\pgfplotslegendfromname{b2assetlegend}};
+\end{tikzpicture}
+\end{openingchart}
+
+ليس الفارق صدفةً تخصّ البلدان الأربعة وحدها. وعبر 15 بلدًا في قاعدة البيانات ذات السلاسل
+% figdata: summary (n_countries 15, median_eq_mean 8.74, median_bill_mean 0.97, median_premium 7.75)
+الكاملة، بلغ متوسط عائد الأسهم في البلد الوسيط 8.74 في المئة سنويًا بعد التضخم، والأذونات فيه
+0.97 في المئة: فارق وسيط قدره 7.75 نقطة مئوية. لكنّ الأسهم خسرت أيضًا ربع قيمتها أو أكثر في بعض السنوات،
+وهو ما لم تفعله الأذونات قطّ. تُسعِّر نظرية هذا الفصل ذلك الفرق بوصفه مخاطرة،
+وتجده أصغر بكثير من أن يفسّر الفارق.
+
+\begin{recall}
+من \cref{ch:b2:intertemporal-choice}: \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم} $\beta$ \omterm{def:b2:intertemporal-choice:euler-equation}{ومعادلة أويلر}، $u'(c_0) =
+\beta(1 + r)u'(c_1)$. ومن \cref{ch:b2:insurance-and-risk-sharing}: حالات العالم والسلع المشروطة
+وأوراق أرو المالية؛ \omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{حصة المحفظة} من الأصل الخطر. ومن مجلد السنة الأولى: المراجحة،
+أي الشراء رخيصًا في مكان، والبيع غاليًا في مكان آخر. ومن مجلدات المرحلة المدرسية: القيمة الحالية.
+\end{recall}
+
+\begin{notation}[رموز هذا الفصل]\label{not:b2:asset-prices:symbols}
+للحالات $s$ احتمالات $\mu_s$. تكلّف الورقة المالية $j$ اليوم $p_j$ وتدفع $x_j(s)$ في الحالة $s$؛ والمحفظة
+تحمل $h_j$ وحدة من الورقة المالية $j$. $\psi_s$ هو \omterm{def:b2:asset-prices:state-price}{سعر الحالة} $s$
+و$\tilde\zeta$ \omterm{def:b2:asset-prices:sdf}{معامل الخصم العشوائي}. العوائد الإجمالية هي $\tilde R = \tilde x/p$؛ $R_f$ هو
+العائد الإجمالي الخالي من المخاطرة، $\tilde\xi = \tilde R - R_f$ هو \omterm{def:b2:asset-prices:excess-return}{العائد الفائض}. $\beta$ هو \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم}؛
+ومع دليل سفلي للأصل، $\beta_i$ هو \omterm{def:b2:asset-prices:beta}{بيتا} الأصل (انظر \cref{def:b2:asset-prices:beta})، وهو
+معامل انحدار. $\theta$ هو \omterm{def:b2:insurance-and-risk-sharing:portfolio-share}{حصة المحفظة}، و$\gamma$ \omterm{def:b2:expected-utility:rra}{معامل النفور النسبي من المخاطرة}، و$g$ نمو الاستهلاك الإجمالي.
+\end{notation}
+
+\section{انعدام المراجحة}\label{sec:b2:asset-prices:no-arbitrage}
+
+لنأخذ تاريخين وحالتين للعالم غدًا، $s = 1, 2$. الورقة المالية قائمة من العوائد، عائد
+لكل حالة، مع سعر اليوم. المحفظة $(h_1, \dots, h_J)$ تكلّف $\sum_j h_j p_j$ وتدفع $\sum_j
+h_j x_j(s)$ في الحالة $s$؛ و$h_j$ السالب هو بيع على المكشوف.
+
+\begin{definition}[تسعير بغياب فرص المراجحة]\label{def:b2:asset-prices:no-arbitrage}
+\emph{المراجحة} هي محفظة لا تكلّف شيئًا أو تكلّف أقل اليوم، ولا تدفع شيئًا أو تدفع أكثر في كل
+حالة، مع ربح صارم في موضع ما: سعر سالب، أو عائد موجب في حالة ما. تُحقِّق الأسعار
+\emph{تسعير بغياب فرص المراجحة}\index{تسعير بغياب فرص المراجحة} حين لا تكون أيّ محفظة مراجحةً.
+\end{definition}
+
+\begin{definition}[قانون السعر الواحد]\label{def:b2:asset-prices:law-of-one-price}
+تحقّق الأسعار \emph{قانون السعر الواحد}\index{قانون السعر الواحد} إذا كان لأيّ محفظتين العائد نفسه
+في كل حالة، فإنّ لهما السعر نفسه.
+\end{definition}
+
+خرق \omterm{def:b2:asset-prices:law-of-one-price}{قانون السعر الواحد} هو مراجحة: اشترِ المحفظة الأرخص وبِع الأغلى،
+واجنِ الفرق اليوم ولا تدين بشيء غدًا. ومن ثَمّ يستلزم انعدام المراجحة \omterm{def:b2:asset-prices:law-of-one-price}{قانون السعر الواحد}. أمّا
+العكس فلا يصحّ: الورقة المالية التي تدفع واحدًا في كل حالة وتكلّف $-1$ تحقّق \omterm{def:b2:asset-prices:law-of-one-price}{قانون السعر الواحد} وحدها،
+وتظلّ مع ذلك مراجحة.
+
+\begin{definition}[سعر الحالة]\label{def:b2:asset-prices:state-price}
+\emph{سعر الحالة}\index{سعر الحالة} $\psi_s$ للحالة $s$ هو سعر اليوم \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{لورقة أرو المالية}
+الخاصة بالحالة $s$: وحدة واحدة من النقود في الحالة $s$، ولا شيء في الحالات الأخرى.
+\end{definition}
+
+\begin{proposition}[أسعار الحالات]\label{prop:b2:asset-prices:state-prices}
+لتكن ورقتان ماليتان لهما عوائد غير متناسبة. في ظل \omterm{def:b2:asset-prices:law-of-one-price}{قانون السعر الواحد} توجد أعداد وحيدة
+$\psi_1, \psi_2$ بحيث يكون سعر كل محفظة هو
+\[
+p = \psi_1 x(1) + \psi_2 x(2).
+\]
+لا تسمح الأسعار بوجود مراجحة إذا وفقط إذا كان $\psi_1 > 0$ و$\psi_2 > 0$.
+\end{proposition}
+
+\begin{proof}
+بما أنّ متجهي العائد مستقلان خطيًّا، فإنّ كل عائد، ولا سيما كل \omterm{def:b2:insurance-and-risk-sharing:arrow-security}{ورقة أرو المالية}،
+هو محفظة من الاثنين؛ وبحكم \omterm{def:b2:asset-prices:law-of-one-price}{قانون السعر الواحد} لكلٍّ منهما سعر وحيد، هو $\psi_1$ و$\psi_2$ على الترتيب.
+كل عائد $x$ هو محفظة مكوّنة من $x(1)$ وحدة من ورقة أرو الأولى و$x(2)$ من الثانية،
+ومنه فإنّ سعره هو $\psi_1x(1) + \psi_2x(2)$. فإذا كان سعرا الحالتين موجبين، فإنّ العائد الذي لا يكون سالبًا أبدًا
+وموجبًا في بعض الحالات له سعر موجب، والعائد المساوي للصفر تكلفته صفر: فلا توجد
+مراجحة. أمّا العكس فهو \cref{exo:b2:asset-prices:10}.
+\end{proof}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=180, ymin=0, ymax=180, xtick={80,105,130},
+    ytick={80,105,130}, xlabel={العائد في حالة الرواج، $x(1)$}, ylabel={العائد في حالة الكساد، $x(2)$},
+    width=0.6\linewidth, height=0.6\linewidth]
+  \addplot[guide, domain=0:180, samples=2] {x};
+  \addplot[omDef, thick, domain=0:180, samples=2] {(100 - 0.37619*x)/0.57619};
+  \addplot[omThm, thick, domain=0:180, samples=2] {(95 - 0.37619*x)/0.57619};
+  \node[eqpoint] at (axis cs:105,105) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:105,105) {السند};
+  \node[eqpoint] at (axis cs:130,80) {};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:130,80) {الأسهم};
+  \node[anchor=south west, font=\footnotesize, omDef] at (axis cs:62,136) {\foreignlanguage{arabic}{السعر \mbox{\textdir TLT 100}}};
+  \node[anchor=north east, font=\footnotesize, omThm] at (axis cs:56,126) {\foreignlanguage{arabic}{السعر \mbox{\textdir TLT 95}}};
+  \node[anchor=south east, font=\footnotesize, black!60, rotate=45] at (axis cs:170,170) {بلا مخاطرة};
+\end{axis}
+\end{tikzpicture}
+
+{\small أسعار الحالات في مستوى العوائد. يدفع السند 105 في الحالتين ويكلّف 100؛ ويدفع السهم
+130 في حالة الرواج و80 في حالة الكساد ويكلّف 95 (الورقتان الماليتان في مسألة نهاية الأسبوع). وتصل الخطوط بين
+العوائد التي تكلّف الثمن نفسه؛ وميلها هو $-\psi_1/\psi_2 = -0.653$. ولا توجد مراجحة يعني أنّ كل خط
+للسعر المتساوي ينحدر نحو الأسفل: فالعائد الأكبر في الحالتين يجب أن يكون أغلى.}
+\end{omfigure}
+
+\section{السعر بوصفه عائدًا مخصومًا متوقعًا}\label{sec:b2:asset-prices:sdf}
+
+نقسم سعر كل حالة على احتمال تلك الحالة: $\zeta_s = \psi_s/\mu_s$. ثم
+\[
+p = \sum_s \psi_s x(s) = \sum_s \mu_s\,\zeta_s\,x(s) = \mathbb{E}[\tilde\zeta\,\tilde x].
+\]
+
+\begin{definition}[معامل الخصم العشوائي]\label{def:b2:asset-prices:sdf}
+\emph{معامل الخصم العشوائي}\index{معامل الخصم العشوائي} هو متغيّر عشوائي
+$\tilde\zeta$، بقيمة واحدة لكل حالة، بحيث يكون سعر كل أصل هو $p = \mathbb{E}[\tilde\zeta\,\tilde
+x]$؛ وبعبارة أخرى، كل عائد إجمالي يحقق $\mathbb{E}[\tilde\zeta\,\tilde R] = 1$. وهو موجب
+في كل حالة إذا وفقط إذا لا توجد مراجحة.
+\end{definition}
+
+إنّ \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم} «عشوائي» لأنّ وحدة النقود تساوي أكثر في بعض الحالات منها في
+غيرها. وقد بيّن ذلك المدّخِر في \cref{ch:b2:intertemporal-choice}.
+
+\begin{proposition}[معامل خصم الاستهلاك]\label{prop:b2:asset-prices:consumption-sdf}
+مدّخِرٌ ذو المنفعة المتوقعة $u(c_0) + \beta\,\mathbb{E}[u(\tilde c_1)]$ يستطيع أن يشتري أيّ كمية من أصل
+بسعر $p$ يحتفظ به، عند الأمثل الداخلي، فقط إذا
+\[
+p = \mathbb{E}\Bigl[\beta\,\frac{u'(\tilde c_1)}{u'(c_0)}\,\tilde x\Bigr]:
+\]
+$\tilde\zeta = \beta u'(\tilde c_1)/u'(c_0)$ هو \omterm{def:b2:asset-prices:sdf}{معامل الخصم العشوائي}. والعائد الإجمالي الخالي من المخاطرة
+هو $R_f = 1/\mathbb{E}[\tilde\zeta]$؛ ومع منفعة CRRA ونمو مؤكَّد $g$، يكون $R_f = g^{\gamma}/\beta$.
+\end{proposition}
+
+\begin{proof}
+شراء $\varepsilon$ وحدة إضافية يكلّف $\varepsilon p\,u'(c_0)$ من المنفعة اليوم، ويضيف
+$\varepsilon\beta\,\mathbb{E}[u'(\tilde c_1)\tilde x]$ غدًا، من الرتبة الأولى؛ وعند الأمثل يكون
+الفرق معدومًا من أجل $\varepsilon$ صغيرة بأيّ إشارة. يدفع الأصل الخالي من المخاطرة $1$ في كل حالة، ومنه
+فإنّ سعره هو $\mathbb{E}[\tilde\zeta]$ وعائده الإجمالي $1/\mathbb{E}[\tilde\zeta]$. ومع $u'(c) =
+c^{-\gamma}$ و$\tilde c_1 = gc_0$، فإنّ $\tilde\zeta = \beta g^{-\gamma}$.
+\end{proof}
+
+وهذه هي \omterm{def:b2:intertemporal-choice:euler-equation}{معادلة أويلر} من جديد، مطبَّقةً على كل أصل على حدة. وتساوي وحدة النقود أكثر ما يكون في الحالات التي
+يكون فيها الاستهلاك منخفضًا، ومنه يكون $\tilde\zeta$ مرتفعًا في أوقات الشدّة. ومع نمو مؤكَّد، تتضمّن صيغة $R_f$
+أوّل لغز بالفعل: مع $\beta$ قريبًا من الواحد ونمو بنسبة اثنين في المئة سنويًا، فإنّ $\gamma$ البالغ 5
+يقتضي معدلًا آمنًا حقيقيًا قريبًا من 10 في المئة، في حين بلغ العائد على أذون الخزينة نحو واحد في المئة
+(انظر \cref{exo:b2:asset-prices:2}).
+
+تسعّر الصيغة نفسها السندات ذات كل آجال الاستحقاق. والسند الذي يدفع وحدة واحدة بعد $n$ سنة يكلّف $p^{(n)} =
+\mathbb{E}[\tilde\zeta_1\tilde\zeta_2\cdots\tilde\zeta_n]$، ويكون عائده $(p^{(n)})^{-1/n} - 1$.
+إذا كانت معاملات الخصم للسنوات المتعاقبة مستقلّة، فإنّ عائد $n$ سنة يقترب من
+متوسط معدّلات السنة الواحدة المتوقعة خلال $n$ سنة: وهذه هي \emph{فرضية التوقعات}
+في بنية الآجال. وهي تتجاهل أيّ علاوة يدفعها السند الطويل مقابل المخاطرة من أن ينخفض سعره
+عندما ترتفع أسعار الفائدة؛ وتسأل اختبارات الفرضية هل توجد مثل هذه العلاوة وهل تتغيّر مع
+الزمن. يعود \Cref{ch:b2:three-equation-model} إلى العوائد بوصفها قناة للسياسة النقدية.
+
+\section{علاوة المخاطرة من التغاير}\label{sec:b2:asset-prices:premium}
+
+\begin{definition}[العائد الفائض]\label{def:b2:asset-prices:excess-return}
+\emph{العائد الفائض}\index{العائد الفائض} لأيّ أصل هو عائده ناقص العائد الخالي من المخاطرة،
+$\tilde\xi_i = \tilde R_i - R_f$؛ ومتوسطه $\mathbb{E}[\tilde\xi_i]$ هو علاوة مخاطرة الأصل.
+\end{definition}
+
+\begin{proposition}[علاوة المخاطرة]\label{prop:b2:asset-prices:covariance}
+لكل أصل،
+\[
+\mathbb{E}[\tilde R_i] - R_f = -R_f\,\mathrm{cov}(\tilde\zeta, \tilde R_i).
+\]
+الأصل الذي يدفع جيّدًا حين يكون \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم} مرتفعًا، أي في أوقات الشدّة، يكون عائده أدنى من
+العائد الخالي من المخاطرة؛ أمّا الأصل الذي يدفع جيّدًا في أوقات الرخاء فيجب أن يعرض عائدًا أعلى.
+\end{proposition}
+
+\begin{proof}
+$1 = \mathbb{E}[\tilde\zeta\tilde R_i] = \mathbb{E}[\tilde\zeta]\,\mathbb{E}[\tilde R_i] +
+\mathrm{cov}(\tilde\zeta, \tilde R_i)$، و$\mathbb{E}[\tilde\zeta] = 1/R_f$. نضرب في $R_f$
+ونرتّب.
+\end{proof}
+
+لا يُسعَّر إلا التغاير مع \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم}. والأصل الذي يكون عائده محفوفًا بالمخاطر، لكنّه غير مرتبط
+بالمعامل $\tilde\zeta$، يحقّق العائد الخالي من المخاطرة مهما بلغ تقلّبه؛ إذ يمكن تنويع مخاطره والتخلّص منها
+فلا يطلب مكافأة. ومع منفعة CRRA وتغيّرات صغيرة، $\tilde\zeta = \beta\tilde g^{-\gamma} \approx
+\beta(1 - \gamma(\tilde g - 1))$، ومنه
+\[
+\mathbb{E}[\tilde R_i] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R_i):
+\]
+العلاوة هي \omterm{def:b2:expected-utility:rra}{معامل النفور النسبي من المخاطرة} مضروبًا في تغاير عائد الأصل مع
+نمو الاستهلاك. ويشتقّ \Cref{exo:b2:asset-prices:11} النسخة الدقيقة مع استهلاك لوغاريتمي-طبيعي.
+
+\begin{definition}[علاوة مخاطر الأسهم]\label{def:b2:asset-prices:equity-premium}
+\emph{علاوة مخاطر الأسهم}\index{علاوة مخاطر الأسهم} هي متوسط \omterm{def:b2:asset-prices:excess-return}{العائد الفائض} لمؤشر واسع للأسهم
+على أصل خالٍ من المخاطرة، عادةً أذون الخزانة قصيرة الأجل.
+\end{definition}
+
+\begin{record}[لغز علاوة مخاطر الأسهم]
+ميهرا وبريسكوت (1985) أدخلا بيانات أمريكية للفترة 1889--1978 في نموذج الاستهلاك. وخلال تلك
+% ledger: b2:mehra-prescott1985
+السنوات كان متوسط العائد الإجمالي على الأسهم $1.0698$، والعائد الإجمالي الخالي من المخاطرة $1.008$، \omterm{def:b2:asset-prices:equity-premium}{وعلاوة مخاطر
+الأسهم} $0.0618$، بينما نما الاستهلاك بمعامل $1.018$ سنويًا في المتوسط، بانحراف معياري
+قدره $0.036$ فقط. ويجعل استهلاكٌ بهذا الاستقرار التغاير في صيغة العلاوة صغيرًا.
+وبالاستناد إلى الشواهد التي تضع \omterm{def:b2:expected-utility:rra}{معامل النفور النسبي من المخاطرة} دون 10، ضبطاه عند ذلك الحدّ،
+% ledger: b2:mehra2003-calib
+مع $\beta = 0.99$، يعطي النموذج عندئذٍ معدل الخلو من المخاطرة 12.7 في المائة وعلاوةً قدرها 1.4
+نقطة مئوية، مقابل 0.8 في المائة و6.18 نقطة مئوية في البيانات (كما ورد في ميهرا 2003). وبعد تحديثها إلى 2000،
+% ledger: b2:mehra2003-us
+بلغت العلاوة الأمريكية على الأصل الأقل خطرًا نسبيًا 6.9 نقطة مئوية.
+\end{record}
+
+تكرّر القائمة أدناه الحساب على بيانات JST للولايات المتحدة للفترة 1950--2020. وتحسب
+العلاوة، وتغاير عوائد الأسهم مع نمو الاستهلاك، \omterm{def:b2:expected-utility:rra}{ومعامل النفور النسبي من
+المخاطرة} الذي يجعل الاثنين متطابقين. وتحسب أيضًا أصغر $\gamma$ يمكن أن
+يطابقهما لو كانت العوائد والاستهلاك مترابطين ترابطًا تامًّا: ولأنّ الارتباط لا يتجاوز الواحد،
+$\mathrm{cov}(\tilde g, \tilde R) \le \sigma_g\sigma_R$، و$\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/
+\sigma_g$.
+
+\omcode{code/bachelor-2/04-asset-prices/listings/puzzle.py}{1}{30}{\omterm{def:b2:asset-prices:equity-premium}{علاوة مخاطر الأسهم} \omterm{def:b2:expected-utility:risk-aversion}{والنفور من المخاطرة} الذي تتطلّبه،
+الولايات المتحدة، 1950--2020.}\label{lst:b2:asset-prices:puzzle}
+
+\omoutput{code/bachelor-2/04-asset-prices/outputs/puzzle.txt}{علاوة قدرها 7.6 نقطة مئوية مقابل
+نمو استهلاك بانحراف معياري دون 2 في المائة.}\label{out:b2:asset-prices:puzzle}
+
+تتطلّب علاوة قدرها 7.6 نقطة مئوية \omterm{def:b2:expected-utility:rra}{معامل النفور النسبي من المخاطرة} قدره 312 عند الارتباط المقاس
+% code: listings/puzzle.py
+البالغ 0.08، و25 على الأقل حتى لو كان الارتباط واحدًا. وتدفع أسرة معيشية معاملها $\gamma = 25$ ما يقارب خُمس ثروتها
+لتجنّب مقامرة متكافئة الاحتمال بين خسارة خُمس الثروة أو كسب خُمسها
+(انظر \cref{exo:b2:asset-prices:12}). العلاوة المقاسة كبيرة، والمخاطرة في الاستهلاك الكلي
+ضئيلة، ويربط النموذج بينهما عبر معامل واحد $\gamma$ يجب أن يتّسق أيضًا مع معدل الخلو من المخاطرة.
+
+\begin{model}{تسعير الأصول القائم على الاستهلاك}
+\assumes مدّخر ممثِّل ذو منفعة CRRA قابلة للفصل زمنيًا يسعّر كل أصل \omterm{def:b2:intertemporal-choice:euler-equation}{بمعادلة
+أويلر} الخاصة به؛ وتُقاس العوائد والاستهلاك دون خطأ.
+\predicts علاوات تتناسب مع تغاير العوائد مع نمو الاستهلاك، بمعامل
+$\gamma$ يحدّد أيضًا معدل الخلو من المخاطرة وموقف المدّخر من المقامرة.
+\tested ميهرا وبريسكوت (1985) على بيانات أمريكية؛ وبيانات JST للفترة 1950--2020 (قائمة
+هذا الفصل).
+\breaks تتطلّب \omterm{def:b2:asset-prices:equity-premium}{علاوة مخاطر الأسهم} $\gamma$ يبلغ 25 فأكثر (لغز \omterm{def:b2:asset-prices:equity-premium}{علاوة مخاطر الأسهم})، ومثل هذا
+$\gamma$ يتنبّأ بمعدل الخلو من المخاطرة أعلى بكثير من المعدل المرصود. والنماذج التي تغيّر
+دالة المنفعة، أو تضيف الكوارث النادرة، أو تُسقط المدّخر الممثِّل، فهي موضوع سلسلة الاقتصاد الكمّي
+ومقررات الدراسات العليا.
+\end{model}
+
+\begin{measure}[كيف يُبنى مؤشر العائد الكلي]
+يفترض مؤشر العائد الكلي أنّ كل توزيعة أرباح أو كوبون يُعاد استثماره في الأصل نفسه عند استلامه.
+ويُحسب عائده الاسمي السنوي بتغيّر السعر مضافًا إليه الدخل، $(p_t + d_t)/p_{t-1} - 1$؛ أمّا
+العائد الحقيقي فيُقسَم على التضخم، $(1 + \text{الاسمي})/(1 + \pi_t) - 1$، حيث $\pi_t$ التغيّر في
+الرقم القياسي لأسعار المستهلك؛ ويُسلسِل المؤشر العوائد، $V_t = V_{t-1}(1 + r_t)$. وفيه ثلاثة تحفّظات. ويتجاهل
+المؤشر الضرائب وتكاليف التداول، وهي تكاليف لا يفلت منها أيّ مستثمر. ويتبع تكوينه الأسهم
+التي استطاع المُعِدّون العثور عليها، وهو ما يُميل السلاسل الطويلة نحو الشركات التي بقيت. وتُخفي البيانات السنوية
+المسارَ داخل السنة: أسوأ سنة في المؤشر أخفّ من أسوأ اثني عشر شهرًا.
+\end{measure}
+
+\section{المتوسط-التباين}\label{sec:b2:asset-prices:mean-variance}
+
+مسارٌ ثانٍ إلى علاوات المخاطرة ينطلق من محفظة المستثمر بدلًا من الاستهلاك. لنفترض
+أنّ المستثمرين يهتمّون فقط بمتوسط عائد محفظتهم وتباينه. ومع أصلين محفوفين بالمخاطر
+بحصّتين هما $\theta$ و$1 - \theta$، يكون المتوسط خطيًّا في $\theta$ والتباين تربيعيًّا:
+\[
+\mathbb{E}[\tilde R_\theta] = \theta\,\mathbb{E}[\tilde R_1] + (1 - \theta)\,\mathbb{E}[\tilde R_2], \quad
+\sigma^2_\theta = \theta^2\sigma_1^2 + (1 - \theta)^2\sigma_2^2 + 2\theta(1 - \theta)\sigma_{12}.
+\]
+
+\begin{definition}[منحنى الكفاءة في المتوسط-التباين]\label{def:b2:asset-prices:frontier}
+\emph{منحنى الكفاءة في المتوسط-التباين}\index{منحنى الكفاءة في المتوسط-التباين} هو مجموعة المحافظ ذات
+أصغر تباين لكلّ متوسط عائد. وفرعه العلوي، فوق محفظة أدنى تباين، هو
+المجموعة التي يستطيع أن يختار منها المستثمر الذي يحبّ المتوسط ويكره التباين.
+\end{definition}
+
+نضيف أصلًا خاليًا من المخاطرة. أيّ مزيج من $R_f$ ومحفظة محفوفة بالمخاطر $t$ يقع على الخط المستقيم الذي ينطلق من $(0,
+R_f)$ ويمرّ بالنقطة $(\sigma_t, \mathbb{E}[\tilde R_t])$ في مستوى الانحراف المعياري والمتوسط، بميل
+$(\mathbb{E}[\tilde R_t] - R_f)/\sigma_t$، وهو \emph{نسبة شارب} للمحفظة. وأشدّ هذه
+الخطوط انحدارًا يماسّ منحنى الكفاءة عند \emph{المحفظة المماسّة}؛ ويحتفظ كلّ مستثمر متوسط-تباين
+بالأصل الخالي من المخاطرة والمحفظة المماسّة، بنسب يحدّدها نفوره من التباين.
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=20, ymin=0, ymax=8.5, xlabel={الانحراف المعياري
+    (في المائة)}, ylabel={متوسط العائد (في المائة)}, width=0.66\linewidth, height=0.5\linewidth]
+  \addplot[black, very thick, domain=-0.25:1.15, samples=80, variable=\t]
+    ({100*sqrt(\t^2*0.0324 + (1-\t)^2*0.0036 + 2*\t*(1-\t)*0.00216)}, {100*(0.07*\t + 0.03*(1-\t))});
+  \addplot[omDef, thick, domain=0:18, samples=2] {2 + 0.30003*x};
+  \node[eqpoint] at (axis cs:18,7) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:18,7) {الأسهم};
+  \node[eqpoint] at (axis cs:6,3) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:6,3) {السندات};
+  \node[eqpoint] at (axis cs:8.973,4.692) {};
+  \node[anchor=north west, font=\footnotesize] at (axis cs:8.973,4.692) {\foreignlanguage{arabic}{المحفظة المماسّة $t$}};
+  \node[eqpoint] at (axis cs:0,2) {};
+  \node[anchor=west, font=\footnotesize] at (axis cs:0.3,1.6) {$R_f$};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:15,6.8) {\foreignlanguage{arabic}{خط رأس المال، الميل \mbox{\textdir TLT 0.30}}};
+\end{axis}
+\end{tikzpicture}
+
+{\small \omterm{def:b2:asset-prices:frontier}{منحنى الكفاءة في المتوسط-التباين} للأسهم (متوسط 7، انحراف معياري 18) والسندات (3 و6)،
+ارتباطهما 0.2، ومعدل الخلو من المخاطرة 2 في المائة: أرقام مسألة نهاية الأسبوع. وتحتوي المحفظة المماسّة
+على 42.3 في المائة أسهمًا، ويبلغ خط رأس المال المارّ بها أعلى نسبة شارب، وهي $0.300$.}
+\end{omfigure}
+
+\begin{definition}[بيتا الأصل]\label{def:b2:asset-prices:beta}
+\emph{بيتا}\index{بيتا (للأصل)} للأصل $i$ بالنسبة إلى محفظة $t$ هو
+$\beta_i = \mathrm{cov}(\tilde R_i, \tilde R_t)/\sigma_t^2$: ميلُ انحدار عائد الأصل
+على عائد المحفظة.
+\end{definition}
+
+\begin{proposition}[العوائد المتوقّعة على منحنى الكفاءة]\label{prop:b2:asset-prices:beta-pricing}
+إذا كانت $t$ هي المحفظة المماسّة، فإنّ كلّ أصل يحقّق
+\[
+\mathbb{E}[\tilde R_i] - R_f = \beta_i\,\bigl(\mathbb{E}[\tilde R_t] - R_f\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+تُعظِّم المحفظة المماسّة نسبة شارب على جميع المحافظ المكوّنة من الأصول الخطرة. ننقل وزنًا صغيرًا
+قدره $\varepsilon$ من $t$ إلى الأصل $i$ ممولًا بمعدل $R_f$: يتغيّر متوسط \omterm{def:b2:asset-prices:excess-return}{العائد الفائض} بمقدار
+$\varepsilon(\mathbb{E}[\tilde R_i] - R_f)$ والتباين بمقدار $2\varepsilon\,\mathrm{cov}(\tilde R_i,
+\tilde R_t)$، إلى الرتبة الأولى، فيكون الانحراف المعياري بمقدار $\varepsilon\,\mathrm{cov}(\tilde R_i, \tilde
+R_t)/\sigma_t$. عند بلوغ القيمة العظمى لنسبة شارب تساوي نسبةُ التغيّرين نسبةَ شارب نفسها:
+$(\mathbb{E}[\tilde R_i] - R_f)\sigma_t/\mathrm{cov}(\tilde R_i, \tilde R_t) = (\mathbb{E}[\tilde R_t]
+- R_f)/\sigma_t$. وبإعادة ترتيب المعادلة نحصل على الصيغة.
+\end{proof}
+
+\begin{definition}[نموذج تسعير الأصول الرأسمالية]\label{def:b2:asset-prices:capm}
+يضيف \emph{نموذج تسعير الأصول الرأسمالية}\index{نموذج تسعير الأصول الرأسمالية} \babelsublr{(CAPM)} أنّ المحفظة المماسّة
+هي محفظة السوق لجميع الأصول الخطرة، كما تكون الحال حين يختار كلّ مستثمر على أساس المتوسط
+والتباين مع التوقّعات نفسها: فإنّ $\mathbb{E}[\tilde R_i] - R_f = \beta_i(\mathbb{E}[\tilde R_m] -
+R_f)$، مع قياس \omterm{def:b2:asset-prices:beta}{بيتا} بالنسبة إلى السوق. وعند رسم العوائد المتوقّعة مقابل \omterm{def:b2:asset-prices:beta}{بيتا} تقع على خطّ،
+هو \emph{خط سوق الأوراق المالية}.
+\end{definition}
+
+\begin{omfigure}
+\begin{tikzpicture}[econ]
+\begin{axis}[omrecord, grid=none, xmin=0, xmax=2, ymin=0, ymax=14, xtick={0,1,2},
+    ytick={2,8}, yticklabels={$R_f$, $\mathbb{E}[\tilde R_m]$}, xlabel={بيتا},
+    ylabel={متوسط العائد}, width=0.6\linewidth, height=0.45\linewidth]
+  \addplot[omDef, very thick, domain=0:2, samples=2] {2 + 6*x};
+  \addplot[omThm, thick, dashed, domain=0:2, samples=2] {6.5 + 1.5*x};
+  \draw[guide] (axis cs:1,0) -- (axis cs:1,8) -- (axis cs:0,8);
+  \node[eqpoint] at (axis cs:1,8) {};
+  \node[anchor=south east, font=\footnotesize, omDef] at (axis cs:1.5,11) {نموذج تسعير الأصول الرأسمالية};
+  \node[anchor=north west, font=\footnotesize, omThm] at (axis cs:1.3,8.2) {خط أكثر انبساطًا};
+\end{axis}
+\end{tikzpicture}
+
+{\small خط سوق الأوراق المالية في نموذج CAPM (المتّصل) وخط أكثر انبساطًا من النوع الذي تُظهره الاختبارات
+(المتقطّع): تحقّق الأصول ذات \omterm{def:b2:asset-prices:beta}{بيتا} المنخفضة عائدًا أعلى، والأصول ذات \omterm{def:b2:asset-prices:beta}{بيتا} المرتفعة عائدًا أدنى، ممّا يتنبّأ به نموذج CAPM. مثال توضيحي
+بأرقام مقرّبة، لا بيانات.}
+\end{omfigure}
+
+\begin{model}{نموذج تسعير الأصول الرأسمالية}
+\assumes يختار المستثمرون المحافظ على أساس المتوسط والتباين لعائد الفترة الواحدة، ويتّفقون على
+توزيع العوائد، ويقترضون ويُقرضون بمعدل آمن واحد.
+\predicts العوائد الفائضة المتوقّعة متناسبة مع \omterm{def:b2:asset-prices:beta}{بيتا} السوق: خط سوق الأوراق المالية المارّ بالنقطة $R_f$
+ميلُه يساوي علاوة السوق؛ ولا يُسعَّر شيء آخر.
+\tested المقطع العرضي لمتوسطات العوائد على الأسهم الأمريكية المصنَّفة بحسب \omterm{def:b2:asset-prices:beta}{بيتا} وبحسب الحجم (فاما
+وفرينش 1992).
+\breaks متى سُمح \omterm{def:b2:asset-prices:beta}{لبيتا} بالتغيّر بمعزل عن الحجم، فإنّ العلاقة بين \omterm{def:b2:asset-prices:beta}{بيتا} ومتوسط العائد
+% ledger: b2:ff1992-beta
+مسطّحة، حتى مع كون \omterm{def:b2:asset-prices:beta}{بيتا} المتغيّر المستقل الوحيد؛ ويفسّر الحجم ونسبةُ القيمة الدفترية إلى القيمة السوقية المقطعَ العرضي
+لمتوسطات العوائد (فاما وفرينش 1992).
+\end{model}
+
+يعرض الرسم البياني أدناه أصول كلّ دولة الثلاثة في مستوى الانحراف المعياري والمتوسط، خلال الفترة
+1950--2020. داخل كلّ دولة، يحقّق الأصل ذو العائد الأشدّ تقلّبًا عائدًا أعلى في المتوسط. وعبر الدول،
+لم تحقّق سوقُ الأسهم الأشدّ تقلّبًا عائدًا أعلى: الارتباط بين الانحراف
+% figdata: summary (eq_sd_mean_corr 0.01)
+المعياري والمتوسط في 15 سوقًا للأسهم هو 0.01. وحسب \cref{prop:b2:asset-prices:covariance}
+لا يُعدّ ذلك مفاجئًا، لأنّ ما يُسعَّر هو التغاير مع ما يخشاه المستثمرون، لا التقلّب.
+
+\begin{omchart}{المتوسط مقابل الانحراف المعياري للعوائد الحقيقية السنوية، 1950--2020، بالنسبة المئوية: نقطة
+  واحدة لكل دولة وأصل، 15 دولة لها سلاسل كاملة.}{Jordà--Schularick--Taylor
+  Macrohistory Database}
+\begin{tikzpicture}
+\begin{axis}[omscatter, xmin=0, xmax=35, ymin=-2, ymax=14, xlabel={الانحراف المعياري (بالنسبة المئوية)},
+    ylabel={متوسط العائد الحقيقي (بالنسبة المئوية)}, legend pos=north west, height=0.5\linewidth,
+    width=0.75\linewidth]
+  \addplot+[only marks, mark=*, omDef, mark size=1.6pt]
+    table[x=equity_sd, y=equity_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=square*, omThm, mark size=1.6pt]
+    table[x=bond_sd, y=bond_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \addplot+[only marks, mark=triangle*, black!60, mark size=1.8pt]
+    table[x=bill_sd, y=bill_mean] {figdata/bachelor-2/04-asset-prices/out/riskreturn_wide.csv};
+  \legend{{أسهم}, {سندات}, {أذون الخزانة}}
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+\section{الأسواق الكفؤة}\label{sec:b2:asset-prices:efficient}
+
+\begin{definition}[فرضية كفاءة الأسواق]\label{def:b2:asset-prices:emh}
+تنصّ \emph{فرضية كفاءة الأسواق}\index{فرضية كفاءة الأسواق} على أنّ الأسعار تعكس مجموعةً معيّنةً
+من المعلومات انعكاسًا كاملًا، بحيث لا تحقّق أيّ استراتيجية قائمة على تلك المعلومات عائدًا يزيد على
+العائد الذي يعوّض مخاطرها. وتعتبر \emph{الصيغة الضعيفة} أنّ المعلومات هي الأسعار الماضية؛ أمّا
+\emph{الصيغة شبه القوية} فتشمل جميع المعلومات العامة؛ و\emph{الصيغة القوية} جميع المعلومات، بما
+فيها الخاصة.
+\end{definition}
+
+\begin{proposition}[العوائد الفائضة غير القابلة للتنبّؤ]\label{prop:b2:asset-prices:unpredictable}
+إذا كانت العوائد المتوقّعة ثابتة وكانت الأسعار تعكس العوائد الماضية، فإنّ \omterm{def:b2:asset-prices:excess-return}{العائد الفائض} لسنة ما
+غير مترابط مع أيّ عائد ماضٍ؛ وبوجه خاص يساوي ارتباطه الذاتي من الرتبة الأولى صفرًا.
+\end{proposition}
+
+\begin{proof}
+إذا كان $\mathbb{E}[\tilde R_{t+1} \mid \text{العوائد الماضية}] = \bar R$، وهو مقدار ثابت، فإنّ
+$\mathrm{cov}(\tilde R_{t+1}, R_{t-k}) = \mathbb{E}[(R_{t-k} - \mathbb{E}R)(\mathbb{E}[\tilde R_{t+1}
+\mid \text{الماضية}] - \bar R)] = 0$ لكلّ $k \ge 0$، بحسب قانون التوقّعات المتكرّرة.
+\end{proof}
+
+يسهل اختبار الصيغة الضعيفة ببيانات JST. والارتباط الذاتي العيّنيّ المحسوب من $n$ سنة مستقلّة
+له خطأ معياري يبلغ نحو $1/\sqrt n$؛ ومع 71 سنة، القيم التي تتجاوز $2/\sqrt{71} = 0.237$ تكون
+% figdata: summary (band 0.237, n_outside_band 2)
+غير مرجّحة إذا لم تكن هناك قابلية للتنبّؤ. وتقع دولتان من بين 15 دولة خارج النطاق، هما اليابان
+والبرتغال، مقابل نحو دولة واحدة يُتوقَّع خروجها بالصدفة عند هذا المستوى.
+
+\begin{omchart}{الارتباط الذاتي من الرتبة الأولى للعوائد الحقيقية السنوية للأسهم، 1950--2020، حسب الدولة. الخطوط
+  المنقّطة هي $\pm 2/\sqrt{71}$، وهي النطاق الذي يقع فيه نحو 95 في المائة من الارتباطات الذاتية العيّنيّة
+  حين تكون العوائد غير قابلة للتنبّؤ.}{Jordà--Schularick--Taylor Macrohistory
+  Database}
+\begin{tikzpicture}
+\begin{axis}[omrecord, ybar, bar width=9pt, xmin=0.3, xmax=15.7, ymin=-0.35, ymax=0.35,
+    xtick=data, xticklabels={{AUS},{GBR},{NOR},{SWE},{BEL},{FRA},{USA},{DNK},{CHE},{DEU},{NLD},{ITA},{FIN},{JPN},{PRT}},
+    x tick label style={font=\scriptsize, rotate=90}, ylabel={الارتباط الذاتي}, grid=none,
+    ymajorgrids, height=0.42\linewidth, width=0.85\linewidth]
+  \addplot[fill=omDef!70, draw=omDef] table[x=pos, y=rho1]
+    {figdata/bachelor-2/04-asset-prices/out/autocorr.csv};
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,0.237) -- (axis cs:15.7,0.237);
+  \draw[black!70, densely dotted, thick] (axis cs:0.3,-0.237) -- (axis cs:15.7,-0.237);
+\end{axis}
+\end{tikzpicture}
+\end{omchart}
+
+يُختبر الشكل شبه القوي بواسطة \emph{دراسات الأحداث}: حول إعلان عام (اندماج، أو
+تقرير أرباح، أو تغيير في توزيعات الأرباح)، ينبغي أن يقفز سعر السهم قفزة واحدة عند الإعلان، ولا ينجرف
+قبله (إلا إذا تسرّبت المعلومات) ولا بعده. يقيس الاختبار \emph{العائد غير الاعتيادي}، أي
+العائد مطروحًا منه ما يتنبّأ به نموذج التسعير، يومًا بيوم حول الحدث.
+
+\begin{definition}[الشذوذ]\label{def:b2:asset-prices:anomaly}
+\emph{الشذوذ}\index{شذوذ (تسعير الأصول)} هو نمط في متوسط العوائد لا يفسّره نموذج تسعير معيّن:
+خاصية للأصول معلومة مسبقًا تتنبّأ بعوائدها بعد
+احتساب مخاطرها كما يقيسها النموذج.
+\end{definition}
+
+كل اختبار للكفاءة يحتاج إلى نموذج للعائد يعوّض المخاطرة، ولذلك يختبر الاثنين
+معًا: \emph{مشكلة الفرضية المشتركة}. قد يكشف \omterm{def:b2:asset-prices:anomaly}{الشذوذ} عن أسعار تتجاهل المعلومات، أو
+نموذجًا يقيس المخاطرة قياسًا رديئًا. يُعدّ حجم المنشأة والقيمة الدفترية إلى القيمة السوقية (فاما وفرينش 1992) شذوذين
+\omterm{def:b2:asset-prices:capm}{لنموذج تسعير الأصول الرأسمالية}؛ وعند إضافتهما إلى نموذج التسعير عاملين للمخاطرة تكفّان عن كونهما شذوذًا للنموذج الجديد. أقوى
+اختبار للشذوذ يستخدم بيانات جُمعت بعد الإعلان عنه: النمط الذي يُعثر عليه بالبحث في مرشحين كثيرين
+على عيّنة واحدة ينبغي أن يزول هناك، أما النمط الذي يعكس المخاطرة أو سمةً دائمة
+للأسواق فلا ينبغي أن يزول. تتناول سلسلة الكمّي في هذه المجموعة نماذج العوامل واختباراتها
+بالتفصيل.
+
+\begin{debate}[هل أسعار الأسهم متقلّبة أكثر مما ينبغي؟]
+إذا كان سعر السهم هو القيمة الحالية المتوقّعة لتوزيعاته عند معدل خصم ثابت، فيجب أن يتغيّر السعر
+بدرجة أقل من القيمة الحالية المحقّقة للتوزيعات التي تلته، لأن التنبؤ يتغيّر بدرجة أقل
+من الشيء المتنبَّأ به. اشتقّ شيلر (1981) حدودًا من هذا القبيل، وقارنها بالبيانات
+% ledger: b2:shiller1981, b2:mm1986, b2:cs1988
+الأمريكية: تحرّكت الأسعار بأكثر بكثير مما بدا أن التوزيعات اللاحقة تبرّره. أظهر مارش وميرتون
+(1986) أن الحدود يمكن أن تُنتهك بأسعار كفؤة إذا كان المديرون يمهّدون التوزيعات. ربط كامبل
+وشيلر (1988) نسبة التوزيعات إلى السعر بنمو التوزيعات المستقبلي ومعدلات الخصم المستقبلية،
+فصار السؤال عن مقدار حركة الأسعار الناتجة عن تغيّر معدلات الخصم،
+أي عن تغيّر العوائد المتوقّعة. الدليل واضح في أن نسبة التوزيعات إلى السعر تتحرّك، ويبقى
+مفتوحًا: كم من حركتها يعكس تغيّرات عقلانية في العوائد المطلوبة، وكم منها
+يعكس انحراف الأسعار عن أساسياتها.
+\end{debate}
+
+\begin{model}{الكفاءة في الأسواق}
+\assumes تعكس الأسعار كل المعلومات من نوع معيّن؛ والعوائد المتوقّعة هي تلك التي تعوّض
+المخاطرة كما يقيسها نموذج تسعير.
+\predicts لا توجد استراتيجية قائمة على الأسعار الماضية (الصيغة الضعيفة) أو على المعلومات العامة (الصيغة شبه القوية) تتفوّق
+على العائد المعدَّل بالمخاطرة؛ تقفز الأسعار عند ورود الأخبار ولا تنجرف بعدها.
+\tested الارتباطات الذاتية للعوائد السنوية (مخطط هذا الفصل: قريبة من الصفر في معظم الدول)؛
+ودراسات الأحداث.
+\breaks كل اختبار مشترك مع نموذج تسعير، ونموذج التسعير المعتمد في وقته يترك شذوذات
+(الحجم والقيمة الدفترية إلى القيمة السوقية \omterm{def:b2:asset-prices:capm}{لنموذج تسعير الأصول الرأسمالية}، فاما وفرينش 1992)؛ وما إذا كانت الأسعار تتقلّب أكثر مما
+تسمح به الأساسيات ما زال محل نقاش (أعلاه).
+\end{model}
+
+\section{تمارين}\label{sec:b2:asset-prices:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:1}
+حالتان: يدفع السند $1$ في الحالتين ويكلّف $0.96$؛ ويدفع السهم $2$ في الحالة الأولى و$0.5$ في
+الحالة الثانية ويكلّف $1.1$. أوجد أسعار الحالات. هل توجد مراجحة؟
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:2}
+لدى مدّخِر $\beta = 0.98$، ودالة منفعة CRRA بالمعامل $\gamma = 2$، ويتوقّع أن ينمو استهلاكه
+بنسبة 2 في المئة بيقين. أوجد العائد الإجمالي الخالي من المخاطرة. قارنه بمتوسط العائد الحقيقي على الأذونات في
+بيانات JST (نحو 1 في المئة).
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:3}
+اقرأ المخطط الافتتاحي: أيّ أصل كان الأفضل في كل دولة، وبأيّ عامل تقريبًا نما
+الاستثمار في الأسهم في فرنسا والولايات المتحدة؟ القيمتان النهائيتان هما 11.0 و177.6؛
+حوّل كلًّا منهما إلى متوسط عائد حقيقي سنوي على مدى 71 سنة.
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:asset-prices:4}
+سمِّ ملاحظة تنفي الصيغة الضعيفة \omterm{def:b2:asset-prices:emh}{لفرضية كفاءة الأسواق}، واشرح
+لماذا لا تكفي سنة واحدة تفوّقت فيها قاعدة تداول على السوق لنفيها.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:5}
+يبلغ تغاير عائد السهم مع عائد السوق $0.024$، وتباين السوق $0.04$.
+معدل الأمان يبلغ 1 في المئة، والعائد المتوقّع للسوق 7 في المئة. أوجد \omterm{def:b2:asset-prices:beta}{بيتا} السهم وعائده المتوقّع
+وفق \omterm{def:b2:asset-prices:capm}{نموذج تسعير الأصول الرأسمالية}.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:6}
+لنمو الاستهلاك انحراف معياري قدره 2 في المئة، ولمؤشر الأسهم 16 في المئة، وارتباطهما يساوي $0.5$.
+باستخدام $\mathbb{E}[\tilde R] - R_f \approx \gamma\,\mathrm{cov}(\tilde g, \tilde R)$،
+توقّع العلاوة من أجل $\gamma = 2$ و$\gamma = 10$. أيّ $\gamma$ يعطي علاوة مقدارها 6 في المئة؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:7}
+البيانات والبايثون. باستخدام \texttt{jst(isos=["USA"], since=1899, until=2020, cols=["eq\_tr", "cpi"])} من
+\texttt{econdata}، احسب العائد الحقيقي للأسهم لكل سنة في الفترة 1900--2020 للولايات المتحدة
+والمملكة المتحدة، ثم المتوسط الحسابي والمتوسط الهندسي. لماذا يكون المتوسط الهندسي أصغر،
+وأيّهما يخبر المستثمر بما صار إليه وحدة نقدية مستثمرة في 1899؟
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:8}
+أصلان غير مترابطين انحرافاهما المعياريان 20 و10 في المئة. أوجد حصة الأصل الأول في
+المحفظة ذات أقل تباين، وانحرافها المعياري.
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:asset-prices:9}
+تجد دراسة أن أسهم المنشآت الصغيرة حقّقت 3 نقاط مئوية سنويًا أكثر مما يتنبّأ به \omterm{def:b2:asset-prices:capm}{نموذج تسعير الأصول الرأسمالية}. أعطِ
+تفسيرين تتركهما مشكلة الفرضية المشتركة مفتوحين، وملاحظة تُرجّح كلًّا منهما.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:10}
+برهن العكس في \cref{prop:b2:asset-prices:state-prices}: إذا لم تكن هناك مراجحة، فإن سعري الحالتين موجبان.
+ثم بيّن بمثال بورقة مالية واحدة تدفع $1$ في الحالة 1 و$0$ في
+الحالة 2 بسعر $0.5$، أنه من دون ورقة ثانية لا يتحدّد \omterm{def:b2:asset-prices:state-price}{سعر الحالة} 2.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:11}
+لتكن $\tilde\zeta = \beta\tilde g^{-\gamma}$، مع كون $\ln\tilde g$ و$\ln\tilde R$ طبيعيين مشتركًا. باستخدام
+$\mathbb{E}[e^{\tilde y}] = e^{\mathbb{E}\tilde y + \mathrm{var}(\tilde y)/2}$ من أجل متغير طبيعي $\tilde y$،
+بيّن أن $\ln\mathbb{E}[\tilde R] - \ln R_f = \gamma\,\mathrm{cov}(\ln\tilde g, \ln\tilde R)$.
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:asset-prices:12}
+باستخدام مخرجات البرنامج: (أ) فسّر لماذا $\gamma \ge (\mathbb{E}[\tilde\xi]/\sigma_R)/\sigma_g$
+وتحقّق من القيمة 25.1. (ب) تواجه أسرةٌ معيشيةٌ ذات دالة منفعة من نوع CRRA و$\gamma = 25$ مقامرةً باحتمال متساوٍ
+لخسارة 20 في المئة من ثروتها أو ربحها. أوجد \omterm{def:b2:expected-utility:risk-premium}{علاوة المخاطرة} بوصفها حصةً من الثروة. (ج) ماذا تبيّن الإجابة عن
+حجم $\gamma$ الذي يتطلّبه اللغز؟
+\end{exercise}
+
+\section{مسألة: صندوق معاشات برينمور}\label{sec:b2:asset-prices:problem}
+
+\begin{problem}[{مسألة نهاية الأسبوع --- صندوق معاشات عمّال بلدية برينمور، في Brenland، اقتصادٌ
+متخيَّل، يُسعِّر أصوله، ويستخرج معامل الخصم الذي تتطلّبه استهلاكات أعضائه،
+ويختار مزيجًا من الأسهم والسندات، ويختبر إن كانت العوائد الماضية تتنبّأ بالعوائد المستقبلية}]
+\label{pb:b2:asset-prices:1}
+في العام المقبل يمرّ اقتصاد Brenland بحالة ازدهار أو بحالة ركود، باحتمال $0.5$ لكلٍّ منهما. السند الحكومي في Brenland
+يكلّف 100~dalen ويدفع 105 في الحالتين؛ ووحدةٌ من مؤشر أسهم Brenland تكلّف
+95 وتدفع 130 في الازدهار و80 في الركود. قرّب أسعار الحالات ومعاملات الخصم إلى أربعة أرقام عشرية،
+والعوائد إلى رقمين عشريين من النسبة المئوية.
+
+\medskip
+\noindent\textbf{الجزء الأول --- عدم وجود المراجحة وأسعار الحالات.}
+\begin{enumerate}
+  \item اكتب جدول العوائد. هل العائدان متناسبان؟
+  \item أوجد أسعار الحالات $\psi_1$ (ازدهار) و$\psi_2$ (ركود).
+  \item هل تسمح هذه الأسعار بوجود مراجحة؟
+  \item أوجد العائد الإجمالي الخالي من المخاطرة.
+  \item يدفع خيار 30 في الازدهار ولا شيء في الركود. أوجد سعره \omterm{def:b2:asset-prices:no-arbitrage}{بتسعير بغياب فرص المراجحة}.
+  \item يبيع الوسيط الخيار بسعر 10. ابنِ محفظة من الأسهم والسندات بالعوائد نفسها التي يدفعها الخيار،
+        ومراجحةً تستغلّ سعر الوسيط. ما الذي تكسبه اليوم؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثاني --- \omterm{def:b2:intertemporal-choice:discount-factor}{معامل الخصم}.}
+\begin{enumerate}[resume]
+  \item أوجد \omterm{def:b2:asset-prices:sdf}{معامل الخصم العشوائي} في كل حالة.
+  \item تحقّق من أن $\mathbb{E}[\tilde\zeta\tilde R] = 1$ بالنسبة إلى السهم.
+  \item أوجد العائد الإجمالي المتوقع للسهم وعلاوته على السند.
+  \item احسب $\mathrm{cov}(\tilde\zeta, \tilde R)$ وتحقّق من \cref{prop:b2:asset-prices:covariance}.
+  \item يستهلك أعضاء الصندوق في العام المقبل 4 في المئة أكثر في حالة الازدهار و2 في المئة أقل في حالة الركود.
+        أوجد $\gamma$ و$\beta$ اللذين يكون بهما $\tilde\zeta = \beta\tilde g^{-\gamma}$.
+  \item هل $\gamma$ الوارد في السؤال 11 معقول؟ قارِن ذلك مع \cref{exo:b2:asset-prices:12}.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الثالث --- الاختيار في المتوسط-التباين.} على مدى سنوات عديدة، يتوقّع الصندوق أن يحقّق السهم
+عائدًا 7 في المئة بانحراف معياري 18، والسندات 3 في المئة بانحراف معياري
+6؛ معامل الارتباط $0.2$. يختار الصندوق حصة الأسهم $\theta$ التي تعظّم
+$\mathbb{E}[\tilde R_\theta] - \tfrac{\gamma}{2}\sigma^2_\theta$.
+\begin{enumerate}[resume]
+  \item أوجد المتوسط والانحراف المعياري لمحفظة 60/40 (60 في المئة أسهم).
+  \item أوجد محفظة أدنى تباين وانحرافها المعياري.
+  \item أوجد حصة الأسهم المثلى بدلالة $\gamma$، وقيمتها عند $\gamma = 2$، $3$
+        و$5$.
+  \item أيّ $\gamma$ يجعل محفظة 60/40 مثلى؟
+  \item يعطي الأصل الآمن الآن عائدًا قدره 2 في المئة. أوجد محفظة المماسّ ومتوسطها وانحرافها المعياري
+        ونسبة شارب.
+  \item قارِن نسبة شارب لمحفظة 60/40 بنسبة محفظة المماسّ.
+  \item مع الأصل الآمن، كم ينبغي أن يضع صندوقٌ بمعامل $\gamma = 3$ في محفظة المماسّ،
+        وما حصته الإجمالية من الأسهم؟
+\end{enumerate}
+
+\medskip
+\noindent\textbf{الجزء الرابع --- هل تتنبّأ العوائد الماضية؟} لدى محلّل الصندوق بيانات 60 سنة من
+عوائد أسهم Brenland (\texttt{brenland\_returns.csv}، بيانات متخيَّلة).
+\begin{enumerate}[resume]
+  \item يبلغ متوسط عائد السهم 5.91 في المئة والانحراف المعياري 17.55. ما مدى دقة
+        المتوسط (أي خطؤه المعياري)؟
+  \item يبلغ الارتباط الذاتي من الرتبة الأولى $-0.153$. اختبر ما إذا كان صفرًا عند مستوى 5 في المئة.
+  \item في 38 سنةً تلت ارتفاعًا، بلغ متوسط عائد السهم 6.28 في المئة؛ وفي 21 سنةً تلت
+        انخفاضًا، 5.12. اختبر ما إذا كان الفرق صفرًا.
+  \item سُحبت العوائد بصورة مستقلة، سنةً بعد سنة. لو جرّب المحلّل عشرين قاعدةً مختلفةً
+        على هذه البيانات، فكم منها تتوقّع أن يبدو معنويًّا عند مستوى 5 في المئة؟
+  \item لماذا لا تقتضي الكفاءة أن تكون العوائد غير قابلة للتنبّؤ عندما تتغيّر العوائد المتوقّعة مع
+        الزمن؟
+  \item اذكر النتيجة: حصة الأسهم المثلى للصندوق عند $\gamma = 3$ دون أصل آمن،
+        وقيمة $\gamma$ التي تبرّر محفظة 60/40، وما الذي يجده اختبار القابلية للتنبّؤ.
+\end{enumerate}
+\end{problem}

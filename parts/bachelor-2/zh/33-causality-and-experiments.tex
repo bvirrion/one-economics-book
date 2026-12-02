@@ -1,0 +1,357 @@
+\chapter{因果性与实验理想}\label{ch:b2:causality-and-experiments}
+
+回归衡量的是关联。效应则是另一回事：同样的人在另一种选择下会发生什么。
+本章用无法全部观测的结果来定义效应，说明将接受处理者与未接受处理者相比
+通常衡量的是别的东西，并说明随机分配处理能带来什么。
+下图给出了一项这样的实验的结果，即面向工作经历较弱男性的培训项目。
+
+\begin{openingchart}{1978 年被随机分配到培训项目或对照组的男性的平均收入，附
+  95\% 置信区间，单位：美元。}{National Supported Work 样本，取自 LaLonde（1986），Dehejia 与
+  Wahba（1999）的子样本；作者计算}
+\begin{tikzpicture}
+\begin{axis}[omrecord, width=0.5\linewidth, height=0.4\linewidth, ybar, bar width=28pt, xmin=-0.6, xmax=1.6, ymin=0,
+    ymax=8500, xtick={0,1}, xticklabels={对照组（260 人）, 受训组（185 人）}, ylabel={美元},
+    yticklabel style={/pgf/number format/1000 sep={\,}}, nodes near coords, nodes near coords align={center},
+    nodes near coords style={font=\scriptsize, anchor=south west, xshift=2pt, /pgf/number format/1000 sep={\,}}]
+  \addplot[fill=omDef!70, draw=omDef, error bars/.cd, y dir=both, y explicit]
+    table[x=group, y=mean, y error plus expr=\thisrow{hi}-\thisrow{mean}, y error minus expr=\thisrow{mean}-\thisrow{lo}]
+    {figdata/bachelor-2/33-causality-and-experiments/out/means.csv};
+\end{axis}
+\end{tikzpicture}
+\end{openingchart}
+
+% figdata: means (control 4555 [3888, 5221], treated 6349 [5215, 7483])
+受训男性在 1978 年的平均收入为 6\,349 美元，对照组男性为 4\,555 美元，相差 1\,794 美元。由于
+是否受训由抽签决定，两组除是否受训外其他方面相似，因此这一差异衡量的就是
+培训的效应。同样这批受训男性若与一般调查中的男性相比，则似乎亏了 8\,498 美元。
+
+\begin{recall}
+回顾第~1~册：随机样本、两均值之差及其标准误、遗漏变量。回顾
+\cref{ch:b2:multiple-regression}：\omterm{def:b2:multiple-regression:ovb}{遗漏变量偏误}公式。回顾\cref{ch:b2:regression-inference}：稳健
+标准误。
+\end{recall}
+
+\section{潜在结果}\label{sec:b2:causality-and-experiments:potential}
+
+\begin{definition}[潜在结果]\label{def:b2:causality-and-experiments:potential-outcome}
+个体 $i$ 的\emph{潜在结果}\index{潜在结果}为 $Y_i(1)$，即其接受处理时的结果，
+以及 $Y_i(0)$，即其未接受处理时的结果。两者中只能观测到一个：$Y_i = D_iY_i(1) + (1 - D_i)Y_i(0)$，其中
+$D_i$ 在 $i$ 接受处理时取 1。
+\end{definition}
+
+\begin{definition}[处理效应]\label{def:b2:causality-and-experiments:treatment-effect}
+个体 $i$ 上的\emph{处理效应}\index{处理效应}为 $Y_i(1) - Y_i(0)$。它永远无法被观测，因为
+没有任何个体在同一时刻既接受处理又未接受处理。
+\end{definition}
+
+\begin{definition}[个体处理值稳定性假设]\label{def:b2:causality-and-experiments:sutva}
+\emph{个体处理值稳定性假设}\index{个体处理值稳定性假设}指：每个个体的
+\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果}仅取决于其自身是否接受处理，而不取决于他人是否接受处理，并且
+处理只有一个版本。
+\end{definition}
+
+当接受处理的工人与未接受处理的工人争夺同一份工作，或接种疫苗者保护了未接种者时，该假设
+不成立，此时上文定义的效应取决于接受处理的人数。
+
+\section{平均效应}\label{sec:b2:causality-and-experiments:averages}
+
+\begin{definition}[平均处理效应]\label{def:b2:causality-and-experiments:ate}
+\emph{平均处理效应}\index{平均处理效应}为 $\mathit{ATE} = E[Y_i(1) - Y_i(0)]$，即
+整个总体上的平均效应。
+\end{definition}
+
+\begin{definition}[处理组平均处理效应]\label{def:b2:causality-and-experiments:att}
+\emph{处理组平均处理效应}\index{处理组平均处理效应}为 $\mathit{ATT} =
+E[Y_i(1) - Y_i(0) \mid D_i = 1]$，即接受处理者的平均效应。
+\end{definition}
+
+两者在效应因人而异、且接受处理者并非总体中的随机部分时有所不同：若从培训中获益最大的人恰是参加培训的人，
+则 ATT 大于 ATE。哪一个重要取决于所问的问题：
+评估一项正在运行的自愿性项目用 ATT，决定将其变为强制性项目则用 ATE。
+
+\section{选择偏误}\label{sec:b2:causality-and-experiments:selection}
+
+\begin{definition}[选择偏误]\label{def:b2:causality-and-experiments:selection-bias}
+\emph{选择偏误}\index{选择偏误}是差值 $E[Y_i(0) \mid D_i = 1] - E[Y_i(0) \mid D_i = 0]$，
+即接受处理者与未接受处理者的未处理结果之差。
+\end{definition}
+
+\begin{proposition}[选择偏误分解]\label{prop:b2:causality-and-experiments:decomposition}
+接受处理单位与未接受处理单位的观测平均结果之差，等于 ATT 加上\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}：
+\[
+E[Y_i \mid D_i = 1] - E[Y_i \mid D_i = 0] = \mathit{ATT} + \bigl(E[Y_i(0) \mid D_i = 1] - E[Y_i(0) \mid D_i = 0]\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+对接受处理者有 $Y_i = Y_i(1)$，对未接受处理者有 $Y_i = Y_i(0)$，故左边为 $E[Y_i(1) \mid D_i = 1] -
+E[Y_i(0) \mid D_i = 0]$。加上并减去 $E[Y_i(0) \mid D_i = 1]$：前两项给出 $E[Y_i(1) - Y_i(0) \mid D_i =
+1] = \mathit{ATT}$，后两项即\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}。
+\end{proof}
+
+该恒等式在任意样本中也严格成立，只需把期望换成样本均值。下面的程序为
+10\,000 名模拟工人构造两种\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果}，让技能较低者参加培训，并对此进行检验。
+
+\omcode{code/bachelor-2/33-causality-and-experiments/listings/selection_sim.py}{1}{26}{模拟的\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果}：
+先自选择参加培训，再随机分配。}\label{lst:b2:causality-and-experiments:selection}
+
+\omoutput{code/bachelor-2/33-causality-and-experiments/outputs/selection_sim.txt}{培训提高了收入，但受训者收入反而更低：
+\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}超过了效应本身。随机分配可以恢复该效应。}\label{out:b2:causality-and-experiments:selection}
+
+% code: listings/selection_sim.py
+培训平均使收入提高 1.001，其中参加培训者的收入提高 1.284，原因在于培训对
+技能较低者的效应更大。但参加培训者若不参加培训，收入会少 2.221，因此受训者的收入比
+其他人少 0.937。若将同样的培训随机分配，所得差值为 1.051，接近 ATE。
+
+\section{随机化带来什么}\label{sec:b2:causality-and-experiments:rct}
+
+\begin{definition}[随机对照试验]\label{def:b2:causality-and-experiments:rct}
+\emph{随机对照试验}\index{随机对照试验}借助随机装置分配处理，使得
+$D_i$ 与\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果} $(Y_i(0), Y_i(1))$ 相互独立。
+\end{definition}
+
+若满足独立性，则 $E[Y_i(0) \mid D_i = 1] = E[Y_i(0) \mid D_i = 0]$，\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}为零，ATT 等于
+ATE。于是均值之差是 ATE 的无偏估计，其标准误
+与两个独立均值之差的标准误相同。
+
+\begin{record}[全国支持性工作示范项目]
+% ledger: b1:lalonde1986, b2:nsw-cps
+20 世纪 70 年代，美国一项就业与培训项目以现场实验形式开展：申请者被
+随机分配到项目组或对照组。拉隆德（1986）选取实验中的男性，考察
+当时项目评估中常用的非实验方法，应用于处理组男性及取自
+两项一般性调查的比较样本，能否复现实验估计？许多并未做到。代码所用的子样本
+包含 185 名处理组男性和 260 名对照组男性，由德赫贾与瓦赫巴（1999）整理发布。
+\end{record}
+
+\omcode{code/bachelor-2/33-causality-and-experiments/listings/nsw_experiment.py}{1}{16}{实验估计：一个
+均值之差，并用回归得到相同的结果。}\label{lst:b2:causality-and-experiments:nsw}
+
+\omoutput{code/bachelor-2/33-causality-and-experiments/outputs/nsw_experiment.txt}{效应为 1\,794 美元，置信区间
+为 479 至 3\,110 美元。}\label{out:b2:causality-and-experiments:nsw}
+
+\begin{definition}[协变量平衡]\label{def:b2:causality-and-experiments:balance}
+若处理前已固定的变量在两组中的分布相同，则称处理组与对照组具有\emph{协变量平衡}\index{协变量平衡}，
+随机化使两组在期望上相等。
+\end{definition}
+
+平衡表比较两组在分配前测得的变量。它无法检验未被测量的因素，但
+能够发现随机化是否出了差错。
+
+\omcode{code/bachelor-2/33-causality-and-experiments/listings/balance.py}{1}{13}{按组别列出处理前的均值，以及
+各差值的 $t$ 统计量。}\label{lst:b2:causality-and-experiments:balance}
+
+\omoutput{code/bachelor-2/33-causality-and-experiments/outputs/balance.txt}{八项差值中有七项较小；没有高中文凭者的
+份额存在差异。}\label{out:b2:causality-and-experiments:balance}
+
+% code: listings/balance.py
+八项差值中有一项在 5\% 水平上显著：受训男性中 71\% 没有文凭，对照组则为
+83\%。八项独立比较中，至少出现一项此类差值的概率为 $1 - 0.95^8 = 0.34$，
+即使随机化完全无误。
+
+\section{回归调整}\label{sec:b2:causality-and-experiments:adjustment}
+
+\begin{definition}[条件独立性假设]\label{def:b2:causality-and-experiments:cia}
+\emph{条件独立性假设}\index{条件独立性假设}是指，在具有相同
+可观测特征 $X_i$ 的个体中，\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果} $(Y_i(0), Y_i(1))$
+与 $D_i$ 在给定 $X_i$ 时独立。
+\end{definition}
+
+在实验中，回归里加入处理前的控制变量只会偶然改变估计值，却可以使其
+更精确。在观察性比较中，控制变量是唯一的保障，且只有当
+\omterm{def:b2:causality-and-experiments:cia}{条件独立性假设}成立时才有效：在给定控制变量的情况下，没有任何影响收入的因素同时影响谁接受处理。
+
+\omcode{code/bachelor-2/33-causality-and-experiments/listings/naive_cps.py}{1}{16}{受训男性与来自
+一般性调查的男性的比较。}\label{lst:b2:causality-and-experiments:naive}
+
+\omoutput{code/bachelor-2/33-causality-and-experiments/outputs/naive_cps.txt}{调查中的男性年龄更大、受教育程度更高、
+更常已婚，且 1975 年的收入为对方的九倍。}\label{out:b2:causality-and-experiments:naive}
+
+\omcode{code/bachelor-2/33-causality-and-experiments/listings/regression_adjust.py}{1}{17}{相同的控制变量，分别用于
+实验与调查比较。}\label{lst:b2:causality-and-experiments:adjust}
+
+\omoutput{code/bachelor-2/33-causality-and-experiments/outputs/regression_adjust.txt}{实验中，控制变量几乎不改变
+估计值；在调查比较中，它们使估计值改变了 9\,291 美元，且仍不显著。}\label{out:b2:causality-and-experiments:adjust}
+
+% code: listings/naive_cps.py, listings/regression_adjust.py
+实验中，加入控制变量后，估计值由 1\,794 美元变为 1\,676 美元。调查比较中，估计值由
+$-8\,498$ 变为 794：控制变量消除了大部分差距，估计值仍不足实验估计的一半，
+置信区间（约从 $-420$ 到 $2\,000$）宽到包含零。进入培训项目的男性
+与一般人口存在差异，年龄、受教育年限和过往收入只能部分地反映这些差异。对这些
+变量进行匹配，以及其他改进这一比较的方法，都属于第~3~册的内容。
+
+\section{经典实验}\label{sec:b2:causality-and-experiments:classics}
+
+\begin{record}[田纳西州的班级规模实验]
+% ledger: b2:krueger1999
+在田纳西州的 STAR 项目中，约 11\,600 名学生及其教师被随机分配到不同规模的
+班级，学段从幼儿园至三年级。克鲁格（1999）调整了中途离开实验或换班的学生，发现
+在小班中，考试成绩第一年约提高四个百分位，此后优势每年约增加
+一个百分位。教师助理及可测量的教师特征影响甚微；小班的效应
+对少数族裔学生和有资格享受免费午餐的学生更大；而且这些收益不太可能
+仅仅来自被观察这一事实。
+\end{record}
+
+\section{结果能否推广}\label{sec:b2:causality-and-experiments:external}
+
+\begin{definition}[外部有效性]\label{def:b2:causality-and-experiments:external-validity}
+若某结果在研究之外的总体、地点、时间或处理方式上仍然成立，则称其具有\emph{外部有效性}\index{外部有效性}；
+\emph{内部有效性}则指结果对研究本身的总体是否成立。
+\end{definition}
+
+实验能够保证内部有效性，但它本身并不能说明其他地点的情况：NSW 样本中的男性属于
+某一年代的特定群体，培训对他们的效应未必等同于对他人的效应。实验开展的
+地点本身也是选定的，而这一选择可能与结果相关。
+
+\begin{record}[未能推广的结果]
+% ledger: b2:allcott2015
+奥尔科特（2015）研究了同一项目的 111 项\omterm{def:b2:causality-and-experiments:rct}{随机对照试验}，这些试验以信件形式将一个家庭的能源用量与其
+邻居的用量相比较，由美国公用事业公司实施，共涉及 860 万户家庭。基于前 10 项试验的预测
+大幅高估了接下来 101 项试验中项目的效应。最先采用该项目的公用事业公司所服务的
+地区更注重环保，其用户反应也更强，公用事业公司首先瞄准的是用电量最大的用户。每项
+试验本身具有内部有效性，但这一系列试验并非地点的随机样本。
+\end{record}
+
+\section{自然实验的思想}\label{sec:b2:causality-and-experiments:natural}
+
+\begin{definition}[自然实验]\label{def:b2:causality-and-experiments:natural-experiment}
+\emph{自然实验}\index{自然实验}是指这样一种情形：规则、意外或政策并非为研究而设计，
+却在某一群体中以近似随机的方式分配处理，使该群体内部的比较可以
+估计因果效应。
+\end{definition}
+
+许多问题无法通过实验解决：没有人会用抽签的方式决定受教育年限、最低工资或利率。
+第~3~册研究利用\omterm{def:b2:causality-and-experiments:natural-experiment}{自然实验}的设计：工具变量能够改变处理，却
+不直接影响结果；比较受政策影响的群体与未受影响群体随时间的变化，以及
+比较恰好高于和恰好低于决定处理的门槛的单位。每种方法都以一项假设
+取代随机化，且每项假设都可以依据证据进行讨论。
+
+\begin{model}{潜在结果模型}
+\assumes 每个单位有两个\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果}，只能观察到其中之一；单位的结果
+不取决于其他单位的处理。
+\predicts 均值之差等于\omterm{def:b2:causality-and-experiments:att}{处理组平均处理效应}加\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}；在随机分配下
+\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}为零。
+\tested 对同一处理组，可以比较实验估计与非实验估计：拉隆德（1986）发现，
+对 NSW 计划效应的许多非实验估计偏离了实验估计；这里对调查中的男性做回归，
+得到 794 美元，而实验结果为 1\,794。
+\breaks 单位之间的干扰（劳动力市场中的挤出）使效应依赖于处理规模，
+而一项实验的效应未必能推广到其他地点，正如奥尔科特（2015）所发现的。
+\end{model}
+
+\section{练习}\label{sec:b2:causality-and-experiments:exercises}
+
+\begin{exercise}[$\star$]\label{exo:b2:causality-and-experiments:1}
+读开篇的图表。求每组的均值与区间，以及两组的差值。两个区间是否重叠？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:causality-and-experiments:2}
+对于一家医院，举例说明：接受处理者若未接受处理，其结果会比未接受处理者更差。
+\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}的符号是什么？简单比较对该医院有何暗示？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:causality-and-experiments:3}
+在平衡表中，两组之间没有文凭者的份额存在显著差异。这是否说明
+随机化失败？你会怎么做？
+\end{exercise}
+
+\begin{exercise}[$\star$]\label{exo:b2:causality-and-experiments:4}
+某镇的一项培训项目降低了参与者的失业率。请给出理由，说明为何在
+全国范围内强制实施该项目时，人均效应可能更小。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:causality-and-experiments:5}
+由程序的输出，利用差值及其标准误，计算实验估计的 95\%
+置信区间。零效应是否落在其中？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:causality-and-experiments:6}
+在选择程序的输出中，哪个数字是 ATE，哪个是 ATT？二者为何不同？
+若改由能力更强者参加培训，预测\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}会如何变化。
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:causality-and-experiments:7}
+\textbf{(D)} 利用 NSW 与 CPS 样本，重复调查比较，将调查中的男性限制为 1975
+年收入低于 5\,000 美元的人。原始估计与调整后的估计各会如何变化？为什么？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:causality-and-experiments:8}
+为什么实验中的控制变量只能使估计值由 1\,794 变为 1\,676，
+而在调查比较中，它们使估计值变动超过 9\,000？
+\end{exercise}
+
+\begin{exercise}[$\star\star$]\label{exo:b2:causality-and-experiments:9}
+某学区报告称，选择新阅读项目的学生比未选择的学生得分更高。列出三条理由，
+说明这未必是该项目的效应，并设计一项能够判定该问题的实验。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:causality-and-experiments:10}
+证明：在随机分配下，样本均值之差是 ATE 的无偏估计量，并推导其
+方差。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:causality-and-experiments:11}
+将均值之差写成 ATE 加\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}再加第三项，并解释该第三项。
+\end{exercise}
+
+\begin{exercise}[$\star\star\star$]\label{exo:b2:causality-and-experiments:12}
+在 $X$ 为离散变量的\omterm{def:b2:causality-and-experiments:cia}{条件独立性假设}下，证明 ATE 等于 $\sum_xP(X_i =
+x)\bigl(E[Y_i \mid D_i = 1, X_i = x] - E[Y_i \mid D_i = 0, X_i = x]\bigr)$。
+\end{exercise}
+
+\section{问题：Brenland 的培训券试点}\label{sec:b2:causality-and-experiments:problem}
+
+\begin{problem}[{周末问题——Brenland 的培训券试点：潜在结果、估计及其区间，
+非随机推广，以及给定检验功效下的样本量}]
+\label{pb:b2:causality-and-experiments:1}
+Brenland 的劳动部在一项 800 人的试点中向工人发放培训券。
+在代表该试点的模拟中（种子固定，见本章代码），每位工人有一个不可观测的动力 $m_i$，服从标准正态分布；
+不领取培训券时的年收入为 $Y_i(0) = 24\,000 + 3\,000m_i + 4\,000\varepsilon_i$ dalen，其中 $\varepsilon_i$ 服从标准正态分布；
+培训券使收入提高 $1\,500 + 500m_i$。
+
+\medskip
+\noindent\textbf{第一部分——\omterm{def:b2:causality-and-experiments:potential-outcome}{潜在结果}。}
+\begin{enumerate}
+  \item 写出 $Y_i(1)$。
+  \item 总体模型中的 ATE 是多少？
+  \item 哪些工人从培训券中获益最多？
+  \item 800 名模拟工人中的 ATE 是多少？
+  \item 为什么主管部门永远无法观察到某位工人自身的效应？
+  \item 举例说明在此处\omterm{def:b2:causality-and-experiments:sutva}{个体处理值稳定性假设}可能如何不成立。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分——估计及其区间。} 从 800 人中随机抽取一半，发放培训券。
+\begin{enumerate}[resume]
+  \item 求平均收入之差。
+  \item 求其标准误及 95\% 置信区间。
+  \item 该区间是否包含真实的 ATE？
+  \item 为什么估计值不恰好等于 ATE？
+  \item 为什么此处 ATT 在期望意义上等于 ATE？
+  \item 将处理前收入作为控制变量加入回归，会有什么影响？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第三部分——非随机推广。} 改由工人自行申请，满足 $m_i + \eta_i > 0$ 的人，
+其中 $\eta_i$ 服从标准正态分布，获得培训券。
+\begin{enumerate}[resume]
+  \item 有多大比例的人申请？
+  \item 求获得培训券者与其他人之间的平均收入之差。
+  \item 求申请者中的 ATT。
+  \item 求\omterm{def:b2:causality-and-experiments:selection-bias}{选择偏误}，并验证分解式。
+  \item 为什么 ATT 大于 ATE？
+  \item 控制受教育程度能否消除该偏误？需要满足什么条件？
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第四部分——给定检验功效下的样本量。}
+\begin{enumerate}[resume]
+  \item 主管部门希望在 5\% 的水平下，以 80\% 的检验功效检测 1\,500 dalen 的效应。写出
+  每组的样本量 $n = 2(z_{0.025} + z_{0.2})^2\sigma^2/\delta^2$。
+  \item 若 $\sigma = 5\,000$，每组需要多少名工人？
+  \item 若采用试点中对照组收入的标准差，需要多少名工人？
+  \item 若要检测 750 dalen 的效应，且 $\sigma = 5\,000$，需要多少名工人？
+  \item 为什么效应减半时，样本量要增至四倍？
+  \item 800 人的试点是否足够大？
+  \item 陈述以下结果：ATE 的估计值及其区间、非随机推广的朴素偏误，以及 80\%
+  检验功效所需的样本量。
+\end{enumerate}
+\end{problem}
